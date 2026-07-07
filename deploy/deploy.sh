@@ -32,10 +32,28 @@ if [ -z "$DATABASE_URL" ]; then
   exit 1
 fi
 
+# Prisma connection strings carry Prisma-only query params (?schema=public,
+# connection_limit, …) that libpq/pg_dump rejects. Strip those, keep the rest
+# (e.g. sslmode).
+strip_prisma_params() {
+  local url="$1" base="${1%%\?*}"
+  [ "$base" = "$url" ] && { printf '%s' "$url"; return; }
+  local query="${url#*\?}" keep=() p
+  IFS='&' read -r -a parts <<< "$query"
+  for p in "${parts[@]}"; do
+    case "$p" in
+      schema=*|connection_limit=*|pool_timeout=*|pgbouncer=*|socket_timeout=*|statement_cache_size=*) ;;
+      *) keep+=("$p") ;;
+    esac
+  done
+  if [ "${#keep[@]}" -gt 0 ]; then printf '%s?%s' "$base" "$(IFS='&'; printf '%s' "${keep[*]}")"; else printf '%s' "$base"; fi
+}
+PG_URL="$(strip_prisma_params "$DATABASE_URL")"
+
 mkdir -p "$BACKUP_DIR"
 BACKUP_FILE="$BACKUP_DIR/wdlc-$(date +%Y%m%d-%H%M%S).dump"
 echo "==> Backing up database to $BACKUP_FILE"
-pg_dump "$DATABASE_URL" --format=custom --file="$BACKUP_FILE"
+pg_dump "$PG_URL" --format=custom --file="$BACKUP_FILE"
 [ -s "$BACKUP_FILE" ] || { echo "ERROR: backup file is empty — aborting deploy." >&2; exit 1; }
 echo "    backup OK ($(du -h "$BACKUP_FILE" | cut -f1)) — restore with: pg_restore -d <DATABASE_URL> --clean $BACKUP_FILE"
 
