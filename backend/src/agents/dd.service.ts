@@ -199,15 +199,23 @@ export class DDService {
     if (!app) return null;
     const entityType = app.applicantType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'BUSINESS';
     const agentName = app.company?.trim() || `${app.firstName} ${app.lastName}`.trim();
-    return this.createFile(
-      {
-        applicationId,
-        agentName,
-        entityType,
-        states: app.businessState ?? undefined,
-      },
-      adminId,
-    );
+    try {
+      return await this.createFile(
+        {
+          applicationId,
+          agentName,
+          entityType,
+          states: app.businessState ?? undefined,
+        },
+        adminId,
+      );
+    } catch (err) {
+      // Two admins approving concurrently can both pass the existence check;
+      // the second create hits the unique applicationId constraint. That is
+      // the idempotent case, not an error.
+      if ((err as { code?: string }).code === 'P2002') return null;
+      throw err;
+    }
   }
 
   // ── Reads ─────────────────────────────────────────────────────────────────

@@ -17,6 +17,25 @@ function timeAgo(iso: string) {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
+// Humanize audit action codes ("agent.dd.review.record" → "Agent DD review record").
+const ACTION_LABEL: Record<string, string> = {
+  'agent.application.status.change': 'Application status changed',
+  'agent.dd.file.create': 'DD file opened',
+  'agent.dd.stage.change': 'Lifecycle stage changed',
+  'agent.dd.branch_code.set': 'Branch code assigned',
+  'agent.dd.risk.change': 'Risk rating changed',
+  'agent.dd.review.record': 'Compliance review recorded',
+  'agent.dd.document.update': 'Checklist document updated',
+  'agent.portal.provisioned': 'Portal account issued',
+  'agent.portal.relinked': 'Portal account re-linked',
+  'agent.login.success': 'Agent signed in',
+};
+function actionLabel(action: string) {
+  if (ACTION_LABEL[action]) return ACTION_LABEL[action];
+  const words = action.replace(/[._]/g, ' ').replace(/\bdd\b/g, 'DD').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 const STAGE_STYLE: Record<string, string> = {
   ACTIVE: 'bg-green-100 text-green-700',
   SUSPENDED: 'bg-amber-100 text-amber-700',
@@ -84,7 +103,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Business / application */}
-        <Card title="Business & contact" action={application ? <Link href="/applications" className="text-xs text-gold hover:underline">Application</Link> : undefined}>
+        <Card title="Business & contact" action={application ? <Link href={`/applications?application=${application.id}`} className="text-xs text-gold hover:underline">Open application →</Link> : undefined}>
           {application ? (
             <div className="divide-y divide-smoke/60">
               <Row label="Contact" value={`${app.firstName ?? ''} ${app.lastName ?? ''}`.trim()} />
@@ -191,7 +210,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
               <li key={t.id} className="relative">
                 <span className="absolute -left-[23px] top-1.5 h-2 w-2 rounded-full bg-gold" aria-hidden />
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-sm text-navy">{t.action}</span>
+                  <span className="text-sm text-navy">{actionLabel(t.action)}</span>
                   <span className="text-xs text-charcoal/45">{t.actor ? `${t.actor} · ` : ''}{timeAgo(t.createdAt)}</span>
                 </div>
               </li>

@@ -364,8 +364,23 @@ export class ApplicationsService {
       throw new BadRequestException('Invalid application status');
     }
 
-    const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
+    const existing = await this.prisma.agentApplication.findUnique({
+      where: { id },
+      include: { ddFile: { select: { stage: true } } },
+    });
     if (!existing) throw new NotFoundException('Application not found');
+
+    // Keep the two state machines coherent: once the linked DD file has moved
+    // past review, walking the application back to NEW/REVIEWING/REJECTED
+    // would show a live (or onboarding) branch under a rejected application.
+    // The DD file must be resolved first (moved back to review or terminated).
+    const ddAdvanced = existing.ddFile && !['APPLICATION', 'UNDER_REVIEW', 'REJECTED'].includes(existing.ddFile.stage);
+    if (ddAdvanced && status !== 'APPROVED') {
+      throw new BadRequestException(
+        `This application's due-diligence file is already ${existing.ddFile!.stage.replace(/_/g, ' ').toLowerCase()}. ` +
+          'Update the DD file stage first — the application follows the DD lifecycle once onboarding has started.',
+      );
+    }
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data: { status } });
 

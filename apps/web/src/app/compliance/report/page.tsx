@@ -63,6 +63,29 @@ export default async function ReportPage() {
 
       <Section>
         <SectionHeading
+          title="Your rights when a transfer goes wrong"
+          subtitle="Federal law (the Remittance Transfer Rule, 12 CFR Part 1005) gives you specific rights on money transfers sent abroad."
+        />
+        <div className="max-w-3xl space-y-4">
+          <FactTable
+            rows={[
+              { label: 'Cancel', value: 'You can cancel within 30 minutes of payment for a full refund, unless the funds have already been picked up or deposited.' },
+              { label: 'Report an error', value: 'You have 180 days from the promised availability date to report a problem with your transfer. Contact us using this form or the details above.' },
+              { label: 'Our duty', value: 'We investigate every reported error — generally within 90 days — and tell you the result in writing, including your right to the documents we relied on.' },
+            ]}
+          />
+          <Callout variant="gold">
+            Not satisfied with our response? You can complain to your{' '}
+            <a href="/licenses" className="font-semibold underline">state regulator</a> or to the federal{' '}
+            <a href="https://www.consumerfinance.gov/complaint/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+              Consumer Financial Protection Bureau
+            </a>.
+          </Callout>
+        </div>
+      </Section>
+
+      <Section muted>
+        <SectionHeading
           title="Licenses & regulatory disclosures"
           subtitle="For state license details, regulator contacts, and required disclosures, use the central licenses page."
         />
