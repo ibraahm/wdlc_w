@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { apiAgentProfile, type AgentProfile } from '@/lib/api';
+import { actionLabel } from '@/lib/audit-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,25 +16,6 @@ function timeAgo(iso: string) {
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
-}
-
-// Humanize audit action codes ("agent.dd.review.record" → "Agent DD review record").
-const ACTION_LABEL: Record<string, string> = {
-  'agent.application.status.change': 'Application status changed',
-  'agent.dd.file.create': 'DD file opened',
-  'agent.dd.stage.change': 'Lifecycle stage changed',
-  'agent.dd.branch_code.set': 'Branch code assigned',
-  'agent.dd.risk.change': 'Risk rating changed',
-  'agent.dd.review.record': 'Compliance review recorded',
-  'agent.dd.document.update': 'Checklist document updated',
-  'agent.portal.provisioned': 'Portal account issued',
-  'agent.portal.relinked': 'Portal account re-linked',
-  'agent.login.success': 'Agent signed in',
-};
-function actionLabel(action: string) {
-  if (ACTION_LABEL[action]) return ACTION_LABEL[action];
-  const words = action.replace(/[._]/g, ' ').replace(/\bdd\b/g, 'DD').trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 const STAGE_STYLE: Record<string, string> = {

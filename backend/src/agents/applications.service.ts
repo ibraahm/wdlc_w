@@ -370,11 +370,12 @@ export class ApplicationsService {
     });
     if (!existing) throw new NotFoundException('Application not found');
 
-    // Keep the two state machines coherent: once the linked DD file has moved
-    // past review, walking the application back to NEW/REVIEWING/REJECTED
-    // would show a live (or onboarding) branch under a rejected application.
-    // The DD file must be resolved first (moved back to review or terminated).
-    const ddAdvanced = existing.ddFile && !['APPLICATION', 'UNDER_REVIEW', 'REJECTED'].includes(existing.ddFile.stage);
+    // Keep the two state machines coherent: while the linked DD file is live
+    // or onboarding, walking the application back to NEW/REVIEWING/REJECTED
+    // would show an active branch under a rejected application. The DD file
+    // must be resolved first (moved back to review, or terminated — a
+    // TERMINATED file no longer blocks, since nothing is live under it).
+    const ddAdvanced = existing.ddFile && ['DD_IN_PROGRESS', 'ACTIVE', 'SUSPENDED'].includes(existing.ddFile.stage);
     if (ddAdvanced && status !== 'APPROVED') {
       throw new BadRequestException(
         `This application's due-diligence file is already ${existing.ddFile!.stage.replace(/_/g, ' ').toLowerCase()}. ` +
