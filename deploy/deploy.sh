@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+#
+# WDLC production deploy — with a verified database backup first.
+#
+#   Usage:  ./deploy/deploy.sh [branch]     (default: main)
+#   e.g.:   cd /var/www/wdlc && ./deploy/deploy.sh
+#           cd /var/www/wdlc && ./deploy/deploy.sh claude/code-review-improvements-smemf1
+#
+# Behavior:
+#   1. pg_dump the database (compressed, restorable with pg_restore) and verify
+#      it before anything else touches the box. Deploy aborts if backup fails.
+#   2. Pull, install, migrate, generate, build ALL FOUR apps.
+#   3. Restart pm2 processes only after every build succeeded (set -e), so a
+#      failed build never takes down the running site.
+#
+# Override defaults via env: BACKUP_DIR, KEEP_BACKUPS.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BRANCH="${1:-main}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/wdlc}"
+KEEP_BACKUPS="${KEEP_BACKUPS:-14}"
+
+cd "$ROOT"
+echo "==> Deploying branch '$BRANCH' from $ROOT"
+
+# ── 1. Database backup (abort the whole deploy if this fails) ────────────────
+DATABASE_URL="$(grep -E '^DATABASE_URL=' backend/.env | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'")"
+if [ -z "$DATABASE_URL" ]; then
+  echo "ERROR: DATABASE_URL not found in backend/.env — refusing to deploy without a backup." >&2
+  exit 1
+fi
+
+mkdir -p "$BACKUP_DIR"
+BACKUP_FILE="$BACKUP_DIR/wdlc-$(date +%Y%m%d-%H%M%S).dump"
+echo "==> Backing up database to $BACKUP_FILE"
+pg_dump "$DATABASE_URL" --format=custom --file="$BACKUP_FILE"
+[ -s "$BACKUP_FILE" ] || { echo "ERROR: backup file is empty — aborting deploy." >&2; exit 1; }
+echo "    backup OK ($(du -h "$BACKUP_FILE" | cut -f1)) — restore with: pg_restore -d <DATABASE_URL> --clean $BACKUP_FILE"
+
+# Keep only the newest $KEEP_BACKUPS backups.
+ls -1t "$BACKUP_DIR"/wdlc-*.dump 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
+
+# ── 2. Code update ────────────────────────────────────────────────────────────
+# npm install may rewrite the lockfile locally; restore it so the pull is clean.
+git checkout -- backend/package-lock.json package-lock.json 2>/dev/null || true
+git fetch origin "$BRANCH"
+git checkout "$BRANCH"
+git pull origin "$BRANCH"
+
+# ── 3. Dependencies, migrations, builds ──────────────────────────────────────
+npm install --prefix backend
+npm install
+
+(cd backend && npx prisma migrate deploy && npx prisma generate)
+
+npm run build --prefix backend
+npm run build --workspace apps/web
+npm run build --workspace apps/portal
+npm run build --workspace apps/admin
+
+# ── 4. Restart (only reached when every build above succeeded) ───────────────
+pm2 restart wdlc-api wdlc-web wdlc-portal wdlc-admin
+pm2 save
+
+echo "==> Deploy complete: $(git rev-parse --short HEAD) on '$BRANCH'. Backup: $BACKUP_FILE"
