@@ -54,7 +54,7 @@ export default function ResourcesClient({ resources }: { resources: ResourceItem
                       className="auth-submit"
                       style={{ width: 'auto', padding: '10px 18px', flexShrink: 0, whiteSpace: 'nowrap' }}
                     >
-                      {acked.has(r.id) ? 'View →' : 'View →'}
+                      {acked.has(r.id) ? 'View again →' : 'View →'}
                     </button>
                   </div>
                 </div>

@@ -4,6 +4,7 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { useState } from 'react';
 import Link from 'next/link';
 import { resetPasswordAction } from '@/lib/actions';
+import PasswordField from '@/components/PasswordField';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -60,15 +61,30 @@ export default function ResetPasswordPage({ searchParams }: Props) {
 
       <form action={action} onSubmit={handleSubmit} className="auth-form">
         <input type="hidden" name="token" value={token} />
-        <div className="auth-field">
-          <label htmlFor="newPassword" className="auth-label">New password</label>
-          <input id="newPassword" name="newPassword" type="password" autoComplete="new-password" required minLength={10} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="auth-input" placeholder="Min 10 characters" />
-          <span style={{ fontSize: '0.72rem', color: 'var(--muted)', marginTop: '4px' }}>Uppercase, lowercase, number, and special character required.</span>
-        </div>
-        <div className="auth-field">
-          <label htmlFor="confirmPassword" className="auth-label">Confirm new password</label>
-          <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="auth-input" placeholder="••••••••••" />
-          {confirmError && <span style={{ fontSize: '0.72rem', color: '#7f1d1d', marginTop: '4px' }}>{confirmError}</span>}
+        <PasswordField
+          id="newPassword"
+          name="newPassword"
+          label="New password"
+          autoComplete="new-password"
+          required
+          minLength={10}
+          placeholder="Min 10 characters"
+          value={newPassword}
+          onChange={setNewPassword}
+          showRequirements
+        />
+        <div>
+          <PasswordField
+            id="confirmPassword"
+            name="confirmPassword"
+            label="Confirm new password"
+            autoComplete="new-password"
+            required
+            placeholder="••••••••••"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+          />
+          {confirmError && <span style={{ fontSize: '0.72rem', color: '#7f1d1d', marginTop: '4px', display: 'block' }}>{confirmError}</span>}
         </div>
         <SubmitButton />
       </form>

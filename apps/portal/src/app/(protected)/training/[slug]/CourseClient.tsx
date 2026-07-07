@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { submitQuizAction, completeLessonAction, setLanguageAction, acknowledgePolicyAction } from '@/lib/actions';
 import type { CourseDetail, QuizResult, LessonView } from '@/lib/api';
@@ -106,7 +107,7 @@ export default function CourseClient({ course }: { course: CourseDetail }) {
   return (
     <div className="portal-content course-page" style={{ maxWidth: '1100px' }}>
       <div className="dash-eyebrow">
-        <a href="/training" style={{ color: 'var(--muted)', textDecoration: 'none' }}>← Training</a>
+        <Link href="/training" style={{ color: 'var(--muted)', textDecoration: 'none' }}>← Training</Link>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
         <h1 className="dash-title" style={{ marginBottom: '8px' }}>{course.title}</h1>
@@ -274,8 +275,8 @@ export default function CourseClient({ course }: { course: CourseDetail }) {
                 {/* Sticky thumb-reachable action bar on phones; inline on desktop. */}
                 <div className="course-actionbar">
                   {idx > 0 && (
-                    <button onClick={() => setView({ type: 'lesson', lessonId: flatLessons[idx - 1].id })} className="portal-logout-btn course-prev" style={{ padding: '14px 18px', minHeight: '48px' }}>
-                      ← Prev
+                    <button onClick={() => setView({ type: 'lesson', lessonId: flatLessons[idx - 1].id })} className="btn-quiet course-prev" style={{ padding: '14px 18px', minHeight: '48px' }}>
+                      ← Previous
                     </button>
                   )}
                   <button
@@ -395,7 +396,14 @@ function Quiz({ course, lessonsComplete, blockedByAck, onPassed }: { course: Cou
   const answeredCount = answers.filter((a) => a !== null).length;
 
   function submit() {
-    if (!allAnswered) { setError('Please answer every question before submitting.'); return; }
+    if (!allAnswered) {
+      const firstUnanswered = answers.findIndex((a) => a === null);
+      setError(`Please answer question ${firstUnanswered + 1} — you've answered ${answeredCount} of ${answers.length}.`);
+      // Bring the unanswered question on screen; the error text sits by the
+      // submit button, but the fix is usually further up the page.
+      document.getElementById(`quiz-q-${firstUnanswered}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     setError('');
     startTransition(async () => {
       const res = await submitQuizAction(course.slug, answers as number[]);
@@ -447,7 +455,7 @@ function Quiz({ course, lessonsComplete, blockedByAck, onPassed }: { course: Cou
             className="auth-submit course-cta"
             style={{ width: 'auto', padding: '14px 24px', ...(result.passed ? { background: '#fff', color: 'var(--navy)', border: '2px solid var(--smoke)' } : {}) }}
           >
-            {result.passed ? 'Retake quiz' : 'Retake quiz'}
+            {result.passed ? 'Retake quiz' : 'Try again'}
           </button>
           {result.passed && (
             <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>You&apos;ve already passed — retaking won&apos;t lower your result.</span>
@@ -459,9 +467,8 @@ function Quiz({ course, lessonsComplete, blockedByAck, onPassed }: { course: Cou
 
   return (
     <>
-      {error && <div className="auth-error" style={{ marginBottom: '16px' }}>{error}</div>}
       {course.questions.map((q, qi) => (
-        <fieldset key={q.i} className="dash-card" style={{ border: 0, margin: 0 }}>
+        <fieldset key={q.i} id={`quiz-q-${qi}`} className="dash-card" style={{ border: 0, margin: 0 }}>
           <legend style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--charcoal)', marginBottom: '12px', padding: 0 }}>{qi + 1}. {q.q}</legend>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {q.options.map((opt, oi) => (
@@ -473,6 +480,9 @@ function Quiz({ course, lessonsComplete, blockedByAck, onPassed }: { course: Cou
           </div>
         </fieldset>
       ))}
+      {/* The error lives next to the submit button — that's where the user is
+          looking when it appears. */}
+      {error && <div className="auth-error" role="alert" style={{ marginBottom: '12px' }}>{error}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <button onClick={submit} disabled={pending} className="auth-submit course-cta" style={{ width: 'auto', padding: '14px 28px', minHeight: '48px' }}>
           {pending ? 'Submitting…' : 'Submit answers'}

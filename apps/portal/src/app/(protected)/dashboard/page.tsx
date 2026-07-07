@@ -10,12 +10,15 @@ export default async function DashboardPage() {
   if (!session) redirect('/login');
 
   let courses: CourseSummary[] = [];
+  let coursesUnavailable = false;
   try {
     courses = await apiCourses(session.accessToken);
   } catch {
-    courses = [];
+    // Show an honest "temporarily unavailable" notice instead of an empty
+    // dashboard that reads as "you have no training".
+    coursesUnavailable = true;
   }
 
-  return <DashboardClient agent={session.agent} courses={courses} />;
+  return <DashboardClient agent={session.agent} courses={courses} coursesUnavailable={coursesUnavailable} />;
 }
 

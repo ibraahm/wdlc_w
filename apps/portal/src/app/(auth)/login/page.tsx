@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { loginAction } from '@/lib/actions';
 import MathChallengeField from '@/components/MathChallengeField';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
+import PasswordField from '@/components/PasswordField';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -32,13 +33,15 @@ export default function LoginPage() {
           <input id="email" name="email" type="email" autoComplete="email" required className="auth-input" placeholder="you@example.com" />
         </div>
 
-        <div className="auth-field">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <label htmlFor="password" className="auth-label">Password</label>
-            <Link href="/forgot-password" className="auth-link" style={{ fontSize: '0.72rem' }}>Forgot password?</Link>
-          </div>
-          <input id="password" name="password" type="password" autoComplete="current-password" required className="auth-input" placeholder="••••••••••" />
-        </div>
+        <PasswordField
+          id="password"
+          name="password"
+          label="Password"
+          autoComplete="current-password"
+          required
+          placeholder="••••••••••"
+          labelRight={<Link href="/forgot-password" className="auth-link" style={{ fontSize: '0.72rem' }}>Forgot password?</Link>}
+        />
 
         <MathChallengeField context="portal_login" />
         <SubmitButton />

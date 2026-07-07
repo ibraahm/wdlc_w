@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { apiCourses, type CourseSummary } from '@/lib/api';
@@ -58,7 +59,7 @@ function CourseCard({ c }: { c: CourseSummary }) {
   const due = dueText(c);
 
   return (
-    <a href={`/training/${c.slug}`} className="dash-card" style={{ display: 'block', textDecoration: 'none' }}>
+    <Link href={`/training/${c.slug}`} className="dash-card" style={{ display: 'block', textDecoration: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
         <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--charcoal)' }}>{c.title}</p>
         {c.overdue && badge('Past due', '#b91c1c', 'rgba(185,28,28,0.10)')}
@@ -90,7 +91,7 @@ function CourseCard({ c }: { c: CourseSummary }) {
       )}
 
       {action}
-    </a>
+    </Link>
   );
 }
 
@@ -107,11 +108,14 @@ export default async function TrainingPage() {
   const session = await getSession();
   if (!session) redirect('/login');
 
-  let courses: CourseSummary[];
+  let courses: CourseSummary[] = [];
+  let loadFailed = false;
   try {
     courses = await apiCourses(session.accessToken);
   } catch {
-    courses = [];
+    // Distinguish "the API is down" from "you have no courses" — telling a
+    // learner they have nothing assigned when the request failed is misleading.
+    loadFailed = true;
   }
 
   const completed = courses.filter((c) => c.completed);
@@ -139,7 +143,14 @@ export default async function TrainingPage() {
         </p>
       )}
 
-      {courses.length === 0 ? (
+      {loadFailed ? (
+        <div className="dash-card" style={{ borderLeft: '3px solid #92400e' }}>
+          <p style={{ fontSize: '1.05rem', fontWeight: 700, color: '#92400e', margin: 0 }}>Training is temporarily unavailable</p>
+          <p style={{ fontSize: '0.92rem', color: 'var(--muted)', marginTop: '8px', lineHeight: 1.6 }}>
+            We couldn&apos;t load your courses just now. Please refresh the page in a moment — your progress is safe.
+          </p>
+        </div>
+      ) : courses.length === 0 ? (
         <div className="dash-card">
           <p style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--charcoal)', margin: 0 }}>No courses yet</p>
           <p style={{ fontSize: '0.92rem', color: 'var(--muted)', marginTop: '8px', lineHeight: 1.6 }}>
