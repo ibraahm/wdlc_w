@@ -4,6 +4,8 @@ import { useState } from 'react';
 import type { DDDocument } from '@/lib/api';
 import { updateDDDocumentAction } from '@/lib/actions';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX, DATE_MAX_YEAR } from './dd-checklist';
+import CopyName from './CopyName';
+import { ddDocFileName } from '@/lib/dd-file-names';
 
 // Readable status pill (dot + label) and a left-edge accent for fast scanning.
 const STATUS_META: Record<string, { label: string; dot: string; pill: string; accent: string }> = {
@@ -42,11 +44,15 @@ export default function DocRow({
   doc,
   disabled,
   onChange,
+  branchCode,
+  agentName,
 }: {
   fileId: string;
   doc: DDDocument;
   disabled: boolean;
   onChange: (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
+  branchCode?: string | null;
+  agentName?: string;
 }) {
   const na = doc.status === 'NA';
   const basis = doc.dateBasis ?? 'EXPIRY';
@@ -199,6 +205,23 @@ export default function DocRow({
 
       {open && (
         <div className="grid gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 md:grid-cols-2">
+          {agentName && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 md:col-span-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">File name</span>
+              <CopyName
+                value={ddDocFileName({
+                  branchCode,
+                  agentName,
+                  code: doc.code,
+                  label: doc.label,
+                  // Entered received/expiry date; for undated items today's
+                  // date still isn't shown (NONE basis has no date segment).
+                  date: dated ? (dateVal || todayISO()) : null,
+                })}
+              />
+              <span className="text-[11px] text-gray-400">Save the document in Dropbox under this exact name.</span>
+            </div>
+          )}
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Dropbox URL</span>
             <input

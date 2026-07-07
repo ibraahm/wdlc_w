@@ -9,6 +9,8 @@ import RiskAssessmentPanel from './RiskAssessmentPanel';
 import DDSignatureTracker from './DDSignatureTracker';
 import LifecyclePipeline from './LifecyclePipeline';
 import DocRow from './DocRow';
+import CopyName from './CopyName';
+import { ddFolderName } from '@/lib/dd-file-names';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX } from './dd-checklist';
 import {
   setDDRiskAction,
@@ -407,6 +409,22 @@ export default function DDFileDetail({
         </div>
       </div>
 
+      {/* One naming convention for the whole file — copy, don't invent.
+          Folder for the agent; each row below shows its own file name. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-gray-200 bg-white px-4 py-3">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Dropbox folder</span>
+        <CopyName
+          value={ddFolderName({
+            branchCode: f.branchCode,
+            agentName: f.agentName,
+            street: f.application?.businessStreet,
+            city: f.application?.businessCity,
+            state: f.application?.businessState ?? f.states,
+          })}
+        />
+        <span className="text-[11px] text-gray-400">Name the agent&apos;s evidence folder exactly this; each checklist row shows the file name to use inside it.</span>
+      </div>
+
       {SECTIONS.map((section) => {
         const sectionDocs = docs.filter((doc) => doc.section === section.key);
         if (sectionDocs.length === 0) return null;
@@ -443,7 +461,15 @@ export default function DDFileDetail({
                 </p>
               ) : (
                 visible.map((doc) => (
-                  <DocRow key={doc.code} fileId={f.id} doc={doc} disabled={isPending} onChange={run} />
+                  <DocRow
+                    key={doc.code}
+                    fileId={f.id}
+                    doc={doc}
+                    disabled={isPending}
+                    onChange={run}
+                    branchCode={f.branchCode}
+                    agentName={f.agentName}
+                  />
                 ))
               )}
             </div>
