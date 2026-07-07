@@ -10,6 +10,7 @@ import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages } from './dd-catalog';
 import { computeDocStatus, effectiveDueDate } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
+import { safeHttpUrl } from '../training/sanitize';
 import {
   CreateDDFileDto,
   UpdateDocumentDto,
@@ -61,6 +62,27 @@ const APPLICATION_SELECT = {
   status: true,
   createdAt: true,
   updatedAt: true,
+} as const;
+
+// Slim variant for list views: the DD register and active-branch list only
+// render the applicant's name, contact, address, status and date — shipping
+// the full 30-field application (questionnaire + signature block) for every
+// row makes those endpoints needlessly heavy. The detail view keeps the full
+// APPLICATION_SELECT.
+const APPLICATION_LIST_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  company: true,
+  email: true,
+  businessPhone: true,
+  businessStreet: true,
+  businessCity: true,
+  businessState: true,
+  businessZip: true,
+  businessCountry: true,
+  status: true,
+  createdAt: true,
 } as const;
 
 /**
@@ -199,7 +221,7 @@ export class DDService {
       orderBy: { updatedAt: 'desc' },
       include: {
         documents: { select: { status: true } },
-        application: { select: APPLICATION_SELECT },
+        application: { select: APPLICATION_LIST_SELECT },
       },
     });
     // Attach a compliance summary per file (counts by status).
@@ -221,7 +243,7 @@ export class DDService {
     const files = await this.prisma.agentDDFile.findMany({
       where: { stage: { in: ['ACTIVE', 'SUSPENDED'] }, branchCode: { not: null }, archivedAt: null },
       orderBy: [{ stage: 'asc' }, { nextReviewDueAt: 'asc' }],
-      include: { documents: { select: { status: true } }, application: { select: APPLICATION_SELECT } },
+      include: { documents: { select: { status: true } }, application: { select: APPLICATION_LIST_SELECT } },
     });
     const codes = files.map((f) => f.branchCode!).filter(Boolean);
     const users = codes.length
@@ -548,6 +570,20 @@ export class DDService {
     }
     const status = computeDocStatus({ present, applicable, dateBasis, recheckMonths, date: expiry });
 
+    // Evidence links are stored and later rendered as clickable hrefs in the
+    // admin UI, so only accept a real http(s) URL (empty clears the link).
+    let dropboxUrl = doc.dropboxUrl;
+    if (dto.dropboxUrl !== undefined) {
+      const trimmed = (dto.dropboxUrl ?? '').trim();
+      if (!trimmed) {
+        dropboxUrl = null;
+      } else {
+        const valid = safeHttpUrl(trimmed);
+        if (!valid) throw new BadRequestException('The evidence link must be a full http(s) URL (e.g. https://www.dropbox.com/…)');
+        dropboxUrl = valid;
+      }
+    }
+
     const before = { present: doc.present, expiry: doc.expiry, status: doc.status, dropboxUrl: doc.dropboxUrl };
     const updated = await this.prisma.agentDocument.update({
       where: { ddFileId_code: { ddFileId: fileId, code } },
@@ -556,7 +592,7 @@ export class DDService {
         expiry,
         status,
         notes: dto.notes ?? doc.notes,
-        dropboxUrl: dto.dropboxUrl ?? doc.dropboxUrl,
+        dropboxUrl,
       },
     });
     // Touch the parent so list ordering reflects activity.

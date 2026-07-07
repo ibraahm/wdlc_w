@@ -29,7 +29,10 @@ function actionLabel(action: string) {
     'training.course.update': 'Updated course',
     'training.quiz.submit': 'Quiz submitted',
   };
-  return map[action] ?? action;
+  if (map[action]) return map[action];
+  // Humanize unmapped codes: "agent.dd.review.record" → "Agent DD review record".
+  const words = action.replace(/[._]/g, ' ').replace(/\bdd\b/g, 'DD').replace(/\bmfa\b/g, 'MFA').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 const EMPTY: DashboardSummary = {

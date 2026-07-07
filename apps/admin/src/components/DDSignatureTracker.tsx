@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { DDSignatureDoc } from '@/lib/api';
 import { addDDSignatureAction, updateDDSignatureAction, deleteDDSignatureAction } from '@/lib/actions';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const STATUS_META: Record<DDSignatureDoc['status'], { label: string; cls: string }> = {
   PENDING: { label: 'Not sent', cls: 'bg-gray-100 text-gray-600' },
@@ -29,6 +30,7 @@ export default function DDSignatureTracker({
 }) {
   const router = useRouter();
   const [isPending, start] = useTransition();
+  const confirmDialog = useConfirm();
   const [error, setError] = useState('');
   const [label, setLabel] = useState('');
   const [method, setMethod] = useState('');
@@ -102,7 +104,7 @@ export default function DDSignatureTracker({
                   </select>
                   <button
                     type="button"
-                    onClick={() => { if (confirm(`Remove "${s.label}" from tracking?`)) run(() => deleteDDSignatureAction(fileId, s.id)); }}
+                    onClick={async () => { if (await confirmDialog({ title: 'Remove tracked document', message: `Remove "${s.label}" from signature tracking?`, danger: true, confirmLabel: 'Remove' })) run(() => deleteDDSignatureAction(fileId, s.id)); }}
                     disabled={isPending}
                     className="rounded-lg border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                   >

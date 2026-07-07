@@ -56,6 +56,7 @@ export default function DocRow({
   const onboardingRequired = ONBOARDING_SECTIONS.has(doc.section) && !na;
   const [notes, setNotes] = useState(doc.notes ?? '');
   const [dropbox, setDropbox] = useState(doc.dropboxUrl ?? '');
+  const [dropboxErr, setDropboxErr] = useState('');
   const [open, setOpen] = useState(false);
   const [dateVal, setDateVal] = useState(doc.expiry?.slice(0, 10) ?? '');
   const [dateErr, setDateErr] = useState('');
@@ -204,10 +205,22 @@ export default function DocRow({
               value={dropbox}
               placeholder="https://..."
               disabled={disabled || na}
-              onChange={(e) => setDropbox(e.target.value)}
-              onBlur={() => dropbox !== (doc.dropboxUrl ?? '') && onChange(() => updateDDDocumentAction(fileId, doc.code, { dropboxUrl: dropbox || null }))}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+              onChange={(e) => { setDropbox(e.target.value); setDropboxErr(''); }}
+              onBlur={() => {
+                if (dropbox === (doc.dropboxUrl ?? '')) return;
+                // Catch typos before saving: the link is rendered as a
+                // clickable "Open" button, so it must be a real http(s) URL.
+                const trimmed = dropbox.trim();
+                if (trimmed && !/^https?:\/\/\S+$/i.test(trimmed)) {
+                  setDropboxErr('Enter a full link starting with https:// (or clear the field).');
+                  return;
+                }
+                setDropboxErr('');
+                onChange(() => updateDDDocumentAction(fileId, doc.code, { dropboxUrl: trimmed || null }));
+              }}
+              className={`w-full rounded-lg border px-3 py-2 text-xs focus:outline-none focus:ring-2 ${dropboxErr ? 'border-red-300 focus:ring-red-400' : 'border-gray-200 focus:ring-blue-400'}`}
             />
+            {dropboxErr && <span className="mt-1 block text-[11px] text-red-600">{dropboxErr}</span>}
           </label>
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Notes</span>

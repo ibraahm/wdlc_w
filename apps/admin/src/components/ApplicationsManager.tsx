@@ -320,6 +320,7 @@ export default function ApplicationsManager({
   canHardDelete,
   docuSignAvailable,
   initialExpandedId,
+  viewArchived,
 }: {
   applications: AgentApplication[];
   archivedApplications: AgentApplication[];
@@ -328,6 +329,9 @@ export default function ApplicationsManager({
   canHardDelete: boolean;
   docuSignAvailable: boolean;
   initialExpandedId?: string;
+  // Server-driven: archived records are only fetched when ?view=archived is
+  // set, so the (rarely used) archive doesn't weigh down every page load.
+  viewArchived: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -338,10 +342,15 @@ export default function ApplicationsManager({
   const [statusFilter, setStatusFilter] = useState<'ALL' | typeof STATUSES[number]>('ALL');
   const [query, setQuery] = useState('');
   const [awaitingDdOnly, setAwaitingDdOnly] = useState(false);
-  const [viewArchived, setViewArchived] = useState(false);
   const [editingAddress, setEditingAddress] = useState<string | null>(null);
   const [signingId, setSigningId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+
+  // Switching views navigates (the archived list is server-fetched on demand).
+  function setViewArchived(archived: boolean) {
+    if (archived === viewArchived) return;
+    router.push(archived ? '/applications?view=archived' : '/applications');
+  }
 
   const counts = useMemo(() => {
     const next: Record<string, number> = { ALL: applications.length, NEW: 0, REVIEWING: 0, APPROVED: 0, REJECTED: 0 };
@@ -511,7 +520,7 @@ export default function ApplicationsManager({
           onClick={() => { setViewArchived(true); setAwaitingDdOnly(false); setStatusFilter('ALL'); }}
           className={`rounded-full px-3 py-1 text-xs font-semibold ${viewArchived ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
         >
-          Archived ({archivedApplications.length})
+          Archived{viewArchived ? ` (${archivedApplications.length})` : ''}
         </button>
       </div>
 

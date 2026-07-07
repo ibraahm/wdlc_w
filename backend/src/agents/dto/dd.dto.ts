@@ -40,10 +40,11 @@ export class UpdateDocumentDto {
   @MaxLength(2000)
   notes?: string;
 
+  // Validated as a real http(s) URL in the service; null/empty clears the link.
   @IsOptional()
   @IsString()
   @MaxLength(1000)
-  dropboxUrl?: string;
+  dropboxUrl?: string | null;
 }
 
 export class SetStageDto {

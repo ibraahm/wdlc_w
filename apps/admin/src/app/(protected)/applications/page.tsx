@@ -7,10 +7,14 @@ import OnboardingFlow from '@/components/OnboardingFlow';
 export default async function ApplicationsPage({
   searchParams,
 }: {
-  searchParams?: { application?: string };
+  searchParams?: { application?: string; view?: string };
 }) {
   const session = await getSession();
   if (!session) redirect('/login');
+
+  // The archived list is only fetched when the archived view is open — it can
+  // grow without bound and would otherwise weigh down every visit.
+  const viewArchived = searchParams?.view === 'archived';
 
   let applications: AgentApplication[] = [];
   let archivedApplications: AgentApplication[] = [];
@@ -19,7 +23,7 @@ export default async function ApplicationsPage({
   try {
     [applications, archivedApplications] = await Promise.all([
       apiListApplications(session.accessToken),
-      apiListApplications(session.accessToken, true),
+      viewArchived ? apiListApplications(session.accessToken, true) : Promise.resolve([]),
     ]);
   } catch (err) {
     error = err instanceof Error ? err.message : 'Failed to load applications';
@@ -61,6 +65,7 @@ export default async function ApplicationsPage({
           canHardDelete={canHardDelete}
           docuSignAvailable={docuSignAvailable}
           initialExpandedId={searchParams?.application}
+          viewArchived={viewArchived}
         />
       )}
     </div>

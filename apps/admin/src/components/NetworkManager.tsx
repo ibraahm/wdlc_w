@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { NetworkCountry, PayoutDetails } from '@/lib/api';
 import { createNetworkCountryAction, updateNetworkCountryAction, deleteNetworkCountryAction } from '@/lib/actions';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const PAYOUT_TYPES = ['Cash Collection', 'Mobile Money', 'Bank Transfer'];
 const MOBILE_MONEY_PROVIDERS = ['M-Pesa', 'MTN Mobile Money', 'Airtel Money', 'Orange Money', 'Tigo Pesa', 'Wave', 'EcoCash', 'Telebirr'];
@@ -15,6 +16,7 @@ const BLANK: Partial<NetworkCountry> = { name: '', payoutTypes: ['Cash Collectio
 export default function NetworkManager({ countries }: { countries: NetworkCountry[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const confirmDialog = useConfirm();
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [editId, setEditId] = useState<string | 'new' | null>(null);
@@ -63,8 +65,8 @@ export default function NetworkManager({ countries }: { countries: NetworkCountr
     });
   }
 
-  function remove(id: string, name: string) {
-    if (!confirm(`Remove "${name}" from the network map?`)) return;
+  async function remove(id: string, name: string) {
+    if (!(await confirmDialog({ title: 'Remove country', message: `Remove "${name}" from the network map?`, danger: true, confirmLabel: 'Remove' }))) return;
     startTransition(async () => {
       const res = await deleteNetworkCountryAction(id);
       if (!res.ok) setError(res.error ?? 'Delete failed');

@@ -126,8 +126,8 @@ export default function AssignmentsManager({
         </button>
       </form>
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="text-left text-gray-500 border-b border-gray-100">
               <th scope="col" className="p-3 font-medium">Course</th>

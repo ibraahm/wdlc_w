@@ -130,6 +130,7 @@ export default function UsersManager({ initialUsers, offices = [] }: UsersManage
         {users.length === 0 ? (
           <div className="px-6 py-12 text-center text-sm text-gray-400">No users found.</div>
         ) : (
+          <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead>
               <tr className="bg-gray-50">
@@ -153,6 +154,7 @@ export default function UsersManager({ initialUsers, offices = [] }: UsersManage
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

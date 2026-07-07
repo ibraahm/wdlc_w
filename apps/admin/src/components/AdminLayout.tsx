@@ -253,7 +253,7 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close menu"
               >
-                x
+                ✕
               </button>
             </div>
             {renderNav()}
