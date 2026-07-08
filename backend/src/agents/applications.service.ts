@@ -360,6 +360,34 @@ export class ApplicationsService {
     return updated;
   }
 
+  // Admin correction of anticipated volume / locations (legacy applications
+  // predate the fixed selections). Audited with before/after values — the
+  // stored application record only changes through an explicit, logged edit.
+  async updateDetails(
+    id: string,
+    dto: { anticipatedDollarVolume?: string; totalLocations?: string },
+    adminId?: string,
+  ) {
+    const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Application not found');
+
+    const data: Record<string, string> = {};
+    if (dto.anticipatedDollarVolume !== undefined) data.anticipatedDollarVolume = dto.anticipatedDollarVolume;
+    if (dto.totalLocations !== undefined) data.totalLocations = dto.totalLocations;
+    if (Object.keys(data).length === 0) return existing;
+
+    const updated = await this.prisma.agentApplication.update({ where: { id }, data });
+    await this.audit.log({
+      action: 'agent.application.details.update',
+      adminId,
+      entity: 'AgentApplication',
+      entityId: id,
+      before: { anticipatedDollarVolume: existing.anticipatedDollarVolume, totalLocations: existing.totalLocations },
+      after: data,
+    });
+    return updated;
+  }
+
   async setStatus(id: string, status: string, adminId?: string) {
     if (!APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
       throw new BadRequestException('Invalid application status');

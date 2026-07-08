@@ -24,6 +24,7 @@ import {
   apiUnarchiveApplication,
   apiForceDeleteApplication,
   apiUpdateApplicationAddress,
+  apiUpdateApplicationDetails,
   apiSendApplicationDocuSign,
   type ApplicationAddress,
   apiCreatePartner,
@@ -412,6 +413,22 @@ export async function sendApplicationDocuSignAction(
     return { ok: true, envelopeId };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Send failed' };
+  }
+}
+
+export async function updateApplicationDetailsAction(
+  id: string,
+  details: { anticipatedDollarVolume?: string; totalLocations?: string },
+): Promise<{ ok: boolean; error?: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: 'Not authenticated' };
+  try {
+    await apiUpdateApplicationDetails(session.accessToken, id, details);
+    revalidatePath('/applications');
+    revalidatePath('/agent-dd');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
   }
 }
 

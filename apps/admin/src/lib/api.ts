@@ -466,6 +466,18 @@ export async function apiForceDeleteApplication(accessToken: string, id: string)
   await handleResponse<void>(res);
 }
 
+export async function apiUpdateApplicationDetails(
+  accessToken: string,
+  id: string,
+  details: { anticipatedDollarVolume?: string; totalLocations?: string },
+): Promise<AgentApplication> {
+  const res = await authFetch(`/admin/agent-applications/${id}/details`, accessToken, {
+    method: 'PATCH',
+    body: JSON.stringify(details),
+  });
+  return handleResponse<AgentApplication>(res);
+}
+
 export async function apiUpdateApplicationAddress(
   accessToken: string,
   id: string,

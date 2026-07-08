@@ -11,6 +11,7 @@ import {
   unarchiveApplicationAction,
   forceDeleteApplicationAction,
   updateApplicationAddressAction,
+  updateApplicationDetailsAction,
   sendApplicationDocuSignAction,
   bulkArchiveApplicationsAction,
   bulkUnarchiveApplicationsAction,
@@ -30,6 +31,14 @@ const US_STATES = [
 ];
 
 const STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
+
+// Mirrors the public form's selections (backend enforces the same allowlist).
+// Legacy applications predate these fields; the defaults shown are what the
+// form now pre-selects, and admins can set the real value during review.
+const DOLLAR_VOLUMES = ['$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,000', '$250,000 - $500,000', '$500,000 - $1,000,000', 'Over $1,000,000'];
+const DEFAULT_DOLLAR_VOLUME = '$100,000 - $250,000';
+const LOCATION_COUNTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
+const DEFAULT_LOCATIONS = '1';
 
 function statusClasses(status: string): string {
   switch (status) {
@@ -112,6 +121,74 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
       <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{label}</dt>
       <dd className="mt-1 text-sm text-gray-800 whitespace-pre-wrap">{clean}</dd>
     </div>
+  );
+}
+
+// Volume & locations: shows the stored value, or the current default marked
+// as such for legacy applications, with an inline editor for managers.
+function VolumeLocationsDetail({ a, canEdit }: { a: AgentApplication; canEdit: boolean }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [vol, setVol] = useState(DOLLAR_VOLUMES.includes(a.anticipatedDollarVolume ?? '') ? a.anticipatedDollarVolume! : DEFAULT_DOLLAR_VOLUME);
+  const [loc, setLoc] = useState(LOCATION_COUNTS.includes(a.totalLocations ?? '') ? a.totalLocations! : DEFAULT_LOCATIONS);
+  const [pending, start] = useTransition();
+
+  const storedVol = a.anticipatedDollarVolume || a.monthlyVolume;
+  const display = (stored: string | null | undefined, fallback: string) =>
+    stored ? (
+      <dd className="mt-1 text-sm text-gray-800">{stored}</dd>
+    ) : (
+      <dd className="mt-1 text-sm text-gray-500">
+        {fallback} <span className="text-[11px] italic text-gray-400">(default — not provided by applicant)</span>
+      </dd>
+    );
+
+  function save() {
+    start(async () => {
+      const res = await updateApplicationDetailsAction(a.id, { anticipatedDollarVolume: vol, totalLocations: loc });
+      if (res.ok) { toast('Volume & locations updated', 'success'); setEditing(false); router.refresh(); }
+      else toast(res.error ?? 'Update failed', 'error');
+    });
+  }
+
+  if (editing) {
+    return (
+      <div className="rounded-lg border border-navy/20 bg-blue-50/40 px-3 py-2 sm:col-span-2">
+        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Anticipated volume &amp; locations</dt>
+        <dd className="mt-2 flex flex-wrap items-center gap-2">
+          <select value={vol} onChange={(e) => setVol(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-xs">
+            {DOLLAR_VOLUMES.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={loc} onChange={(e) => setLoc(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-xs">
+            {LOCATION_COUNTS.map((n) => <option key={n} value={n}>{n} location{n === '1' ? '' : 's'}</option>)}
+          </select>
+          <button type="button" onClick={save} disabled={pending} className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+            {pending ? 'Saving…' : 'Save'}
+          </button>
+          <button type="button" onClick={() => setEditing(false)} className="text-xs text-gray-500 hover:underline">Cancel</button>
+        </dd>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Anticipated monthly volume (USD)</dt>
+        {display(storedVol, DEFAULT_DOLLAR_VOLUME)}
+        {canEdit && (
+          <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
+        )}
+      </div>
+      <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Total locations</dt>
+        {display(a.totalLocations, DEFAULT_LOCATIONS)}
+        {canEdit && (
+          <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -827,8 +904,7 @@ export default function ApplicationsManager({
                     <Detail label="Previously offered money services" value={yesNo(a.providedPast, a.pastProvider)} />
                     <Detail label="Declined before" value={yesNo(a.declinedBefore, a.declinedExplain)} />
                     <Detail label="Preferred language" value={choice(a.preferredLanguage, a.preferredLanguageOther)} />
-                    <Detail label="Anticipated monthly volume (USD)" value={a.anticipatedDollarVolume || a.monthlyVolume} />
-                    <Detail label="Total locations" value={a.totalLocations} />
+                    <VolumeLocationsDetail a={a} canEdit={canManage && !viewArchived} />
                     <Detail label="Electronic signature" value={signatureLine(a)} />
                     <Detail label="Signature accepted" value={formatDateTime(a.signatureAcceptedAt)} />
                     <Detail label="Signer IP" value={a.signatureIp} />

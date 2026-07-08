@@ -74,6 +74,21 @@ export class UpdateApplicationAddressDto {
   @IsString() @MaxLength(12) @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone: string;
 }
 
+// Selection lists mirrored from the public form (agent-application-utils.ts).
+// Admin edits are constrained to the same choices applicants get.
+export const DOLLAR_VOLUME_OPTIONS = [
+  '$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,000',
+  '$250,000 - $500,000', '$500,000 - $1,000,000', 'Over $1,000,000',
+];
+export const LOCATION_COUNT_OPTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
+
+// Admin correction of volume/locations — legacy applications predate these
+// selections (free text or absent), so admins can set them during review.
+export class UpdateApplicationDetailsDto {
+  @IsOptional() @IsIn(DOLLAR_VOLUME_OPTIONS) anticipatedDollarVolume?: string;
+  @IsOptional() @IsIn(LOCATION_COUNT_OPTIONS) totalLocations?: string;
+}
+
 // Multipart fields accompanying the uploaded PDF when sending a document for
 // e-signature. The file itself is handled by the upload interceptor. Numeric
 // placement values arrive as strings and are parsed in the service.

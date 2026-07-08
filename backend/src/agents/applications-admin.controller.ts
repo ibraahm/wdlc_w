@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, Uploaded
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ApplicationsService } from './applications.service';
-import { UpdateApplicationStatusDto, UpdateApplicationAddressDto, SendDocuSignDto } from './dto/application.dto';
+import { UpdateApplicationStatusDto, UpdateApplicationAddressDto, UpdateApplicationDetailsDto, SendDocuSignDto } from './dto/application.dto';
 import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -69,6 +69,16 @@ export class ApplicationsAdminController {
     @CurrentUser('id') adminId: string,
   ) {
     return this.applications.updateAddress(id, dto, adminId);
+  }
+
+  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Patch(':id/details')
+  updateDetails(
+    @Param('id') id: string,
+    @Body() dto: UpdateApplicationDetailsDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.applications.updateDetails(id, dto, adminId);
   }
 
   // Whether the DocuSign send action is available (turned on + configured).
