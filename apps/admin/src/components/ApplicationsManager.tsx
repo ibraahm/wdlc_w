@@ -533,12 +533,21 @@ export default function ApplicationsManager({
               : 'Approve opens a linked DD file. Approved records are locked — archive or permanently delete instead.'}
           </p>
         </div>
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search name, business, email, phone, address"
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm md:max-w-sm"
-        />
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center md:w-auto">
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search name, business, email, phone, address"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm sm:w-80"
+          />
+          <a
+            href={`/api/applications/export${viewArchived ? '?archived=true' : ''}`}
+            className="shrink-0 rounded-lg border border-gray-300 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50"
+            title="Download the current queue as an Excel spreadsheet"
+          >
+            ⬇ Export Excel
+          </a>
+        </div>
       </div>
 
       {/* Bulk toolbar */}
@@ -649,6 +658,13 @@ export default function ApplicationsManager({
                   >
                     {isExpanded ? 'Hide packet' : 'View packet'}
                   </button>
+
+                  <a
+                    href={`/api/applications/${a.id}/pdf`}
+                    className="rounded-lg border border-gray-300 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Download PDF
+                  </a>
 
                   {viewArchived ? (
                     <>

@@ -453,6 +453,12 @@ export class DDService {
     return { ok: true };
   }
 
+  /** Brand logo + address for PDF headers, shared with the applications module. */
+  async brandAssets(): Promise<{ logo?: Buffer; address: string | null }> {
+    const [logo, address] = await Promise.all([this.brandLogoBuffer(), this.brandAddress()]);
+    return { logo, address };
+  }
+
   // The shared company logo (siteSetting brand.logo) as a decoded buffer.
   private async brandLogoBuffer(): Promise<Buffer | undefined> {
     const row = await this.prisma.siteSetting.findUnique({ where: { key: 'brand.logo' } });

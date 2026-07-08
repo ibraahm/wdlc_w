@@ -9,6 +9,9 @@ import {
   PRODUCTS,
   LANGUAGES,
   DOLLAR_VOLUMES,
+  DEFAULT_DOLLAR_VOLUME,
+  LOCATION_COUNTS,
+  DEFAULT_LOCATIONS,
   inputCls,
   ESIGN_CONSENT_TEXT,
   formatUsPhoneInput,
@@ -87,8 +90,8 @@ export default function AgentApplicationForm({
   const [preferredLanguage, setPreferredLanguage] = useState('');
   const [preferredLanguageOther, setPreferredLanguageOther] = useState('');
   const [monthlyVolume, setMonthlyVolume] = useState('');
-  const [anticipatedDollarVolume, setAnticipatedDollarVolume] = useState('');
-  const [totalLocations, setTotalLocations] = useState('');
+  const [anticipatedDollarVolume, setAnticipatedDollarVolume] = useState(DEFAULT_DOLLAR_VOLUME);
+  const [totalLocations, setTotalLocations] = useState(DEFAULT_LOCATIONS);
 
   // Finish
   const [howFound, setHowFound] = useState('');
@@ -164,8 +167,8 @@ export default function AgentApplicationForm({
       setCurrentProvider((d.currentProvider as string) ?? '');
       setPastProvider((d.pastProvider as string) ?? '');
       setMonthlyVolume((d.monthlyVolume as string) ?? '');
-      setAnticipatedDollarVolume((d.anticipatedDollarVolume as string) ?? '');
-      setTotalLocations((d.totalLocations as string) ?? '');
+      setAnticipatedDollarVolume((d.anticipatedDollarVolume as string) || DEFAULT_DOLLAR_VOLUME);
+      setTotalLocations((d.totalLocations as string) || DEFAULT_LOCATIONS);
       setHowFound((d.howFound as string) ?? '');
       setHowFoundOther((d.howFoundOther as string) ?? '');
       setComments((d.comments as string) ?? '');
@@ -630,6 +633,8 @@ export default function AgentApplicationForm({
               </select>
             </Field>
 
+            <div className="rounded-lg border border-[#d9e0e8] bg-white p-4 space-y-4">
+              <p className="text-sm font-bold text-primary-strong">Money transfer experience</p>
             <Field label="Do you currently offer money transfer services?" required>
               <YesNo name="currentlyProvides" value={currentlyProvides} onChange={setCurrentlyProvides} />
             </Field>
@@ -657,6 +662,10 @@ export default function AgentApplicationForm({
               </Field>
             )}
 
+            </div>
+
+            <div className="rounded-lg border border-[#d9e0e8] bg-white p-4 space-y-4">
+              <p className="text-sm font-bold text-primary-strong">Your customers &amp; expected activity</p>
             <Field label="What is the preferred language for your consumer base?">
               <select value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)} className={inputCls}>
                 <option value="">Select…</option>
@@ -677,10 +686,13 @@ export default function AgentApplicationForm({
                 </select>
               </Field>
               {isBusiness && (
-                <Field label="Total # of Locations" required>
-                  <input value={totalLocations} onChange={(e) => setTotalLocations(e.target.value)} className={inputCls} />
+                <Field label="Total # of locations" required>
+                  <select value={totalLocations} onChange={(e) => setTotalLocations(e.target.value)} className={inputCls}>
+                    {LOCATION_COUNTS.map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
                 </Field>
               )}
+            </div>
             </div>
           </div>
         )}

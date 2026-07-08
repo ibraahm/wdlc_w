@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { ApplicationsService } from './applications.service';
 import { UpdateApplicationStatusDto, UpdateApplicationAddressDto, SendDocuSignDto } from './dto/application.dto';
 import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
@@ -21,6 +22,33 @@ export class ApplicationsAdminController {
     @Query('archived') archived?: string,
   ) {
     return this.applications.listAll(status, user.id, user.role, archived === 'true');
+  }
+
+  // Excel of the (role-scoped) queue. Registered before any :id route so
+  // "export.xlsx" is never captured as an id.
+  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Get('export.xlsx')
+  async exportExcel(@CurrentUser() user: AuthUser, @Query('archived') archived: string | undefined, @Res() res: Response) {
+    const buf = await this.applications.exportExcel(user.id, user.role, archived === 'true');
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.set({
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="agent-applications-${stamp}.xlsx"`,
+      'Content-Length': buf.length,
+    });
+    res.end(buf);
+  }
+
+  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Get(':id/pdf')
+  async exportPdf(@Param('id') id: string, @CurrentUser('id') adminId: string, @Res() res: Response) {
+    const { pdf, filename } = await this.applications.exportPdf(id, adminId);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Length': pdf.length,
+    });
+    res.end(pdf);
   }
 
   @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')

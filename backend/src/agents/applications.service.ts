@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DDService } from './dd.service';
@@ -400,6 +401,73 @@ export class ApplicationsService {
       await this.dd.ensureFileForApplication(id, adminId);
     }
     return updated;
+  }
+
+  /** One-page branded PDF of a single application (works with or without a DD file). */
+  async exportPdf(id: string, adminId?: string): Promise<{ pdf: Buffer; filename: string }> {
+    const app = await this.prisma.agentApplication.findUnique({ where: { id } });
+    if (!app) throw new NotFoundException('Application not found');
+    const { logo, address } = await this.dd.brandAssets();
+    const pdf = await buildAgentApplicationPdf(app, { logo, address });
+    const safe = `${app.firstName} ${app.lastName}`.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'applicant';
+    if (adminId) {
+      await this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
+    }
+    return { pdf, filename: `application-${safe}.pdf` };
+  }
+
+  /** Excel export of the (role-scoped) application queue for reporting. */
+  async exportExcel(adminId: string, role: string | undefined, archived = false): Promise<Buffer> {
+    const apps = await this.listAll(undefined, adminId, role, archived);
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(archived ? 'Archived applications' : 'Applications');
+    ws.columns = [
+      { header: 'Submitted', key: 'createdAt', width: 12 },
+      { header: 'Status', key: 'status', width: 11 },
+      { header: 'DD stage', key: 'ddStage', width: 15 },
+      { header: 'Type', key: 'applicantType', width: 11 },
+      { header: 'First name', key: 'firstName', width: 14 },
+      { header: 'Last name', key: 'lastName', width: 14 },
+      { header: 'Company', key: 'company', width: 24 },
+      { header: 'Email', key: 'email', width: 26 },
+      { header: 'Phone', key: 'businessPhone', width: 14 },
+      { header: 'Street', key: 'businessStreet', width: 26 },
+      { header: 'City', key: 'businessCity', width: 16 },
+      { header: 'State', key: 'businessState', width: 14 },
+      { header: 'ZIP', key: 'businessZip', width: 10 },
+      { header: 'Business type', key: 'businessType', width: 16 },
+      { header: 'Products', key: 'productsOffered', width: 18 },
+      { header: 'Anticipated volume', key: 'anticipatedDollarVolume', width: 20 },
+      { header: 'Locations', key: 'totalLocations', width: 10 },
+      { header: 'Current provider', key: 'currentProvider', width: 18 },
+      { header: 'Past provider', key: 'pastProvider', width: 18 },
+      { header: 'Declined before', key: 'declinedBefore', width: 13 },
+      { header: 'Preferred language', key: 'preferredLanguage', width: 16 },
+      { header: 'How found', key: 'howFound', width: 22 },
+      { header: 'Signed by', key: 'signatureName', width: 18 },
+      { header: 'Signed at', key: 'signatureAcceptedAt', width: 12 },
+    ];
+    ws.getRow(1).font = { bold: true };
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+
+    for (const a of apps) {
+      ws.addRow({
+        ...a,
+        createdAt: a.createdAt.toISOString().slice(0, 10),
+        signatureAcceptedAt: a.signatureAcceptedAt ? a.signatureAcceptedAt.toISOString().slice(0, 10) : '',
+        declinedBefore: a.declinedBefore ? 'Yes' : 'No',
+        ddStage: a.ddFile?.stage ?? '',
+      });
+    }
+
+    await this.audit.log({
+      action: 'agent.application.export_excel',
+      adminId,
+      entity: 'AgentApplication',
+      after: { rows: apps.length, archived },
+    });
+    return Buffer.from(await wb.xlsx.writeBuffer());
   }
 
   async remove(id: string, adminId?: string) {
