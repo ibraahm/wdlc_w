@@ -74,6 +74,23 @@ export class UpdateApplicationAddressDto {
   @IsString() @MaxLength(12) @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone: string;
 }
 
+const BUSINESS_TYPES = [
+  'Check Casher', 'Convenience Store', 'Ethnic Grocery', 'Grocery', 'Liquor Store',
+  'Multi Service', 'Pharmacy', 'Port', 'Other', 'Biller (Receiving Payments)',
+];
+
+// Admin correction of the applicant's identity/business fields. The signature
+// block, consent text, and submission metadata are deliberately NOT editable —
+// they are the attested record. Every edit is audited with before/after.
+export class UpdateApplicantDto {
+  @IsOptional() @IsString() @MaxLength(120) firstName?: string;
+  @IsOptional() @IsString() @MaxLength(120) lastName?: string;
+  @IsOptional() @IsString() @MaxLength(200) company?: string;
+  @IsOptional() @IsEmail() @MaxLength(200) email?: string;
+  @IsOptional() @IsIn(BUSINESS_TYPES) businessType?: string;
+  @IsOptional() @IsString() @MaxLength(200) businessTypeOther?: string;
+}
+
 // Selection lists mirrored from the public form (agent-application-utils.ts).
 // Admin edits are constrained to the same choices applicants get.
 export const DOLLAR_VOLUME_OPTIONS = [

@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, Uploaded
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ApplicationsService } from './applications.service';
-import { UpdateApplicationStatusDto, UpdateApplicationAddressDto, UpdateApplicationDetailsDto, SendDocuSignDto } from './dto/application.dto';
+import { UpdateApplicationStatusDto, UpdateApplicationAddressDto, UpdateApplicationDetailsDto, UpdateApplicantDto, SendDocuSignDto } from './dto/application.dto';
 import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -69,6 +69,16 @@ export class ApplicationsAdminController {
     @CurrentUser('id') adminId: string,
   ) {
     return this.applications.updateAddress(id, dto, adminId);
+  }
+
+  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Patch(':id/applicant')
+  updateApplicant(
+    @Param('id') id: string,
+    @Body() dto: UpdateApplicantDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.applications.updateApplicant(id, dto, adminId);
   }
 
   @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')

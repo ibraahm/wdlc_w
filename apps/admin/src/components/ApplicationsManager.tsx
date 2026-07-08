@@ -12,6 +12,7 @@ import {
   forceDeleteApplicationAction,
   updateApplicationAddressAction,
   updateApplicationDetailsAction,
+  updateApplicantAction,
   sendApplicationDocuSignAction,
   bulkArchiveApplicationsAction,
   bulkUnarchiveApplicationsAction,
@@ -39,6 +40,7 @@ const DOLLAR_VOLUMES = ['$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,0
 const DEFAULT_DOLLAR_VOLUME = '$100,000 - $250,000';
 const LOCATION_COUNTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
 const DEFAULT_LOCATIONS = '1';
+const BUSINESS_TYPES = ['Check Casher', 'Convenience Store', 'Ethnic Grocery', 'Grocery', 'Liquor Store', 'Multi Service', 'Pharmacy', 'Port', 'Other', 'Biller (Receiving Payments)'];
 
 function statusClasses(status: string): string {
   switch (status) {
@@ -209,6 +211,91 @@ function CountCard({ label, value, active, onClick }: {
       <span className="block text-2xl font-bold">{value}</span>
       <span className={`text-xs ${active ? 'text-white/75' : 'text-gray-400'}`}>{label}</span>
     </button>
+  );
+}
+
+// Corrects the applicant's identity/business fields. The signature block and
+// submission metadata are not editable — they are the attested record.
+function ApplicantEditor({
+  app,
+  pending,
+  onSave,
+  onCancel,
+}: {
+  app: AgentApplication;
+  pending: boolean;
+  onSave: (fields: { firstName: string; lastName: string; company?: string; email: string; businessType?: string; businessTypeOther?: string }) => void;
+  onCancel: () => void;
+}) {
+  const [firstName, setFirstName] = useState(app.firstName);
+  const [lastName, setLastName] = useState(app.lastName);
+  const [company, setCompany] = useState(app.company ?? '');
+  const [email, setEmail] = useState(app.email);
+  const [businessType, setBusinessType] = useState(app.businessType ?? '');
+  const [businessTypeOther, setBusinessTypeOther] = useState(app.businessTypeOther ?? '');
+  const [err, setErr] = useState('');
+
+  const fieldCls = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30';
+
+  function submit() {
+    setErr('');
+    if (!firstName.trim() || !lastName.trim()) { setErr('First and last name are required.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Enter a valid email address.'); return; }
+    onSave({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      company: company.trim(),
+      email: email.trim(),
+      ...(businessType ? { businessType, businessTypeOther: businessType === 'Other' ? businessTypeOther.trim() : '' } : {}),
+    });
+  }
+
+  return (
+    <div>
+      <p className="mb-1 text-sm font-semibold text-gray-900">Edit applicant</p>
+      <p className="mb-3 text-xs text-gray-500">
+        Corrections are audited with before/after values. The electronic signature, consent, and submission details cannot be changed.
+        {app.ddFile ? ' If the DD file was named after this applicant, its name follows the correction.' : ''}
+      </p>
+      {err && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{err}</div>}
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">First name</span>
+          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Last name</span>
+          <input value={lastName} onChange={(e) => setLastName(e.target.value)} className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Company / business name</span>
+          <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Leave empty for individual applicants" className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Email</span>
+          <input value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Business type</span>
+          <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={fieldCls}>
+            <option value="">Keep unchanged</option>
+            {BUSINESS_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        {businessType === 'Other' && (
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Other business type</span>
+            <input value={businessTypeOther} onChange={(e) => setBusinessTypeOther(e.target.value)} className={fieldCls} />
+          </label>
+        )}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={submit} disabled={pending} className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+          {pending ? 'Saving…' : 'Save applicant'}
+        </button>
+        <button type="button" onClick={onCancel} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
+      </div>
+    </div>
   );
 }
 
@@ -420,6 +507,7 @@ export default function ApplicationsManager({
   const [query, setQuery] = useState('');
   const [awaitingDdOnly, setAwaitingDdOnly] = useState(false);
   const [editingAddress, setEditingAddress] = useState<string | null>(null);
+  const [editingApplicant, setEditingApplicant] = useState<string | null>(null);
   const [signingId, setSigningId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
@@ -514,6 +602,14 @@ export default function ApplicationsManager({
     startTransition(async () => {
       const res = await updateApplicationAddressAction(id, address);
       if (res.ok) { toast('Address updated', 'success'); setEditingAddress(null); router.refresh(); } else { setError(res.error ?? 'Update failed'); toast(res.error ?? 'Update failed', 'error'); }
+    });
+  }
+
+  function saveApplicant(id: string, fields: { firstName: string; lastName: string; company?: string; email: string; businessType?: string; businessTypeOther?: string }) {
+    setError('');
+    startTransition(async () => {
+      const res = await updateApplicantAction(id, fields);
+      if (res.ok) { toast('Applicant updated', 'success'); setEditingApplicant(null); router.refresh(); } else { setError(res.error ?? 'Update failed'); toast(res.error ?? 'Update failed', 'error'); }
     });
   }
 
@@ -802,7 +898,18 @@ export default function ApplicationsManager({
                       {canManage && (
                         <button
                           type="button"
-                          onClick={() => setEditingAddress(editingAddress === a.id ? null : a.id)}
+                          onClick={() => { setEditingApplicant(editingApplicant === a.id ? null : a.id); setEditingAddress(null); }}
+                          disabled={isPending}
+                          className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                          title="Correct the applicant's name, business, email, or business type"
+                        >
+                          {editingApplicant === a.id ? 'Close applicant' : 'Edit applicant'}
+                        </button>
+                      )}
+                      {canManage && (
+                        <button
+                          type="button"
+                          onClick={() => { setEditingAddress(editingAddress === a.id ? null : a.id); setEditingApplicant(null); }}
                           disabled={isPending}
                           className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                           title="Correct the business/service address"
@@ -858,6 +965,17 @@ export default function ApplicationsManager({
                   )}
                 </div>
               </div>
+
+              {editingApplicant === a.id && !viewArchived && (
+                <div className="border-t border-gray-200 bg-gray-50 p-4">
+                  <ApplicantEditor
+                    app={a}
+                    pending={isPending}
+                    onSave={(fields) => saveApplicant(a.id, fields)}
+                    onCancel={() => setEditingApplicant(null)}
+                  />
+                </div>
+              )}
 
               {editingAddress === a.id && !viewArchived && (
                 <div className="border-t border-gray-200 bg-gray-50 p-4">

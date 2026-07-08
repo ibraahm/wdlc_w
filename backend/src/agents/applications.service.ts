@@ -360,6 +360,68 @@ export class ApplicationsService {
     return updated;
   }
 
+  // Admin correction of applicant identity/business fields (typos, name
+  // changes, wrong email). Signature/consent/submission metadata stay
+  // immutable. If the linked DD file's agentName was derived from the old
+  // name it is kept in sync, so the register doesn't drift.
+  async updateApplicant(
+    id: string,
+    dto: { firstName?: string; lastName?: string; company?: string; email?: string; businessType?: string; businessTypeOther?: string },
+    adminId?: string,
+  ) {
+    const existing = await this.prisma.agentApplication.findUnique({
+      where: { id },
+      include: { ddFile: { select: { id: true, agentName: true } } },
+    });
+    if (!existing) throw new NotFoundException('Application not found');
+
+    const data: Record<string, string | null> = {};
+    if (dto.firstName !== undefined) {
+      if (!dto.firstName.trim()) throw new BadRequestException('First name cannot be empty');
+      data.firstName = dto.firstName.trim();
+    }
+    if (dto.lastName !== undefined) {
+      if (!dto.lastName.trim()) throw new BadRequestException('Last name cannot be empty');
+      data.lastName = dto.lastName.trim();
+    }
+    if (dto.company !== undefined) data.company = dto.company.trim() || null;
+    if (dto.email !== undefined) {
+      if (!dto.email.trim()) throw new BadRequestException('Email cannot be empty');
+      data.email = dto.email.trim();
+    }
+    if (dto.businessType !== undefined) {
+      data.businessType = dto.businessType;
+      // "Other" detail only makes sense alongside the Other type.
+      data.businessTypeOther = dto.businessType === 'Other' ? (dto.businessTypeOther?.trim() || null) : null;
+    }
+    if (Object.keys(data).length === 0) return existing;
+
+    const updated = await this.prisma.agentApplication.update({ where: { id }, data });
+
+    // Keep a derived DD-file name in step with the corrected applicant.
+    const derive = (company: string | null, first: string, last: string) => company?.trim() || `${first} ${last}`.trim();
+    const oldDerived = derive(existing.company, existing.firstName, existing.lastName);
+    const newDerived = derive(updated.company, updated.firstName, updated.lastName);
+    let ddRenamed = false;
+    if (existing.ddFile && existing.ddFile.agentName === oldDerived && newDerived !== oldDerived) {
+      await this.prisma.agentDDFile.update({ where: { id: existing.ddFile.id }, data: { agentName: newDerived } });
+      ddRenamed = true;
+    }
+
+    await this.audit.log({
+      action: 'agent.application.applicant.update',
+      adminId,
+      entity: 'AgentApplication',
+      entityId: id,
+      before: {
+        firstName: existing.firstName, lastName: existing.lastName, company: existing.company,
+        email: existing.email, businessType: existing.businessType, businessTypeOther: existing.businessTypeOther,
+      },
+      after: { ...data, ...(ddRenamed ? { ddFileAgentName: newDerived } : {}) },
+    });
+    return updated;
+  }
+
   // Admin correction of anticipated volume / locations (legacy applications
   // predate the fixed selections). Audited with before/after values — the
   // stored application record only changes through an explicit, logged edit.
