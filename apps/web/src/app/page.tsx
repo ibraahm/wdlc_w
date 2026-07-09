@@ -1,6 +1,9 @@
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
 import { defaultHomeBlocks } from '@/lib/homeBlocks';
+import { Section, SectionHeading, ButtonPrimary } from '@/components/ui';
+import SendMoneyWidget from '@/components/SendMoneyWidget';
+import { getCorridors } from '@/lib/corridors';
 
 export async function generateMetadata() {
   const page = await getCmsPage('home');
@@ -20,7 +23,32 @@ function hasContent(blocks: unknown): boolean {
 }
 
 export default async function HomePage() {
-  const cmsPage = await getCmsPage('home');
+  const [cmsPage, corridors] = await Promise.all([getCmsPage('home'), getCorridors()]);
   const blocks = hasContent(cmsPage?.blocks) ? cmsPage!.blocks : defaultHomeBlocks;
-  return <BlockRenderer blocks={blocks} />;
+  const widgetCountries = corridors.map((c) => ({ name: c.name, slug: c.slug, payoutTypes: c.payoutTypes }));
+
+  return (
+    <>
+      <BlockRenderer blocks={blocks} />
+
+      {widgetCountries.length > 0 && (
+        <Section muted>
+          <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
+            <div>
+              <SectionHeading
+                title="Send money home in minutes"
+                subtitle="Choose where you're sending and how your family receives it — cash pickup, bank deposit, or mobile wallet. World Direct Link is a licensed U.S. money transmitter serving diaspora families since 1999."
+              />
+              <div style={{ marginTop: '8px' }}>
+                <ButtonPrimary href="/send-money">See all countries we serve</ButtonPrimary>
+              </div>
+            </div>
+            <div className="lg:justify-self-end">
+              <SendMoneyWidget countries={widgetCountries} />
+            </div>
+          </div>
+        </Section>
+      )}
+    </>
+  );
 }
