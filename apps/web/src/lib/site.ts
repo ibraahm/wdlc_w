@@ -28,6 +28,35 @@ export const company = {
   complianceFax: '404-751-2809',
 } as const;
 
+// ── Policy effective dates ───────────────────────────────────────────────────
+// Single source of truth for the "Effective date" shown on every legal / policy
+// page. Update the date here whenever the corresponding policy text is revised
+// - this is the record customers and regulators rely on, so it must reflect a
+// real revision, never an auto-generated "current year". Keyed by route path.
+// Dates are ISO (YYYY-MM-DD) and rendered human-readable at display time.
+export const policyDates: Record<string, string> = {
+  '/terms': '2026-06-20',
+  '/privacy': '2026-06-20',
+  '/licenses': '2026-06-20',
+  '/compliance': '2026-06-20',
+  '/legal/cookies': '2026-06-20',
+  '/legal/electronic-communications': '2026-06-20',
+};
+
+/** Format an ISO date (YYYY-MM-DD) as "Month D, YYYY" without timezone drift. */
+export function formatPolicyDate(input: string): string {
+  // Anchor at midday UTC so the calendar date never shifts across time zones.
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(input) ? new Date(`${input}T12:00:00Z`) : new Date(input);
+  if (Number.isNaN(d.getTime())) return input;
+  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
+
+/** Human-readable effective date for a policy route, or null if none is set. */
+export function policyEffectiveDate(path: string): string | null {
+  const iso = policyDates[path];
+  return iso ? formatPolicyDate(iso) : null;
+}
+
 // Agent portal lives at portal.worlddirectlink.com in production. The env var
 // overrides this (e.g. http://localhost:3001 in dev), but the default is the
 // production URL so links never fall back to localhost on the live site.

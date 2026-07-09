@@ -1,4 +1,4 @@
-import { PageHero, Section, Prose } from '@/components/ui';
+import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -27,6 +27,7 @@ export default async function ElectronicCommunicationsPage() {
           <PageHero title="Electronic Communications Consent" />
           <Section>
             <div className="max-w-3xl">
+              <EffectiveDate path="/legal/electronic-communications" className="mb-6" />
               <Prose>
                 <p>
                   <em>Last updated: {new Date().getFullYear()}.</em> This Electronic Communications Consent

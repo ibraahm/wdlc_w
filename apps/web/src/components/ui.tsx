@@ -1,9 +1,35 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { policyEffectiveDate, formatPolicyDate } from '@/lib/site';
 
 // ── Shell container ───────────────────────────────────────────────────────────
 export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`shell ${className}`}>{children}</div>;
+}
+
+// ── Policy effective date ─────────────────────────────────────────────────────
+// Consistent "Effective date" line for legal / policy pages. Reads the central
+// source of truth in site.ts by route path. When the page is CMS-managed, pass
+// the CMS `updatedAt` so the shown date tracks the actual last edit; otherwise
+// the maintained constant date is used. Never renders an auto-generated year.
+export function EffectiveDate({
+  path,
+  cmsUpdatedAt,
+  label = 'Effective date',
+  className = '',
+}: {
+  path: string;
+  cmsUpdatedAt?: string | null;
+  label?: string;
+  className?: string;
+}) {
+  const date = cmsUpdatedAt ? formatPolicyDate(cmsUpdatedAt) : policyEffectiveDate(path);
+  if (!date) return null;
+  return (
+    <p className={`text-sm text-gray-500 ${className}`}>
+      <time dateTime={cmsUpdatedAt ?? undefined}>{label}: {date}</time>
+    </p>
+  );
 }
 
 // ── Page hero (interior pages) ───────────────────────────────────────────────

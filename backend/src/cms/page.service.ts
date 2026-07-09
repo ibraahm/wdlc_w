@@ -11,6 +11,21 @@ export class PageService {
     return { ...page, blocks: JSON.parse(page.blocks || '[]') };
   }
 
+  // Full content snapshot recorded in the audit trail so a policy/page edit
+  // keeps a complete "previous version" (title, description, SEO, status and the
+  // block content), not just the title. This is what makes the audit log a real
+  // change history a compliance reviewer can diff and reconstruct from.
+  private snapshot(page: any) {
+    return {
+      title: page.title,
+      description: page.description ?? null,
+      status: page.status,
+      seoTitle: page.seoTitle ?? null,
+      seoDescription: page.seoDescription ?? null,
+      blocks: page.blocks ?? '[]',
+    };
+  }
+
   async findAll(status?: string) {
     return this.prisma.page.findMany({
       where: status ? { status } : undefined,
@@ -49,7 +64,7 @@ export class PageService {
         ...(dto.seoDescription !== undefined ? { seoDescription: dto.seoDescription } : {}),
       },
     });
-    await this.audit.log({ action: 'page.update', adminId, entity: 'Page', entityId: page.id, before: { title: page.title }, after: { title: updated.title } });
+    await this.audit.log({ action: 'page.update', adminId, entity: 'Page', entityId: page.id, before: this.snapshot(page), after: this.snapshot(updated) });
     return this.deserialize(updated);
   }
 
