@@ -4,6 +4,7 @@ import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
 import { PORTAL_URL } from '@/lib/site';
 import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
+import { getCorridors, payoutMethods } from '@/lib/corridors';
 
 export const metadata = {
   title: 'Find a World Direct Link Money Transfer Location | Send Money to Somalia, Ethiopia & Africa',
@@ -11,8 +12,23 @@ export const metadata = {
     'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Ethiopia, across Africa and the Middle East — cash pickup, bank deposit and mobile wallet payout.',
 };
 
-export default async function FindAnAgentPage() {
-  const agents = await getAgentLocations();
+export default async function FindAnAgentPage({
+  searchParams,
+}: {
+  searchParams?: { to?: string; payout?: string };
+}) {
+  const [agents, corridors] = await Promise.all([getAgentLocations(), getCorridors()]);
+
+  // Carry the corridor context from the Send Money widget. Validate the
+  // destination against the real network map (so only genuine corridors echo),
+  // and only surface a payout method the destination actually supports.
+  const toParam = searchParams?.to?.trim();
+  const destination = toParam
+    ? corridors.find((c) => c.name.toLowerCase() === toParam.toLowerCase())
+    : undefined;
+  const payoutParam = searchParams?.payout?.trim();
+  const destMethods = destination ? payoutMethods(destination) : [];
+  const chosenPayout = payoutParam && destMethods.includes(payoutParam) ? payoutParam : undefined;
 
   return (
     <>
@@ -27,9 +43,24 @@ export default async function FindAnAgentPage() {
 
       <PageHero
         eyebrow="World Direct Link, Corp. — Money Transmission Locations"
-        title="Find an Agent"
+        title={destination ? `Find an Agent to Send to ${destination.name}` : 'Find an Agent'}
         subtitle="Locate an authorized World Direct Link money-transmission location to send money to Somalia, Ethiopia, across Africa and the Middle East. Search the map or browse the network list."
       />
+
+      {destination && (
+        <Section>
+          <Callout variant="gold">
+            You&rsquo;re sending to <strong>{destination.name}</strong>
+            {chosenPayout ? <> by <strong>{chosenPayout}</strong></> : null}. Find your nearest authorized
+            World Direct Link agent below to start your transfer — {destMethods.join(', ')} available for{' '}
+            {destination.name}.{' '}
+            <Link href={`/send-money/${destination.slug}`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+              Back to {destination.name} details
+            </Link>
+            .
+          </Callout>
+        </Section>
+      )}
 
       <Section>
         {agents.length === 0 ? (

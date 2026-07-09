@@ -1,5 +1,6 @@
 import { getCmsNetworkCountries, type CmsNetworkCountry } from './cms';
 import { SITE_URL } from './locations-seo';
+import { countryFacts, isOriginCountry } from './country-facts';
 
 // ── Corridor SEO model ───────────────────────────────────────────────────────
 // "Corridor" = USA → destination country. One indexable page per country,
@@ -52,6 +53,8 @@ export async function getCorridors(): Promise<Corridor[]> {
   const bySlug = new Map<string, Corridor>();
   for (const c of countries) {
     if (c.active === false) continue;
+    // The USA is the origin, not a destination — never a corridor.
+    if (isOriginCountry(c.name)) continue;
     const slug = countrySlug(c.name);
     // The network map is admin-editable, so two country names could slugify
     // to the same string (e.g. "Congo" and "Congo."). Keep the first so a
@@ -60,6 +63,15 @@ export async function getCorridors(): Promise<Corridor[]> {
   }
   return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** Admin-authored free-text overview for a corridor, if set on the network map. */
+export function corridorOverview(c: Corridor): string | null {
+  const raw = (c.payoutDetails as { overview?: string } | undefined)?.overview;
+  return raw && raw.trim() ? raw.trim() : null;
+}
+
+// Re-export so pages import corridor helpers + facts from one place.
+export { countryFacts } from './country-facts';
 
 export async function getCorridor(slug: string): Promise<Corridor | null> {
   const corridors = await getCorridors();
@@ -106,6 +118,7 @@ export function corridorFaqJsonLd(c: Corridor, faqs: { q: string; a: string }[])
 
 export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
   const methods = payoutMethods(c);
+  const facts = countryFacts(c.name);
   return [
     {
       q: `How can I send money from the USA to ${c.name}?`,
@@ -115,6 +128,12 @@ export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
       q: `How is money received in ${c.name}?`,
       a: `Recipients in ${c.name} can receive funds by ${methods.join(', ')}, depending on the payout partner in that market.`,
     },
+    ...(facts
+      ? [{
+          q: `What currency is used in ${c.name}?`,
+          a: `The national currency of ${c.name} is the ${facts.currency} (${facts.code}). ${c.name} is located in ${facts.region}.`,
+        }]
+      : []),
     {
       q: `Is World Direct Link licensed to send money to ${c.name}?`,
       a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID 1119263). See our licenses page for state-by-state details.`,
