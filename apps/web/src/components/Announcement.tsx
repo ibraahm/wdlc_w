@@ -36,8 +36,8 @@ export default function Announcement({ items }: { items: AnnouncementConfig[] })
   const popup = items.find(hasPopup) ?? null;
 
   const [dismissed, setDismissed] = useState<Set<number>>(new Set());
-  const [popupOpen, setPopupOpen] = useState(true);
   const barsRef = useRef<HTMLDivElement>(null);
+  const popupToggleRef = useRef<HTMLInputElement>(null);
 
   const anyBarVisible = bars.some((_, i) => !dismissed.has(i));
 
@@ -59,18 +59,33 @@ export default function Announcement({ items }: { items: AnnouncementConfig[] })
     };
   }, [anyBarVisible]);
 
-  // Popup: Escape to close, lock body scroll while open.
+  // Popup: an uncontrolled checkbox is the source of truth for "dismissed" so
+  // the notice can ALWAYS be closed with pure HTML/CSS (see the <label> close
+  // controls) even if JS never hydrates - a blocking popup must never be able
+  // to trap the page. JS only adds enhancements: Escape-to-close and body
+  // scroll-lock synced to the checkbox. All of it is optional.
   useEffect(() => {
-    if (!popup || !popupOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPopupOpen(false);
-    document.addEventListener('keydown', onKey);
+    const box = popupToggleRef.current;
+    if (!popup || !box) return;
     const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const syncScroll = () => {
+      document.body.style.overflow = box.checked ? prev : 'hidden';
+    };
+    syncScroll();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !box.checked) {
+        box.checked = true;
+        syncScroll();
+      }
+    };
+    box.addEventListener('change', syncScroll);
+    document.addEventListener('keydown', onKey);
     return () => {
+      box.removeEventListener('change', syncScroll);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [popup, popupOpen]);
+  }, [popup]);
 
   return (
     <>
@@ -108,30 +123,44 @@ export default function Announcement({ items }: { items: AnnouncementConfig[] })
         </div>
       )}
 
-      {popup && popupOpen && (
-        <div
-          className="announcement-popup"
-          role="dialog"
-          aria-modal="true"
-          aria-label={popup.title || 'Site announcement'}
-          onClick={(e) => { if (e.target === e.currentTarget) setPopupOpen(false); }}
-        >
-          <div className={`announcement-popup__card announcement-popup__card--${popup.variant ?? 'info'}`}>
-            <button type="button" className="announcement-popup__close" aria-label="Close" onClick={() => setPopupOpen(false)}>
-              ×
-            </button>
-            {popup.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="announcement-popup__img" src={popup.imageUrl} alt="" />
-            )}
-            <div className="announcement-popup__body">
-              {popup.title && <h2 className="announcement-popup__title">{popup.title}</h2>}
-              <p className="announcement-popup__text">{popup.message}</p>
-              {popup.link && (
-                <a className="announcement-popup__cta" href={popup.link} target="_blank" rel="noopener noreferrer">
-                  {popup.linkLabel || 'Learn more'}
-                </a>
+      {popup && (
+        <div className="announcement-popup-root">
+          {/* Uncontrolled checkbox drives visibility via CSS (:checked hides the
+              overlay). The close controls below are <label>s bound to it, so the
+              popup is dismissible with zero JavaScript. */}
+          <input
+            ref={popupToggleRef}
+            type="checkbox"
+            id="wdl-ann-popup"
+            className="announcement-popup__toggle"
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+          <div
+            className="announcement-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-label={popup.title || 'Site announcement'}
+          >
+            {/* Full-bleed backdrop label: click-outside closes, no JS needed. */}
+            <label htmlFor="wdl-ann-popup" className="announcement-popup__backdrop" aria-label="Close announcement" />
+            <div className={`announcement-popup__card announcement-popup__card--${popup.variant ?? 'info'}`}>
+              <label htmlFor="wdl-ann-popup" className="announcement-popup__close" role="button" aria-label="Close">
+                ×
+              </label>
+              {popup.imageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="announcement-popup__img" src={popup.imageUrl} alt="" />
               )}
+              <div className="announcement-popup__body">
+                {popup.title && <h2 className="announcement-popup__title">{popup.title}</h2>}
+                <p className="announcement-popup__text">{popup.message}</p>
+                {popup.link && (
+                  <a className="announcement-popup__cta" href={popup.link} target="_blank" rel="noopener noreferrer">
+                    {popup.linkLabel || 'Learn more'}
+                  </a>
+                )}
+              </div>
             </div>
           </div>
         </div>
