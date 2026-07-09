@@ -65,7 +65,7 @@ const APPLICATION_SELECT = {
 } as const;
 
 // Slim variant for list views: the DD register and active-branch list only
-// render the applicant's name, contact, address, status and date — shipping
+// render the applicant's name, contact, address, status and date - shipping
 // the full 30-field application (questionnaire + signature block) for every
 // row makes those endpoints needlessly heavy. The detail view keeps the full
 // APPLICATION_SELECT.
@@ -403,7 +403,7 @@ export class DDService {
     if (!file) throw new NotFoundException('DD file not found');
     const label = (dto.label || '').trim();
     if (!label) throw new BadRequestException('A document name is required.');
-    void adminId; // signature tracking is operational record-keeping — not audited
+    void adminId; // signature tracking is operational record-keeping - not audited
     const row = await this.prisma.dDSignatureDoc.create({
       data: { ddFileId, label, method: dto.method?.trim() || null },
     });
@@ -579,7 +579,7 @@ export class DDService {
       const year = expiry.getUTCFullYear();
       const maxYear = new Date().getUTCFullYear() + 30;
       if (year < 2000 || year > maxYear) {
-        throw new BadRequestException(`Enter a real date — the year must be between 2000 and ${maxYear}`);
+        throw new BadRequestException(`Enter a real date - the year must be between 2000 and ${maxYear}`);
       }
     }
     const status = computeDocStatus({ present, applicable, dateBasis, recheckMonths, date: expiry });
@@ -844,7 +844,7 @@ export class DDService {
       const year = d.getUTCFullYear();
       const maxYear = new Date().getUTCFullYear() + 30;
       if (isNaN(d.getTime()) || year < 2000 || year > maxYear) {
-        throw new BadRequestException(`Enter a real next-review date — the year must be between 2000 and ${maxYear}`);
+        throw new BadRequestException(`Enter a real next-review date - the year must be between 2000 and ${maxYear}`);
       }
       nextReviewDueAt = d;
     }

@@ -78,7 +78,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
             <h1 style={{ marginTop: '12px' }}>Send Money to {c.name} from the USA</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
               Send money from the United States to {c.name}{facts ? `, in ${facts.region},` : ''} with World
-              Direct Link — a licensed U.S. money transmitter serving diaspora families since 1999. Your
+              Direct Link - a licensed U.S. money transmitter serving diaspora families since 1999. Your
               recipient in {c.name} can receive funds by {methods.join(', ')}
               {facts ? `, and ${c.name}'s national currency is the ${facts.currency} (${facts.code})` : ''}.
             </p>
@@ -113,7 +113,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
       </Section>
 
       {/* Distinctive, verifiable per-country facts (currency + region) and any
-          admin-authored overview — no fees, rates, or invented statistics. */}
+          admin-authored overview - no fees, rates, or invented statistics. */}
       {(facts || overview) && (
         <Section>
           <SectionHeading title={`Good to know about ${c.name}`} />
@@ -156,7 +156,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
       )}
 
       <Section>
-        <SectionHeading title={`Sending money to ${c.name} — questions & answers`} />
+        <SectionHeading title={`Sending money to ${c.name} - questions & answers`} />
         <div className="space-y-4" style={{ maxWidth: '760px' }}>
           {faqs.map((f) => (
             <div key={f.q} className="rounded-xl border border-[#e4e9ef] bg-white p-5">
@@ -168,7 +168,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
       </Section>
 
       <Section muted>
-        <SectionHeading title="Other countries we serve" subtitle="World Direct Link sends money from the USA to 190+ countries worldwide." />
+        <SectionHeading title="Other countries we serve" subtitle={`World Direct Link sends money from the USA to ${all.length} countries in our network.`} />
         <div className="flex flex-wrap gap-2">
           {others.map((o) => (
             <Link

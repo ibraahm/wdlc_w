@@ -80,7 +80,7 @@ const BUSINESS_TYPES = [
 ];
 
 // Admin correction of the applicant's identity/business fields. The signature
-// block, consent text, and submission metadata are deliberately NOT editable —
+// block, consent text, and submission metadata are deliberately NOT editable -
 // they are the attested record. Every edit is audited with before/after.
 export class UpdateApplicantDto {
   @IsOptional() @IsString() @MaxLength(120) firstName?: string;
@@ -99,7 +99,7 @@ export const DOLLAR_VOLUME_OPTIONS = [
 ];
 export const LOCATION_COUNT_OPTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
 
-// Admin correction of volume/locations — legacy applications predate these
+// Admin correction of volume/locations - legacy applications predate these
 // selections (free text or absent), so admins can set them during review.
 export class UpdateApplicationDetailsDto {
   @IsOptional() @IsIn(DOLLAR_VOLUME_OPTIONS) anticipatedDollarVolume?: string;

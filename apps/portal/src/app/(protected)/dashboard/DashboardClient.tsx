@@ -95,7 +95,7 @@ export default function DashboardClient({ agent, courses, coursesUnavailable }: 
         <div className="dash-card" style={{ borderLeft: '3px solid #92400e' }}>
           <p className="dash-card-title" style={{ color: '#92400e' }}>Training is temporarily unavailable</p>
           <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginTop: '8px', lineHeight: 1.6 }}>
-            We couldn&apos;t load your courses just now. Please refresh the page in a moment — your progress is safe.
+            We couldn&apos;t load your courses just now. Please refresh the page in a moment - your progress is safe.
           </p>
         </div>
       )}

@@ -178,7 +178,7 @@ function FeatureText({
 }
 
 // A first-class on/off switch for a feature flag stored as a boolean setting.
-// Works whether or not the row already exists — toggling upserts it.
+// Works whether or not the row already exists - toggling upserts it.
 function FeatureToggle({
   settingKey,
   label,
@@ -292,23 +292,23 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
           />
           <FeatureText
             settingKey="sendMoney.transferTime"
-            label="Widget — transfer time"
+            label="Widget - transfer time"
             description="Shown on the widget's Transfer time line (e.g. “Within minutes”). Keep it a general service description, not a guarantee."
             value={readText(settings, 'sendMoney.transferTime', 'Within minutes')}
             onChanged={applyText}
           />
           <FeatureText
             settingKey="sendMoney.feeNote"
-            label="Widget — fee line"
-            description="Shown on the widget's Fees line. No dollar figure — a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
+            label="Widget - fee line"
+            description="Shown on the widget's Fees line. No dollar figure - a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
             maxLength={80}
             value={readText(settings, 'sendMoney.feeNote', 'Confirmed at your agent')}
             onChanged={applyText}
           />
           <FeatureToggle
             settingKey="sendMoney.appComingSoon"
-            label="Widget — show “Get the app (coming soon)”"
-            description="Shows a disabled “Get the app — coming soon” button under Get started. Turn off to hide it."
+            label="Widget - show “Get the app (coming soon)”"
+            description="Shows a disabled “Get the app - coming soon” button under Get started. Turn off to hide it."
             value={readBool(settings, 'sendMoney.appComingSoon', true)}
             onChanged={applyFlag}
           />

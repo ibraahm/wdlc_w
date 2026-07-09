@@ -47,7 +47,7 @@ function CourseCard({ c }: { c: CourseSummary }) {
 
   let action: React.ReactNode;
   if (c.completed) {
-    action = <span style={buttonStyle(false, '#166534')}>✓ Completed — view</span>;
+    action = <span style={buttonStyle(false, '#166534')}>✓ Completed - view</span>;
   } else if (c.excused) {
     action = <span style={buttonStyle(false, '#166534')}>View</span>;
   } else if (c.progressPct > 0) {
@@ -113,7 +113,7 @@ export default async function TrainingPage() {
   try {
     courses = await apiCourses(session.accessToken);
   } catch {
-    // Distinguish "the API is down" from "you have no courses" — telling a
+    // Distinguish "the API is down" from "you have no courses" - telling a
     // learner they have nothing assigned when the request failed is misleading.
     loadFailed = true;
   }
@@ -147,7 +147,7 @@ export default async function TrainingPage() {
         <div className="dash-card" style={{ borderLeft: '3px solid #92400e' }}>
           <p style={{ fontSize: '1.05rem', fontWeight: 700, color: '#92400e', margin: 0 }}>Training is temporarily unavailable</p>
           <p style={{ fontSize: '0.92rem', color: 'var(--muted)', marginTop: '8px', lineHeight: 1.6 }}>
-            We couldn&apos;t load your courses just now. Please refresh the page in a moment — your progress is safe.
+            We couldn&apos;t load your courses just now. Please refresh the page in a moment - your progress is safe.
           </p>
         </div>
       ) : courses.length === 0 ? (
@@ -168,7 +168,7 @@ export default async function TrainingPage() {
             </div>
             {overdue.length > 0 && (
               <p style={{ fontSize: '0.9rem', fontWeight: 700, color: '#b91c1c', margin: '10px 0 0' }}>
-                {overdue.length} course{overdue.length === 1 ? ' is' : 's are'} past due — please complete {overdue.length === 1 ? 'it' : 'them'} as soon as possible.
+                {overdue.length} course{overdue.length === 1 ? ' is' : 's are'} past due - please complete {overdue.length === 1 ? 'it' : 'them'} as soon as possible.
               </p>
             )}
           </div>
@@ -203,7 +203,7 @@ export default async function TrainingPage() {
 
           {completed.length > 0 && (
             <>
-              <GroupHeading label="Completed" hint="Well done — these are finished." />
+              <GroupHeading label="Completed" hint="Well done - these are finished." />
               <div style={{ display: 'grid', gap: '14px' }}>{completed.map((c) => <CourseCard key={c.slug} c={c} />)}</div>
             </>
           )}

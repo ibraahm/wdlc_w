@@ -1,6 +1,6 @@
 // Verifiable, non-fabricated reference facts per destination country, used to
 // make each corridor page genuinely distinctive for SEO and to render the
-// transfer widget — WITHOUT inventing any company facts, fees, exchange rates,
+// transfer widget - WITHOUT inventing any company facts, fees, exchange rates,
 // or remittance statistics.
 //
 // Three stable, world-knowledge facts are stored: the country's national
@@ -72,7 +72,7 @@ function normalizeKey(name: string): string {
     .trim();
 }
 
-// The origin country — never a valid destination corridor.
+// The origin country - never a valid destination corridor.
 export const ORIGIN_COUNTRY_KEYS = new Set([
   'united states of america',
   'united states',

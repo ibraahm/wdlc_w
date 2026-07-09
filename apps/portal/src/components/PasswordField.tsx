@@ -6,9 +6,9 @@ import { useState } from 'react';
 // upper, lower, digit and a special character, drawn only from this set.
 const RULES: { label: string; test: (v: string) => boolean }[] = [
   { label: 'At least 10 characters', test: (v) => v.length >= 10 },
-  { label: 'An uppercase letter (A–Z)', test: (v) => /[A-Z]/.test(v) },
-  { label: 'A lowercase letter (a–z)', test: (v) => /[a-z]/.test(v) },
-  { label: 'A number (0–9)', test: (v) => /\d/.test(v) },
+  { label: 'An uppercase letter (A-Z)', test: (v) => /[A-Z]/.test(v) },
+  { label: 'A lowercase letter (a-z)', test: (v) => /[a-z]/.test(v) },
+  { label: 'A number (0-9)', test: (v) => /\d/.test(v) },
   { label: 'A special character (@ $ ! % * ? & ^ # - _)', test: (v) => /[@$!%*?&^#\-_]/.test(v) },
 ];
 const ALLOWED_CHARS = /^[A-Za-z\d@$!%*?&^#\-_]*$/;
@@ -23,7 +23,7 @@ type Props = {
   placeholder?: string;
   required?: boolean;
   minLength?: number;
-  /** Controlled value — required when showRequirements is on. */
+  /** Controlled value - required when showRequirements is on. */
   value?: string;
   onChange?: (value: string) => void;
   /** Show the live requirements checklist while the user types a new password. */
@@ -32,7 +32,7 @@ type Props = {
 
 /**
  * Password input with a show/hide toggle and (optionally) a live checklist of
- * the password rules the backend actually enforces — so people see what's
+ * the password rules the backend actually enforces - so people see what's
  * missing while they type instead of after a failed submit.
  */
 export default function PasswordField({

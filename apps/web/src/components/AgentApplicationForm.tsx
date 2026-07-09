@@ -544,8 +544,8 @@ export default function AgentApplicationForm({
             <h2 className="text-lg font-bold text-primary-strong">{isBusiness ? 'Business location' : 'Your address'}</h2>
             <p className="text-sm text-ink/60">
               {isBusiness
-                ? 'Enter the physical address of the store or office where you will serve customers — not your home address or a PO box (unless that is genuinely your place of business).'
-                : 'Enter the physical address where you will offer services — not a PO box.'}
+                ? 'Enter the physical address of the store or office where you will serve customers - not your home address or a PO box (unless that is genuinely your place of business).'
+                : 'Enter the physical address where you will offer services - not a PO box.'}
             </p>
             <Field label={isBusiness ? 'Business street address' : 'Street address'} required>
               <input

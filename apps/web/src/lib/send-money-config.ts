@@ -2,12 +2,12 @@ import { getCmsSetting } from './cms';
 
 // Admin-controlled copy for the Send Money widget. No fees, rates, or receive
 // amounts are ever shown (the platform is non-transactional and agent-settled),
-// so the "fee" line is a call to action, not a dollar figure — set in admin.
+// so the "fee" line is a call to action, not a dollar figure - set in admin.
 export type SendMoneyConfig = {
   enabled: boolean;
   transferTime: string; // e.g. "Within minutes"
   feeNote: string; // e.g. "Confirmed at your agent"
-  appComingSoon: boolean; // show the "Get the app — coming soon" button
+  appComingSoon: boolean; // show the "Get the app - coming soon" button
 };
 
 export const SEND_MONEY_DEFAULTS: Omit<SendMoneyConfig, 'enabled'> = {

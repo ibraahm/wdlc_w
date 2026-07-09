@@ -2,7 +2,7 @@ import { API, authFetch, handleResponse } from './api-client';
 import type { HumanVerification } from './api-client';
 export type { HumanVerification };
 
-// Domain-split modules — re-exported so existing `@/lib/api` imports keep working.
+// Domain-split modules - re-exported so existing `@/lib/api` imports keep working.
 export * from './api-training';
 
 // ---------------------------------------------------------------------------
@@ -508,7 +508,7 @@ export async function apiUpdateApplicationAddress(
 }
 
 // ---------------------------------------------------------------------------
-// System status (SUPER_ADMIN) — read-only config/health, no secret values
+// System status (SUPER_ADMIN) - read-only config/health, no secret values
 // ---------------------------------------------------------------------------
 
 export type SystemStatusItem = {
@@ -529,7 +529,7 @@ export async function apiGetSystemStatus(accessToken: string): Promise<SystemSta
   return handleResponse<SystemStatus>(res);
 }
 
-// Multipart send — do NOT set Content-Type; the runtime adds the boundary.
+// Multipart send - do NOT set Content-Type; the runtime adds the boundary.
 export async function apiSendApplicationDocuSign(
   accessToken: string,
   id: string,

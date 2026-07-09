@@ -142,7 +142,7 @@ function VolumeLocationsDetail({ a, canEdit }: { a: AgentApplication; canEdit: b
       <dd className="mt-1 text-sm text-gray-800">{stored}</dd>
     ) : (
       <dd className="mt-1 text-sm text-gray-500">
-        {fallback} <span className="text-[11px] italic text-gray-400">(default — not provided by applicant)</span>
+        {fallback} <span className="text-[11px] italic text-gray-400">(default - not provided by applicant)</span>
       </dd>
     );
 
@@ -215,7 +215,7 @@ function CountCard({ label, value, active, onClick }: {
 }
 
 // Corrects the applicant's identity/business fields. The signature block and
-// submission metadata are not editable — they are the attested record.
+// submission metadata are not editable - they are the attested record.
 function ApplicantEditor({
   app,
   pending,
@@ -388,7 +388,7 @@ function AddressEditor({
 
 function DocuSignPanel({ app, onClose }: { app: AgentApplication; onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
-  const [subject, setSubject] = useState('World Direct Link — documents for your signature');
+  const [subject, setSubject] = useState('World Direct Link - documents for your signature');
   const [signerName, setSignerName] = useState(`${app.firstName} ${app.lastName}`.trim());
   const [signerEmail, setSignerEmail] = useState(app.email);
   const [cc, setCc] = useState('');
@@ -431,7 +431,7 @@ function DocuSignPanel({ app, onClose }: { app: AgentApplication; onClose: () =>
   return (
     <div className="rounded-lg border border-navy/20 bg-blue-50/40 p-4">
       <p className="mb-1 text-sm font-semibold text-gray-900">Send a document for e-signature (DocuSign)</p>
-      <p className="mb-3 text-xs text-gray-500">Upload a prefilled PDF (e.g. the Authorized Agent Agreement or Agent Application). It is sent straight to DocuSign — nothing is stored here.</p>
+      <p className="mb-3 text-xs text-gray-500">Upload a prefilled PDF (e.g. the Authorized Agent Agreement or Agent Application). It is sent straight to DocuSign - nothing is stored here.</p>
       <div className="space-y-3">
         <input
           type="file"
@@ -703,7 +703,7 @@ export default function ApplicationsManager({
           <p className="text-xs text-gray-400">
             {viewArchived
               ? 'Hidden from the active queue but kept on record. Restore to bring back, or permanently delete (no evidence only).'
-              : 'Approve opens a linked DD file. Approved records are locked — archive or permanently delete instead.'}
+              : 'Approve opens a linked DD file. Approved records are locked - archive or permanently delete instead.'}
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center md:w-auto">

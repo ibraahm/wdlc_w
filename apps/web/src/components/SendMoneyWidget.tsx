@@ -32,7 +32,7 @@ function flagUrl(iso2?: string): string | null {
 
 /**
  * "Start a transfer" widget. Mirrors the familiar remittance-calculator layout
- * but shows NO exchange rate, fee, or receive amount — World Direct Link is a
+ * but shows NO exchange rate, fee, or receive amount - World Direct Link is a
  * non-transactional, agent-settled money transmitter, so the honest, compliant
  * flow is: choose a destination + payout method, then start at an agent (where
  * the live rate and fee are disclosed). The "fee" and "transfer time" lines are
@@ -133,7 +133,7 @@ export default function SendMoneyWidget({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={destFlag} alt="" className={flagCls} />
               )}
-              <span className="text-base font-bold">{country?.currencyCode ?? '—'}</span>
+              <span className="text-base font-bold">{country?.currencyCode ?? '-'}</span>
               <span aria-hidden className="opacity-70">▾</span>
             </div>
           </div>
@@ -155,7 +155,7 @@ export default function SendMoneyWidget({
         )}
       </div>
 
-      {/* Summary — no rate, no total; the fee line is an admin-controlled CTA */}
+      {/* Summary - no rate, no total; the fee line is an admin-controlled CTA */}
       <div className="mt-4 border-t border-[#e4e9ef] pt-2">
         <div className="flex items-center justify-between py-2">
           <span className="text-sm text-ink/60">Fees</span>
@@ -182,7 +182,7 @@ export default function SendMoneyWidget({
           disabled
           className="mt-2 h-11 w-full cursor-not-allowed rounded-xl border border-[#e4e9ef] bg-ivory text-sm font-semibold text-ink/50"
         >
-          📱 Get the app — coming soon
+          📱 Get the app - coming soon
         </button>
       )}
 

@@ -1,5 +1,5 @@
 // Consistent Dropbox folder/file names for DD evidence, derived from the DD
-// file being viewed — staff copy the suggested name instead of inventing one,
+// file being viewed - staff copy the suggested name instead of inventing one,
 // so every agent's folder reads: BRANCHCODE - Agent Name - Address, and every
 // document inside it: BRANCHCODE - Agent Name - Item - YYYY-MM-DD.
 

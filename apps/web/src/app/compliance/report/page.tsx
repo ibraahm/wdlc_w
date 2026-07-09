@@ -71,7 +71,7 @@ export default async function ReportPage() {
             rows={[
               { label: 'Cancel', value: 'You can cancel within 30 minutes of payment for a full refund, unless the funds have already been picked up or deposited.' },
               { label: 'Report an error', value: 'You have 180 days from the promised availability date to report a problem with your transfer. Contact us using this form or the details above.' },
-              { label: 'Our duty', value: 'We investigate every reported error — generally within 90 days — and tell you the result in writing, including your right to the documents we relied on.' },
+              { label: 'Our duty', value: 'We investigate every reported error - generally within 90 days - and tell you the result in writing, including your right to the documents we relied on.' },
             ]}
           />
           <Callout variant="gold">

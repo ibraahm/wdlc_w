@@ -126,7 +126,7 @@ export default function RegionalOfficesManager({ offices, canManage }: { offices
                     {!o.active && <span className="text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">Inactive</span>}
                   </div>
                   <div className="text-xs text-gray-400 mt-1 space-x-2">
-                    <span>States: {o.states || '—'}</span>
+                    <span>States: {o.states || '-'}</span>
                     <span>· {o.agentCount ?? 0} agents</span>
                     {o.contactEmail && <span>· {o.contactEmail}</span>}
                   </div>

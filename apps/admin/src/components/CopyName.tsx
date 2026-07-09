@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 /**
- * A suggested folder/file name shown in a mono chip with one-click copy —
+ * A suggested folder/file name shown in a mono chip with one-click copy -
  * staff paste it into Dropbox instead of inventing their own convention.
  */
 export default function CopyName({ value, title }: { value: string; title?: string }) {
@@ -15,7 +15,7 @@ export default function CopyName({ value, title }: { value: string; title?: stri
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard unavailable (e.g. non-secure context) — select-and-copy still works.
+      // Clipboard unavailable (e.g. non-secure context) - select-and-copy still works.
     }
   }
 

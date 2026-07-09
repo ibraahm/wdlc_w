@@ -131,7 +131,7 @@ export class ApplicationsService {
   }
 
   // Archive (and reversibly hide) an application and any linked DD file. Keeps
-  // the full record + audit trail — the compliance-safe alternative to delete.
+  // the full record + audit trail - the compliance-safe alternative to delete.
   async archive(id: string, adminId?: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
@@ -187,7 +187,7 @@ export class ApplicationsService {
     return { ok: true };
   }
 
-  // Hard delete, including a linked DD file — but ONLY when no evidence has been
+  // Hard delete, including a linked DD file - but ONLY when no evidence has been
   // collected, so compliance records are never destroyed. SUPER_ADMIN only
   // (enforced at the controller). Use archive for everything else.
   // DocuSign can be turned off at runtime via the 'docusign.enabled' setting
@@ -209,7 +209,7 @@ export class ApplicationsService {
   }
 
   // Send a (prefilled) PDF out for e-signature to the agent via DocuSign. The
-  // file is streamed straight to DocuSign — nothing is stored; only the send is
+  // file is streamed straight to DocuSign - nothing is stored; only the send is
   // audited (metadata, never the document bytes).
   async sendDocuSign(
     id: string,
@@ -247,7 +247,7 @@ export class ApplicationsService {
     const { envelopeId } = await this.docusign.sendDocumentForSignature({
       pdfBase64: file.buffer.toString('base64'),
       fileName,
-      emailSubject: (dto.emailSubject || '').trim() || 'World Direct Link — documents for your signature',
+      emailSubject: (dto.emailSubject || '').trim() || 'World Direct Link - documents for your signature',
       signer: { name: signerName, email: signerEmail },
       cc,
       anchorString: dto.anchorString?.trim() || undefined,
@@ -278,7 +278,7 @@ export class ApplicationsService {
     if (!existing) throw new NotFoundException('Application not found');
 
     // SUPER_ADMIN-only force delete (enforced at the controller). Evidence no
-    // longer blocks it — the linked DD file and its documents are removed too.
+    // longer blocks it - the linked DD file and its documents are removed too.
     // The deletion itself is always audited so there's a record of what went.
     const hadEvidence = !!existing.ddFile?.documents.some(
       (d) => d.present || (d.dropboxUrl && d.dropboxUrl.trim()),
@@ -423,7 +423,7 @@ export class ApplicationsService {
   }
 
   // Admin correction of anticipated volume / locations (legacy applications
-  // predate the fixed selections). Audited with before/after values — the
+  // predate the fixed selections). Audited with before/after values - the
   // stored application record only changes through an explicit, logged edit.
   async updateDetails(
     id: string,
@@ -464,13 +464,13 @@ export class ApplicationsService {
     // Keep the two state machines coherent: while the linked DD file is live
     // or onboarding, walking the application back to NEW/REVIEWING/REJECTED
     // would show an active branch under a rejected application. The DD file
-    // must be resolved first (moved back to review, or terminated — a
+    // must be resolved first (moved back to review, or terminated - a
     // TERMINATED file no longer blocks, since nothing is live under it).
     const ddAdvanced = existing.ddFile && ['DD_IN_PROGRESS', 'ACTIVE', 'SUSPENDED'].includes(existing.ddFile.stage);
     if (ddAdvanced && status !== 'APPROVED') {
       throw new BadRequestException(
         `This application's due-diligence file is already ${existing.ddFile!.stage.replace(/_/g, ' ').toLowerCase()}. ` +
-          'Update the DD file stage first — the application follows the DD lifecycle once onboarding has started.',
+          'Update the DD file stage first - the application follows the DD lifecycle once onboarding has started.',
       );
     }
 

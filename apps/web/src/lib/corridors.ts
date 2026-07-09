@@ -7,7 +7,7 @@ import { countryFacts, isOriginCountry } from './country-facts';
 // generated from the same network map the admin maintains, so the public
 // pages never drift from the real payout coverage. No rates/fees are shown
 // (the platform is non-transactional and correspondent-settled), so there is
-// no remittance-disclosure exposure — the pages advertise coverage and payout
+// no remittance-disclosure exposure - the pages advertise coverage and payout
 // methods, not quotes.
 
 export type Corridor = CmsNetworkCountry & { slug: string };
@@ -53,7 +53,7 @@ export async function getCorridors(): Promise<Corridor[]> {
   const bySlug = new Map<string, Corridor>();
   for (const c of countries) {
     if (c.active === false) continue;
-    // The USA is the origin, not a destination — never a corridor.
+    // The USA is the origin, not a destination - never a corridor.
     if (isOriginCountry(c.name)) continue;
     const slug = countrySlug(c.name);
     // The network map is admin-editable, so two country names could slugify

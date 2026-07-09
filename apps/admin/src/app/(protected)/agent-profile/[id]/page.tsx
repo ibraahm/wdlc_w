@@ -7,7 +7,7 @@ import { actionLabel } from '@/lib/audit-labels';
 export const dynamic = 'force-dynamic';
 
 function fmtDate(d?: string | null) {
-  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
 }
 function timeAgo(iso: string) {
   const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -44,7 +44,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-1.5 text-sm">
       <span className="text-charcoal/55">{label}</span>
-      <span className="text-right font-medium text-navy">{value ?? '—'}</span>
+      <span className="text-right font-medium text-navy">{value ?? '-'}</span>
     </div>
   );
 }

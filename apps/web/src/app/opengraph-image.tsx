@@ -3,8 +3,8 @@ import { company } from '@/lib/site';
 
 // Default social-share / SERP image, auto-applied by Next to every page's
 // og:image and twitter:image. Branded text only (real company name, tagline,
-// NMLS) — no invented logo art.
-export const alt = `${company.legalName} — licensed money transmitter`;
+// NMLS) - no invented logo art.
+export const alt = `${company.legalName} - licensed money transmitter`;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 

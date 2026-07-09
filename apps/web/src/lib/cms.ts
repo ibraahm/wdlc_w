@@ -160,7 +160,7 @@ export const getCmsNetworkCountries = cache(async (): Promise<CmsNetworkCountry[
     // Tagged so an admin change to the network map (adding a country, toggling
     // one Active/Hidden) refreshes the map, the Send Money widget, the hub and
     // the corridor pages on the live site at once, via /api/revalidate
-    // { tag: 'cms-network' } — instead of waiting out the 60s cache.
+    // { tag: 'cms-network' } - instead of waiting out the 60s cache.
     const res = await fetch(`${API}/cms/network`, { next: { revalidate: 60, tags: ['cms-network'] } });
     if (!res.ok) return defaultNetworkCountries;
     const countries: CmsNetworkCountry[] = await res.json();
@@ -187,7 +187,7 @@ export const getCmsPublicSettings = cache(async (): Promise<Record<string, unkno
   try {
     // Tagged so an admin save can force-refresh this on the live site
     // immediately (via /api/revalidate { tag: 'cms-settings' }) instead of
-    // waiting out the 60s cache — this is what makes the announcement banner
+    // waiting out the 60s cache - this is what makes the announcement banner
     // and feature toggles appear right after saving.
     const res = await fetch(`${API}/cms/settings/public`, { next: { revalidate: 60, tags: ['cms-settings'] } });
     if (!res.ok) return {};

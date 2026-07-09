@@ -228,8 +228,8 @@ export async function changePasswordAction(formData: FormData): Promise<{ ok: bo
 // refreshes the admin. Ping the web app's revalidate webhook so admin-driven
 // public changes appear on the live site immediately instead of waiting on its
 // 60s ISR cache. The `tag` selects which tagged fetch to bust:
-//   'cms-settings' — announcement banner, maintenance mode, feature flags, footer
-//   'cms-network'  — network map, Send Money widget, hub, and corridor pages
+//   'cms-settings' - announcement banner, maintenance mode, feature flags, footer
+//   'cms-network'  - network map, Send Money widget, hub, and corridor pages
 // Best-effort: if the web URL/secret isn't configured, we silently fall back to
 // the 60s behavior rather than failing the action.
 async function revalidatePublicSite(tag: 'cms-settings' | 'cms-network'): Promise<void> {
@@ -244,7 +244,7 @@ async function revalidatePublicSite(tag: 'cms-settings' | 'cms-network'): Promis
       cache: 'no-store',
     });
   } catch {
-    /* best-effort — the web's own ISR revalidation still catches up */
+    /* best-effort - the web's own ISR revalidation still catches up */
   }
 }
 

@@ -38,7 +38,7 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Site-wide brand entity — one authoritative Organization + WebSite node. */}
+      {/* Site-wide brand entity - one authoritative Organization + WebSite node. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteJsonLd()) }} />
 
@@ -50,7 +50,7 @@ export default async function HomePage() {
               <div className="eyebrow"><span /><p>Money transfer from the USA</p></div>
               <h1 style={{ marginTop: '12px' }}>Send Money Home</h1>
               <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.1rem', lineHeight: 1.8, maxWidth: '46ch' }}>
-                Choose where you&rsquo;re sending and how your family receives it — cash pickup, bank deposit,
+                Choose where you&rsquo;re sending and how your family receives it - cash pickup, bank deposit,
                 or mobile wallet. A licensed U.S. money transmitter serving diaspora families since 1999.
               </p>
               <div style={{ marginTop: '24px' }}>

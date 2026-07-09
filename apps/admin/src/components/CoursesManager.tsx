@@ -338,7 +338,7 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
     });
   }
   async function handleDelete(id: string, title: string) {
-    if (!(await confirmDialog({ title: 'Delete course', message: `Delete "${title}"? This also permanently removes its completion records for every agent — training evidence will be lost. This cannot be undone.`, danger: true, confirmLabel: 'Delete course' }))) return;
+    if (!(await confirmDialog({ title: 'Delete course', message: `Delete "${title}"? This also permanently removes its completion records for every agent - training evidence will be lost. This cannot be undone.`, danger: true, confirmLabel: 'Delete course' }))) return;
     setError('');
     startTransition(async () => {
       const res = await deleteCourseAction(id);

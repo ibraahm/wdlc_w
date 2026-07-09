@@ -398,7 +398,7 @@ function Quiz({ course, lessonsComplete, blockedByAck, onPassed }: { course: Cou
   function submit() {
     if (!allAnswered) {
       const firstUnanswered = answers.findIndex((a) => a === null);
-      setError(`Please answer question ${firstUnanswered + 1} — you've answered ${answeredCount} of ${answers.length}.`);
+      setError(`Please answer question ${firstUnanswered + 1} - you've answered ${answeredCount} of ${answers.length}.`);
       // Bring the unanswered question on screen; the error text sits by the
       // submit button, but the fix is usually further up the page.
       document.getElementById(`quiz-q-${firstUnanswered}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -448,7 +448,7 @@ function Quiz({ course, lessonsComplete, blockedByAck, onPassed }: { course: Cou
             </a>
           )}
         </div>
-        {/* Retake is always available — failed learners must, passed learners may. */}
+        {/* Retake is always available - failed learners must, passed learners may. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <button
             onClick={retake}
@@ -458,7 +458,7 @@ function Quiz({ course, lessonsComplete, blockedByAck, onPassed }: { course: Cou
             {result.passed ? 'Retake quiz' : 'Try again'}
           </button>
           {result.passed && (
-            <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>You&apos;ve already passed — retaking won&apos;t lower your result.</span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>You&apos;ve already passed - retaking won&apos;t lower your result.</span>
           )}
         </div>
       </>
@@ -480,7 +480,7 @@ function Quiz({ course, lessonsComplete, blockedByAck, onPassed }: { course: Cou
           </div>
         </fieldset>
       ))}
-      {/* The error lives next to the submit button — that's where the user is
+      {/* The error lives next to the submit button - that's where the user is
           looking when it appears. */}
       {error && <div className="auth-error" role="alert" style={{ marginBottom: '12px' }}>{error}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>

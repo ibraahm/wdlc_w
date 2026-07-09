@@ -9,8 +9,8 @@ import { getCorridors, payoutMethods } from '@/lib/corridors';
 export const metadata = {
   title: 'Find a World Direct Link Money Transfer Location | Send Money to Somalia, Ethiopia & Africa',
   description:
-    'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Ethiopia, across Africa and the Middle East — cash pickup, bank deposit and mobile wallet payout.',
-  // The ?to=/?payout= params are user-flow context, not distinct pages — point
+    'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Ethiopia, across Africa and the Middle East - cash pickup, bank deposit and mobile wallet payout.',
+  // The ?to=/?payout= params are user-flow context, not distinct pages - point
   // every variant at the clean URL so crawlers don't index duplicates.
   alternates: { canonical: `${SITE_URL}/find-an-agent` },
 };
@@ -45,7 +45,7 @@ export default async function FindAnAgentPage({
       )}
 
       <PageHero
-        eyebrow="World Direct Link, Corp. — Money Transmission Locations"
+        eyebrow="World Direct Link, Corp. - Money Transmission Locations"
         title={destination ? `Find an Agent to Send to ${destination.name}` : 'Find an Agent'}
         subtitle="Locate an authorized World Direct Link money-transmission location to send money to Somalia, Ethiopia, across Africa and the Middle East. Search the map or browse the network list."
       />
@@ -55,7 +55,7 @@ export default async function FindAnAgentPage({
           <Callout variant="gold">
             You&rsquo;re sending to <strong>{destination.name}</strong>
             {chosenPayout ? <> by <strong>{chosenPayout}</strong></> : null}. Find your nearest authorized
-            World Direct Link agent below to start your transfer — {destMethods.join(', ')} available for{' '}
+            World Direct Link agent below to start your transfer - {destMethods.join(', ')} available for{' '}
             {destination.name}.{' '}
             <Link href={`/send-money/${destination.slug}`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
               Back to {destination.name} details
@@ -84,7 +84,7 @@ export default async function FindAnAgentPage({
             {agents.map((a) => (
               <li key={a.id}>
                 <Link href={`/find-an-agent/${locationSlug(a)}`}>{locationDisplayName(a)}</Link>
-                {fullAddress(a) ? <span> — {fullAddress(a)}</span> : null}
+                {fullAddress(a) ? <span> - {fullAddress(a)}</span> : null}
               </li>
             ))}
           </ul>

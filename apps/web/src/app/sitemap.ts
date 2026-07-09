@@ -57,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  // Corridor pages (USA → country) — the programmatic money-transfer SEO set.
+  // Corridor pages (USA → country) - the programmatic money-transfer SEO set.
   const corridors = await getCorridors();
   const corridorEntries = corridors.map((c) => ({
     url: `${SITE}/send-money/${c.slug}`,

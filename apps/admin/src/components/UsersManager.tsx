@@ -229,7 +229,7 @@ export default function UsersManager({ initialUsers, offices = [] }: UsersManage
                 >
                   <option value="">Select an office…</option>
                   {offices.map((o) => (
-                    <option key={o.id} value={o.id}>{o.code} — {o.name} ({o.states || 'no states'})</option>
+                    <option key={o.id} value={o.id}>{o.code} - {o.name} ({o.states || 'no states'})</option>
                   ))}
                 </select>
                 <p className="text-xs text-gray-500 mt-1">The officer will only see agents, applications, and training in this office&apos;s states.</p>
@@ -237,7 +237,7 @@ export default function UsersManager({ initialUsers, offices = [] }: UsersManage
             )}
 
             <p className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-800">
-              We&apos;ll email this person a secure link to set their own password. They can also sign in with Google using this email — no password is set by you.
+              We&apos;ll email this person a secure link to set their own password. They can also sign in with Google using this email - no password is set by you.
             </p>
 
             {addError && (

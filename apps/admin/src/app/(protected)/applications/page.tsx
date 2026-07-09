@@ -12,7 +12,7 @@ export default async function ApplicationsPage({
   const session = await getSession();
   if (!session) redirect('/login');
 
-  // The archived list is only fetched when the archived view is open — it can
+  // The archived list is only fetched when the archived view is open - it can
   // grow without bound and would otherwise weigh down every visit.
   const viewArchived = searchParams?.view === 'archived';
 
