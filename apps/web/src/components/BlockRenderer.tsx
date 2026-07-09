@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import sanitizeHtml from 'sanitize-html';
 import { PageHero, Section, Callout, CtaBand, ButtonOnDark, ButtonPrimary } from '@/components/ui';
 import NetworkMap from '@/components/NetworkMap';
@@ -94,6 +95,22 @@ const HOME_CSS = `
 .wdl-hero-stat { display:flex; flex-direction:column; gap:4px; }
 .wdl-hero-stat-num { color:var(--navy); font-family:var(--font-heading); font-size:clamp(28px,3vw,36px); font-weight:400; line-height:1; }
 .wdl-hero-stat-label { color:var(--navy); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+/* Two-column hero: brand copy left, transfer widget right. Stacks on mobile. */
+.wdl-hero-grid { display:grid; grid-template-columns:1.05fr minmax(340px,460px); gap:clamp(32px,5vw,72px); align-items:center; }
+.wdl-hero-grid .wdl-hero-col { min-width:0; }
+.wdl-hero-grid .wdl-hero-aside { justify-self:end; width:100%; max-width:460px; }
+.wdl-hero-grid h1 { font-size:clamp(40px,5vw,76px); margin-bottom:28px; }
+.wdl-hero-grid .wdl-hero-stats { gap:clamp(20px,3vw,40px); }
+@media (max-width:900px) {
+  /* Combined hero is tall on phones; top-align it (not centered) and give extra
+     top clearance so the first line clears the fixed header (whose utility bar
+     wraps to two lines on narrow screens) instead of hiding behind it. */
+  .wdl-hero:has(.wdl-hero-grid) { align-items:flex-start; min-height:auto; }
+  .wdl-hero:has(.wdl-hero-grid) .wdl-hero-content { padding-top:180px; }
+  .wdl-hero-grid { grid-template-columns:1fr; gap:36px; }
+  .wdl-hero-grid .wdl-hero-aside { justify-self:stretch; max-width:520px; margin:0 auto; }
+  .wdl-hero-grid h1 { font-size:clamp(40px,9vw,64px); }
+}
 
 /* About */
 .wdl-about { background:var(--ivory); padding:var(--section-y) 0; }
@@ -255,33 +272,44 @@ function SpacerBlock({ props }: { props: Record<string, unknown> }) {
 
 // ── Home page section blocks (CMS-editable) ───────────────────────────────────
 
-function HomeHeroBlock({ props }: { props: Record<string, unknown> }) {
+function HomeHeroBlock({ props, aside }: { props: Record<string, unknown>; aside?: ReactNode }) {
   const bg = str(props.backgroundImage);
   const stats = arr<{ value: string; label: string }>(props.stats);
+  const heroInner = (
+    <>
+      {!!str(props.eyebrow) && (
+        <div className="wdl-hero-eyebrow"><span>{str(props.eyebrow)}</span></div>
+      )}
+      <h1 className="wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Connecting<br>the World, <em>since 1999.</em>'), HEADING_ALLOW) }} />
+      <div className="wdl-hero-actions">
+        {!!str(props.primaryText) && <a className="wdl-btn wdl-btn-primary" href={str(props.primaryHref, '#')}>{str(props.primaryText)} &rarr;</a>}
+        {!!str(props.secondaryText) && <a className="wdl-btn wdl-btn-outline" href={str(props.secondaryHref, '#')}>{str(props.secondaryText)}</a>}
+      </div>
+      {stats.length > 0 && (
+        <div className="wdl-hero-stats">
+          {stats.map((s, i) => (
+            <div className="wdl-hero-stat" key={i}>
+              <span className="wdl-hero-stat-num">{s.value}</span>
+              <span className="wdl-hero-stat-label">{s.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
   return (
     <section className="wdl-hero" aria-label="Hero">
       {bg && <div className="wdl-hero-bg" style={{ backgroundImage: `url('${bg}')` }} />}
       <div className="wdl-hero-overlay" />
-      <div className="wdl-container wdl-hero-content">
-        {!!str(props.eyebrow) && (
-          <div className="wdl-hero-eyebrow"><span>{str(props.eyebrow)}</span></div>
-        )}
-        <h1 className="wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Connecting<br>the World, <em>since 1999.</em>'), HEADING_ALLOW) }} />
-        <div className="wdl-hero-actions">
-          {!!str(props.primaryText) && <a className="wdl-btn wdl-btn-primary" href={str(props.primaryHref, '#')}>{str(props.primaryText)} &rarr;</a>}
-          {!!str(props.secondaryText) && <a className="wdl-btn wdl-btn-outline" href={str(props.secondaryHref, '#')}>{str(props.secondaryText)}</a>}
+      {aside ? (
+        // Two-column hero: brand copy on the left, transfer widget on the right.
+        <div className="wdl-container wdl-hero-content wdl-hero-grid">
+          <div className="wdl-hero-col">{heroInner}</div>
+          <div className="wdl-hero-aside">{aside}</div>
         </div>
-        {stats.length > 0 && (
-          <div className="wdl-hero-stats">
-            {stats.map((s, i) => (
-              <div className="wdl-hero-stat" key={i}>
-                <span className="wdl-hero-stat-num">{s.value}</span>
-                <span className="wdl-hero-stat-label">{s.label}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      ) : (
+        <div className="wdl-container wdl-hero-content">{heroInner}</div>
+      )}
     </section>
   );
 }
@@ -417,7 +445,7 @@ function LayoutWrap({ props, children }: { props: Record<string, unknown>; child
 
 // ── Main renderer ────────────────────────────────────────────────────────────
 
-function renderBlock(type: string, props: Record<string, unknown>, key: number) {
+function renderBlock(type: string, props: Record<string, unknown>, key: number, heroAside?: ReactNode) {
   switch (type) {
     case 'Hero':
     case 'hero':         return <HeroBlock props={props} />;
@@ -433,7 +461,7 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number) 
     case 'CtaBand':
     case 'cta':          return <CtaBandBlock props={props} />;
     case 'Spacer':       return <SpacerBlock props={props} />;
-    case 'HomeHero':     return <HomeHeroBlock props={props} />;
+    case 'HomeHero':     return <HomeHeroBlock props={props} aside={heroAside} />;
     case 'HomeAbout':    return <HomeAboutBlock props={props} />;
     case 'HomeWhy':      return <HomeWhyBlock props={props} />;
     case 'HomeStats':    return <HomeStatsBlock props={props} />;
@@ -444,7 +472,7 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number) 
   }
 }
 
-export default function BlockRenderer({ blocks }: { blocks: unknown }) {
+export default function BlockRenderer({ blocks, heroAside }: { blocks: unknown; heroAside?: ReactNode }) {
   const normalised = normalise(blocks);
   if (normalised.length === 0) return null;
 
@@ -452,7 +480,7 @@ export default function BlockRenderer({ blocks }: { blocks: unknown }) {
     <div className="wdl-blocks">
       <style dangerouslySetInnerHTML={{ __html: HOME_CSS }} />
       {normalised.map((block, i) => {
-        const inner = renderBlock(block.type, block.props, i);
+        const inner = renderBlock(block.type, block.props, i, heroAside);
         if (inner === null) return null;
         // Spacer has no design options - render bare.
         if (block.type === 'Spacer') return <div key={i}>{inner}</div>;
