@@ -18,6 +18,7 @@ const PUBLIC_SETTING_KEYS = new Set([
   'maintenanceMode',
   'announcement',
   'footerText',
+  'sendMoney.enabled',
 ]);
 
 @UseGuards(AdminJwtAuthGuard, RolesGuard)

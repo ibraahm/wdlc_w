@@ -1,4 +1,4 @@
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
+import { getCmsPage, cmsMetadata, getCmsSetting } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
 import { defaultHomeBlocks } from '@/lib/homeBlocks';
 import { Section, SectionHeading, ButtonPrimary } from '@/components/ui';
@@ -23,7 +23,11 @@ function hasContent(blocks: unknown): boolean {
 }
 
 export default async function HomePage() {
-  const [cmsPage, corridors] = await Promise.all([getCmsPage('home'), getCorridors()]);
+  const [cmsPage, corridors, sendMoneyEnabled] = await Promise.all([
+    getCmsPage('home'),
+    getCorridors(),
+    getCmsSetting<boolean>('sendMoney.enabled', true),
+  ]);
   const blocks = hasContent(cmsPage?.blocks) ? cmsPage!.blocks : defaultHomeBlocks;
   const widgetCountries = corridors.map((c) => ({ name: c.name, slug: c.slug, payoutTypes: c.payoutTypes }));
 
@@ -31,7 +35,7 @@ export default async function HomePage() {
     <>
       <BlockRenderer blocks={blocks} />
 
-      {widgetCountries.length > 0 && (
+      {sendMoneyEnabled && widgetCountries.length > 0 && (
         <Section muted>
           <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
             <div>

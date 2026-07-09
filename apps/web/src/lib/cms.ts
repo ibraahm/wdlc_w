@@ -181,7 +181,11 @@ export const getCmsPartners = cache(async (): Promise<CmsPartner[]> => {
 // each value is parsed here into a key → value map. Cached per render.
 export const getCmsPublicSettings = cache(async (): Promise<Record<string, unknown>> => {
   try {
-    const res = await fetch(`${API}/cms/settings/public`, { next: { revalidate: 60 } });
+    // Tagged so an admin save can force-refresh this on the live site
+    // immediately (via /api/revalidate { tag: 'cms-settings' }) instead of
+    // waiting out the 60s cache — this is what makes the announcement banner
+    // and feature toggles appear right after saving.
+    const res = await fetch(`${API}/cms/settings/public`, { next: { revalidate: 60, tags: ['cms-settings'] } });
     if (!res.ok) return {};
     const rows = (await res.json()) as { key: string; value: string }[];
     const map: Record<string, unknown> = {};

@@ -224,6 +224,31 @@ export async function changePasswordAction(formData: FormData): Promise<{ ok: bo
 // Settings actions
 // ---------------------------------------------------------------------------
 
+// The public website is a separate Next app, so revalidatePath here only
+// refreshes the admin. Ping the web app's revalidate webhook so admin-driven
+// public changes (announcement banner, maintenance mode, feature flags, footer)
+// appear on the live site immediately instead of waiting on its 60s ISR cache.
+// Best-effort: if the web URL/secret isn't configured, we silently fall back to
+// that 60s behavior rather than failing the save.
+async function revalidatePublicSite(): Promise<void> {
+  const base = process.env.WEB_URL || process.env.NEXT_PUBLIC_WEB_URL;
+  if (!base) return;
+  const secret = process.env.REVALIDATE_SECRET;
+  try {
+    await fetch(`${base.replace(/\/$/, '')}/api/revalidate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(secret ? { 'x-revalidate-token': secret } : {}) },
+      // Revalidate the tagged public-settings fetch so the announcement banner,
+      // maintenance mode, and feature flags refresh on the live site at once,
+      // even within the web's 60s data-cache window.
+      body: JSON.stringify({ tag: 'cms-settings' }),
+      cache: 'no-store',
+    });
+  } catch {
+    /* best-effort — the web's own ISR revalidation still catches up */
+  }
+}
+
 export async function saveSettingsAction(
   entries: { key: string; value: unknown }[],
 ): Promise<{ ok: boolean; error?: string }> {
@@ -233,6 +258,7 @@ export async function saveSettingsAction(
   try {
     await Promise.all(entries.map(({ key, value }) => apiSetSetting(session.accessToken, key, value)));
     revalidatePath('/settings');
+    await revalidatePublicSite();
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Save failed' };

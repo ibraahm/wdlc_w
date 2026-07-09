@@ -101,11 +101,81 @@ function SettingRow({ setting }: { setting: Setting }) {
   );
 }
 
+// Reads a boolean site setting (default true if the row is absent/unparseable).
+function readBool(settings: Setting[], key: string, fallback: boolean): boolean {
+  const row = settings.find((s) => s.key === key);
+  if (!row) return fallback;
+  try {
+    return JSON.parse(row.value) !== false;
+  } catch {
+    return row.value.trim().toLowerCase() !== 'false';
+  }
+}
+
+// A first-class on/off switch for a feature flag stored as a boolean setting.
+// Works whether or not the row already exists — toggling upserts it.
+function FeatureToggle({
+  settingKey,
+  label,
+  description,
+  value,
+  onChanged,
+}: {
+  settingKey: string;
+  label: string;
+  description: string;
+  value: boolean;
+  onChanged: (key: string, value: boolean) => void;
+}) {
+  const [on, setOn] = useState(value);
+  const [pending, start] = useTransition();
+
+  function toggle() {
+    const next = !on;
+    setOn(next);
+    start(async () => {
+      const res = await saveSettingsAction([{ key: settingKey, value: next }]);
+      if (res.ok) onChanged(settingKey, next);
+      else setOn(!next); // revert on failure
+    });
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <div>
+        <p className="text-sm font-semibold text-gray-900">{label}</p>
+        <p className="text-xs text-gray-500">{description}</p>
+        <code className="text-[11px] text-gray-400">{settingKey}</code>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={label}
+        disabled={pending}
+        onClick={toggle}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${on ? 'bg-green-600' : 'bg-gray-300'}`}
+      >
+        <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
+      </button>
+    </div>
+  );
+}
+
 export default function SettingsManager({ initialSettings }: { initialSettings: Setting[] }) {
   const [settings, setSettings] = useState<Setting[]>(initialSettings);
   const [showAdd, setShowAdd] = useState(false);
   const [addError, setAddError] = useState('');
   const [isPending, startTransition] = useTransition();
+
+  // Reflect a toggled feature flag in local state (so it survives re-render).
+  function applyFlag(key: string, value: boolean) {
+    setSettings((prev) =>
+      prev.find((s) => s.key === key)
+        ? prev.map((s) => (s.key === key ? { key, value: JSON.stringify(value) } : s))
+        : [...prev, { key, value: JSON.stringify(value) }],
+    );
+  }
 
   // Known settings first (in catalog order), then everything else alphabetically.
   const knownOrder = Object.keys(KNOWN);
@@ -143,6 +213,20 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
 
   return (
     <div className="space-y-6">
+      <div className="bg-white rounded-xl border border-gray-200 p-6">
+        <h2 className="font-semibold text-gray-900 text-sm mb-1">Features</h2>
+        <p className="text-xs text-gray-500 mb-2">Turn public site features on or off. Changes take effect within a minute.</p>
+        <div className="divide-y divide-gray-100">
+          <FeatureToggle
+            settingKey="sendMoney.enabled"
+            label="Send Money widget & corridor pages"
+            description="The transfer widget on the homepage and the /send-money country pages. Off hides the widget and returns the corridor pages to Not Found."
+            value={readBool(settings, 'sendMoney.enabled', true)}
+            onChanged={applyFlag}
+          />
+        </div>
+      </div>
+
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         <h2 className="font-semibold text-gray-900 text-sm mb-1">Site settings</h2>
         <p className="text-xs text-gray-500 mb-4">

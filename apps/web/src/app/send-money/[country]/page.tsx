@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card } from '@/components/ui';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { PORTAL_URL } from '@/lib/site';
+import { getCmsSetting } from '@/lib/cms';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import {
   getCorridors,
@@ -37,8 +38,12 @@ export async function generateMetadata({ params }: { params: { country: string }
 }
 
 export default async function CorridorPage({ params }: { params: { country: string } }) {
-  const [c, all] = await Promise.all([getCorridor(params.country), getCorridors()]);
-  if (!c) notFound();
+  const [c, all, enabled] = await Promise.all([
+    getCorridor(params.country),
+    getCorridors(),
+    getCmsSetting<boolean>('sendMoney.enabled', true),
+  ]);
+  if (!enabled || !c) notFound();
 
   const methods = payoutMethods(c);
   const faqs = corridorFaqs(c);
