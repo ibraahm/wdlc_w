@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card } from '@/components/ui';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { PORTAL_URL } from '@/lib/site';
-import { getCmsSetting } from '@/lib/cms';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import {
   getCorridors,
@@ -16,7 +15,9 @@ import {
   corridorFaqs,
   corridorOverview,
   countryFacts,
+  toWidgetCountries,
 } from '@/lib/corridors';
+import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 
 // Statically generate a page for every network-map country at build time.
@@ -43,19 +44,19 @@ export async function generateMetadata({ params }: { params: { country: string }
 }
 
 export default async function CorridorPage({ params }: { params: { country: string } }) {
-  const [c, all, enabled] = await Promise.all([
+  const [c, all, cfg] = await Promise.all([
     getCorridor(params.country),
     getCorridors(),
-    getCmsSetting<boolean>('sendMoney.enabled', true),
+    getSendMoneyConfig(),
   ]);
-  if (!enabled || !c) notFound();
+  if (!cfg.enabled || !c) notFound();
 
   const methods = payoutMethods(c);
   const faqs = corridorFaqs(c);
   const facts = countryFacts(c.name);
   const overview = corridorOverview(c);
   const mobilePartners = c.payoutDetails?.mobileMoney ?? [];
-  const widgetCountries = all.map((x) => ({ name: x.name, slug: x.slug, payoutTypes: x.payoutTypes }));
+  const widgetCountries = toWidgetCountries(all);
   // A small set of sibling corridors for internal linking (SEO + navigation).
   const others = all.filter((x) => x.slug !== c.slug).slice(0, 12);
 
@@ -87,7 +88,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
             </div>
           </div>
           <div className="lg:justify-self-end">
-            <SendMoneyWidget countries={widgetCountries} presetSlug={c.slug} />
+            <SendMoneyWidget countries={widgetCountries} presetSlug={c.slug} transferTime={cfg.transferTime} feeNote={cfg.feeNote} appComingSoon={cfg.appComingSoon} />
           </div>
         </div>
       </Section>

@@ -3,7 +3,14 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-type WidgetCountry = { name: string; slug: string; payoutTypes: string[] };
+export type WidgetCountry = {
+  name: string;
+  slug: string;
+  payoutTypes: string[];
+  iso2?: string;
+  currency?: string;
+  currencyCode?: string;
+};
 
 const PAYOUT_LABELS: Record<string, string> = {
   'Cash Collection': 'Cash Pickup',
@@ -14,46 +21,48 @@ const PAYOUT_LABELS: Record<string, string> = {
   'Bank Deposit': 'Bank Deposit',
 };
 
-const PAYOUT_ICON: Record<string, string> = {
-  'Cash Pickup': '💵',
-  'Mobile Wallet': '📱',
-  'Bank Deposit': '🏦',
-};
-
 function methodsFor(c?: WidgetCountry): string[] {
   if (!c) return [];
   return Array.from(new Set(c.payoutTypes.map((t) => PAYOUT_LABELS[t] ?? t)));
 }
 
+function flagUrl(iso2?: string): string | null {
+  return iso2 ? `https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/${iso2.toLowerCase()}.svg` : null;
+}
+
 /**
- * "Start a transfer" widget — mirrors the familiar remittance calculator layout
- * but shows no exchange rate, fee, or receive amount. World Direct Link is a
+ * "Start a transfer" widget. Mirrors the familiar remittance-calculator layout
+ * but shows NO exchange rate, fee, or receive amount — World Direct Link is a
  * non-transactional, agent-settled money transmitter, so the honest, compliant
- * flow is: pick a destination + payout method, then start at an agent (where
- * the live rate and fee are disclosed). No rates here means no remittance-
- * disclosure exposure and no invented numbers.
+ * flow is: choose a destination + payout method, then start at an agent (where
+ * the live rate and fee are disclosed). The "fee" and "transfer time" lines are
+ * admin-controlled copy, not quotes.
  */
 export default function SendMoneyWidget({
   countries,
   presetSlug,
   ctaHref = '/find-an-agent',
+  transferTime = 'Within minutes',
+  feeNote = 'Confirmed at your agent',
+  appComingSoon = true,
 }: {
   countries: WidgetCountry[];
   presetSlug?: string;
   ctaHref?: string;
+  transferTime?: string;
+  feeNote?: string;
+  appComingSoon?: boolean;
 }) {
   const router = useRouter();
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState('1000');
   const [slug, setSlug] = useState(presetSlug ?? countries[0]?.slug ?? '');
   const country = useMemo(() => countries.find((c) => c.slug === slug), [countries, slug]);
   const methods = methodsFor(country);
-  const [method, setMethod] = useState(methods[0] ?? '');
-
-  // Keep the selected method valid when the country changes.
+  const [method, setMethod] = useState('');
   const activeMethod = methods.includes(method) ? method : methods[0] ?? '';
+  const destFlag = flagUrl(country?.iso2);
 
   function start() {
-    // Route the sender to find an agent; carry the corridor as context.
     const params = new URLSearchParams();
     if (country) params.set('to', country.name);
     if (activeMethod) params.set('payout', activeMethod);
@@ -61,81 +70,125 @@ export default function SendMoneyWidget({
     router.push(`${ctaHref}${params.toString() ? `?${params.toString()}` : ''}`);
   }
 
+  const pill = 'absolute right-0 top-0 h-full flex items-center gap-2 rounded-r-xl bg-primary px-4 text-white';
+  const flagCls = 'w-7 h-7 rounded-full overflow-hidden flex-shrink-0 border-2 border-white/30 object-cover';
+
   return (
-    <div className="w-full max-w-md rounded-2xl border border-[#e4e9ef] bg-white p-6 shadow-xl sm:p-7">
-      <div className="mb-5 text-center">
-        <h2 className="text-lg font-bold text-primary-strong">Start Your Transfer</h2>
-        <p className="text-sm text-ink/60">Pick a destination and payout method</p>
+    <div className="w-full max-w-lg rounded-3xl border border-[#e4e9ef] bg-white p-6 shadow-2xl sm:p-7">
+      <div className="mb-4 text-center">
+        <h3 className="mb-1 text-xl font-bold text-primary-strong">Start Your Transfer</h3>
+        <p className="text-sm text-ink/60">Choose a destination and payout method</p>
       </div>
 
-      {/* You send */}
-      <label className="mb-4 block">
-        <span className="mb-1 block text-xs font-semibold text-ink/60">You send (optional)</span>
-        <div className="flex items-stretch overflow-hidden rounded-xl border border-[#e4e9ef] focus-within:border-primary">
-          <input
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
-            placeholder="Amount"
-            aria-label="Amount you send"
-            className="min-w-0 flex-1 bg-transparent px-4 py-3 text-lg font-bold text-ink outline-none"
-          />
-          <span className="flex items-center gap-2 bg-primary-strong px-4 text-sm font-bold text-white">
-            <span aria-hidden>🇺🇸</span> USD
-          </span>
-        </div>
-      </label>
-
-      {/* Destination */}
-      <label className="mb-4 block">
-        <span className="mb-1 block text-xs font-semibold text-ink/60">Send to</span>
-        <select
-          value={slug}
-          onChange={(e) => setSlug(e.target.value)}
-          aria-label="Destination country"
-          className="w-full rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 text-base font-semibold text-ink focus:border-primary focus:outline-none"
-        >
-          {countries.map((c) => (
-            <option key={c.slug} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
-      </label>
-
-      {/* Delivery method */}
-      {methods.length > 0 && (
-        <div className="mb-5">
-          <span className="mb-1 block text-xs font-semibold text-ink/60">Delivery method</span>
-          <div className="space-y-2">
-            {methods.map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMethod(m)}
-                aria-pressed={activeMethod === m}
-                className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
-                  activeMethod === m ? 'border-primary bg-primary/5' : 'border-[#e4e9ef] hover:border-primary/50'
-                }`}
-              >
-                <span aria-hidden className="text-lg">{PAYOUT_ICON[m] ?? '•'}</span>
-                <span className="flex-1 text-sm font-semibold text-ink">{m}</span>
-                {activeMethod === m && <span aria-hidden className="text-primary">✓</span>}
-              </button>
-            ))}
+      <div className="space-y-4">
+        {/* You send */}
+        <div className="space-y-2">
+          <label htmlFor="send-amount" className="text-sm font-medium text-ink/60">You send</label>
+          <div className="relative rounded-xl border border-[#e4e9ef] bg-ivory">
+            <input
+              id="send-amount"
+              type="text"
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+              placeholder="1000"
+              aria-label="Amount you want to send"
+              className="w-full bg-transparent px-4 py-4 pr-32 text-3xl font-bold text-ink outline-none"
+            />
+            <div className={pill}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/us.svg" alt="" className={flagCls} />
+              <span className="text-base font-bold">USD</span>
+            </div>
           </div>
         </div>
-      )}
+
+        {/* Recipient currency (a fact, not a rate) */}
+        {country?.currencyCode && (
+          <div className="flex items-center justify-center py-1">
+            <div className="flex items-center gap-2 rounded-full bg-ivory px-4 py-2 text-sm font-medium text-ink/60">
+              <span aria-hidden>↕</span>
+              <span>Paid out in {country.currency} ({country.currencyCode})</span>
+            </div>
+          </div>
+        )}
+
+        {/* Send to (destination) */}
+        <div className="space-y-2">
+          <label htmlFor="send-to" className="text-sm font-medium text-ink/60">They receive in</label>
+          <div className="relative rounded-xl border border-[#e4e9ef] bg-ivory">
+            <select
+              id="send-to"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              aria-label="Destination country"
+              className="w-full appearance-none bg-transparent px-4 py-4 pr-36 text-2xl font-bold text-ink outline-none"
+            >
+              {countries.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.name}</option>
+              ))}
+            </select>
+            <div className={`${pill} pointer-events-none`}>
+              {destFlag && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={destFlag} alt="" className={flagCls} />
+              )}
+              <span className="text-base font-bold">{country?.currencyCode ?? '—'}</span>
+              <span aria-hidden className="opacity-70">▾</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Delivery method */}
+        {methods.length > 0 && (
+          <div className="space-y-2">
+            <label htmlFor="delivery-method" className="text-sm font-medium text-ink/60">Delivery method</label>
+            <select
+              id="delivery-method"
+              value={activeMethod}
+              onChange={(e) => setMethod(e.target.value)}
+              className="h-12 w-full rounded-xl border border-[#e4e9ef] bg-ivory px-4 font-semibold text-ink outline-none"
+            >
+              {methods.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Summary — no rate, no total; the fee line is an admin-controlled CTA */}
+      <div className="mt-4 border-t border-[#e4e9ef] pt-2">
+        <div className="flex items-center justify-between py-2">
+          <span className="text-sm text-ink/60">Fees</span>
+          <span className="text-sm font-semibold text-ink">{feeNote}</span>
+        </div>
+        <div className="flex items-center justify-between py-2">
+          <span className="text-sm text-ink/60">Transfer time</span>
+          <span className="text-sm font-semibold text-gold">{transferTime}</span>
+        </div>
+      </div>
 
       <button
         type="button"
         onClick={start}
-        className="w-full rounded-xl bg-[#e8730c] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[#d0660a]"
+        aria-label="Start money transfer"
+        className="mt-3 h-12 w-full rounded-xl bg-[#e8730c] text-base font-bold text-white transition-colors hover:bg-[#d0660a]"
       >
         Get started
       </button>
 
+      {appComingSoon && (
+        <button
+          type="button"
+          disabled
+          className="mt-2 h-11 w-full cursor-not-allowed rounded-xl border border-[#e4e9ef] bg-ivory text-sm font-semibold text-ink/50"
+        >
+          📱 Get the app — coming soon
+        </button>
+      )}
+
       <p className="mt-3 text-center text-[11px] leading-relaxed text-ink/50">
-        Exchange rate and fees are confirmed at your authorized World Direct Link agent.
-        World Direct Link is a licensed U.S. money transmitter (NMLS&nbsp;1119263).
+        Exchange rate and fees are confirmed at your authorized World Direct Link agent. Licensed U.S. money
+        transmitter (NMLS&nbsp;1119263).
       </p>
     </div>
   );

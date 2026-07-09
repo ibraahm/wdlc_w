@@ -19,6 +19,9 @@ const PUBLIC_SETTING_KEYS = new Set([
   'announcement',
   'footerText',
   'sendMoney.enabled',
+  'sendMoney.transferTime',
+  'sendMoney.feeNote',
+  'sendMoney.appComingSoon',
 ]);
 
 @UseGuards(AdminJwtAuthGuard, RolesGuard)

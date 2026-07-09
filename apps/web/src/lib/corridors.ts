@@ -70,6 +70,21 @@ export function corridorOverview(c: Corridor): string | null {
   return raw && raw.trim() ? raw.trim() : null;
 }
 
+/** Shape corridors for the client widget, enriched with flag + currency facts. */
+export function toWidgetCountries(corridors: Corridor[]) {
+  return corridors.map((c) => {
+    const f = countryFacts(c.name);
+    return {
+      name: c.name,
+      slug: c.slug,
+      payoutTypes: c.payoutTypes,
+      iso2: f?.iso2,
+      currency: f?.currency,
+      currencyCode: f?.code,
+    };
+  });
+}
+
 // Re-export so pages import corridor helpers + facts from one place.
 export { countryFacts } from './country-facts';
 

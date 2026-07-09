@@ -1,66 +1,66 @@
 // Verifiable, non-fabricated reference facts per destination country, used to
-// make each corridor page genuinely distinctive for SEO WITHOUT inventing any
-// company facts, fees, exchange rates, or remittance statistics.
+// make each corridor page genuinely distinctive for SEO and to render the
+// transfer widget — WITHOUT inventing any company facts, fees, exchange rates,
+// or remittance statistics.
 //
-// Only two stable, world-knowledge facts are stored: the country's national
-// currency (ISO 4217) and its world region. These are geographic facts, not
-// claims about World Direct Link's service. Anything company-specific (fees,
-// rates, payout currency) is deliberately absent. An admin can override or
-// extend a country's copy via the network map's `overview` field.
+// Three stable, world-knowledge facts are stored: the country's national
+// currency (ISO 4217), its ISO 3166-1 alpha-2 code (for flags), and its world
+// region. These are geographic facts, not claims about World Direct Link's
+// service. Anything company-specific (fees, rates, payout currency) is absent.
 
-export type CountryFacts = { currency: string; code: string; region: string };
+export type CountryFacts = { currency: string; code: string; iso2: string; region: string };
 
 // Keyed by the network-map country name (matched case-insensitively, with
 // punctuation/whitespace normalized, so "Cote d'Ivoire" etc. resolve).
 const FACTS: Record<string, CountryFacts> = {
-  angola: { currency: 'Angolan Kwanza', code: 'AOA', region: 'Southern Africa' },
-  australia: { currency: 'Australian Dollar', code: 'AUD', region: 'Oceania' },
-  austria: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  belgium: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  benin: { currency: 'West African CFA Franc', code: 'XOF', region: 'West Africa' },
-  canada: { currency: 'Canadian Dollar', code: 'CAD', region: 'North America' },
-  chad: { currency: 'Central African CFA Franc', code: 'XAF', region: 'Central Africa' },
-  china: { currency: 'Chinese Yuan (Renminbi)', code: 'CNY', region: 'East Asia' },
-  'congo the democratic republic of the': { currency: 'Congolese Franc', code: 'CDF', region: 'Central Africa' },
-  'cote d ivoire': { currency: 'West African CFA Franc', code: 'XOF', region: 'West Africa' },
-  denmark: { currency: 'Danish Krone', code: 'DKK', region: 'Europe' },
-  djibouti: { currency: 'Djiboutian Franc', code: 'DJF', region: 'the Horn of Africa' },
-  egypt: { currency: 'Egyptian Pound', code: 'EGP', region: 'North Africa' },
-  finland: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  france: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  germany: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  ghana: { currency: 'Ghanaian Cedi', code: 'GHS', region: 'West Africa' },
-  greece: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  india: { currency: 'Indian Rupee', code: 'INR', region: 'South Asia' },
-  indonesia: { currency: 'Indonesian Rupiah', code: 'IDR', region: 'Southeast Asia' },
-  ireland: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  italy: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  kenya: { currency: 'Kenyan Shilling', code: 'KES', region: 'East Africa' },
-  kuwait: { currency: 'Kuwaiti Dinar', code: 'KWD', region: 'the Middle East' },
-  malaysia: { currency: 'Malaysian Ringgit', code: 'MYR', region: 'Southeast Asia' },
-  malta: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  mozambique: { currency: 'Mozambican Metical', code: 'MZN', region: 'Southern Africa' },
-  netherlands: { currency: 'Euro', code: 'EUR', region: 'Europe' },
-  nigeria: { currency: 'Nigerian Naira', code: 'NGN', region: 'West Africa' },
-  norway: { currency: 'Norwegian Krone', code: 'NOK', region: 'Europe' },
-  oman: { currency: 'Omani Rial', code: 'OMR', region: 'the Middle East' },
-  'saudi arabia': { currency: 'Saudi Riyal', code: 'SAR', region: 'the Middle East' },
-  senegal: { currency: 'West African CFA Franc', code: 'XOF', region: 'West Africa' },
-  somalia: { currency: 'Somali Shilling', code: 'SOS', region: 'the Horn of Africa' },
-  'south africa': { currency: 'South African Rand', code: 'ZAR', region: 'Southern Africa' },
-  'south sudan': { currency: 'South Sudanese Pound', code: 'SSP', region: 'East Africa' },
-  sudan: { currency: 'Sudanese Pound', code: 'SDG', region: 'Northeast Africa' },
-  sweden: { currency: 'Swedish Krona', code: 'SEK', region: 'Europe' },
-  switzerland: { currency: 'Swiss Franc', code: 'CHF', region: 'Europe' },
-  tanzania: { currency: 'Tanzanian Shilling', code: 'TZS', region: 'East Africa' },
-  thailand: { currency: 'Thai Baht', code: 'THB', region: 'Southeast Asia' },
-  togo: { currency: 'West African CFA Franc', code: 'XOF', region: 'West Africa' },
-  turkey: { currency: 'Turkish Lira', code: 'TRY', region: 'Western Asia' },
-  uganda: { currency: 'Ugandan Shilling', code: 'UGX', region: 'East Africa' },
-  'united arab emirates': { currency: 'UAE Dirham', code: 'AED', region: 'the Middle East' },
-  'united kingdom': { currency: 'Pound Sterling', code: 'GBP', region: 'Europe' },
-  yemen: { currency: 'Yemeni Rial', code: 'YER', region: 'the Middle East' },
-  zambia: { currency: 'Zambian Kwacha', code: 'ZMW', region: 'Southern Africa' },
+  angola: { currency: 'Angolan Kwanza', code: 'AOA', iso2: 'AO', region: 'Southern Africa' },
+  australia: { currency: 'Australian Dollar', code: 'AUD', iso2: 'AU', region: 'Oceania' },
+  austria: { currency: 'Euro', code: 'EUR', iso2: 'AT', region: 'Europe' },
+  belgium: { currency: 'Euro', code: 'EUR', iso2: 'BE', region: 'Europe' },
+  benin: { currency: 'West African CFA Franc', code: 'XOF', iso2: 'BJ', region: 'West Africa' },
+  canada: { currency: 'Canadian Dollar', code: 'CAD', iso2: 'CA', region: 'North America' },
+  chad: { currency: 'Central African CFA Franc', code: 'XAF', iso2: 'TD', region: 'Central Africa' },
+  china: { currency: 'Chinese Yuan (Renminbi)', code: 'CNY', iso2: 'CN', region: 'East Asia' },
+  'congo the democratic republic of the': { currency: 'Congolese Franc', code: 'CDF', iso2: 'CD', region: 'Central Africa' },
+  'cote d ivoire': { currency: 'West African CFA Franc', code: 'XOF', iso2: 'CI', region: 'West Africa' },
+  denmark: { currency: 'Danish Krone', code: 'DKK', iso2: 'DK', region: 'Europe' },
+  djibouti: { currency: 'Djiboutian Franc', code: 'DJF', iso2: 'DJ', region: 'the Horn of Africa' },
+  egypt: { currency: 'Egyptian Pound', code: 'EGP', iso2: 'EG', region: 'North Africa' },
+  finland: { currency: 'Euro', code: 'EUR', iso2: 'FI', region: 'Europe' },
+  france: { currency: 'Euro', code: 'EUR', iso2: 'FR', region: 'Europe' },
+  germany: { currency: 'Euro', code: 'EUR', iso2: 'DE', region: 'Europe' },
+  ghana: { currency: 'Ghanaian Cedi', code: 'GHS', iso2: 'GH', region: 'West Africa' },
+  greece: { currency: 'Euro', code: 'EUR', iso2: 'GR', region: 'Europe' },
+  india: { currency: 'Indian Rupee', code: 'INR', iso2: 'IN', region: 'South Asia' },
+  indonesia: { currency: 'Indonesian Rupiah', code: 'IDR', iso2: 'ID', region: 'Southeast Asia' },
+  ireland: { currency: 'Euro', code: 'EUR', iso2: 'IE', region: 'Europe' },
+  italy: { currency: 'Euro', code: 'EUR', iso2: 'IT', region: 'Europe' },
+  kenya: { currency: 'Kenyan Shilling', code: 'KES', iso2: 'KE', region: 'East Africa' },
+  kuwait: { currency: 'Kuwaiti Dinar', code: 'KWD', iso2: 'KW', region: 'the Middle East' },
+  malaysia: { currency: 'Malaysian Ringgit', code: 'MYR', iso2: 'MY', region: 'Southeast Asia' },
+  malta: { currency: 'Euro', code: 'EUR', iso2: 'MT', region: 'Europe' },
+  mozambique: { currency: 'Mozambican Metical', code: 'MZN', iso2: 'MZ', region: 'Southern Africa' },
+  netherlands: { currency: 'Euro', code: 'EUR', iso2: 'NL', region: 'Europe' },
+  nigeria: { currency: 'Nigerian Naira', code: 'NGN', iso2: 'NG', region: 'West Africa' },
+  norway: { currency: 'Norwegian Krone', code: 'NOK', iso2: 'NO', region: 'Europe' },
+  oman: { currency: 'Omani Rial', code: 'OMR', iso2: 'OM', region: 'the Middle East' },
+  'saudi arabia': { currency: 'Saudi Riyal', code: 'SAR', iso2: 'SA', region: 'the Middle East' },
+  senegal: { currency: 'West African CFA Franc', code: 'XOF', iso2: 'SN', region: 'West Africa' },
+  somalia: { currency: 'Somali Shilling', code: 'SOS', iso2: 'SO', region: 'the Horn of Africa' },
+  'south africa': { currency: 'South African Rand', code: 'ZAR', iso2: 'ZA', region: 'Southern Africa' },
+  'south sudan': { currency: 'South Sudanese Pound', code: 'SSP', iso2: 'SS', region: 'East Africa' },
+  sudan: { currency: 'Sudanese Pound', code: 'SDG', iso2: 'SD', region: 'Northeast Africa' },
+  sweden: { currency: 'Swedish Krona', code: 'SEK', iso2: 'SE', region: 'Europe' },
+  switzerland: { currency: 'Swiss Franc', code: 'CHF', iso2: 'CH', region: 'Europe' },
+  tanzania: { currency: 'Tanzanian Shilling', code: 'TZS', iso2: 'TZ', region: 'East Africa' },
+  thailand: { currency: 'Thai Baht', code: 'THB', iso2: 'TH', region: 'Southeast Asia' },
+  togo: { currency: 'West African CFA Franc', code: 'XOF', iso2: 'TG', region: 'West Africa' },
+  turkey: { currency: 'Turkish Lira', code: 'TRY', iso2: 'TR', region: 'Western Asia' },
+  uganda: { currency: 'Ugandan Shilling', code: 'UGX', iso2: 'UG', region: 'East Africa' },
+  'united arab emirates': { currency: 'UAE Dirham', code: 'AED', iso2: 'AE', region: 'the Middle East' },
+  'united kingdom': { currency: 'Pound Sterling', code: 'GBP', iso2: 'GB', region: 'Europe' },
+  yemen: { currency: 'Yemeni Rial', code: 'YER', iso2: 'YE', region: 'the Middle East' },
+  zambia: { currency: 'Zambian Kwacha', code: 'ZMW', iso2: 'ZM', region: 'Southern Africa' },
 };
 
 function normalizeKey(name: string): string {
@@ -83,7 +83,7 @@ export function isOriginCountry(name: string): boolean {
   return ORIGIN_COUNTRY_KEYS.has(normalizeKey(name));
 }
 
-/** Verifiable currency + region facts for a country, or null if not on file. */
+/** Verifiable currency + ISO + region facts for a country, or null if unknown. */
 export function countryFacts(name: string): CountryFacts | null {
   return FACTS[normalizeKey(name)] ?? null;
 }

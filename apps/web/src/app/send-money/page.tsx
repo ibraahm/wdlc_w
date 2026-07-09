@@ -4,9 +4,9 @@ import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb } from '@/components/ui';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { PORTAL_URL } from '@/lib/site';
-import { getCmsSetting } from '@/lib/cms';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
-import { getCorridors, payoutMethods } from '@/lib/corridors';
+import { getCorridors, payoutMethods, toWidgetCountries } from '@/lib/corridors';
+import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 
 export const metadata: Metadata = {
@@ -28,9 +28,9 @@ function groupByLetter<T extends { name: string }>(items: T[]): [string, T[]][] 
 }
 
 export default async function SendMoneyHub() {
-  if (!(await getCmsSetting<boolean>('sendMoney.enabled', true))) notFound();
-  const corridors = await getCorridors();
-  const widgetCountries = corridors.map((c) => ({ name: c.name, slug: c.slug, payoutTypes: c.payoutTypes }));
+  const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
+  if (!cfg.enabled) notFound();
+  const widgetCountries = toWidgetCountries(corridors);
   const groups = groupByLetter(corridors);
 
   const itemListJsonLd = {
@@ -66,7 +66,7 @@ export default async function SendMoneyHub() {
             </p>
           </div>
           <div className="lg:justify-self-end">
-            <SendMoneyWidget countries={widgetCountries} />
+            <SendMoneyWidget countries={widgetCountries} transferTime={cfg.transferTime} feeNote={cfg.feeNote} appComingSoon={cfg.appComingSoon} />
           </div>
         </div>
       </Section>

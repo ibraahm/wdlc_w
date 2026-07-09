@@ -112,6 +112,71 @@ function readBool(settings: Setting[], key: string, fallback: boolean): boolean 
   }
 }
 
+// Reads a string site setting (JSON string or raw), with a fallback.
+function readText(settings: Setting[], key: string, fallback: string): string {
+  const row = settings.find((s) => s.key === key);
+  if (!row) return fallback;
+  try {
+    const parsed = JSON.parse(row.value);
+    return typeof parsed === 'string' ? parsed : fallback;
+  } catch {
+    return row.value || fallback;
+  }
+}
+
+// A short-text setting with an inline Save; upserts whether or not it exists.
+function FeatureText({
+  settingKey,
+  label,
+  description,
+  value,
+  maxLength = 60,
+  onChanged,
+}: {
+  settingKey: string;
+  label: string;
+  description: string;
+  value: string;
+  maxLength?: number;
+  onChanged: (key: string, value: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+  const dirty = text !== value;
+
+  function save() {
+    start(async () => {
+      const res = await saveSettingsAction([{ key: settingKey, value: text }]);
+      if (res.ok) { onChanged(settingKey, text); setSaved(true); setTimeout(() => setSaved(false), 1800); }
+    });
+  }
+
+  return (
+    <div className="py-3">
+      <p className="text-sm font-semibold text-gray-900">{label}</p>
+      <p className="text-xs text-gray-500 mb-2">{description}</p>
+      <div className="flex items-center gap-2">
+        <input
+          value={text}
+          maxLength={maxLength}
+          onChange={(e) => setText(e.target.value)}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+        />
+        <button
+          type="button"
+          onClick={save}
+          disabled={pending || !dirty}
+          className="shrink-0 rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+        >
+          {pending ? 'Saving…' : saved ? 'Saved' : 'Save'}
+        </button>
+      </div>
+      <code className="mt-1 block text-[11px] text-gray-400">{settingKey}</code>
+    </div>
+  );
+}
+
 // A first-class on/off switch for a feature flag stored as a boolean setting.
 // Works whether or not the row already exists — toggling upserts it.
 function FeatureToggle({
@@ -168,14 +233,15 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
   const [addError, setAddError] = useState('');
   const [isPending, startTransition] = useTransition();
 
-  // Reflect a toggled feature flag in local state (so it survives re-render).
-  function applyFlag(key: string, value: boolean) {
+  // Reflect a toggled/edited setting in local state (so it survives re-render).
+  function applyFlag(key: string, value: boolean | string) {
     setSettings((prev) =>
       prev.find((s) => s.key === key)
         ? prev.map((s) => (s.key === key ? { key, value: JSON.stringify(value) } : s))
         : [...prev, { key, value: JSON.stringify(value) }],
     );
   }
+  const applyText = applyFlag;
 
   // Known settings first (in catalog order), then everything else alphabetically.
   const knownOrder = Object.keys(KNOWN);
@@ -222,6 +288,28 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
             label="Send Money widget & corridor pages"
             description="The transfer widget on the homepage and the /send-money country pages. Off hides the widget and returns the corridor pages to Not Found."
             value={readBool(settings, 'sendMoney.enabled', true)}
+            onChanged={applyFlag}
+          />
+          <FeatureText
+            settingKey="sendMoney.transferTime"
+            label="Widget — transfer time"
+            description="Shown on the widget's Transfer time line (e.g. “Within minutes”). Keep it a general service description, not a guarantee."
+            value={readText(settings, 'sendMoney.transferTime', 'Within minutes')}
+            onChanged={applyText}
+          />
+          <FeatureText
+            settingKey="sendMoney.feeNote"
+            label="Widget — fee line"
+            description="Shown on the widget's Fees line. No dollar figure — a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
+            maxLength={80}
+            value={readText(settings, 'sendMoney.feeNote', 'Confirmed at your agent')}
+            onChanged={applyText}
+          />
+          <FeatureToggle
+            settingKey="sendMoney.appComingSoon"
+            label="Widget — show “Get the app (coming soon)”"
+            description="Shows a disabled “Get the app — coming soon” button under Get started. Turn off to hide it."
+            value={readBool(settings, 'sendMoney.appComingSoon', true)}
             onChanged={applyFlag}
           />
         </div>

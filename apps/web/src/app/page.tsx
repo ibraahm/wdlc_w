@@ -1,9 +1,11 @@
-import { getCmsPage, cmsMetadata, getCmsSetting } from '@/lib/cms';
+import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
 import { defaultHomeBlocks } from '@/lib/homeBlocks';
-import { Section, SectionHeading, ButtonPrimary } from '@/components/ui';
+import { Section, ButtonSecondary } from '@/components/ui';
+// (Section renders the standard page-section + .shell wrapper.)
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { getCorridors } from '@/lib/corridors';
+import { getCorridors, toWidgetCountries } from '@/lib/corridors';
+import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
 import { jsonLdScript } from '@/lib/locations-seo';
 
@@ -25,13 +27,14 @@ function hasContent(blocks: unknown): boolean {
 }
 
 export default async function HomePage() {
-  const [cmsPage, corridors, sendMoneyEnabled] = await Promise.all([
+  const [cmsPage, corridors, cfg] = await Promise.all([
     getCmsPage('home'),
     getCorridors(),
-    getCmsSetting<boolean>('sendMoney.enabled', true),
+    getSendMoneyConfig(),
   ]);
   const blocks = hasContent(cmsPage?.blocks) ? cmsPage!.blocks : defaultHomeBlocks;
-  const widgetCountries = corridors.map((c) => ({ name: c.name, slug: c.slug, payoutTypes: c.payoutTypes }));
+  const widgetCountries = toWidgetCountries(corridors);
+  const showWidget = cfg.enabled && widgetCountries.length > 0;
 
   return (
     <>
@@ -39,26 +42,34 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteJsonLd()) }} />
 
-      <BlockRenderer blocks={blocks} />
-
-      {sendMoneyEnabled && widgetCountries.length > 0 && (
+      {/* Transfer widget as the top / first section. */}
+      {showWidget && (
         <Section muted>
-          <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_minmax(320px,460px)]">
             <div>
-              <SectionHeading
-                title="Send money home in minutes"
-                subtitle="Choose where you're sending and how your family receives it — cash pickup, bank deposit, or mobile wallet. World Direct Link is a licensed U.S. money transmitter serving diaspora families since 1999."
-              />
-              <div style={{ marginTop: '8px' }}>
-                <ButtonPrimary href="/send-money">See all countries we serve</ButtonPrimary>
+              <div className="eyebrow"><span /><p>Money transfer from the USA</p></div>
+              <h1 style={{ marginTop: '12px' }}>Send Money Home</h1>
+              <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.1rem', lineHeight: 1.8, maxWidth: '46ch' }}>
+                Choose where you&rsquo;re sending and how your family receives it — cash pickup, bank deposit,
+                or mobile wallet. A licensed U.S. money transmitter serving diaspora families since 1999.
+              </p>
+              <div style={{ marginTop: '24px' }}>
+                <ButtonSecondary href="/send-money">See all countries we serve</ButtonSecondary>
               </div>
             </div>
             <div className="lg:justify-self-end">
-              <SendMoneyWidget countries={widgetCountries} />
+              <SendMoneyWidget
+                countries={widgetCountries}
+                transferTime={cfg.transferTime}
+                feeNote={cfg.feeNote}
+                appComingSoon={cfg.appComingSoon}
+              />
             </div>
           </div>
         </Section>
       )}
+
+      <BlockRenderer blocks={blocks} />
     </>
   );
 }
