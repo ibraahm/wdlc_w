@@ -8,8 +8,13 @@ export type WidgetCountry = {
   slug: string;
   payoutTypes: string[];
   iso2?: string;
+  // The recipient's national currency (a fact), and the currency funds are
+  // actually paid out in for this corridor. Payout defaults to USD unless the
+  // network map specifies otherwise, so we never imply a payout currency we
+  // can't stand behind.
   currency?: string;
   currencyCode?: string;
+  payoutCurrency?: string; // defaults to 'USD'
 };
 
 const PAYOUT_LABELS: Record<string, string> = {
@@ -61,6 +66,9 @@ export default function SendMoneyWidget({
   const [method, setMethod] = useState('');
   const activeMethod = methods.includes(method) ? method : methods[0] ?? '';
   const destFlag = flagUrl(country?.iso2);
+  // Payout is in USD by default; a corridor can override via the network map.
+  const payoutCurrency = (country?.payoutCurrency || 'USD').toUpperCase();
+  const payoutIsUsd = payoutCurrency === 'USD';
 
   function start() {
     const params = new URLSearchParams();
@@ -103,15 +111,13 @@ export default function SendMoneyWidget({
           </div>
         </div>
 
-        {/* Recipient currency (a fact, not a rate) */}
-        {country?.currencyCode && (
-          <div className="flex items-center justify-center py-1">
-            <div className="flex items-center gap-2 rounded-full bg-ivory px-4 py-2 text-sm font-medium text-ink/60">
-              <span aria-hidden>↕</span>
-              <span>Paid out in {country.currency} ({country.currencyCode})</span>
-            </div>
+        {/* Payout currency - USD by default; not an exchange rate */}
+        <div className="flex items-center justify-center py-1">
+          <div className="flex items-center gap-2 rounded-full bg-ivory px-4 py-2 text-sm font-medium text-ink/60">
+            <span aria-hidden>↕</span>
+            <span>{payoutIsUsd ? 'Paid out in US Dollars (USD)' : `Paid out in ${payoutCurrency}`}</span>
           </div>
-        )}
+        </div>
 
         {/* Send to (destination) */}
         <div className="space-y-2">
@@ -133,7 +139,7 @@ export default function SendMoneyWidget({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={destFlag} alt="" className={flagCls} />
               )}
-              <span className="text-base font-bold">{country?.currencyCode ?? '-'}</span>
+              <span className="text-base font-bold">{payoutCurrency}</span>
               <span aria-hidden className="opacity-70">▾</span>
             </div>
           </div>

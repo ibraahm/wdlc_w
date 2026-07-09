@@ -17,6 +17,7 @@ const PUBLIC_SETTING_KEYS = new Set([
   'application.draftTimeoutMinutes',
   'maintenanceMode',
   'announcement',
+  'announcements',
   'footerText',
   'sendMoney.enabled',
   'sendMoney.transferTime',

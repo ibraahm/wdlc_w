@@ -817,6 +817,18 @@ input::placeholder, textarea::placeholder { color: rgba(250, 250, 247, 0.4); }
 .article-body hr { border: none; border-top: 1px solid #e2e8f0; margin: 2rem 0; }
 
 /* ── Announcement (top bar + popup) ───────────────────────────────────────── */
+/* Stack of up to three bars, fixed once at the top; bars flow inside it. */
+.announcement-stack {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 1002;
+  display: flex;
+  flex-direction: column;
+}
+.announcement-stack .announcement-bar {
+  position: static;
+  z-index: auto;
+}
 .announcement-bar {
   position: fixed;
   inset: 0 0 auto 0;

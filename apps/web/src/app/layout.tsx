@@ -28,19 +28,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const maintenance = await getCmsSetting<unknown>('maintenanceMode', false);
   const maintenanceOn = maintenance === true || maintenance === 'true';
 
-  // Admin-controlled site notice (top bar and/or popup) shown on every visit.
-  const annRaw = await getCmsSetting<unknown>('announcement', null);
-  // Tolerate a legacy double-encoded value (stored as a JSON string of JSON).
-  let announcement: AnnouncementConfig | null = null;
-  if (typeof annRaw === 'string') {
-    try {
-      announcement = JSON.parse(annRaw) as AnnouncementConfig;
-    } catch {
-      announcement = null;
-    }
-  } else if (annRaw && typeof annRaw === 'object') {
-    announcement = annRaw as AnnouncementConfig;
+  // Admin-controlled site notices (up to 3). Prefer the new `announcements`
+  // array; fall back to the legacy single `announcement` object.
+  const parse = (raw: unknown): unknown => {
+    if (typeof raw === 'string') { try { return JSON.parse(raw); } catch { return null; } }
+    return raw;
+  };
+  let announcements: AnnouncementConfig[] = [];
+  const arrRaw = parse(await getCmsSetting<unknown>('announcements', null));
+  if (Array.isArray(arrRaw)) {
+    announcements = arrRaw.filter((a) => a && typeof a === 'object').slice(0, 3) as AnnouncementConfig[];
+  } else {
+    const single = parse(await getCmsSetting<unknown>('announcement', null));
+    if (single && typeof single === 'object') announcements = [single as AnnouncementConfig];
   }
+  const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
 
   return (
     <html lang="en">
@@ -57,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <MaintenanceScreen />
         ) : (
         <>
-        {announcement?.enabled && <Announcement {...announcement} />}
+        {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
           <SiteNav />
           {children}

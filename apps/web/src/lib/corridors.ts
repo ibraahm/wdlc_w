@@ -74,6 +74,8 @@ export function corridorOverview(c: Corridor): string | null {
 export function toWidgetCountries(corridors: Corridor[]) {
   return corridors.map((c) => {
     const f = countryFacts(c.name);
+    // Payout is USD unless the network map sets a per-corridor override.
+    const payoutCurrency = (c.payoutDetails as { payoutCurrency?: string } | undefined)?.payoutCurrency;
     return {
       name: c.name,
       slug: c.slug,
@@ -81,6 +83,7 @@ export function toWidgetCountries(corridors: Corridor[]) {
       iso2: f?.iso2,
       currency: f?.currency,
       currencyCode: f?.code,
+      payoutCurrency: payoutCurrency && payoutCurrency.trim() ? payoutCurrency.trim() : 'USD',
     };
   });
 }
