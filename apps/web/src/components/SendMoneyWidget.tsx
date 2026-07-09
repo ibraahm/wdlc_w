@@ -106,7 +106,7 @@ export default function SendMoneyWidget({
               onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
               placeholder="1000"
               aria-label="Amount you want to send"
-              className="w-full bg-transparent px-4 py-4 pr-32 text-3xl font-bold text-ink outline-none"
+              className="w-full bg-transparent px-4 py-4 pr-28 text-2xl font-bold text-ink outline-none sm:pr-32 sm:text-3xl"
             />
             <div className={pill}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -133,7 +133,7 @@ export default function SendMoneyWidget({
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               aria-label="Destination country"
-              className="w-full appearance-none bg-transparent px-4 py-4 pr-36 text-2xl font-bold text-ink outline-none"
+              className="w-full appearance-none truncate bg-transparent px-4 py-4 pr-24 text-lg font-bold text-ink outline-none sm:pr-36 sm:text-2xl"
             >
               {countries.map((c) => (
                 <option key={c.slug} value={c.slug}>{c.name}</option>
