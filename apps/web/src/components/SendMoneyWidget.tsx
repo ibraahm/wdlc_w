@@ -60,7 +60,12 @@ export default function SendMoneyWidget({
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState('1000');
-  const [slug, setSlug] = useState(presetSlug ?? countries[0]?.slug ?? '');
+  // Preselect the requested corridor only if it's actually available; otherwise
+  // fall back to the first country so the widget never opens on a blank option.
+  const initialSlug = countries.some((c) => c.slug === presetSlug)
+    ? (presetSlug as string)
+    : countries[0]?.slug ?? '';
+  const [slug, setSlug] = useState(initialSlug);
   const country = useMemo(() => countries.find((c) => c.slug === slug), [countries, slug]);
   const methods = methodsFor(country);
   const [method, setMethod] = useState('');
