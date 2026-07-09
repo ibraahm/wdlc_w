@@ -49,10 +49,16 @@ export function payoutMethods(country: Pick<CmsNetworkCountry, 'payoutTypes'>): 
 /** All active corridors, alphabetized, each with a slug. */
 export async function getCorridors(): Promise<Corridor[]> {
   const countries = await getCmsNetworkCountries();
-  return countries
-    .filter((c) => c.active !== false)
-    .map((c) => ({ ...c, slug: countrySlug(c.name) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const bySlug = new Map<string, Corridor>();
+  for (const c of countries) {
+    if (c.active === false) continue;
+    const slug = countrySlug(c.name);
+    // The network map is admin-editable, so two country names could slugify
+    // to the same string (e.g. "Congo" and "Congo."). Keep the first so a
+    // collision can never emit a duplicate static param or shadow a route.
+    if (slug && !bySlug.has(slug)) bySlug.set(slug, { ...c, slug });
+  }
+  return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function getCorridor(slug: string): Promise<Corridor | null> {

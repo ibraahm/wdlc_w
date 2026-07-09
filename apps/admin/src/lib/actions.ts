@@ -226,11 +226,13 @@ export async function changePasswordAction(formData: FormData): Promise<{ ok: bo
 
 // The public website is a separate Next app, so revalidatePath here only
 // refreshes the admin. Ping the web app's revalidate webhook so admin-driven
-// public changes (announcement banner, maintenance mode, feature flags, footer)
-// appear on the live site immediately instead of waiting on its 60s ISR cache.
+// public changes appear on the live site immediately instead of waiting on its
+// 60s ISR cache. The `tag` selects which tagged fetch to bust:
+//   'cms-settings' — announcement banner, maintenance mode, feature flags, footer
+//   'cms-network'  — network map, Send Money widget, hub, and corridor pages
 // Best-effort: if the web URL/secret isn't configured, we silently fall back to
-// that 60s behavior rather than failing the save.
-async function revalidatePublicSite(): Promise<void> {
+// the 60s behavior rather than failing the action.
+async function revalidatePublicSite(tag: 'cms-settings' | 'cms-network'): Promise<void> {
   const base = process.env.WEB_URL || process.env.NEXT_PUBLIC_WEB_URL;
   if (!base) return;
   const secret = process.env.REVALIDATE_SECRET;
@@ -238,10 +240,7 @@ async function revalidatePublicSite(): Promise<void> {
     await fetch(`${base.replace(/\/$/, '')}/api/revalidate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(secret ? { 'x-revalidate-token': secret } : {}) },
-      // Revalidate the tagged public-settings fetch so the announcement banner,
-      // maintenance mode, and feature flags refresh on the live site at once,
-      // even within the web's 60s data-cache window.
-      body: JSON.stringify({ tag: 'cms-settings' }),
+      body: JSON.stringify({ tag }),
       cache: 'no-store',
     });
   } catch {
@@ -258,7 +257,7 @@ export async function saveSettingsAction(
   try {
     await Promise.all(entries.map(({ key, value }) => apiSetSetting(session.accessToken, key, value)));
     revalidatePath('/settings');
-    await revalidatePublicSite();
+    await revalidatePublicSite('cms-settings');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Save failed' };
@@ -565,6 +564,7 @@ export async function createNetworkCountryAction(
   try {
     const c = await apiCreateNetworkCountry(session.accessToken, data);
     revalidatePath('/network');
+    await revalidatePublicSite('cms-network');
     return { ok: true, id: c.id };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
@@ -580,6 +580,7 @@ export async function updateNetworkCountryAction(
   try {
     await apiUpdateNetworkCountry(session.accessToken, id, data);
     revalidatePath('/network');
+    await revalidatePublicSite('cms-network');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
@@ -592,6 +593,7 @@ export async function deleteNetworkCountryAction(id: string): Promise<{ ok: bool
   try {
     await apiDeleteNetworkCountry(session.accessToken, id);
     revalidatePath('/network');
+    await revalidatePublicSite('cms-network');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };

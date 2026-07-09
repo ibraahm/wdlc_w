@@ -157,7 +157,11 @@ export type CmsNetworkCountry = {
 
 export const getCmsNetworkCountries = cache(async (): Promise<CmsNetworkCountry[]> => {
   try {
-    const res = await fetch(`${API}/cms/network`, { next: { revalidate: 60 } });
+    // Tagged so an admin change to the network map (adding a country, toggling
+    // one Active/Hidden) refreshes the map, the Send Money widget, the hub and
+    // the corridor pages on the live site at once, via /api/revalidate
+    // { tag: 'cms-network' } — instead of waiting out the 60s cache.
+    const res = await fetch(`${API}/cms/network`, { next: { revalidate: 60, tags: ['cms-network'] } });
     if (!res.ok) return defaultNetworkCountries;
     const countries: CmsNetworkCountry[] = await res.json();
     return countries.length > 0 ? countries : defaultNetworkCountries;
