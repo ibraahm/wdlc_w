@@ -21,8 +21,16 @@ export default function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(0);
+  // Platform-aware shortcut hint. Starts neutral ('/') to avoid a hydration
+  // mismatch, then upgrades to the meta-key label after mount.
+  const [hint, setHint] = useState('/');
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+    setHint(isMac ? '⌘K' : 'Ctrl K');
+  }, []);
 
   useEffect(() => {
     const term = q.trim();
@@ -43,7 +51,14 @@ export default function GlobalSearch() {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      // "/" focuses search (unless typing in a field)
+      // Cmd/Ctrl-K focuses search from anywhere (the near-universal shortcut).
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+        return;
+      }
+      // "/" also focuses search, but only when not already typing in a field.
       if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
         e.preventDefault();
         inputRef.current?.focus();
@@ -76,10 +91,18 @@ export default function GlobalSearch() {
         onChange={(e) => setQ(e.target.value)}
         onFocus={() => { if (results.length) setOpen(true); }}
         onKeyDown={onKeyDown}
-        placeholder="Search agents, applications…  ( / )"
-        className="w-full rounded-lg border border-smoke bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gold/40"
+        placeholder="Search agents, applications…"
+        className="w-full rounded-lg border border-smoke bg-white px-3 py-1.5 pr-14 text-sm focus:outline-none focus:ring-2 focus:ring-gold/40"
         aria-label="Global search"
       />
+      {!q && (
+        <kbd
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-smoke bg-ivory px-1.5 py-0.5 text-[10px] font-semibold text-charcoal/45"
+        >
+          {hint}
+        </kbd>
+      )}
       {open && (
         <div className="absolute z-50 mt-1 w-[min(420px,90vw)] right-0 max-h-[70vh] overflow-auto rounded-xl border border-smoke bg-white shadow-lg">
           {loading ? (
@@ -105,6 +128,13 @@ export default function GlobalSearch() {
                 </li>
               ))}
             </ul>
+          )}
+          {results.length > 0 && !loading && (
+            <div className="flex items-center gap-3 border-t border-smoke px-3 py-1.5 text-[10px] text-charcoal/45">
+              <span><kbd className="font-semibold">↑↓</kbd> navigate</span>
+              <span><kbd className="font-semibold">↵</kbd> open</span>
+              <span><kbd className="font-semibold">esc</kbd> close</span>
+            </div>
           )}
         </div>
       )}
