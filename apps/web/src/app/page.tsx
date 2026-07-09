@@ -4,6 +4,8 @@ import { defaultHomeBlocks } from '@/lib/homeBlocks';
 import { Section, SectionHeading, ButtonPrimary } from '@/components/ui';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { getCorridors } from '@/lib/corridors';
+import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
+import { jsonLdScript } from '@/lib/locations-seo';
 
 export async function generateMetadata() {
   const page = await getCmsPage('home');
@@ -33,6 +35,10 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* Site-wide brand entity — one authoritative Organization + WebSite node. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteJsonLd()) }} />
+
       <BlockRenderer blocks={blocks} />
 
       {sendMoneyEnabled && widgetCountries.length > 0 && (

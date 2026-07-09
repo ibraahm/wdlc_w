@@ -17,6 +17,7 @@ import {
   corridorOverview,
   countryFacts,
 } from '@/lib/corridors';
+import { breadcrumbJsonLd } from '@/lib/seo-schema';
 
 // Statically generate a page for every network-map country at build time.
 export async function generateStaticParams() {
@@ -62,6 +63,11 @@ export default async function CorridorPage({ params }: { params: { country: stri
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(corridorJsonLd(c)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(corridorFaqJsonLd(c, faqs)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: 'Send Money', path: '/send-money' },
+        { name: c.name, path: `/send-money/${c.slug}` },
+      ])) }} />
 
       <Section>
         <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Send Money', href: '/send-money' }, { label: c.name }]} />

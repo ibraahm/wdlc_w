@@ -7,6 +7,7 @@ import { PORTAL_URL } from '@/lib/site';
 import { getCmsSetting } from '@/lib/cms';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods } from '@/lib/corridors';
+import { breadcrumbJsonLd } from '@/lib/seo-schema';
 
 export const metadata: Metadata = {
   title: 'Send Money from the USA to 190+ Countries | World Direct Link',
@@ -47,6 +48,10 @@ export default async function SendMoneyHub() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(itemListJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: 'Send Money', path: '/send-money' },
+      ])) }} />
 
       <Section>
         <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Send Money' }]} />

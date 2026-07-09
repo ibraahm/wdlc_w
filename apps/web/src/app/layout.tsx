@@ -18,6 +18,9 @@ export const metadata: Metadata = {
     'World Direct Link, Corp. is a licensed money transmitter serving immigrant, refugee, and diaspora families with fast, affordable, and reliable money transfers since 1999.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com'),
   openGraph: { siteName: company.legalName, type: 'website' },
+  // The file-based opengraph-image is auto-used for both og:image and
+  // twitter:image; this sets the large-image card type for X/Twitter shares.
+  twitter: { card: 'summary_large_image', title: company.legalName, description: company.tagline },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

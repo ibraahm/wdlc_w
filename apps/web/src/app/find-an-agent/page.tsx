@@ -10,6 +10,9 @@ export const metadata = {
   title: 'Find a World Direct Link Money Transfer Location | Send Money to Somalia, Ethiopia & Africa',
   description:
     'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Ethiopia, across Africa and the Middle East — cash pickup, bank deposit and mobile wallet payout.',
+  // The ?to=/?payout= params are user-flow context, not distinct pages — point
+  // every variant at the clean URL so crawlers don't index duplicates.
+  alternates: { canonical: `${SITE_URL}/find-an-agent` },
 };
 
 export default async function FindAnAgentPage({
