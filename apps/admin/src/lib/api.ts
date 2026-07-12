@@ -701,6 +701,9 @@ export interface DDDocument {
   recheckMonths?: number | null;
   dueDate?: string | null; // computed: expiry, or received + recheck cadence
   status: 'OK' | 'EXPIRING' | 'EXPIRED' | 'MISSING' | 'NA';
+  // Operating-critical document (license, ID, agreement, sanctions/AML/BSA):
+  // a lapse is escalated above administrative items.
+  critical?: boolean;
   notes: string | null;
   dropboxUrl: string | null;
 }
@@ -766,6 +769,7 @@ export interface DDFile {
   createdAt: string;
   updatedAt: string;
   documents?: DDDocument[];
+  criticalIssues?: { code: string; label: string; status: 'OK' | 'EXPIRING' | 'EXPIRED' | 'MISSING' | 'NA' }[];
   signatures?: DDSignatureDoc[];
   lifecycle?: { allowedStages: string[]; blockers: string[]; readyForActivation: boolean };
   summary?: Record<string, number>;

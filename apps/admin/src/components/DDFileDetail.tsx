@@ -329,6 +329,29 @@ export default function DDFileDetail({
         <SummaryCard label="Expired / expiring" value={summary.EXPIRED + summary.EXPIRING} tone="red" />
       </div>
 
+      {f.criticalIssues && f.criticalIssues.length > 0 && (
+        <div className={`rounded-xl border p-4 ${f.stage === 'ACTIVE' ? 'border-red-300 bg-red-50' : 'border-amber-200 bg-amber-50'}`}>
+          <p className={`text-sm font-semibold ${f.stage === 'ACTIVE' ? 'text-red-800' : 'text-amber-800'}`}>
+            {f.stage === 'ACTIVE'
+              ? `⚠ ${f.criticalIssues.length} operating-critical document${f.criticalIssues.length === 1 ? '' : 's'} need attention`
+              : `${f.criticalIssues.length} operating-critical document${f.criticalIssues.length === 1 ? '' : 's'} outstanding`}
+          </p>
+          <p className="mt-1 text-xs text-gray-600">
+            {f.stage === 'ACTIVE'
+              ? 'This agent is ACTIVE but has critical documents (license, ID, agreement, sanctions/AML/BSA) that are missing, expired, or expiring. Consider suspending the agent until these are resolved.'
+              : 'These critical documents (license, ID, agreement, sanctions/AML/BSA) must be resolved.'}
+          </p>
+          <ul className="mt-2 space-y-1">
+            {f.criticalIssues.map((c) => (
+              <li key={c.code} className="flex items-center gap-2 text-xs">
+                <span className={`rounded px-1.5 py-0.5 font-semibold ${c.status === 'EXPIRED' || c.status === 'MISSING' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>{c.status}</span>
+                <span className="text-gray-800">{c.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <LifecyclePipeline
         fileId={f.id}
         stage={f.stage}

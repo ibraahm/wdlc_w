@@ -6,7 +6,7 @@ import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { generateToken, hashToken } from '../common/crypto.util';
-import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages } from './dd-catalog';
+import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages, recheckMonthsFor } from './dd-catalog';
 import { computeDocStatus, effectiveDueDate } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
@@ -374,14 +374,23 @@ export class DDService {
     const documents = file.documents.map((d) => {
       const cat = DD_CATALOG.find((c) => c.code === d.code);
       const dateBasis = cat?.dateBasis ?? 'EXPIRY';
-      const recheckMonths = cat?.recheckMonths ?? null;
+      // Risk-based items (e.g. the onsite review) recheck on a cadence driven by
+      // the file's risk rating; everything else uses the fixed catalog cadence.
+      const recheckMonths = recheckMonthsFor(cat, file.riskRating) ?? null;
       return {
         ...d,
         dateBasis,
         recheckMonths,
-        dueDate: effectiveDueDate(dateBasis, cat?.recheckMonths, d.expiry),
+        critical: cat?.critical ?? false,
+        dueDate: effectiveDueDate(dateBasis, recheckMonths ?? undefined, d.expiry),
       };
     });
+    // Operating-critical documents that have lapsed or are missing - surfaced
+    // prominently so a lapsed license/ID/screening stands out from an
+    // administrative item (most urgent once the agent is ACTIVE).
+    const criticalIssues = documents
+      .filter((d) => d.critical && (d.status === 'EXPIRED' || d.status === 'MISSING' || d.status === 'EXPIRING'))
+      .map((d) => ({ code: d.code, label: DD_CATALOG.find((c) => c.code === d.code)?.label ?? d.code, status: d.status }));
     // Lifecycle hints drive the guided pipeline UI: which stages are reachable
     // next and what (if anything) still blocks activation.
     const blockers = this.getActivationBlockers(file);
@@ -390,7 +399,7 @@ export class DDService {
       blockers,
       readyForActivation: blockers.length === 0,
     };
-    return { ...file, documents, lifecycle };
+    return { ...file, documents, criticalIssues, lifecycle };
   }
 
   // ── Manual document-signature tracking (sent / signed, by hand) ─────────────
@@ -505,7 +514,7 @@ export class DDService {
         status: d.status as DdFileDocRow['status'],
         present: d.present,
         expiry: d.expiry ?? null,
-        dueDate: effectiveDueDate(dateBasis, cat?.recheckMonths, d.expiry),
+        dueDate: effectiveDueDate(dateBasis, recheckMonthsFor(cat, file.riskRating), d.expiry),
         dateBasis,
       };
     });
@@ -563,7 +572,10 @@ export class DDService {
 
     const catalog = DD_CATALOG.find((c) => c.code === code);
     const dateBasis = catalog?.dateBasis ?? 'EXPIRY';
-    const recheckMonths = catalog?.recheckMonths;
+    // Resolve the cadence against the file's risk rating so a risk-based item's
+    // due date matches what the checklist shows.
+    const ddFile = await this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } });
+    const recheckMonths = recheckMonthsFor(catalog, ddFile?.riskRating);
     const applicable = doc.status !== 'NA';
 
     const present = dto.present ?? doc.present;
@@ -631,10 +643,14 @@ export class DDService {
     const docs = await this.prisma.agentDocument.findMany({
       where: { status: { not: 'NA' } },
     });
+    // Risk-based cadences depend on each file's rating; load them once.
+    const files = await this.prisma.agentDDFile.findMany({ select: { id: true, riskRating: true } });
+    const riskByFile = new Map(files.map((f) => [f.id, f.riskRating]));
     let changed = 0;
     for (const doc of docs) {
       const cat = DD_CATALOG.find((c) => c.code === doc.code);
-      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths: cat?.recheckMonths, date: doc.expiry });
+      const recheckMonths = recheckMonthsFor(cat, riskByFile.get(doc.ddFileId));
+      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths, date: doc.expiry });
       if (status !== doc.status) {
         await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
         changed++;
@@ -645,11 +661,15 @@ export class DDService {
 
   /** Recomputes every document's status (e.g. nightly, as expiries pass). */
   async recomputeStatuses(fileId: string) {
-    const docs = await this.prisma.agentDocument.findMany({ where: { ddFileId: fileId } });
+    const [file, docs] = await Promise.all([
+      this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } }),
+      this.prisma.agentDocument.findMany({ where: { ddFileId: fileId } }),
+    ]);
     for (const doc of docs) {
       if (doc.status === 'NA') continue;
       const cat = DD_CATALOG.find((c) => c.code === doc.code);
-      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths: cat?.recheckMonths, date: doc.expiry });
+      const recheckMonths = recheckMonthsFor(cat, file?.riskRating);
+      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths, date: doc.expiry });
       if (status !== doc.status) {
         await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
       }
@@ -829,6 +849,11 @@ export class DDService {
       before: { riskRating: file.riskRating },
       after: { riskRating: dto.riskRating },
     });
+    // Risk-based recheck cadences (e.g. the onsite review) change with the
+    // rating, so re-derive the affected document statuses immediately.
+    if (file.riskRating !== dto.riskRating) {
+      await this.recomputeStatuses(id);
+    }
     return updated;
   }
 

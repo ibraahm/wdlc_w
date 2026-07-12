@@ -131,6 +131,9 @@ export default function DocRow({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className={`text-sm font-medium ${doc.present ? 'text-gray-900' : 'text-gray-600'}`}>{doc.label}</p>
+              {doc.critical && (
+                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700" title="Operating-critical: a lapse means the agent should not be actively transacting">Critical</span>
+              )}
               {onboardingRequired && (
                 <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">Activation item</span>
               )}
