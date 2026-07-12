@@ -78,6 +78,13 @@ npm run build --workspace apps/web
 npm run build --workspace apps/portal
 npm run build --workspace apps/admin
 
+# ── 3b. Data backfills (idempotent; non-fatal so they never block a deploy) ──
+# Recompute agent DD document statuses so changes to the status/cadence logic
+# (e.g. risk-based recheck intervals) apply immediately instead of waiting for
+# the nightly cron. Only rows whose status changed are written.
+npm run backfill:dd --prefix backend \
+  || echo "WARNING: DD status backfill failed - the nightly cron will recompute. Continuing."
+
 # ── 4. Restart (only reached when every build above succeeded) ───────────────
 pm2 restart wdlc-api wdlc-web wdlc-portal wdlc-admin
 pm2 save
