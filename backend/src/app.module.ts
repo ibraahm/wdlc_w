@@ -8,6 +8,7 @@ import { APP_GUARD } from '@nestjs/core';
 
 import { PrismaModule } from './prisma/prisma.module';
 import { CommonModule } from './common/common.module';
+import { DefaultDenyGuard } from './common/default-deny.guard';
 import { AuditModule } from './audit/audit.module';
 import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { PortalAuthModule } from './portal-auth/portal-auth.module';
@@ -85,8 +86,11 @@ import { SystemModule } from './system/system.module';
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
-    // Note: JWT guards are applied per-controller, not globally,
-    // so each portal uses its own strategy with portal-scoped tokens.
+    // Fail-closed gate: any route that is neither @Public() nor guarded by a
+    // per-controller @UseGuards is denied, so a forgotten auth guard can never
+    // silently expose an endpoint. JWT guards remain per-controller, so each
+    // portal keeps its own strategy with portal-scoped tokens.
+    { provide: APP_GUARD, useClass: DefaultDenyGuard },
   ],
 })
 export class AppModule {}

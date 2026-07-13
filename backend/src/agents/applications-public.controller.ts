@@ -4,6 +4,7 @@ import { Request } from 'express';
 import { ApplicationsService } from './applications.service';
 import { CreateApplicationDto } from './dto/application.dto';
 import { HumanVerificationService } from '../common/human-verification.service';
+import { Public } from '../auth/decorators/public.decorator';
 
 // Unauthenticated "Become an Agent" application intake.
 @Controller('agents')
@@ -15,6 +16,7 @@ export class ApplicationsPublicController {
     private humanVerification: HumanVerificationService,
   ) {}
 
+  @Public()
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('apply')
   async apply(@Body() dto: CreateApplicationDto, @Req() req: Request) {

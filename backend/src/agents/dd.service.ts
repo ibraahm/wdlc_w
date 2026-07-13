@@ -749,7 +749,8 @@ export class DDService {
     try {
       await this.mail.sendPortalWelcome(app.email, setupRaw, app.firstName, file.branchCode);
     } catch (err) {
-      this.logger.error(`portal welcome email failed for ${app.email}: ${(err as Error).message}`);
+      // Identify the record by id, not the applicant's email (keep PII out of logs).
+      this.logger.error(`portal welcome email failed for user ${user.id}: ${(err as Error).message}`);
     }
     await this.audit.log({ action: 'agent.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode: file.branchCode } });
   }
