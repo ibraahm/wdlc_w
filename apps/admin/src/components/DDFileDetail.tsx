@@ -288,8 +288,12 @@ export default function DDFileDetail({
       </div>
 
       {f.application && (
-        <section className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        // Reference data - the key identity is already shown in the Agent
+        // identity card above, so keep the full packet collapsed by default to
+        // get the reviewer to the checklist faster. Native <details> so it works
+        // without JS and stays accessible.
+        <details className="group rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Full application packet</p>
               <h2 className="mt-1 text-lg font-semibold text-gray-900">Submitted form information</h2>
@@ -297,8 +301,12 @@ export default function DDFileDetail({
                 Received {formatDate(f.application.createdAt)} - status {f.application.status}
               </p>
             </div>
-          </div>
-          <dl className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <span className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50">
+              <span className="group-open:hidden">Show all details ▾</span>
+              <span className="hidden group-open:inline">Hide details ▴</span>
+            </span>
+          </summary>
+          <dl className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <Detail label="Owner / principal" value={ownerName(f)} />
             <Detail label="Business name" value={f.application.company} />
             <Detail label="Applicant type" value={f.application.applicantType === 'INDIVIDUAL' ? 'Individual' : 'Business'} />
@@ -320,7 +328,7 @@ export default function DDFileDetail({
             <Detail label="Signer user agent" value={f.application.signatureUserAgent} wide />
             <Detail label="Comments" value={f.application.comments} wide />
           </dl>
-        </section>
+        </details>
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
