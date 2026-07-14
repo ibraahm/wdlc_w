@@ -461,7 +461,7 @@ export async function updateApplicantAction(
 
 export async function updateApplicationDetailsAction(
   id: string,
-  details: { anticipatedDollarVolume?: string; totalLocations?: string },
+  details: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
 ): Promise<{ ok: boolean; error?: string }> {
   const session = await getSession();
   if (!session) return { ok: false, error: 'Not authenticated' };

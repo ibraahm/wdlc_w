@@ -486,7 +486,7 @@ export async function apiUpdateApplicant(
 export async function apiUpdateApplicationDetails(
   accessToken: string,
   id: string,
-  details: { anticipatedDollarVolume?: string; totalLocations?: string },
+  details: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
 ): Promise<AgentApplication> {
   const res = await authFetch(`/admin/agent-applications/${id}/details`, accessToken, {
     method: 'PATCH',

@@ -104,6 +104,7 @@ export const LOCATION_COUNT_OPTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '
 export class UpdateApplicationDetailsDto {
   @IsOptional() @IsIn(DOLLAR_VOLUME_OPTIONS) anticipatedDollarVolume?: string;
   @IsOptional() @IsIn(LOCATION_COUNT_OPTIONS) totalLocations?: string;
+  @IsOptional() @IsString() @MaxLength(2000) comments?: string;
 }
 
 // Multipart fields accompanying the uploaded PDF when sending a document for

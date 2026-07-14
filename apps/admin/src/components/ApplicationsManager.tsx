@@ -194,6 +194,58 @@ function VolumeLocationsDetail({ a, canEdit }: { a: AgentApplication; canEdit: b
   );
 }
 
+// Additional comments: read-only by default, inline textarea editor for managers.
+function EditableComments({ a, canEdit }: { a: AgentApplication; canEdit: boolean }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(a.comments ?? '');
+  const [pending, start] = useTransition();
+
+  function save() {
+    start(async () => {
+      const res = await updateApplicationDetailsAction(a.id, { comments: text });
+      if (res.ok) { toast('Comments updated', 'success'); setEditing(false); router.refresh(); }
+      else toast(res.error ?? 'Update failed', 'error');
+    });
+  }
+
+  if (editing) {
+    return (
+      <div>
+        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Additional comments</dt>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={4}
+          maxLength={2000}
+          placeholder="Add a note about this applicant…"
+          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30"
+        />
+        <div className="mt-2 flex items-center gap-2">
+          <button type="button" onClick={save} disabled={pending} className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+            {pending ? 'Saving…' : 'Save'}
+          </button>
+          <button type="button" onClick={() => { setText(a.comments ?? ''); setEditing(false); }} className="text-xs text-gray-500 hover:underline">Cancel</button>
+          <span className="ml-auto text-[11px] text-gray-400">{text.length}/2000</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Comments</dt>
+      <dd className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
+        {a.comments || <span className="italic text-gray-400">None</span>}
+      </dd>
+      {canEdit && (
+        <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
+      )}
+    </div>
+  );
+}
+
 function CountCard({ label, value, active, onClick }: {
   label: string;
   value: number;
@@ -1029,7 +1081,7 @@ export default function ApplicationsManager({
                     <Detail label="Signer user agent" value={a.signatureUserAgent} />
                   </dl>
                   <div className="mt-3">
-                    <Detail label="Comments" value={a.comments} />
+                    <EditableComments a={a} canEdit={canManage && !viewArchived} />
                   </div>
                 </div>
               )}

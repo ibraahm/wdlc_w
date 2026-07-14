@@ -427,15 +427,17 @@ export class ApplicationsService {
   // stored application record only changes through an explicit, logged edit.
   async updateDetails(
     id: string,
-    dto: { anticipatedDollarVolume?: string; totalLocations?: string },
+    dto: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
     adminId?: string,
   ) {
     const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Application not found');
 
-    const data: Record<string, string> = {};
+    const data: Record<string, string | null> = {};
     if (dto.anticipatedDollarVolume !== undefined) data.anticipatedDollarVolume = dto.anticipatedDollarVolume;
     if (dto.totalLocations !== undefined) data.totalLocations = dto.totalLocations;
+    // Comments are free text; an empty string clears the field.
+    if (dto.comments !== undefined) data.comments = dto.comments.trim() || null;
     if (Object.keys(data).length === 0) return existing;
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data });
@@ -444,7 +446,11 @@ export class ApplicationsService {
       adminId,
       entity: 'AgentApplication',
       entityId: id,
-      before: { anticipatedDollarVolume: existing.anticipatedDollarVolume, totalLocations: existing.totalLocations },
+      before: {
+        anticipatedDollarVolume: existing.anticipatedDollarVolume,
+        totalLocations: existing.totalLocations,
+        comments: existing.comments,
+      },
       after: data,
     });
     return updated;
