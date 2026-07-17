@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Partner } from '@/lib/api';
 import { createPartnerAction, updatePartnerAction, deletePartnerAction } from '@/lib/actions';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const TYPES = ['CORRESPONDENT', 'BANKING', 'TECHNOLOGY', 'OTHER'];
 
@@ -32,6 +33,7 @@ const BLANK: Partial<Partner> = {
 export default function PartnersManager({ partners }: { partners: Partner[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const confirmDialog = useConfirm();
   const [error, setError] = useState('');
   const [editId, setEditId] = useState<string | 'new' | null>(null);
   const [form, setForm] = useState<Partial<Partner>>(BLANK);
@@ -57,8 +59,8 @@ export default function PartnersManager({ partners }: { partners: Partner[] }) {
     });
   }
 
-  function remove(id: string, name: string) {
-    if (!confirm(`Remove partner "${name}"?`)) return;
+  async function remove(id: string, name: string) {
+    if (!(await confirmDialog({ title: 'Remove partner', message: `Remove partner "${name}"?`, danger: true, confirmLabel: 'Remove' }))) return;
     setError('');
     startTransition(async () => {
       const res = await deletePartnerAction(id);

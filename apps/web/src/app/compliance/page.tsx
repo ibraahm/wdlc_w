@@ -1,4 +1,4 @@
-import { PageHero, Section, SectionHeading, Checklist, Callout, Card } from '@/components/ui';
+import { PageHero, Section, SectionHeading, Checklist, Callout, Card, EffectiveDate } from '@/components/ui';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
 
@@ -25,6 +25,7 @@ export default async function CompliancePage() {
 
       <Section>
         <div className="max-w-3xl space-y-6">
+          <EffectiveDate path="/compliance" />
           <p className="text-lg text-gray-700 leading-relaxed">
             World Direct Link, Corp. maintains a comprehensive, risk-based compliance program designed
             to prevent the misuse of our services for money laundering, terrorist financing, or other

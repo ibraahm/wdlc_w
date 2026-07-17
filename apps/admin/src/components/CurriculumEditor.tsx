@@ -8,6 +8,7 @@ import {
   createLessonAction, updateLessonAction, deleteLessonAction,
 } from '@/lib/actions';
 import RichTextEditor from './RichTextEditor';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
 const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
@@ -53,6 +54,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
   const [course, setCourse] = useState<CourseWithCurriculum | null>(null);
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
+  const confirmDialog = useConfirm();
   const [newSection, setNewSection] = useState('');
   const [addingLessonIn, setAddingLessonIn] = useState<string | null>(null);
   const [editingLesson, setEditingLesson] = useState<string | null>(null);
@@ -100,7 +102,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
               className="flex-1 bg-transparent text-sm font-semibold text-gray-800 focus:outline-none"
             />
             <span className="text-xs text-gray-400">{s.lessons.length} lesson{s.lessons.length === 1 ? '' : 's'}</span>
-            <button onClick={() => { if (confirm(`Delete module “${s.title}” and its lessons?`)) run(() => deleteSectionAction(s.id)); }} className="text-xs text-red-600 hover:underline">Delete</button>
+            <button onClick={async () => { if (await confirmDialog({ title: 'Delete module', message: `Delete module “${s.title}” and its lessons?`, danger: true, confirmLabel: 'Delete' })) run(() => deleteSectionAction(s.id)); }} className="text-xs text-red-600 hover:underline">Delete</button>
           </div>
 
           <div className="divide-y divide-gray-100">
@@ -121,7 +123,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
                   {l.videoUrl && <span className="text-xs text-blue-600">▶ video</span>}
                   {l.durationMinutes ? <span className="text-xs text-gray-400">{l.durationMinutes}m</span> : null}
                   <button onClick={() => setEditingLesson(l.id)} className="text-xs px-2 py-0.5 border border-gray-300 rounded hover:bg-gray-50">Edit</button>
-                  <button onClick={() => { if (confirm(`Delete lesson “${l.title}”?`)) run(() => deleteLessonAction(l.id)); }} className="text-xs text-red-600 hover:underline">Delete</button>
+                  <button onClick={async () => { if (await confirmDialog({ title: 'Delete lesson', message: `Delete lesson “${l.title}”?`, danger: true, confirmLabel: 'Delete' })) run(() => deleteLessonAction(l.id)); }} className="text-xs text-red-600 hover:underline">Delete</button>
                 </div>
               )
             )}

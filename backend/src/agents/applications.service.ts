@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DDService } from './dd.service';
@@ -130,7 +131,7 @@ export class ApplicationsService {
   }
 
   // Archive (and reversibly hide) an application and any linked DD file. Keeps
-  // the full record + audit trail — the compliance-safe alternative to delete.
+  // the full record + audit trail - the compliance-safe alternative to delete.
   async archive(id: string, adminId?: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
@@ -186,7 +187,7 @@ export class ApplicationsService {
     return { ok: true };
   }
 
-  // Hard delete, including a linked DD file — but ONLY when no evidence has been
+  // Hard delete, including a linked DD file - but ONLY when no evidence has been
   // collected, so compliance records are never destroyed. SUPER_ADMIN only
   // (enforced at the controller). Use archive for everything else.
   // DocuSign can be turned off at runtime via the 'docusign.enabled' setting
@@ -208,7 +209,7 @@ export class ApplicationsService {
   }
 
   // Send a (prefilled) PDF out for e-signature to the agent via DocuSign. The
-  // file is streamed straight to DocuSign — nothing is stored; only the send is
+  // file is streamed straight to DocuSign - nothing is stored; only the send is
   // audited (metadata, never the document bytes).
   async sendDocuSign(
     id: string,
@@ -246,7 +247,7 @@ export class ApplicationsService {
     const { envelopeId } = await this.docusign.sendDocumentForSignature({
       pdfBase64: file.buffer.toString('base64'),
       fileName,
-      emailSubject: (dto.emailSubject || '').trim() || 'World Direct Link — documents for your signature',
+      emailSubject: (dto.emailSubject || '').trim() || 'World Direct Link - documents for your signature',
       signer: { name: signerName, email: signerEmail },
       cc,
       anchorString: dto.anchorString?.trim() || undefined,
@@ -277,7 +278,7 @@ export class ApplicationsService {
     if (!existing) throw new NotFoundException('Application not found');
 
     // SUPER_ADMIN-only force delete (enforced at the controller). Evidence no
-    // longer blocks it — the linked DD file and its documents are removed too.
+    // longer blocks it - the linked DD file and its documents are removed too.
     // The deletion itself is always audited so there's a record of what went.
     const hadEvidence = !!existing.ddFile?.documents.some(
       (d) => d.present || (d.dropboxUrl && d.dropboxUrl.trim()),
@@ -359,13 +360,125 @@ export class ApplicationsService {
     return updated;
   }
 
+  // Admin correction of applicant identity/business fields (typos, name
+  // changes, wrong email). Signature/consent/submission metadata stay
+  // immutable. If the linked DD file's agentName was derived from the old
+  // name it is kept in sync, so the register doesn't drift.
+  async updateApplicant(
+    id: string,
+    dto: { firstName?: string; lastName?: string; company?: string; email?: string; businessType?: string; businessTypeOther?: string },
+    adminId?: string,
+  ) {
+    const existing = await this.prisma.agentApplication.findUnique({
+      where: { id },
+      include: { ddFile: { select: { id: true, agentName: true } } },
+    });
+    if (!existing) throw new NotFoundException('Application not found');
+
+    const data: Record<string, string | null> = {};
+    if (dto.firstName !== undefined) {
+      if (!dto.firstName.trim()) throw new BadRequestException('First name cannot be empty');
+      data.firstName = dto.firstName.trim();
+    }
+    if (dto.lastName !== undefined) {
+      if (!dto.lastName.trim()) throw new BadRequestException('Last name cannot be empty');
+      data.lastName = dto.lastName.trim();
+    }
+    if (dto.company !== undefined) data.company = dto.company.trim() || null;
+    if (dto.email !== undefined) {
+      if (!dto.email.trim()) throw new BadRequestException('Email cannot be empty');
+      data.email = dto.email.trim();
+    }
+    if (dto.businessType !== undefined) {
+      data.businessType = dto.businessType;
+      // "Other" detail only makes sense alongside the Other type.
+      data.businessTypeOther = dto.businessType === 'Other' ? (dto.businessTypeOther?.trim() || null) : null;
+    }
+    if (Object.keys(data).length === 0) return existing;
+
+    const updated = await this.prisma.agentApplication.update({ where: { id }, data });
+
+    // Keep a derived DD-file name in step with the corrected applicant.
+    const derive = (company: string | null, first: string, last: string) => company?.trim() || `${first} ${last}`.trim();
+    const oldDerived = derive(existing.company, existing.firstName, existing.lastName);
+    const newDerived = derive(updated.company, updated.firstName, updated.lastName);
+    let ddRenamed = false;
+    if (existing.ddFile && existing.ddFile.agentName === oldDerived && newDerived !== oldDerived) {
+      await this.prisma.agentDDFile.update({ where: { id: existing.ddFile.id }, data: { agentName: newDerived } });
+      ddRenamed = true;
+    }
+
+    await this.audit.log({
+      action: 'agent.application.applicant.update',
+      adminId,
+      entity: 'AgentApplication',
+      entityId: id,
+      before: {
+        firstName: existing.firstName, lastName: existing.lastName, company: existing.company,
+        email: existing.email, businessType: existing.businessType, businessTypeOther: existing.businessTypeOther,
+      },
+      after: { ...data, ...(ddRenamed ? { ddFileAgentName: newDerived } : {}) },
+    });
+    return updated;
+  }
+
+  // Admin correction of anticipated volume / locations (legacy applications
+  // predate the fixed selections). Audited with before/after values - the
+  // stored application record only changes through an explicit, logged edit.
+  async updateDetails(
+    id: string,
+    dto: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
+    adminId?: string,
+  ) {
+    const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Application not found');
+
+    const data: Record<string, string | null> = {};
+    if (dto.anticipatedDollarVolume !== undefined) data.anticipatedDollarVolume = dto.anticipatedDollarVolume;
+    if (dto.totalLocations !== undefined) data.totalLocations = dto.totalLocations;
+    // Comments are free text; an empty string clears the field.
+    if (dto.comments !== undefined) data.comments = dto.comments.trim() || null;
+    if (Object.keys(data).length === 0) return existing;
+
+    const updated = await this.prisma.agentApplication.update({ where: { id }, data });
+    await this.audit.log({
+      action: 'agent.application.details.update',
+      adminId,
+      entity: 'AgentApplication',
+      entityId: id,
+      before: {
+        anticipatedDollarVolume: existing.anticipatedDollarVolume,
+        totalLocations: existing.totalLocations,
+        comments: existing.comments,
+      },
+      after: data,
+    });
+    return updated;
+  }
+
   async setStatus(id: string, status: string, adminId?: string) {
     if (!APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
       throw new BadRequestException('Invalid application status');
     }
 
-    const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
+    const existing = await this.prisma.agentApplication.findUnique({
+      where: { id },
+      include: { ddFile: { select: { stage: true } } },
+    });
     if (!existing) throw new NotFoundException('Application not found');
+
+    // Keep the two state machines coherent: while the linked DD file is live
+    // or onboarding, walking the application back to NEW/REVIEWING/REJECTED
+    // would show an active branch under a rejected application. The DD file
+    // must be resolved first (moved back to review, or terminated - a
+    // TERMINATED file no longer blocks, since nothing is live under it).
+    const ddAdvanced = existing.ddFile && ['DD_IN_PROGRESS', 'ACTIVE', 'SUSPENDED'].includes(existing.ddFile.stage);
+    if (ddAdvanced && status !== 'APPROVED') {
+      throw new BadRequestException(
+        `This application's due-diligence file is already ${existing.ddFile!.stage.replace(/_/g, ' ').toLowerCase()}. ` +
+          'Update the DD file stage first - the application follows the DD lifecycle once onboarding has started.',
+      );
+    }
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data: { status } });
 
@@ -384,6 +497,73 @@ export class ApplicationsService {
       await this.dd.ensureFileForApplication(id, adminId);
     }
     return updated;
+  }
+
+  /** One-page branded PDF of a single application (works with or without a DD file). */
+  async exportPdf(id: string, adminId?: string): Promise<{ pdf: Buffer; filename: string }> {
+    const app = await this.prisma.agentApplication.findUnique({ where: { id } });
+    if (!app) throw new NotFoundException('Application not found');
+    const { logo, address } = await this.dd.brandAssets();
+    const pdf = await buildAgentApplicationPdf(app, { logo, address });
+    const safe = `${app.firstName} ${app.lastName}`.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'applicant';
+    if (adminId) {
+      await this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
+    }
+    return { pdf, filename: `application-${safe}.pdf` };
+  }
+
+  /** Excel export of the (role-scoped) application queue for reporting. */
+  async exportExcel(adminId: string, role: string | undefined, archived = false): Promise<Buffer> {
+    const apps = await this.listAll(undefined, adminId, role, archived);
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(archived ? 'Archived applications' : 'Applications');
+    ws.columns = [
+      { header: 'Submitted', key: 'createdAt', width: 12 },
+      { header: 'Status', key: 'status', width: 11 },
+      { header: 'DD stage', key: 'ddStage', width: 15 },
+      { header: 'Type', key: 'applicantType', width: 11 },
+      { header: 'First name', key: 'firstName', width: 14 },
+      { header: 'Last name', key: 'lastName', width: 14 },
+      { header: 'Company', key: 'company', width: 24 },
+      { header: 'Email', key: 'email', width: 26 },
+      { header: 'Phone', key: 'businessPhone', width: 14 },
+      { header: 'Street', key: 'businessStreet', width: 26 },
+      { header: 'City', key: 'businessCity', width: 16 },
+      { header: 'State', key: 'businessState', width: 14 },
+      { header: 'ZIP', key: 'businessZip', width: 10 },
+      { header: 'Business type', key: 'businessType', width: 16 },
+      { header: 'Products', key: 'productsOffered', width: 18 },
+      { header: 'Anticipated volume', key: 'anticipatedDollarVolume', width: 20 },
+      { header: 'Locations', key: 'totalLocations', width: 10 },
+      { header: 'Current provider', key: 'currentProvider', width: 18 },
+      { header: 'Past provider', key: 'pastProvider', width: 18 },
+      { header: 'Declined before', key: 'declinedBefore', width: 13 },
+      { header: 'Preferred language', key: 'preferredLanguage', width: 16 },
+      { header: 'How found', key: 'howFound', width: 22 },
+      { header: 'Signed by', key: 'signatureName', width: 18 },
+      { header: 'Signed at', key: 'signatureAcceptedAt', width: 12 },
+    ];
+    ws.getRow(1).font = { bold: true };
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+
+    for (const a of apps) {
+      ws.addRow({
+        ...a,
+        createdAt: a.createdAt.toISOString().slice(0, 10),
+        signatureAcceptedAt: a.signatureAcceptedAt ? a.signatureAcceptedAt.toISOString().slice(0, 10) : '',
+        declinedBefore: a.declinedBefore ? 'Yes' : 'No',
+        ddStage: a.ddFile?.stage ?? '',
+      });
+    }
+
+    await this.audit.log({
+      action: 'agent.application.export_excel',
+      adminId,
+      entity: 'AgentApplication',
+      after: { rows: apps.length, archived },
+    });
+    return Buffer.from(await wb.xlsx.writeBuffer());
   }
 
   async remove(id: string, adminId?: string) {

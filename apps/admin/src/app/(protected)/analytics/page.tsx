@@ -60,7 +60,7 @@ export default async function AnalyticsPage({
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Visitor Analytics</h1>
           <p className="text-gray-500 text-sm mt-1">
-            Page views across the public website, agent portal, and admin — last {days} days.
+            Page views across the public website, agent portal, and admin - last {days} days.
             Cookieless and first-party; country is approximate (derived from IP at the CDN).
           </p>
         </div>
@@ -93,7 +93,7 @@ export default async function AnalyticsPage({
             <StatCard label="Countries seen" value={data.topCountries.length} />
             <StatCard
               label="Busiest day"
-              value={peakDay ? `${peakDay.visits} (${peakDay.date})` : '—'}
+              value={peakDay ? `${peakDay.visits} (${peakDay.date})` : '-'}
             />
           </div>
 
@@ -144,7 +144,8 @@ export default async function AnalyticsPage({
             {data.topPaths.length === 0 ? (
               <p className="text-sm text-gray-500">No visits recorded yet.</p>
             ) : (
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] text-sm">
                 <thead>
                   <tr className="text-left text-gray-500 border-b border-gray-100">
                     <th className="pb-2 font-medium">Property</th>
@@ -164,6 +165,7 @@ export default async function AnalyticsPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         </>

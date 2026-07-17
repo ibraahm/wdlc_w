@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { NavItem } from '@/lib/api';
+import { useConfirm } from '@/components/ui/Feedback';
 import {
   createNavItemAction,
   updateNavItemAction,
@@ -38,6 +39,7 @@ function ItemEditor({
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
+  const confirmDialog = useConfirm();
 
   const dirty =
     label !== item.label ||
@@ -70,8 +72,8 @@ function ItemEditor({
     });
   }
 
-  function remove() {
-    if (!confirm(`Delete "${item.label}"${item.children?.length ? ' and its sub-items' : ''}?`)) return;
+  async function remove() {
+    if (!(await confirmDialog({ title: 'Delete menu item', message: `Delete "${item.label}"${item.children?.length ? ' and its sub-items' : ''}?`, danger: true, confirmLabel: 'Delete' }))) return;
     start(async () => {
       const res = await deleteNavItemAction(item.id);
       if (res.ok) onChanged();

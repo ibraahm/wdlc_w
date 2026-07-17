@@ -9,7 +9,7 @@ export default function ResourcesClient({ resources }: { resources: ResourceItem
   const [acked] = useState<Set<string>>(() => new Set(resources.filter((r) => r.acknowledged).map((r) => r.id)));
 
   // Open the in-portal viewer (documents are viewed inline, not downloaded
-  // unless the resource allows it — that gate lives in the viewer).
+  // unless the resource allows it - that gate lives in the viewer).
   function open(r: ResourceItem) {
     router.push(`/resources/${r.id}`);
   }
@@ -54,7 +54,7 @@ export default function ResourcesClient({ resources }: { resources: ResourceItem
                       className="auth-submit"
                       style={{ width: 'auto', padding: '10px 18px', flexShrink: 0, whiteSpace: 'nowrap' }}
                     >
-                      {acked.has(r.id) ? 'View →' : 'View →'}
+                      {acked.has(r.id) ? 'View again →' : 'View →'}
                     </button>
                   </div>
                 </div>

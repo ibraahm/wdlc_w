@@ -2,7 +2,7 @@ import { API, authFetch, handleResponse } from './api-client';
 import type { HumanVerification } from './api-client';
 export type { HumanVerification };
 
-// Domain-split modules — re-exported so existing `@/lib/api` imports keep working.
+// Domain-split modules - re-exported so existing `@/lib/api` imports keep working.
 export * from './api-training';
 
 // ---------------------------------------------------------------------------
@@ -466,6 +466,35 @@ export async function apiForceDeleteApplication(accessToken: string, id: string)
   await handleResponse<void>(res);
 }
 
+export type ApplicantFields = {
+  firstName?: string; lastName?: string; company?: string;
+  email?: string; businessType?: string; businessTypeOther?: string;
+};
+
+export async function apiUpdateApplicant(
+  accessToken: string,
+  id: string,
+  fields: ApplicantFields,
+): Promise<AgentApplication> {
+  const res = await authFetch(`/admin/agent-applications/${id}/applicant`, accessToken, {
+    method: 'PATCH',
+    body: JSON.stringify(fields),
+  });
+  return handleResponse<AgentApplication>(res);
+}
+
+export async function apiUpdateApplicationDetails(
+  accessToken: string,
+  id: string,
+  details: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
+): Promise<AgentApplication> {
+  const res = await authFetch(`/admin/agent-applications/${id}/details`, accessToken, {
+    method: 'PATCH',
+    body: JSON.stringify(details),
+  });
+  return handleResponse<AgentApplication>(res);
+}
+
 export async function apiUpdateApplicationAddress(
   accessToken: string,
   id: string,
@@ -479,7 +508,7 @@ export async function apiUpdateApplicationAddress(
 }
 
 // ---------------------------------------------------------------------------
-// System status (SUPER_ADMIN) — read-only config/health, no secret values
+// System status (SUPER_ADMIN) - read-only config/health, no secret values
 // ---------------------------------------------------------------------------
 
 export type SystemStatusItem = {
@@ -500,7 +529,7 @@ export async function apiGetSystemStatus(accessToken: string): Promise<SystemSta
   return handleResponse<SystemStatus>(res);
 }
 
-// Multipart send — do NOT set Content-Type; the runtime adds the boundary.
+// Multipart send - do NOT set Content-Type; the runtime adds the boundary.
 export async function apiSendApplicationDocuSign(
   accessToken: string,
   id: string,
@@ -672,6 +701,9 @@ export interface DDDocument {
   recheckMonths?: number | null;
   dueDate?: string | null; // computed: expiry, or received + recheck cadence
   status: 'OK' | 'EXPIRING' | 'EXPIRED' | 'MISSING' | 'NA';
+  // Operating-critical document (license, ID, agreement, sanctions/AML/BSA):
+  // a lapse is escalated above administrative items.
+  critical?: boolean;
   notes: string | null;
   dropboxUrl: string | null;
 }
@@ -737,6 +769,7 @@ export interface DDFile {
   createdAt: string;
   updatedAt: string;
   documents?: DDDocument[];
+  criticalIssues?: { code: string; label: string; status: 'OK' | 'EXPIRING' | 'EXPIRED' | 'MISSING' | 'NA' }[];
   signatures?: DDSignatureDoc[];
   lifecycle?: { allowedStages: string[]; blockers: string[]; readyForActivation: boolean };
   summary?: Record<string, number>;

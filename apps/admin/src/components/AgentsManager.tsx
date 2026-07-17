@@ -6,6 +6,7 @@ import type { AdminLocation, LocationInput } from '@/lib/api';
 import { apiImportLocations, apiCreateLocation, apiUpdateLocation } from '@/lib/api';
 import { toggleLocationActiveAction, deleteLocationAction } from '@/lib/actions';
 import { EmptyState } from './ui-admin';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const EMPTY_FORM: LocationInput = {
   businessName: '',
@@ -171,6 +172,7 @@ function LocationsList({
     publicPhone: searchParams.get('phone') ?? '',
   };
   const [isPending, startTransition] = useTransition();
+  const confirmDialog = useConfirm();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(hasPrefill);
@@ -252,8 +254,8 @@ function LocationsList({
     });
   }
 
-  function remove(id: string) {
-    if (!confirm('Delete this location?')) return;
+  async function remove(id: string) {
+    if (!(await confirmDialog({ title: 'Delete location', message: 'Delete this location from the public map? This cannot be undone.', danger: true, confirmLabel: 'Delete' }))) return;
     setError('');
     startTransition(async () => {
       const res = await deleteLocationAction(id);

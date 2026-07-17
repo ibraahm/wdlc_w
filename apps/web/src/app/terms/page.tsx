@@ -1,4 +1,4 @@
-import { PageHero, Section, Prose } from '@/components/ui';
+import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -22,6 +22,7 @@ export default async function TermsPage() {
 
       <Section>
         <div className="max-w-3xl">
+          <EffectiveDate path="/terms" className="mb-6" />
           <Prose>
             <h2>Use of this website</h2>
             <p>This website is provided by {company.legalName} for informational purposes. By accessing or using this site, you agree to these terms. We reserve the right to update this page at any time; continued use constitutes acceptance of any changes.</p>

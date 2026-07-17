@@ -1,4 +1,4 @@
-import { PageHero, Section, Prose } from '@/components/ui';
+import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -26,6 +26,7 @@ export default async function CookiePolicyPage() {
           <PageHero title="Cookie Policy" />
           <Section>
             <div className="max-w-3xl">
+              <EffectiveDate path="/legal/cookies" className="mb-6" />
               <Prose>
                 <p>
                   <em>Last updated: {new Date().getFullYear()}.</em> This Cookie Policy explains how{' '}

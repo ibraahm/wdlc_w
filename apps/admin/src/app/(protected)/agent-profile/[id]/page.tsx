@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { apiAgentProfile, type AgentProfile } from '@/lib/api';
+import { actionLabel } from '@/lib/audit-labels';
 
 export const dynamic = 'force-dynamic';
 
 function fmtDate(d?: string | null) {
-  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
 }
 function timeAgo(iso: string) {
   const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -43,7 +44,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-1.5 text-sm">
       <span className="text-charcoal/55">{label}</span>
-      <span className="text-right font-medium text-navy">{value ?? '—'}</span>
+      <span className="text-right font-medium text-navy">{value ?? '-'}</span>
     </div>
   );
 }
@@ -84,7 +85,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Business / application */}
-        <Card title="Business & contact" action={application ? <Link href="/applications" className="text-xs text-gold hover:underline">Application</Link> : undefined}>
+        <Card title="Business & contact" action={application ? <Link href={`/applications?application=${application.id}`} className="text-xs text-gold hover:underline">Open application →</Link> : undefined}>
           {application ? (
             <div className="divide-y divide-smoke/60">
               <Row label="Contact" value={`${app.firstName ?? ''} ${app.lastName ?? ''}`.trim()} />
@@ -191,7 +192,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
               <li key={t.id} className="relative">
                 <span className="absolute -left-[23px] top-1.5 h-2 w-2 rounded-full bg-gold" aria-hidden />
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-sm text-navy">{t.action}</span>
+                  <span className="text-sm text-navy">{actionLabel(t.action)}</span>
                   <span className="text-xs text-charcoal/45">{t.actor ? `${t.actor} · ` : ''}{timeAgo(t.createdAt)}</span>
                 </div>
               </li>

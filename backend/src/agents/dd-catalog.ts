@@ -32,36 +32,67 @@ export interface DDCatalogItem {
   // the next recheck is due this many months after the date received.
   recheckMonths?: number;
   businessOnly?: boolean;
+  // Risk-based cadence: when true, the recheck interval is driven by the file's
+  // risk rating (see RISK_RECHECK_MONTHS) instead of the fixed recheckMonths,
+  // so higher-risk agents are re-reviewed sooner - per the checklist legend
+  // ("risk-based; high/medium every 3-6 months").
+  riskBased?: boolean;
+  // Operating-critical: a document whose absence or lapse means the agent
+  // should not be actively transacting (license, contract, ID, sanctions
+  // screening, AML/BSA training). Drives the "critical issues" escalation so a
+  // lapsed critical item stands out from an administrative one.
+  critical?: boolean;
 }
 
 export const DD_CATALOG: DDCatalogItem[] = [
   // 1. DOCUMENTATION
   { code: 'r0', section: 'DOCUMENTATION', label: 'Signed application', dateBasis: 'NONE' },
-  { code: 'r1', section: 'DOCUMENTATION', label: 'Business license & permit (if applicable)', dateBasis: 'EXPIRY', businessOnly: true },
-  { code: 'r2', section: 'DOCUMENTATION', label: 'Signed agent agreement (state-specific sections highlighted)', dateBasis: 'RECEIVED' },
+  { code: 'r1', section: 'DOCUMENTATION', label: 'Business license & permit (if applicable)', dateBasis: 'EXPIRY', businessOnly: true, critical: true },
+  { code: 'r2', section: 'DOCUMENTATION', label: 'Signed agent agreement (state-specific sections highlighted)', dateBasis: 'RECEIVED', critical: true },
   { code: 'r3', section: 'DOCUMENTATION', label: 'EIN / Taxpayer ID', dateBasis: 'NONE' },
   { code: 'r4', section: 'DOCUMENTATION', label: 'Proof of physical premises (in authorized delegate / business name)', dateBasis: 'RECEIVED' },
-  { code: 'r5', section: 'DOCUMENTATION', label: 'Valid government ID (per principal)', dateBasis: 'EXPIRY' },
+  { code: 'r5', section: 'DOCUMENTATION', label: 'Valid government ID (per principal)', dateBasis: 'EXPIRY', critical: true },
 
   // 2. COMPLIANCE DOCUMENTATION — INITIAL onboarding screening. The date is the
   // date received; these are one-time records (no recheck here). The recurring
   // re-screens/renewals live in the Ongoing due diligence section below.
-  { code: 'r6', section: 'COMPLIANCE', label: 'OFAC screening - all employees with transaction access', dateBasis: 'RECEIVED' },
+  { code: 'r6', section: 'COMPLIANCE', label: 'OFAC screening - all employees with transaction access', dateBasis: 'RECEIVED', critical: true },
   { code: 'r7', section: 'COMPLIANCE', label: 'Adverse media screening (per principal)', dateBasis: 'RECEIVED' },
   { code: 'r8', section: 'COMPLIANCE', label: 'Background check and credit report (per principal)', dateBasis: 'RECEIVED' },
   { code: 'r9', section: 'COMPLIANCE', label: 'BSA training (initial)', dateBasis: 'RECEIVED' },
-  { code: 'r10', section: 'COMPLIANCE', label: 'AML acknowledgement form', dateBasis: 'RECEIVED' },
+  { code: 'r10', section: 'COMPLIANCE', label: 'AML acknowledgement form', dateBasis: 'RECEIVED', critical: true },
   { code: 'r11', section: 'COMPLIANCE', label: 'Anticipated volume form', dateBasis: 'NONE' },
 
   // 3. ONGOING DUE DILIGENCE (date = last completed; recheck per cadence)
-  { code: 'r12', section: 'ONGOING', label: 'BSA training (periodic - annual)', dateBasis: 'RECEIVED', recheckMonths: 12 },
+  { code: 'r12', section: 'ONGOING', label: 'BSA training (periodic - annual)', dateBasis: 'RECEIVED', recheckMonths: 12, critical: true },
   { code: 'r13', section: 'ONGOING', label: 'AML acknowledgement renewal (annual)', dateBasis: 'RECEIVED', recheckMonths: 12 },
-  { code: 'r14', section: 'ONGOING', label: 'OFAC re-screen (annual)', dateBasis: 'RECEIVED', recheckMonths: 12 },
+  { code: 'r14', section: 'ONGOING', label: 'OFAC re-screen (annual)', dateBasis: 'RECEIVED', recheckMonths: 12, critical: true },
   { code: 'r15', section: 'ONGOING', label: 'Location verification (Google Maps)', dateBasis: 'RECEIVED', recheckMonths: 12 },
-  { code: 'r16', section: 'ONGOING', label: 'Agent visit & onsite review report (risk-based; high/medium every 3–6 months)', dateBasis: 'RECEIVED', recheckMonths: 6 },
+  { code: 'r16', section: 'ONGOING', label: 'Agent visit & onsite review report (risk-based; high/medium every 3–6 months)', dateBasis: 'RECEIVED', recheckMonths: 6, riskBased: true },
   { code: 'r17', section: 'ONGOING', label: 'Credit / financial review (annual)', dateBasis: 'RECEIVED', recheckMonths: 12 },
   { code: 'r18', section: 'ONGOING', label: 'Annual review summary', dateBasis: 'RECEIVED', recheckMonths: 12 },
 ];
+
+// Risk-based recheck cadence (months) for items flagged `riskBased`. Derived
+// from the checklist legend ("risk-based; high/medium every 3-6 months"); LOW
+// defaults to annual. Adjustable by compliance without touching status logic.
+export const RISK_RECHECK_MONTHS: Record<RiskRating, number> = { HIGH: 3, MEDIUM: 6, LOW: 12 };
+
+/**
+ * Effective recheck cadence for an item given the file's risk rating. Risk-based
+ * items resolve their interval from the rating; everything else uses the fixed
+ * catalog cadence. Falls back to the fixed cadence when the file is unrated.
+ */
+export function recheckMonthsFor(
+  item: Pick<DDCatalogItem, 'riskBased' | 'recheckMonths'> | undefined,
+  riskRating?: string | null,
+): number | undefined {
+  if (!item) return undefined;
+  if (item.riskBased && riskRating && riskRating in RISK_RECHECK_MONTHS) {
+    return RISK_RECHECK_MONTHS[riskRating as RiskRating];
+  }
+  return item.recheckMonths;
+}
 
 /** Lifecycle stages for an agent DD file (application → ongoing → offboarding). */
 export const DD_STAGES = [

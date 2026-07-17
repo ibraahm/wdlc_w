@@ -1,4 +1,4 @@
-import { PageHero, Section, Prose } from '@/components/ui';
+import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -22,8 +22,9 @@ export default async function PrivacyPage() {
 
       <Section>
         <div className="max-w-3xl">
+          <EffectiveDate path="/privacy" className="mb-6" />
           <Prose>
-            <p><em>Last updated: {new Date().getFullYear()}.</em> This Privacy Policy explains how {company.legalName} (&ldquo;we,&rdquo; &ldquo;us&rdquo;) collects, uses, shares, and protects personal information in connection with this website and our services.</p>
+            <p>This Privacy Policy explains how {company.legalName} (&ldquo;we,&rdquo; &ldquo;us&rdquo;) collects, uses, shares, and protects personal information in connection with this website and our services.</p>
 
             <h2>Information we collect</h2>
             <p>We collect information you provide directly to us, including:</p>

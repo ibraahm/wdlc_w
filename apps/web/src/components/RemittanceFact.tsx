@@ -23,8 +23,8 @@ const FACTS: { stat: string; text: string }[] = [
     text: 'The United Nations marks June 16 as the International Day of Family Remittances, recognizing the contribution migrants make to their families and communities.',
   },
   {
-    stat: '7 of 10',
-    text: 'A large share of remittances flows to rural areas, where these funds are a vital lifeline for households with the fewest financial options.',
+    stat: 'Half',
+    text: 'About half of all remittances go to rural areas, where these funds are a vital lifeline for households with the fewest financial options.',
   },
   {
     stat: '$4B+',

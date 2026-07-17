@@ -6,10 +6,11 @@ import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { generateToken, hashToken } from '../common/crypto.util';
-import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages } from './dd-catalog';
+import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages, recheckMonthsFor } from './dd-catalog';
 import { computeDocStatus, effectiveDueDate } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
+import { safeHttpUrl } from '../training/sanitize';
 import {
   CreateDDFileDto,
   UpdateDocumentDto,
@@ -61,6 +62,27 @@ const APPLICATION_SELECT = {
   status: true,
   createdAt: true,
   updatedAt: true,
+} as const;
+
+// Slim variant for list views: the DD register and active-branch list only
+// render the applicant's name, contact, address, status and date - shipping
+// the full 30-field application (questionnaire + signature block) for every
+// row makes those endpoints needlessly heavy. The detail view keeps the full
+// APPLICATION_SELECT.
+const APPLICATION_LIST_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  company: true,
+  email: true,
+  businessPhone: true,
+  businessStreet: true,
+  businessCity: true,
+  businessState: true,
+  businessZip: true,
+  businessCountry: true,
+  status: true,
+  createdAt: true,
 } as const;
 
 /**
@@ -177,15 +199,23 @@ export class DDService {
     if (!app) return null;
     const entityType = app.applicantType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'BUSINESS';
     const agentName = app.company?.trim() || `${app.firstName} ${app.lastName}`.trim();
-    return this.createFile(
-      {
-        applicationId,
-        agentName,
-        entityType,
-        states: app.businessState ?? undefined,
-      },
-      adminId,
-    );
+    try {
+      return await this.createFile(
+        {
+          applicationId,
+          agentName,
+          entityType,
+          states: app.businessState ?? undefined,
+        },
+        adminId,
+      );
+    } catch (err) {
+      // Two admins approving concurrently can both pass the existence check;
+      // the second create hits the unique applicationId constraint. That is
+      // the idempotent case, not an error.
+      if ((err as { code?: string }).code === 'P2002') return null;
+      throw err;
+    }
   }
 
   // ── Reads ─────────────────────────────────────────────────────────────────
@@ -199,7 +229,7 @@ export class DDService {
       orderBy: { updatedAt: 'desc' },
       include: {
         documents: { select: { status: true } },
-        application: { select: APPLICATION_SELECT },
+        application: { select: APPLICATION_LIST_SELECT },
       },
     });
     // Attach a compliance summary per file (counts by status).
@@ -221,7 +251,7 @@ export class DDService {
     const files = await this.prisma.agentDDFile.findMany({
       where: { stage: { in: ['ACTIVE', 'SUSPENDED'] }, branchCode: { not: null }, archivedAt: null },
       orderBy: [{ stage: 'asc' }, { nextReviewDueAt: 'asc' }],
-      include: { documents: { select: { status: true } }, application: { select: APPLICATION_SELECT } },
+      include: { documents: { select: { status: true } }, application: { select: APPLICATION_LIST_SELECT } },
     });
     const codes = files.map((f) => f.branchCode!).filter(Boolean);
     const users = codes.length
@@ -344,14 +374,23 @@ export class DDService {
     const documents = file.documents.map((d) => {
       const cat = DD_CATALOG.find((c) => c.code === d.code);
       const dateBasis = cat?.dateBasis ?? 'EXPIRY';
-      const recheckMonths = cat?.recheckMonths ?? null;
+      // Risk-based items (e.g. the onsite review) recheck on a cadence driven by
+      // the file's risk rating; everything else uses the fixed catalog cadence.
+      const recheckMonths = recheckMonthsFor(cat, file.riskRating) ?? null;
       return {
         ...d,
         dateBasis,
         recheckMonths,
-        dueDate: effectiveDueDate(dateBasis, cat?.recheckMonths, d.expiry),
+        critical: cat?.critical ?? false,
+        dueDate: effectiveDueDate(dateBasis, recheckMonths ?? undefined, d.expiry),
       };
     });
+    // Operating-critical documents that have lapsed or are missing - surfaced
+    // prominently so a lapsed license/ID/screening stands out from an
+    // administrative item (most urgent once the agent is ACTIVE).
+    const criticalIssues = documents
+      .filter((d) => d.critical && (d.status === 'EXPIRED' || d.status === 'MISSING' || d.status === 'EXPIRING'))
+      .map((d) => ({ code: d.code, label: DD_CATALOG.find((c) => c.code === d.code)?.label ?? d.code, status: d.status }));
     // Lifecycle hints drive the guided pipeline UI: which stages are reachable
     // next and what (if anything) still blocks activation.
     const blockers = this.getActivationBlockers(file);
@@ -360,7 +399,7 @@ export class DDService {
       blockers,
       readyForActivation: blockers.length === 0,
     };
-    return { ...file, documents, lifecycle };
+    return { ...file, documents, criticalIssues, lifecycle };
   }
 
   // ── Manual document-signature tracking (sent / signed, by hand) ─────────────
@@ -373,7 +412,7 @@ export class DDService {
     if (!file) throw new NotFoundException('DD file not found');
     const label = (dto.label || '').trim();
     if (!label) throw new BadRequestException('A document name is required.');
-    void adminId; // signature tracking is operational record-keeping — not audited
+    void adminId; // signature tracking is operational record-keeping - not audited
     const row = await this.prisma.dDSignatureDoc.create({
       data: { ddFileId, label, method: dto.method?.trim() || null },
     });
@@ -423,6 +462,12 @@ export class DDService {
     return { ok: true };
   }
 
+  /** Brand logo + address for PDF headers, shared with the applications module. */
+  async brandAssets(): Promise<{ logo?: Buffer; address: string | null }> {
+    const [logo, address] = await Promise.all([this.brandLogoBuffer(), this.brandAddress()]);
+    return { logo, address };
+  }
+
   // The shared company logo (siteSetting brand.logo) as a decoded buffer.
   private async brandLogoBuffer(): Promise<Buffer | undefined> {
     const row = await this.prisma.siteSetting.findUnique({ where: { key: 'brand.logo' } });
@@ -469,7 +514,7 @@ export class DDService {
         status: d.status as DdFileDocRow['status'],
         present: d.present,
         expiry: d.expiry ?? null,
-        dueDate: effectiveDueDate(dateBasis, cat?.recheckMonths, d.expiry),
+        dueDate: effectiveDueDate(dateBasis, recheckMonthsFor(cat, file.riskRating), d.expiry),
         dateBasis,
       };
     });
@@ -527,7 +572,10 @@ export class DDService {
 
     const catalog = DD_CATALOG.find((c) => c.code === code);
     const dateBasis = catalog?.dateBasis ?? 'EXPIRY';
-    const recheckMonths = catalog?.recheckMonths;
+    // Resolve the cadence against the file's risk rating so a risk-based item's
+    // due date matches what the checklist shows.
+    const ddFile = await this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } });
+    const recheckMonths = recheckMonthsFor(catalog, ddFile?.riskRating);
     const applicable = doc.status !== 'NA';
 
     const present = dto.present ?? doc.present;
@@ -543,10 +591,24 @@ export class DDService {
       const year = expiry.getUTCFullYear();
       const maxYear = new Date().getUTCFullYear() + 30;
       if (year < 2000 || year > maxYear) {
-        throw new BadRequestException(`Enter a real date — the year must be between 2000 and ${maxYear}`);
+        throw new BadRequestException(`Enter a real date - the year must be between 2000 and ${maxYear}`);
       }
     }
     const status = computeDocStatus({ present, applicable, dateBasis, recheckMonths, date: expiry });
+
+    // Evidence links are stored and later rendered as clickable hrefs in the
+    // admin UI, so only accept a real http(s) URL (empty clears the link).
+    let dropboxUrl = doc.dropboxUrl;
+    if (dto.dropboxUrl !== undefined) {
+      const trimmed = (dto.dropboxUrl ?? '').trim();
+      if (!trimmed) {
+        dropboxUrl = null;
+      } else {
+        const valid = safeHttpUrl(trimmed);
+        if (!valid) throw new BadRequestException('The evidence link must be a full http(s) URL (e.g. https://www.dropbox.com/…)');
+        dropboxUrl = valid;
+      }
+    }
 
     const before = { present: doc.present, expiry: doc.expiry, status: doc.status, dropboxUrl: doc.dropboxUrl };
     const updated = await this.prisma.agentDocument.update({
@@ -556,7 +618,7 @@ export class DDService {
         expiry,
         status,
         notes: dto.notes ?? doc.notes,
-        dropboxUrl: dto.dropboxUrl ?? doc.dropboxUrl,
+        dropboxUrl,
       },
     });
     // Touch the parent so list ordering reflects activity.
@@ -581,10 +643,14 @@ export class DDService {
     const docs = await this.prisma.agentDocument.findMany({
       where: { status: { not: 'NA' } },
     });
+    // Risk-based cadences depend on each file's rating; load them once.
+    const files = await this.prisma.agentDDFile.findMany({ select: { id: true, riskRating: true } });
+    const riskByFile = new Map(files.map((f) => [f.id, f.riskRating]));
     let changed = 0;
     for (const doc of docs) {
       const cat = DD_CATALOG.find((c) => c.code === doc.code);
-      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths: cat?.recheckMonths, date: doc.expiry });
+      const recheckMonths = recheckMonthsFor(cat, riskByFile.get(doc.ddFileId));
+      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths, date: doc.expiry });
       if (status !== doc.status) {
         await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
         changed++;
@@ -595,11 +661,15 @@ export class DDService {
 
   /** Recomputes every document's status (e.g. nightly, as expiries pass). */
   async recomputeStatuses(fileId: string) {
-    const docs = await this.prisma.agentDocument.findMany({ where: { ddFileId: fileId } });
+    const [file, docs] = await Promise.all([
+      this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } }),
+      this.prisma.agentDocument.findMany({ where: { ddFileId: fileId } }),
+    ]);
     for (const doc of docs) {
       if (doc.status === 'NA') continue;
       const cat = DD_CATALOG.find((c) => c.code === doc.code);
-      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths: cat?.recheckMonths, date: doc.expiry });
+      const recheckMonths = recheckMonthsFor(cat, file?.riskRating);
+      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths, date: doc.expiry });
       if (status !== doc.status) {
         await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
       }
@@ -679,7 +749,8 @@ export class DDService {
     try {
       await this.mail.sendPortalWelcome(app.email, setupRaw, app.firstName, file.branchCode);
     } catch (err) {
-      this.logger.error(`portal welcome email failed for ${app.email}: ${(err as Error).message}`);
+      // Identify the record by id, not the applicant's email (keep PII out of logs).
+      this.logger.error(`portal welcome email failed for user ${user.id}: ${(err as Error).message}`);
     }
     await this.audit.log({ action: 'agent.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode: file.branchCode } });
   }
@@ -779,6 +850,11 @@ export class DDService {
       before: { riskRating: file.riskRating },
       after: { riskRating: dto.riskRating },
     });
+    // Risk-based recheck cadences (e.g. the onsite review) change with the
+    // rating, so re-derive the affected document statuses immediately.
+    if (file.riskRating !== dto.riskRating) {
+      await this.recomputeStatuses(id);
+    }
     return updated;
   }
 
@@ -794,7 +870,7 @@ export class DDService {
       const year = d.getUTCFullYear();
       const maxYear = new Date().getUTCFullYear() + 30;
       if (isNaN(d.getTime()) || year < 2000 || year > maxYear) {
-        throw new BadRequestException(`Enter a real next-review date — the year must be between 2000 and ${maxYear}`);
+        throw new BadRequestException(`Enter a real next-review date - the year must be between 2000 and ${maxYear}`);
       }
       nextReviewDueAt = d;
     }

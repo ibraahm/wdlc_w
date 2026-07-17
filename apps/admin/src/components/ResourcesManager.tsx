@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Resource, ResourceInput } from '@/lib/api';
 import { createResourceAction, updateResourceAction, deleteResourceAction } from '@/lib/actions';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
 const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
@@ -123,6 +124,7 @@ const AUDIENCE_LABEL: Record<string, string> = { ALL: 'Everyone', STATE: 'By sta
 export default function ResourcesManager({ resources }: { resources: Resource[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const confirmDialog = useConfirm();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -143,8 +145,8 @@ export default function ResourcesManager({ resources }: { resources: Resource[] 
       else setError(res.error ?? 'Update failed');
     });
   }
-  function handleDelete(id: string, title: string) {
-    if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
+  async function handleDelete(id: string, title: string) {
+    if (!(await confirmDialog({ title: 'Delete resource', message: `Delete "${title}"? This cannot be undone.`, danger: true, confirmLabel: 'Delete' }))) return;
     setError('');
     startTransition(async () => {
       const res = await deleteResourceAction(id);

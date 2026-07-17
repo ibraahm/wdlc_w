@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RegionalOffice, RegionalOfficeInput } from '@/lib/api';
 import { createRegionalOfficeAction, updateRegionalOfficeAction, deleteRegionalOfficeAction } from '@/lib/actions';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
 const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
@@ -65,6 +66,7 @@ function OfficeForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
 export default function RegionalOfficesManager({ offices, canManage }: { offices: RegionalOffice[]; canManage: boolean }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const confirmDialog = useConfirm();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -83,8 +85,8 @@ export default function RegionalOfficesManager({ offices, canManage }: { offices
       if (res.ok) { setEditingId(null); router.refresh(); } else setError(res.error ?? 'Update failed');
     });
   }
-  function handleDelete(id: string, code: string) {
-    if (!confirm(`Delete office ${code}? Agents and users assigned to it will be unassigned (not deleted).`)) return;
+  async function handleDelete(id: string, code: string) {
+    if (!(await confirmDialog({ title: 'Delete regional office', message: `Delete office ${code}? Agents and users assigned to it will be unassigned (not deleted).`, danger: true, confirmLabel: 'Delete' }))) return;
     setError('');
     startTransition(async () => {
       const res = await deleteRegionalOfficeAction(id);
@@ -124,7 +126,7 @@ export default function RegionalOfficesManager({ offices, canManage }: { offices
                     {!o.active && <span className="text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">Inactive</span>}
                   </div>
                   <div className="text-xs text-gray-400 mt-1 space-x-2">
-                    <span>States: {o.states || '—'}</span>
+                    <span>States: {o.states || '-'}</span>
                     <span>· {o.agentCount ?? 0} agents</span>
                     {o.contactEmail && <span>· {o.contactEmail}</span>}
                   </div>

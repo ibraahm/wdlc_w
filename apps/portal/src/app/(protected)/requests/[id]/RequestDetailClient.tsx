@@ -1,13 +1,12 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { requestMessageAction } from '@/lib/actions';
 import type { AgentRequest } from '@/lib/api';
+import { StatusChip } from '../RequestsClient';
 
-const STATUS_COLOR: Record<string, string> = {
-  OPEN: '#92400e', IN_REVIEW: '#1d4ed8', NEEDS_INFO: '#b45309', APPROVED: '#166534', REJECTED: '#b91c1c', CLOSED: 'var(--muted)',
-};
 function when(d: string) { return new Date(d).toLocaleString(); }
 
 export default function RequestDetailClient({ request }: { request: AgentRequest }) {
@@ -29,10 +28,10 @@ export default function RequestDetailClient({ request }: { request: AgentRequest
 
   return (
     <div className="portal-content">
-      <div className="dash-eyebrow"><a href="/requests" style={{ color: 'var(--muted)', textDecoration: 'none' }}>← Requests</a></div>
+      <div className="dash-eyebrow"><Link href="/requests" style={{ color: 'var(--muted)', textDecoration: 'none' }}>← Requests</Link></div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <h1 className="dash-title" style={{ marginBottom: '6px' }}>{request.subject}</h1>
-        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: STATUS_COLOR[request.status] ?? 'var(--muted)' }}>{request.status.replace('_', ' ')}</span>
+        <StatusChip status={request.status} />
       </div>
 
       <div className="dash-card">

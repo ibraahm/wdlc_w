@@ -9,6 +9,8 @@ import RiskAssessmentPanel from './RiskAssessmentPanel';
 import DDSignatureTracker from './DDSignatureTracker';
 import LifecyclePipeline from './LifecyclePipeline';
 import DocRow from './DocRow';
+import CopyName from './CopyName';
+import { ddFolderName } from '@/lib/dd-file-names';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX } from './dd-checklist';
 import {
   setDDRiskAction,
@@ -286,8 +288,12 @@ export default function DDFileDetail({
       </div>
 
       {f.application && (
-        <section className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        // Reference data - the key identity is already shown in the Agent
+        // identity card above, so keep the full packet collapsed by default to
+        // get the reviewer to the checklist faster. Native <details> so it works
+        // without JS and stays accessible.
+        <details className="group rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Full application packet</p>
               <h2 className="mt-1 text-lg font-semibold text-gray-900">Submitted form information</h2>
@@ -295,8 +301,12 @@ export default function DDFileDetail({
                 Received {formatDate(f.application.createdAt)} - status {f.application.status}
               </p>
             </div>
-          </div>
-          <dl className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <span className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50">
+              <span className="group-open:hidden">Show all details ▾</span>
+              <span className="hidden group-open:inline">Hide details ▴</span>
+            </span>
+          </summary>
+          <dl className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <Detail label="Owner / principal" value={ownerName(f)} />
             <Detail label="Business name" value={f.application.company} />
             <Detail label="Applicant type" value={f.application.applicantType === 'INDIVIDUAL' ? 'Individual' : 'Business'} />
@@ -318,7 +328,7 @@ export default function DDFileDetail({
             <Detail label="Signer user agent" value={f.application.signatureUserAgent} wide />
             <Detail label="Comments" value={f.application.comments} wide />
           </dl>
-        </section>
+        </details>
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -326,6 +336,29 @@ export default function DDFileDetail({
         <SummaryCard label="Missing" value={summary.MISSING} tone="gray" />
         <SummaryCard label="Expired / expiring" value={summary.EXPIRED + summary.EXPIRING} tone="red" />
       </div>
+
+      {f.criticalIssues && f.criticalIssues.length > 0 && (
+        <div className={`rounded-xl border p-4 ${f.stage === 'ACTIVE' ? 'border-red-300 bg-red-50' : 'border-amber-200 bg-amber-50'}`}>
+          <p className={`text-sm font-semibold ${f.stage === 'ACTIVE' ? 'text-red-800' : 'text-amber-800'}`}>
+            {f.stage === 'ACTIVE'
+              ? `⚠ ${f.criticalIssues.length} operating-critical document${f.criticalIssues.length === 1 ? '' : 's'} need attention`
+              : `${f.criticalIssues.length} operating-critical document${f.criticalIssues.length === 1 ? '' : 's'} outstanding`}
+          </p>
+          <p className="mt-1 text-xs text-gray-600">
+            {f.stage === 'ACTIVE'
+              ? 'This agent is ACTIVE but has critical documents (license, ID, agreement, sanctions/AML/BSA) that are missing, expired, or expiring. Consider suspending the agent until these are resolved.'
+              : 'These critical documents (license, ID, agreement, sanctions/AML/BSA) must be resolved.'}
+          </p>
+          <ul className="mt-2 space-y-1">
+            {f.criticalIssues.map((c) => (
+              <li key={c.code} className="flex items-center gap-2 text-xs">
+                <span className={`rounded px-1.5 py-0.5 font-semibold ${c.status === 'EXPIRED' || c.status === 'MISSING' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>{c.status}</span>
+                <span className="text-gray-800">{c.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <LifecyclePipeline
         fileId={f.id}
@@ -407,6 +440,22 @@ export default function DDFileDetail({
         </div>
       </div>
 
+      {/* One naming convention for the whole file - copy, don't invent.
+          Folder for the agent; each row below shows its own file name. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-gray-200 bg-white px-4 py-3">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Dropbox folder</span>
+        <CopyName
+          value={ddFolderName({
+            branchCode: f.branchCode,
+            agentName: f.agentName,
+            street: f.application?.businessStreet,
+            city: f.application?.businessCity,
+            state: f.application?.businessState ?? f.states,
+          })}
+        />
+        <span className="text-[11px] text-gray-400">Name the agent&apos;s evidence folder exactly this; each checklist row shows the file name to use inside it.</span>
+      </div>
+
       {SECTIONS.map((section) => {
         const sectionDocs = docs.filter((doc) => doc.section === section.key);
         if (sectionDocs.length === 0) return null;
@@ -443,7 +492,15 @@ export default function DDFileDetail({
                 </p>
               ) : (
                 visible.map((doc) => (
-                  <DocRow key={doc.code} fileId={f.id} doc={doc} disabled={isPending} onChange={run} />
+                  <DocRow
+                    key={doc.code}
+                    fileId={f.id}
+                    doc={doc}
+                    disabled={isPending}
+                    onChange={run}
+                    branchCode={f.branchCode}
+                    agentName={f.agentName}
+                  />
                 ))
               )}
             </div>

@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { DDSignatureDoc } from '@/lib/api';
 import { addDDSignatureAction, updateDDSignatureAction, deleteDDSignatureAction } from '@/lib/actions';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const STATUS_META: Record<DDSignatureDoc['status'], { label: string; cls: string }> = {
   PENDING: { label: 'Not sent', cls: 'bg-gray-100 text-gray-600' },
@@ -29,6 +30,7 @@ export default function DDSignatureTracker({
 }) {
   const router = useRouter();
   const [isPending, start] = useTransition();
+  const confirmDialog = useConfirm();
   const [error, setError] = useState('');
   const [label, setLabel] = useState('');
   const [method, setMethod] = useState('');
@@ -48,19 +50,30 @@ export default function DDSignatureTracker({
   }
 
   const signedCount = signatures.filter((s) => s.status === 'SIGNED').length;
+  // Most files never use the manual signature tracker, so collapse it to a
+  // compact bar when empty (one click to add); keep it open when it has rows.
+  const [open, setOpen] = useState(signatures.length > 0);
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3">
+    <details
+      open={open}
+      onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
+      className="group rounded-xl border border-gray-200 bg-white"
+    >
+      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold text-gray-900">Document signatures</h2>
           <p className="text-xs text-gray-400">
             Track which documents were sent and signed (recorded manually). {signatures.length > 0 && `${signedCount}/${signatures.length} signed.`}
           </p>
         </div>
-      </div>
+        <span className="rounded-lg border border-gray-300 px-2 py-1 text-[11px] font-semibold text-gray-500 group-hover:bg-gray-50">
+          <span className="group-open:hidden">{signatures.length > 0 ? `${signatures.length} tracked` : 'None tracked'} · {canEdit ? 'Manage' : 'View'} ▾</span>
+          <span className="hidden group-open:inline">Hide ▴</span>
+        </span>
+      </summary>
 
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-gray-100 border-t border-gray-200">
         {signatures.length === 0 && (
           <p className="px-4 py-6 text-center text-xs text-gray-400">No documents tracked yet.</p>
         )}
@@ -102,7 +115,7 @@ export default function DDSignatureTracker({
                   </select>
                   <button
                     type="button"
-                    onClick={() => { if (confirm(`Remove "${s.label}" from tracking?`)) run(() => deleteDDSignatureAction(fileId, s.id)); }}
+                    onClick={async () => { if (await confirmDialog({ title: 'Remove tracked document', message: `Remove "${s.label}" from signature tracking?`, danger: true, confirmLabel: 'Remove' })) run(() => deleteDDSignatureAction(fileId, s.id)); }}
                     disabled={isPending}
                     className="rounded-lg border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                   >
@@ -156,6 +169,6 @@ export default function DDSignatureTracker({
           {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
         </div>
       )}
-    </section>
+    </details>
   );
 }

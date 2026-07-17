@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useFormState } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { changePasswordAction } from '@/lib/actions';
+import PasswordField from '@/components/PasswordField';
 
 export default function ChangePasswordClient() {
   const router = useRouter();
@@ -36,18 +37,38 @@ export default function ChangePasswordClient() {
       <div className="dash-card">
         {state?.error && <div className="auth-error" style={{ marginBottom: 16 }}>{state.error}</div>}
         <form action={action} onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div className="auth-field">
-            <label htmlFor="currentPassword" className="auth-label">Temporary password</label>
-            <input id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" required className="auth-input" placeholder="The password you were given" />
-          </div>
-          <div className="auth-field">
-            <label htmlFor="newPassword" className="auth-label">New password</label>
-            <input id="newPassword" name="newPassword" type="password" autoComplete="new-password" required minLength={10} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="auth-input" placeholder="At least 10 characters" />
-          </div>
-          <div className="auth-field">
-            <label htmlFor="confirmNewPassword" className="auth-label">Confirm new password</label>
-            <input id="confirmNewPassword" name="confirmNewPassword" type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="auth-input" placeholder="Re-enter your new password" />
-            {confirmError && <span style={{ fontSize: '0.8rem', color: '#7f1d1d', marginTop: 4 }}>{confirmError}</span>}
+          <PasswordField
+            id="currentPassword"
+            name="currentPassword"
+            label="Temporary password"
+            autoComplete="current-password"
+            required
+            placeholder="The password you were given"
+          />
+          <PasswordField
+            id="newPassword"
+            name="newPassword"
+            label="New password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            placeholder="At least 10 characters"
+            value={newPassword}
+            onChange={setNewPassword}
+            showRequirements
+          />
+          <div>
+            <PasswordField
+              id="confirmNewPassword"
+              name="confirmNewPassword"
+              label="Confirm new password"
+              autoComplete="new-password"
+              required
+              placeholder="Re-enter your new password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+            />
+            {confirmError && <span style={{ fontSize: '0.8rem', color: '#7f1d1d', marginTop: 4, display: 'block' }}>{confirmError}</span>}
           </div>
           <button type="submit" className="auth-submit" style={{ width: 'auto', padding: '14px 28px' }}>Save new password</button>
         </form>

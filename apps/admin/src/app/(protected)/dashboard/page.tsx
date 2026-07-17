@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { apiGetAuditLog, apiDashboardSummary, type DashboardSummary } from '@/lib/api';
+import { actionLabel } from '@/lib/audit-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,22 +16,6 @@ function timeAgo(iso: string) {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-function actionLabel(action: string) {
-  const map: Record<string, string> = {
-    'setting.set': 'Changed setting',
-    'admin.login.success': 'Signed in',
-    'admin.user.create': 'Created admin user',
-    'agent.application.status.change': 'Application status changed',
-    'agent.dd.file.create': 'Opened DD file',
-    'agent.dd.stage.change': 'DD stage changed',
-    'agent.dd.branch_code.set': 'Branch code assigned',
-    'agent.portal.provisioned': 'Portal account issued',
-    'training.course.create': 'Created course',
-    'training.course.update': 'Updated course',
-    'training.quiz.submit': 'Quiz submitted',
-  };
-  return map[action] ?? action;
-}
 
 const EMPTY: DashboardSummary = {
   applications: { total: 0, new: 0, reviewing: 0, approved: 0, rejected: 0, pending: 0 },

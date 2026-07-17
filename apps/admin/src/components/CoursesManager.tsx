@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Course, CourseInput, QuizQuestion } from '@/lib/api';
 import { createCourseAction, updateCourseAction, deleteCourseAction } from '@/lib/actions';
+import { useConfirm } from '@/components/ui/Feedback';
 import RichTextEditor from './RichTextEditor';
 import CurriculumEditor from './CurriculumEditor';
 
@@ -315,6 +316,7 @@ const AUDIENCE_LABEL: Record<string, string> = { ALL: 'Everyone', STATE: 'By sta
 export default function CoursesManager({ courses, canEditCert = false }: { courses: Course[]; canEditCert?: boolean }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const confirmDialog = useConfirm();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -335,8 +337,8 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
       else setError(res.error ?? 'Update failed');
     });
   }
-  function handleDelete(id: string, title: string) {
-    if (!confirm(`Delete "${title}"? This also removes its completion records. This cannot be undone.`)) return;
+  async function handleDelete(id: string, title: string) {
+    if (!(await confirmDialog({ title: 'Delete course', message: `Delete "${title}"? This also permanently removes its completion records for every agent - training evidence will be lost. This cannot be undone.`, danger: true, confirmLabel: 'Delete course' }))) return;
     setError('');
     startTransition(async () => {
       const res = await deleteCourseAction(id);

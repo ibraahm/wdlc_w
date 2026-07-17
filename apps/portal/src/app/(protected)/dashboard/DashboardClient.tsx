@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { Agent, CourseSummary } from '@/lib/api';
 
 function fmtDate(d: string) {
@@ -53,14 +54,14 @@ function StatCard({ value, label, tone }: { value: number; label: string; tone?:
 
 function QuickLink({ href, title, desc }: { href: string; title: string; desc: string }) {
   return (
-    <a href={href} className="dash-card" style={{ display: 'block', textDecoration: 'none' }}>
+    <Link href={href} className="dash-card" style={{ display: 'block', textDecoration: 'none' }}>
       <p className="dash-card-title" style={{ marginBottom: '6px' }}>{title} →</p>
       <p style={{ fontSize: '0.84rem', color: 'var(--muted)', lineHeight: 1.6 }}>{desc}</p>
-    </a>
+    </Link>
   );
 }
 
-export default function DashboardClient({ agent, courses }: { agent: Agent; courses: CourseSummary[] }) {
+export default function DashboardClient({ agent, courses, coursesUnavailable }: { agent: Agent; courses: CourseSummary[]; coursesUnavailable?: boolean }) {
   const total = courses.length;
   const done = courses.filter((c) => c.completed).length;
   const overdue = courses.filter((c) => c.overdue);
@@ -74,6 +75,11 @@ export default function DashboardClient({ agent, courses }: { agent: Agent; cour
   const trainingDone = total > 0 && done === total;
   // Next course to nudge toward: an overdue one, else an in-progress one, else the first incomplete.
   const nextCourse = overdue[0] || incomplete.find((c) => c.progressPct > 0) || incomplete[0];
+  // The onboarding checklist guides a new agent through setup. Once the account
+  // is verified and active, those steps are done and the only open item
+  // (training) is already surfaced above - so hide it to keep an established
+  // agent's dashboard focused rather than showing a permanent "3 of 4".
+  const stillOnboarding = !(agent.emailVerified && agent.status === 'ACTIVE');
 
   return (
     <div className="portal-content">
@@ -90,6 +96,15 @@ export default function DashboardClient({ agent, courses }: { agent: Agent; cour
         </div>
       )}
 
+      {coursesUnavailable && (
+        <div className="dash-card" style={{ borderLeft: '3px solid #92400e' }}>
+          <p className="dash-card-title" style={{ color: '#92400e' }}>Training is temporarily unavailable</p>
+          <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginTop: '8px', lineHeight: 1.6 }}>
+            We couldn&apos;t load your courses just now. Please refresh the page in a moment - your progress is safe.
+          </p>
+        </div>
+      )}
+
       {/* Overdue nudge - most urgent */}
       {overdue.length > 0 && (
         <div className="dash-card" style={{ borderLeft: '3px solid #b91c1c', background: 'rgba(185,28,28,0.03)' }}>
@@ -101,10 +116,10 @@ export default function DashboardClient({ agent, courses }: { agent: Agent; cour
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {overdue.map((c) => (
-              <a key={c.slug} href={`/training/${c.slug}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', textDecoration: 'none', padding: '10px 12px', border: '1px solid var(--smoke)', borderRadius: '8px' }}>
+              <Link key={c.slug} href={`/training/${c.slug}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', textDecoration: 'none', padding: '10px 12px', border: '1px solid var(--smoke)', borderRadius: '8px' }}>
                 <span style={{ fontSize: '0.86rem', color: 'var(--charcoal)' }}>{c.title}</span>
                 <span style={{ fontSize: '0.74rem', color: '#b91c1c', fontWeight: 600, whiteSpace: 'nowrap' }}>Due {c.dueAt ? fmtDate(c.dueAt) : ''} →</span>
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -116,10 +131,10 @@ export default function DashboardClient({ agent, courses }: { agent: Agent; cour
           <p className="dash-card-title" style={{ color: 'var(--gold)' }}>Due soon</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
             {soon.map((c) => (
-              <a key={c.slug} href={`/training/${c.slug}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
+              <Link key={c.slug} href={`/training/${c.slug}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
                 <span style={{ fontSize: '0.86rem', color: 'var(--charcoal)' }}>{c.title}</span>
                 <span style={{ fontSize: '0.74rem', color: 'var(--muted)', whiteSpace: 'nowrap' }}>Due {c.dueAt ? fmtDate(c.dueAt) : ''} →</span>
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -137,7 +152,7 @@ export default function DashboardClient({ agent, courses }: { agent: Agent; cour
 
       {/* Continue learning */}
       {nextCourse && (
-        <a href={`/training/${nextCourse.slug}`} className="dash-card" style={{ display: 'block', textDecoration: 'none', borderLeft: '3px solid var(--gold)' }}>
+        <Link href={`/training/${nextCourse.slug}`} className="dash-card" style={{ display: 'block', textDecoration: 'none', borderLeft: '3px solid var(--gold)' }}>
           <p className="dash-card-title" style={{ marginBottom: '6px' }}>{nextCourse.progressPct > 0 ? 'Continue learning' : 'Start your training'} →</p>
           <p style={{ fontSize: '0.95rem', color: 'var(--charcoal)', fontWeight: 600 }}>{nextCourse.title}</p>
           {nextCourse.lessonCount > 0 && (
@@ -150,10 +165,10 @@ export default function DashboardClient({ agent, courses }: { agent: Agent; cour
               </span>
             </div>
           )}
-        </a>
+        </Link>
       )}
 
-      <ComplianceChecklist agent={agent} trainingDone={trainingDone} />
+      {stillOnboarding && <ComplianceChecklist agent={agent} trainingDone={trainingDone} />}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginTop: '4px' }}>
         <QuickLink href="/training" title="Training & Courses" desc="Take your assigned courses and complete the quizzes." />

@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { NewsPost, NewsPostInput } from '@/lib/api';
 import { createNewsPostAction, updateNewsPostAction, deleteNewsPostAction } from '@/lib/actions';
+import { useConfirm } from '@/components/ui/Feedback';
 
 function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -164,6 +165,7 @@ function PostForm({
 export default function NewsManager({ posts }: { posts: NewsPost[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const confirmDialog = useConfirm();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -186,8 +188,8 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
     });
   }
 
-  function handleDelete(id: string, title: string) {
-    if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
+  async function handleDelete(id: string, title: string) {
+    if (!(await confirmDialog({ title: 'Delete post', message: `Delete "${title}"? This cannot be undone.`, danger: true, confirmLabel: 'Delete' }))) return;
     setError('');
     startTransition(async () => {
       const res = await deleteNewsPostAction(id);

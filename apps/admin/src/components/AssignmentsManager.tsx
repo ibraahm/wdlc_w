@@ -22,7 +22,7 @@ const inputCls = 'w-full rounded-md border border-gray-300 px-3 py-2 text-sm';
 const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 function fmtDate(d: string | null) {
-  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
 }
 
 export default function AssignmentsManager({
@@ -126,8 +126,8 @@ export default function AssignmentsManager({
         </button>
       </form>
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="text-left text-gray-500 border-b border-gray-100">
               <th scope="col" className="p-3 font-medium">Course</th>
@@ -145,7 +145,7 @@ export default function AssignmentsManager({
             {initialAssignments.map((a) => (
               <tr key={a.id} className="border-b border-gray-50">
                 <td className="p-3 text-gray-800">{a.courseTitle}</td>
-                <td className="p-3 text-gray-600">{a.agentName ? `${a.agentName}` : a.branchCode ? `Branch ${a.branchCode}` : '—'}</td>
+                <td className="p-3 text-gray-600">{a.agentName ? `${a.agentName}` : a.branchCode ? `Branch ${a.branchCode}` : '-'}</td>
                 <td className="p-3 text-gray-600">{REASON_LABEL[a.reason] ?? a.reason}</td>
                 <td className="p-3 text-gray-600">{fmtDate(a.dueAt)}</td>
                 <td className="p-3">

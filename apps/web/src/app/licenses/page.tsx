@@ -17,6 +17,7 @@ import {
   stateDisclosures,
   licenseDisclosureGeneral,
   activeJurisdictionCount,
+  policyEffectiveDate,
 } from '@/lib/site';
 import LicensesExplorer, { type LicenseRow } from '@/components/LicensesExplorer';
 
@@ -27,8 +28,8 @@ const CFPB_COMPLAINT_URL = 'https://www.consumerfinance.gov/complaint/';
 const CFPB_REMITTANCE_URL =
   'https://www.consumerfinance.gov/ask-cfpb/what-is-a-remittance-transfer-and-what-are-my-rights-en-1161/';
 
-// Bump when license data or disclosures change.
-const LAST_UPDATED = 'June 20, 2026';
+// Effective date is maintained centrally in site.ts (policyDates['/licenses']).
+const LAST_UPDATED = policyEffectiveDate('/licenses') ?? '';
 
 export async function generateMetadata() {
   const page = await getCmsPage('licenses');

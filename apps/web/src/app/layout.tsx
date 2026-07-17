@@ -18,6 +18,9 @@ export const metadata: Metadata = {
     'World Direct Link, Corp. is a licensed money transmitter serving immigrant, refugee, and diaspora families with fast, affordable, and reliable money transfers since 1999.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com'),
   openGraph: { siteName: company.legalName, type: 'website' },
+  // The file-based opengraph-image is auto-used for both og:image and
+  // twitter:image; this sets the large-image card type for X/Twitter shares.
+  twitter: { card: 'summary_large_image', title: company.legalName, description: company.tagline },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -25,19 +28,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const maintenance = await getCmsSetting<unknown>('maintenanceMode', false);
   const maintenanceOn = maintenance === true || maintenance === 'true';
 
-  // Admin-controlled site notice (top bar and/or popup) shown on every visit.
-  const annRaw = await getCmsSetting<unknown>('announcement', null);
-  // Tolerate a legacy double-encoded value (stored as a JSON string of JSON).
-  let announcement: AnnouncementConfig | null = null;
-  if (typeof annRaw === 'string') {
-    try {
-      announcement = JSON.parse(annRaw) as AnnouncementConfig;
-    } catch {
-      announcement = null;
-    }
-  } else if (annRaw && typeof annRaw === 'object') {
-    announcement = annRaw as AnnouncementConfig;
+  // Admin-controlled site notices (up to 3). Prefer the new `announcements`
+  // array; fall back to the legacy single `announcement` object.
+  const parse = (raw: unknown): unknown => {
+    if (typeof raw === 'string') { try { return JSON.parse(raw); } catch { return null; } }
+    return raw;
+  };
+  let announcements: AnnouncementConfig[] = [];
+  const arrRaw = parse(await getCmsSetting<unknown>('announcements', null));
+  if (Array.isArray(arrRaw)) {
+    announcements = arrRaw.filter((a) => a && typeof a === 'object').slice(0, 3) as AnnouncementConfig[];
+  } else {
+    const single = parse(await getCmsSetting<unknown>('announcement', null));
+    if (single && typeof single === 'object') announcements = [single as AnnouncementConfig];
   }
+  const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
 
   return (
     <html lang="en">
@@ -54,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <MaintenanceScreen />
         ) : (
         <>
-        {announcement?.enabled && <Announcement {...announcement} />}
+        {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
           <SiteNav />
           {children}

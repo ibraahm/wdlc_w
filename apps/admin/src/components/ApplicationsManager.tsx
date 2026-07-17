@@ -11,6 +11,8 @@ import {
   unarchiveApplicationAction,
   forceDeleteApplicationAction,
   updateApplicationAddressAction,
+  updateApplicationDetailsAction,
+  updateApplicantAction,
   sendApplicationDocuSignAction,
   bulkArchiveApplicationsAction,
   bulkUnarchiveApplicationsAction,
@@ -30,6 +32,15 @@ const US_STATES = [
 ];
 
 const STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
+
+// Mirrors the public form's selections (backend enforces the same allowlist).
+// Legacy applications predate these fields; the defaults shown are what the
+// form now pre-selects, and admins can set the real value during review.
+const DOLLAR_VOLUMES = ['$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,000', '$250,000 - $500,000', '$500,000 - $1,000,000', 'Over $1,000,000'];
+const DEFAULT_DOLLAR_VOLUME = '$100,000 - $250,000';
+const LOCATION_COUNTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
+const DEFAULT_LOCATIONS = '1';
+const BUSINESS_TYPES = ['Check Casher', 'Convenience Store', 'Ethnic Grocery', 'Grocery', 'Liquor Store', 'Multi Service', 'Pharmacy', 'Port', 'Other', 'Biller (Receiving Payments)'];
 
 function statusClasses(status: string): string {
   switch (status) {
@@ -115,6 +126,126 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
+// Volume & locations: shows the stored value, or the current default marked
+// as such for legacy applications, with an inline editor for managers.
+function VolumeLocationsDetail({ a, canEdit }: { a: AgentApplication; canEdit: boolean }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [vol, setVol] = useState(DOLLAR_VOLUMES.includes(a.anticipatedDollarVolume ?? '') ? a.anticipatedDollarVolume! : DEFAULT_DOLLAR_VOLUME);
+  const [loc, setLoc] = useState(LOCATION_COUNTS.includes(a.totalLocations ?? '') ? a.totalLocations! : DEFAULT_LOCATIONS);
+  const [pending, start] = useTransition();
+
+  const storedVol = a.anticipatedDollarVolume || a.monthlyVolume;
+  const display = (stored: string | null | undefined, fallback: string) =>
+    stored ? (
+      <dd className="mt-1 text-sm text-gray-800">{stored}</dd>
+    ) : (
+      <dd className="mt-1 text-sm text-gray-500">
+        {fallback} <span className="text-[11px] italic text-gray-400">(default - not provided by applicant)</span>
+      </dd>
+    );
+
+  function save() {
+    start(async () => {
+      const res = await updateApplicationDetailsAction(a.id, { anticipatedDollarVolume: vol, totalLocations: loc });
+      if (res.ok) { toast('Volume & locations updated', 'success'); setEditing(false); router.refresh(); }
+      else toast(res.error ?? 'Update failed', 'error');
+    });
+  }
+
+  if (editing) {
+    return (
+      <div className="rounded-lg border border-navy/20 bg-blue-50/40 px-3 py-2 sm:col-span-2">
+        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Anticipated volume &amp; locations</dt>
+        <dd className="mt-2 flex flex-wrap items-center gap-2">
+          <select value={vol} onChange={(e) => setVol(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-xs">
+            {DOLLAR_VOLUMES.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={loc} onChange={(e) => setLoc(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-xs">
+            {LOCATION_COUNTS.map((n) => <option key={n} value={n}>{n} location{n === '1' ? '' : 's'}</option>)}
+          </select>
+          <button type="button" onClick={save} disabled={pending} className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+            {pending ? 'Saving…' : 'Save'}
+          </button>
+          <button type="button" onClick={() => setEditing(false)} className="text-xs text-gray-500 hover:underline">Cancel</button>
+        </dd>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Anticipated monthly volume (USD)</dt>
+        {display(storedVol, DEFAULT_DOLLAR_VOLUME)}
+        {canEdit && (
+          <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
+        )}
+      </div>
+      <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Total locations</dt>
+        {display(a.totalLocations, DEFAULT_LOCATIONS)}
+        {canEdit && (
+          <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
+        )}
+      </div>
+    </>
+  );
+}
+
+// Additional comments: read-only by default, inline textarea editor for managers.
+function EditableComments({ a, canEdit }: { a: AgentApplication; canEdit: boolean }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(a.comments ?? '');
+  const [pending, start] = useTransition();
+
+  function save() {
+    start(async () => {
+      const res = await updateApplicationDetailsAction(a.id, { comments: text });
+      if (res.ok) { toast('Comments updated', 'success'); setEditing(false); router.refresh(); }
+      else toast(res.error ?? 'Update failed', 'error');
+    });
+  }
+
+  if (editing) {
+    return (
+      <div>
+        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Additional comments</dt>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={4}
+          maxLength={2000}
+          placeholder="Add a note about this applicant…"
+          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30"
+        />
+        <div className="mt-2 flex items-center gap-2">
+          <button type="button" onClick={save} disabled={pending} className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+            {pending ? 'Saving…' : 'Save'}
+          </button>
+          <button type="button" onClick={() => { setText(a.comments ?? ''); setEditing(false); }} className="text-xs text-gray-500 hover:underline">Cancel</button>
+          <span className="ml-auto text-[11px] text-gray-400">{text.length}/2000</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Comments</dt>
+      <dd className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
+        {a.comments || <span className="italic text-gray-400">None</span>}
+      </dd>
+      {canEdit && (
+        <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
+      )}
+    </div>
+  );
+}
+
 function CountCard({ label, value, active, onClick }: {
   label: string;
   value: number;
@@ -132,6 +263,91 @@ function CountCard({ label, value, active, onClick }: {
       <span className="block text-2xl font-bold">{value}</span>
       <span className={`text-xs ${active ? 'text-white/75' : 'text-gray-400'}`}>{label}</span>
     </button>
+  );
+}
+
+// Corrects the applicant's identity/business fields. The signature block and
+// submission metadata are not editable - they are the attested record.
+function ApplicantEditor({
+  app,
+  pending,
+  onSave,
+  onCancel,
+}: {
+  app: AgentApplication;
+  pending: boolean;
+  onSave: (fields: { firstName: string; lastName: string; company?: string; email: string; businessType?: string; businessTypeOther?: string }) => void;
+  onCancel: () => void;
+}) {
+  const [firstName, setFirstName] = useState(app.firstName);
+  const [lastName, setLastName] = useState(app.lastName);
+  const [company, setCompany] = useState(app.company ?? '');
+  const [email, setEmail] = useState(app.email);
+  const [businessType, setBusinessType] = useState(app.businessType ?? '');
+  const [businessTypeOther, setBusinessTypeOther] = useState(app.businessTypeOther ?? '');
+  const [err, setErr] = useState('');
+
+  const fieldCls = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30';
+
+  function submit() {
+    setErr('');
+    if (!firstName.trim() || !lastName.trim()) { setErr('First and last name are required.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Enter a valid email address.'); return; }
+    onSave({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      company: company.trim(),
+      email: email.trim(),
+      ...(businessType ? { businessType, businessTypeOther: businessType === 'Other' ? businessTypeOther.trim() : '' } : {}),
+    });
+  }
+
+  return (
+    <div>
+      <p className="mb-1 text-sm font-semibold text-gray-900">Edit applicant</p>
+      <p className="mb-3 text-xs text-gray-500">
+        Corrections are audited with before/after values. The electronic signature, consent, and submission details cannot be changed.
+        {app.ddFile ? ' If the DD file was named after this applicant, its name follows the correction.' : ''}
+      </p>
+      {err && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{err}</div>}
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">First name</span>
+          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Last name</span>
+          <input value={lastName} onChange={(e) => setLastName(e.target.value)} className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Company / business name</span>
+          <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Leave empty for individual applicants" className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Email</span>
+          <input value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Business type</span>
+          <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={fieldCls}>
+            <option value="">Keep unchanged</option>
+            {BUSINESS_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        {businessType === 'Other' && (
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Other business type</span>
+            <input value={businessTypeOther} onChange={(e) => setBusinessTypeOther(e.target.value)} className={fieldCls} />
+          </label>
+        )}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={submit} disabled={pending} className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+          {pending ? 'Saving…' : 'Save applicant'}
+        </button>
+        <button type="button" onClick={onCancel} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
+      </div>
+    </div>
   );
 }
 
@@ -224,7 +440,7 @@ function AddressEditor({
 
 function DocuSignPanel({ app, onClose }: { app: AgentApplication; onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
-  const [subject, setSubject] = useState('World Direct Link — documents for your signature');
+  const [subject, setSubject] = useState('World Direct Link - documents for your signature');
   const [signerName, setSignerName] = useState(`${app.firstName} ${app.lastName}`.trim());
   const [signerEmail, setSignerEmail] = useState(app.email);
   const [cc, setCc] = useState('');
@@ -267,7 +483,7 @@ function DocuSignPanel({ app, onClose }: { app: AgentApplication; onClose: () =>
   return (
     <div className="rounded-lg border border-navy/20 bg-blue-50/40 p-4">
       <p className="mb-1 text-sm font-semibold text-gray-900">Send a document for e-signature (DocuSign)</p>
-      <p className="mb-3 text-xs text-gray-500">Upload a prefilled PDF (e.g. the Authorized Agent Agreement or Agent Application). It is sent straight to DocuSign — nothing is stored here.</p>
+      <p className="mb-3 text-xs text-gray-500">Upload a prefilled PDF (e.g. the Authorized Agent Agreement or Agent Application). It is sent straight to DocuSign - nothing is stored here.</p>
       <div className="space-y-3">
         <input
           type="file"
@@ -320,6 +536,7 @@ export default function ApplicationsManager({
   canHardDelete,
   docuSignAvailable,
   initialExpandedId,
+  viewArchived,
 }: {
   applications: AgentApplication[];
   archivedApplications: AgentApplication[];
@@ -328,6 +545,9 @@ export default function ApplicationsManager({
   canHardDelete: boolean;
   docuSignAvailable: boolean;
   initialExpandedId?: string;
+  // Server-driven: archived records are only fetched when ?view=archived is
+  // set, so the (rarely used) archive doesn't weigh down every page load.
+  viewArchived: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -338,10 +558,16 @@ export default function ApplicationsManager({
   const [statusFilter, setStatusFilter] = useState<'ALL' | typeof STATUSES[number]>('ALL');
   const [query, setQuery] = useState('');
   const [awaitingDdOnly, setAwaitingDdOnly] = useState(false);
-  const [viewArchived, setViewArchived] = useState(false);
   const [editingAddress, setEditingAddress] = useState<string | null>(null);
+  const [editingApplicant, setEditingApplicant] = useState<string | null>(null);
   const [signingId, setSigningId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+
+  // Switching views navigates (the archived list is server-fetched on demand).
+  function setViewArchived(archived: boolean) {
+    if (archived === viewArchived) return;
+    router.push(archived ? '/applications?view=archived' : '/applications');
+  }
 
   const counts = useMemo(() => {
     const next: Record<string, number> = { ALL: applications.length, NEW: 0, REVIEWING: 0, APPROVED: 0, REJECTED: 0 };
@@ -431,6 +657,14 @@ export default function ApplicationsManager({
     });
   }
 
+  function saveApplicant(id: string, fields: { firstName: string; lastName: string; company?: string; email: string; businessType?: string; businessTypeOther?: string }) {
+    setError('');
+    startTransition(async () => {
+      const res = await updateApplicantAction(id, fields);
+      if (res.ok) { toast('Applicant updated', 'success'); setEditingApplicant(null); router.refresh(); } else { setError(res.error ?? 'Update failed'); toast(res.error ?? 'Update failed', 'error'); }
+    });
+  }
+
   function togglePick(id: string) {
     setPicked((prev) => {
       const next = new Set(prev);
@@ -511,7 +745,7 @@ export default function ApplicationsManager({
           onClick={() => { setViewArchived(true); setAwaitingDdOnly(false); setStatusFilter('ALL'); }}
           className={`rounded-full px-3 py-1 text-xs font-semibold ${viewArchived ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
         >
-          Archived ({archivedApplications.length})
+          Archived{viewArchived ? ` (${archivedApplications.length})` : ''}
         </button>
       </div>
 
@@ -521,15 +755,24 @@ export default function ApplicationsManager({
           <p className="text-xs text-gray-400">
             {viewArchived
               ? 'Hidden from the active queue but kept on record. Restore to bring back, or permanently delete (no evidence only).'
-              : 'Approve opens a linked DD file. Approved records are locked — archive or permanently delete instead.'}
+              : 'Approve opens a linked DD file. Approved records are locked - archive or permanently delete instead.'}
           </p>
         </div>
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search name, business, email, phone, address"
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm md:max-w-sm"
-        />
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center md:w-auto">
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search name, business, email, phone, address"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm sm:w-80"
+          />
+          <a
+            href={`/api/applications/export${viewArchived ? '?archived=true' : ''}`}
+            className="shrink-0 rounded-lg border border-gray-300 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50"
+            title="Download the current queue as an Excel spreadsheet"
+          >
+            ⬇ Export Excel
+          </a>
+        </div>
       </div>
 
       {/* Bulk toolbar */}
@@ -641,6 +884,13 @@ export default function ApplicationsManager({
                     {isExpanded ? 'Hide packet' : 'View packet'}
                   </button>
 
+                  <a
+                    href={`/api/applications/${a.id}/pdf`}
+                    className="rounded-lg border border-gray-300 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Download PDF
+                  </a>
+
                   {viewArchived ? (
                     <>
                       {canManage && (
@@ -700,7 +950,18 @@ export default function ApplicationsManager({
                       {canManage && (
                         <button
                           type="button"
-                          onClick={() => setEditingAddress(editingAddress === a.id ? null : a.id)}
+                          onClick={() => { setEditingApplicant(editingApplicant === a.id ? null : a.id); setEditingAddress(null); }}
+                          disabled={isPending}
+                          className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                          title="Correct the applicant's name, business, email, or business type"
+                        >
+                          {editingApplicant === a.id ? 'Close applicant' : 'Edit applicant'}
+                        </button>
+                      )}
+                      {canManage && (
+                        <button
+                          type="button"
+                          onClick={() => { setEditingAddress(editingAddress === a.id ? null : a.id); setEditingApplicant(null); }}
                           disabled={isPending}
                           className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                           title="Correct the business/service address"
@@ -757,6 +1018,17 @@ export default function ApplicationsManager({
                 </div>
               </div>
 
+              {editingApplicant === a.id && !viewArchived && (
+                <div className="border-t border-gray-200 bg-gray-50 p-4">
+                  <ApplicantEditor
+                    app={a}
+                    pending={isPending}
+                    onSave={(fields) => saveApplicant(a.id, fields)}
+                    onCancel={() => setEditingApplicant(null)}
+                  />
+                </div>
+              )}
+
               {editingAddress === a.id && !viewArchived && (
                 <div className="border-t border-gray-200 bg-gray-50 p-4">
                   <AddressEditor
@@ -802,15 +1074,14 @@ export default function ApplicationsManager({
                     <Detail label="Previously offered money services" value={yesNo(a.providedPast, a.pastProvider)} />
                     <Detail label="Declined before" value={yesNo(a.declinedBefore, a.declinedExplain)} />
                     <Detail label="Preferred language" value={choice(a.preferredLanguage, a.preferredLanguageOther)} />
-                    <Detail label="Anticipated monthly volume (USD)" value={a.anticipatedDollarVolume || a.monthlyVolume} />
-                    <Detail label="Total locations" value={a.totalLocations} />
+                    <VolumeLocationsDetail a={a} canEdit={canManage && !viewArchived} />
                     <Detail label="Electronic signature" value={signatureLine(a)} />
                     <Detail label="Signature accepted" value={formatDateTime(a.signatureAcceptedAt)} />
                     <Detail label="Signer IP" value={a.signatureIp} />
                     <Detail label="Signer user agent" value={a.signatureUserAgent} />
                   </dl>
                   <div className="mt-3">
-                    <Detail label="Comments" value={a.comments} />
+                    <EditableComments a={a} canEdit={canManage && !viewArchived} />
                   </div>
                 </div>
               )}

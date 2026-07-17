@@ -4,6 +4,8 @@ import { useState } from 'react';
 import type { DDDocument } from '@/lib/api';
 import { updateDDDocumentAction } from '@/lib/actions';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX, DATE_MAX_YEAR } from './dd-checklist';
+import CopyName from './CopyName';
+import { ddDocFileName } from '@/lib/dd-file-names';
 
 // Readable status pill (dot + label) and a left-edge accent for fast scanning.
 const STATUS_META: Record<string, { label: string; dot: string; pill: string; accent: string }> = {
@@ -42,11 +44,15 @@ export default function DocRow({
   doc,
   disabled,
   onChange,
+  branchCode,
+  agentName,
 }: {
   fileId: string;
   doc: DDDocument;
   disabled: boolean;
   onChange: (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
+  branchCode?: string | null;
+  agentName?: string;
 }) {
   const na = doc.status === 'NA';
   const basis = doc.dateBasis ?? 'EXPIRY';
@@ -56,6 +62,7 @@ export default function DocRow({
   const onboardingRequired = ONBOARDING_SECTIONS.has(doc.section) && !na;
   const [notes, setNotes] = useState(doc.notes ?? '');
   const [dropbox, setDropbox] = useState(doc.dropboxUrl ?? '');
+  const [dropboxErr, setDropboxErr] = useState('');
   const [open, setOpen] = useState(false);
   const [dateVal, setDateVal] = useState(doc.expiry?.slice(0, 10) ?? '');
   const [dateErr, setDateErr] = useState('');
@@ -124,6 +131,9 @@ export default function DocRow({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className={`text-sm font-medium ${doc.present ? 'text-gray-900' : 'text-gray-600'}`}>{doc.label}</p>
+              {doc.critical && (
+                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700" title="Operating-critical: a lapse means the agent should not be actively transacting">Critical</span>
+              )}
               {onboardingRequired && (
                 <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">Activation item</span>
               )}
@@ -198,16 +208,45 @@ export default function DocRow({
 
       {open && (
         <div className="grid gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 md:grid-cols-2">
+          {agentName && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 md:col-span-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">File name</span>
+              <CopyName
+                value={ddDocFileName({
+                  branchCode,
+                  agentName,
+                  code: doc.code,
+                  label: doc.label,
+                  // Entered received/expiry date; for undated items today's
+                  // date still isn't shown (NONE basis has no date segment).
+                  date: dated ? (dateVal || todayISO()) : null,
+                })}
+              />
+              <span className="text-[11px] text-gray-400">Save the document in Dropbox under this exact name.</span>
+            </div>
+          )}
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Dropbox URL</span>
             <input
               value={dropbox}
               placeholder="https://..."
               disabled={disabled || na}
-              onChange={(e) => setDropbox(e.target.value)}
-              onBlur={() => dropbox !== (doc.dropboxUrl ?? '') && onChange(() => updateDDDocumentAction(fileId, doc.code, { dropboxUrl: dropbox || null }))}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+              onChange={(e) => { setDropbox(e.target.value); setDropboxErr(''); }}
+              onBlur={() => {
+                if (dropbox === (doc.dropboxUrl ?? '')) return;
+                // Catch typos before saving: the link is rendered as a
+                // clickable "Open" button, so it must be a real http(s) URL.
+                const trimmed = dropbox.trim();
+                if (trimmed && !/^https?:\/\/\S+$/i.test(trimmed)) {
+                  setDropboxErr('Enter a full link starting with https:// (or clear the field).');
+                  return;
+                }
+                setDropboxErr('');
+                onChange(() => updateDDDocumentAction(fileId, doc.code, { dropboxUrl: trimmed || null }));
+              }}
+              className={`w-full rounded-lg border px-3 py-2 text-xs focus:outline-none focus:ring-2 ${dropboxErr ? 'border-red-300 focus:ring-red-400' : 'border-gray-200 focus:ring-blue-400'}`}
             />
+            {dropboxErr && <span className="mt-1 block text-[11px] text-red-600">{dropboxErr}</span>}
           </label>
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Notes</span>

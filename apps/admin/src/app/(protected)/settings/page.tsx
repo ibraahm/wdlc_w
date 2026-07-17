@@ -21,21 +21,28 @@ export default async function SettingsPage() {
     fetchError = err instanceof Error ? err.message : 'Failed to load settings';
   }
 
-  // The announcement is edited in its own panel; parse its JSON value and keep
-  // it out of the raw key/value list below.
-  let announcement: Partial<AnnouncementConfig> | null = null;
-  const annRow = settings.find((s) => s.key === 'announcement');
-  if (annRow) {
+  // Announcements are edited in their own panel; parse the array (new key)
+  // with a fallback to the legacy single `announcement`, and keep both keys
+  // out of the raw key/value list below.
+  const parseSetting = (raw?: string): unknown => {
+    if (!raw) return null;
     try {
-      let parsed: unknown = JSON.parse(annRow.value);
-      // Tolerate a legacy double-encoded value (a JSON string of JSON).
+      let parsed: unknown = JSON.parse(raw);
       if (typeof parsed === 'string') parsed = JSON.parse(parsed);
-      if (parsed && typeof parsed === 'object') announcement = parsed as Partial<AnnouncementConfig>;
+      return parsed;
     } catch {
-      announcement = null;
+      return null;
     }
+  };
+  let announcements: Partial<AnnouncementConfig>[] | null = null;
+  const annArr = parseSetting(settings.find((s) => s.key === 'announcements')?.value);
+  if (Array.isArray(annArr)) {
+    announcements = annArr.filter((a) => a && typeof a === 'object').slice(0, 3) as Partial<AnnouncementConfig>[];
+  } else {
+    const single = parseSetting(settings.find((s) => s.key === 'announcement')?.value);
+    if (single && typeof single === 'object') announcements = [single as Partial<AnnouncementConfig>];
   }
-  const otherSettings = settings.filter((s) => s.key !== 'announcement' && s.key !== 'docusign.enabled');
+  const otherSettings = settings.filter((s) => !['announcement', 'announcements', 'docusign.enabled'].includes(s.key));
 
   // DocuSign on/off (default on when unset).
   const dsRow = settings.find((s) => s.key === 'docusign.enabled');
@@ -85,7 +92,7 @@ export default async function SettingsPage() {
 
       {canManage && <IntegrationsSettings docusignEnabled={docusignEnabled} />}
 
-      <AnnouncementSettings initial={announcement} />
+      <AnnouncementSettings initial={announcements} />
 
       <SettingsManager initialSettings={otherSettings} />
 

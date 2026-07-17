@@ -41,6 +41,13 @@ export const PRODUCTS = ['Money Transmission'];
 export const LANGUAGES = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
 
 export const DOLLAR_VOLUMES = ['$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,000', '$250,000 - $500,000', '$500,000 - $1,000,000', 'Over $1,000,000'];
+// Pre-selected so the applicant only changes it when their expectation differs.
+export const DEFAULT_DOLLAR_VOLUME = '$100,000 - $250,000';
+
+// Locations is a pick-one (defaults to 1) instead of free text, so the value
+// is always a clean count. "10+" still parses as 10 in admin review flags.
+export const LOCATION_COUNTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
+export const DEFAULT_LOCATIONS = '1';
 
 export const inputCls =
   'w-full rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none';

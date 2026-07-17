@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
+import { getCorridors } from '@/lib/corridors';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
@@ -15,6 +16,7 @@ const ROUTES = [
   '/services/bank-deposit',
   '/services/mobile-wallet',
   '/services/track',
+  '/send-money',
   '/find-an-agent',
   '/agents/become-an-agent',
   '/agents/resources',
@@ -55,5 +57,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticEntries, ...locationEntries];
+  // Corridor pages (USA → country) - the programmatic money-transfer SEO set.
+  const corridors = await getCorridors();
+  const corridorEntries = corridors.map((c) => ({
+    url: `${SITE}/send-money/${c.slug}`,
+    lastModified,
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }));
+
+  return [...staticEntries, ...locationEntries, ...corridorEntries];
 }

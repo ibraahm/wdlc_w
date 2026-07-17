@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { ApplicationsService } from './applications.service';
-import { UpdateApplicationStatusDto, UpdateApplicationAddressDto, SendDocuSignDto } from './dto/application.dto';
+import { UpdateApplicationStatusDto, UpdateApplicationAddressDto, UpdateApplicationDetailsDto, UpdateApplicantDto, SendDocuSignDto } from './dto/application.dto';
 import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -23,6 +24,33 @@ export class ApplicationsAdminController {
     return this.applications.listAll(status, user.id, user.role, archived === 'true');
   }
 
+  // Excel of the (role-scoped) queue. Registered before any :id route so
+  // "export.xlsx" is never captured as an id.
+  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Get('export.xlsx')
+  async exportExcel(@CurrentUser() user: AuthUser, @Query('archived') archived: string | undefined, @Res() res: Response) {
+    const buf = await this.applications.exportExcel(user.id, user.role, archived === 'true');
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.set({
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="agent-applications-${stamp}.xlsx"`,
+      'Content-Length': buf.length,
+    });
+    res.end(buf);
+  }
+
+  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Get(':id/pdf')
+  async exportPdf(@Param('id') id: string, @CurrentUser('id') adminId: string, @Res() res: Response) {
+    const { pdf, filename } = await this.applications.exportPdf(id, adminId);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Length': pdf.length,
+    });
+    res.end(pdf);
+  }
+
   @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
   @Patch(':id/status')
   setStatus(
@@ -41,6 +69,26 @@ export class ApplicationsAdminController {
     @CurrentUser('id') adminId: string,
   ) {
     return this.applications.updateAddress(id, dto, adminId);
+  }
+
+  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Patch(':id/applicant')
+  updateApplicant(
+    @Param('id') id: string,
+    @Body() dto: UpdateApplicantDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.applications.updateApplicant(id, dto, adminId);
+  }
+
+  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Patch(':id/details')
+  updateDetails(
+    @Param('id') id: string,
+    @Body() dto: UpdateApplicationDetailsDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.applications.updateDetails(id, dto, adminId);
   }
 
   // Whether the DocuSign send action is available (turned on + configured).

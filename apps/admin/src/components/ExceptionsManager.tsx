@@ -15,7 +15,7 @@ const inputCls = 'w-full rounded-md border border-gray-300 px-3 py-2 text-sm';
 const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 function fmtDate(d: string | null) {
-  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
 }
 
 function statusBadge(s: string, expired: boolean) {
@@ -137,8 +137,8 @@ export default function ExceptionsManager({
       </form>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="text-left text-gray-500 border-b border-gray-100">
               <th scope="col" className="p-3 font-medium">Course</th>
@@ -157,7 +157,7 @@ export default function ExceptionsManager({
             {initialExceptions.map((x) => (
               <tr key={x.id} className="border-b border-gray-50 align-top">
                 <td className="p-3 text-gray-800">{x.courseTitle}</td>
-                <td className="p-3 text-gray-600">{x.agentName ?? (x.branchCode ? `Branch ${x.branchCode}` : '—')}</td>
+                <td className="p-3 text-gray-600">{x.agentName ?? (x.branchCode ? `Branch ${x.branchCode}` : '-')}</td>
                 <td className="p-3 text-gray-600">{x.type.charAt(0) + x.type.slice(1).toLowerCase()}</td>
                 <td className="p-3 text-gray-500 max-w-xs">{x.reason}</td>
                 <td className="p-3 text-gray-600">{fmtDate(x.expiresAt)}</td>
@@ -168,7 +168,7 @@ export default function ExceptionsManager({
                       <button onClick={() => decide(x.id, 'APPROVED')} disabled={isPending} className="text-xs text-green-700 hover:underline disabled:opacity-50">Approve</button>
                       <button onClick={() => decide(x.id, 'REJECTED')} disabled={isPending} className="text-xs text-red-700 hover:underline disabled:opacity-50">Reject</button>
                     </div>
-                  ) : <span className="text-gray-500">—</span>}
+                  ) : <span className="text-gray-500">-</span>}
                 </td>
               </tr>
             ))}
