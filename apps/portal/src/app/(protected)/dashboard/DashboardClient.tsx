@@ -75,6 +75,11 @@ export default function DashboardClient({ agent, courses, coursesUnavailable }: 
   const trainingDone = total > 0 && done === total;
   // Next course to nudge toward: an overdue one, else an in-progress one, else the first incomplete.
   const nextCourse = overdue[0] || incomplete.find((c) => c.progressPct > 0) || incomplete[0];
+  // The onboarding checklist guides a new agent through setup. Once the account
+  // is verified and active, those steps are done and the only open item
+  // (training) is already surfaced above - so hide it to keep an established
+  // agent's dashboard focused rather than showing a permanent "3 of 4".
+  const stillOnboarding = !(agent.emailVerified && agent.status === 'ACTIVE');
 
   return (
     <div className="portal-content">
@@ -163,7 +168,7 @@ export default function DashboardClient({ agent, courses, coursesUnavailable }: 
         </Link>
       )}
 
-      <ComplianceChecklist agent={agent} trainingDone={trainingDone} />
+      {stillOnboarding && <ComplianceChecklist agent={agent} trainingDone={trainingDone} />}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginTop: '4px' }}>
         <QuickLink href="/training" title="Training & Courses" desc="Take your assigned courses and complete the quizzes." />
