@@ -27,7 +27,7 @@ export class GeoService {
       const dbPath = process.env.GEOIP_DB_PATH;
       if (!dbPath) return null;
       try {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const maxmind = require('maxmind');
         const reader = await maxmind.open(dbPath);
         this.logger.log(`GeoIP database loaded from ${dbPath}`);

@@ -139,6 +139,9 @@ export default function DDFileDetail({
   const f = initialFile;
   const [nextReview, setNextReview] = useState(f.nextReviewDueAt?.slice(0, 10) ?? '');
   const [attentionOnly, setAttentionOnly] = useState(false);
+  // Risk + review controls start open while either is outstanding (prompting the
+  // action), and collapse to a compact status bar once both are done.
+  const [controlsOpen, setControlsOpen] = useState(!f.riskRating || !f.lastReviewedAt);
 
   const docs = f.documents ?? [];
   const blockers = useMemo(() => buildActivationBlockers(f), [f]);
@@ -254,12 +257,12 @@ export default function DDFileDetail({
               {f.entityType === 'INDIVIDUAL' ? 'Individual' : 'Business'}
             </span>
           </div>
+          {/* Owner + address are already in the page header, so this card keeps
+              only the contact/products detail that isn't shown there. */}
           <dl className="mt-4 grid gap-3 md:grid-cols-2">
-            <Detail label="Owner / principal" value={ownerName(f)} />
             <Detail label="Business phone" value={f.application?.businessPhone} />
             <Detail label="Email" value={f.application?.email} />
-            <Detail label="Products" value={f.application?.productsOffered} />
-            <Detail label="Address" value={addressLine(f)} wide />
+            <Detail label="Products" value={f.application?.productsOffered} wide />
           </dl>
         </section>
 
@@ -369,7 +372,27 @@ export default function DDFileDetail({
         canManage={canManageLifecycle}
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <details
+        open={controlsOpen}
+        onToggle={(e) => setControlsOpen((e.currentTarget as HTMLDetailsElement).open)}
+        className="group"
+      >
+        <summary className="mb-3 flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-900">Risk rating &amp; periodic review</h2>
+            <p className="text-xs text-gray-400">
+              Risk: {f.riskRating ? <span className="font-medium text-gray-700">{f.riskRating}</span> : <span className="font-medium text-amber-700">not set</span>}
+              {' · '}
+              {f.lastReviewedAt ? `Last reviewed ${formatDate(f.lastReviewedAt)}` : <span className="text-amber-700">not yet reviewed</span>}
+              {f.nextReviewDueAt ? ` · Next due ${formatDate(f.nextReviewDueAt)}` : ''}
+            </p>
+          </div>
+          <span className="rounded-lg border border-gray-300 px-2 py-1 text-[11px] font-semibold text-gray-500 group-hover:bg-gray-50">
+            <span className="group-open:hidden">Manage ▾</span>
+            <span className="hidden group-open:inline">Hide ▴</span>
+          </span>
+        </summary>
+        <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <p className="text-xs font-medium text-gray-500 mb-2">Risk rating</p>
           <select
@@ -416,7 +439,8 @@ export default function DDFileDetail({
         </div>
 
         <RiskAssessmentPanel ddFileId={f.id} canAssess={canAssessRisk} />
-      </div>
+        </div>
+      </details>
 
       <DDSignatureTracker fileId={f.id} signatures={f.signatures ?? []} canEdit={canManageLifecycle} />
 
@@ -459,55 +483,81 @@ export default function DDFileDetail({
       {SECTIONS.map((section) => {
         const sectionDocs = docs.filter((doc) => doc.section === section.key);
         if (sectionDocs.length === 0) return null;
-        const applicable = sectionDocs.filter((doc) => doc.status !== 'NA');
-        const okCount = applicable.filter((doc) => doc.status === 'OK').length;
-        const progress = sectionProgress(sectionDocs);
-        const attention = sectionDocs.filter((doc) => ATTENTION.has(doc.status));
-        const visible = attentionOnly ? attention : sectionDocs;
         return (
-          <section key={section.key} className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-            <div className="border-b border-gray-200 px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold text-gray-900">{section.title}</h2>
-                  <p className="text-xs text-gray-400">{section.description}</p>
-                </div>
-                <div className="min-w-44">
-                  <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-gray-500">{okCount} / {applicable.length} complete</span>
-                    {attention.length > 0
-                      ? <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700">{attention.length} attention</span>
-                      : <span className="rounded-full bg-green-50 px-2 py-0.5 font-medium text-green-700">All clear</span>}
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                    <div className={`h-full rounded-full transition-all ${attention.length > 0 ? 'bg-amber-400' : 'bg-green-500'}`} style={{ width: `${progress}%` }} />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="divide-y divide-gray-100">
-              {visible.length === 0 ? (
-                <p className="px-4 py-6 text-center text-xs text-gray-400">
-                  {attentionOnly ? 'Nothing needs attention in this section.' : 'No documents.'}
-                </p>
-              ) : (
-                visible.map((doc) => (
-                  <DocRow
-                    key={doc.code}
-                    fileId={f.id}
-                    doc={doc}
-                    disabled={isPending}
-                    onChange={run}
-                    branchCode={f.branchCode}
-                    agentName={f.agentName}
-                  />
-                ))
-              )}
-            </div>
-          </section>
+          <ChecklistSection
+            key={section.key}
+            section={section}
+            sectionDocs={sectionDocs}
+            attentionOnly={attentionOnly}
+            fileId={f.id}
+            branchCode={f.branchCode}
+            agentName={f.agentName}
+            isPending={isPending}
+            onChange={run}
+          />
         );
       })}
     </div>
+  );
+}
+
+// A checklist section that starts collapsed when everything in it is complete
+// ("All clear"), so attention lands on sections that still need work. The
+// header stays visible with its progress + status, one click to expand.
+function ChecklistSection({
+  section, sectionDocs, attentionOnly, fileId, branchCode, agentName, isPending, onChange,
+}: {
+  section: { key: DDDocument['section']; title: string; description: string };
+  sectionDocs: DDDocument[];
+  attentionOnly: boolean;
+  fileId: string;
+  branchCode?: string | null;
+  agentName: string;
+  isPending: boolean;
+  onChange: (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
+}) {
+  const applicable = sectionDocs.filter((doc) => doc.status !== 'NA');
+  const okCount = applicable.filter((doc) => doc.status === 'OK').length;
+  const progress = sectionProgress(sectionDocs);
+  const attention = sectionDocs.filter((doc) => ATTENTION.has(doc.status));
+  const visible = attentionOnly ? attention : sectionDocs;
+  const [open, setOpen] = useState(attention.length > 0 || okCount < applicable.length);
+
+  return (
+    <details
+      open={open}
+      onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
+      className="group overflow-hidden rounded-xl border border-gray-200 bg-white"
+    >
+      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div>
+          <h2 className="text-sm font-semibold text-gray-900">{section.title}</h2>
+          <p className="text-xs text-gray-400">{section.description}</p>
+        </div>
+        <div className="min-w-44">
+          <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+            <span className="text-gray-500">{okCount} / {applicable.length} complete</span>
+            {attention.length > 0
+              ? <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700">{attention.length} attention</span>
+              : <span className="rounded-full bg-green-50 px-2 py-0.5 font-medium text-green-700">All clear<span className="font-normal text-green-600/70 group-open:hidden"> · show</span></span>}
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+            <div className={`h-full rounded-full transition-all ${attention.length > 0 ? 'bg-amber-400' : 'bg-green-500'}`} style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </summary>
+      <div className="divide-y divide-gray-100 border-t border-gray-200">
+        {visible.length === 0 ? (
+          <p className="px-4 py-6 text-center text-xs text-gray-400">
+            {attentionOnly ? 'Nothing needs attention in this section.' : 'No documents.'}
+          </p>
+        ) : (
+          visible.map((doc) => (
+            <DocRow key={doc.code} fileId={fileId} doc={doc} disabled={isPending} onChange={onChange} branchCode={branchCode} agentName={agentName} />
+          ))
+        )}
+      </div>
+    </details>
   );
 }
 
