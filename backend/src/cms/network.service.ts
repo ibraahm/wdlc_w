@@ -49,7 +49,7 @@ export class NetworkService {
   }
 
   async create(dto: CreateNetworkCountryDto, adminId: string) {
-    const row = await (this.prisma.networkCountry.create as Function)({
+    const row = await this.prisma.networkCountry.create({
       data: {
         name: dto.name,
         payoutTypes: JSON.stringify(dto.payoutTypes ?? []),
@@ -65,7 +65,7 @@ export class NetworkService {
   async update(id: string, dto: UpdateNetworkCountryDto, adminId: string) {
     const existing = await this.prisma.networkCountry.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Country ${id} not found`);
-    const updated = await (this.prisma.networkCountry.update as Function)({
+    const updated = await this.prisma.networkCountry.update({
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),

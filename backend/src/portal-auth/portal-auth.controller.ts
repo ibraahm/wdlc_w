@@ -3,7 +3,6 @@ import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { PortalAuthService } from './portal-auth.service';
 import {
-  AgentSignupDto,
   AgentLoginDto,
   AgentRefreshDto,
   AgentForgotPasswordDto,
