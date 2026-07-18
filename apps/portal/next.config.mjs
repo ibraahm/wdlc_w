@@ -33,7 +33,8 @@ const CSP = [
 
 /** @type {import('next').NextConfig} */
 const config = {
-  output: 'standalone',
+  // No `output: 'standalone'` - we run `next start`, not the standalone server,
+  // so standalone only added build-time dependency tracing (extra memory/time).
   env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
   async headers() {
     return [
