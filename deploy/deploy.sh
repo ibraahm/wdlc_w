@@ -73,16 +73,33 @@ npm install
 
 (cd backend && npx prisma migrate deploy && npx prisma generate)
 
-# On a memory-limited server the Next production builds can grow Node's heap
-# past physical RAM and thrash swap - which looks like the build "hanging".
-# Cap the heap to ~75% of RAM so Node garbage-collects and stays within memory
-# (the build gets slower, but completes instead of freezing). Override by
-# exporting NODE_OPTIONS yourself, or bump the server's RAM/swap for speed.
+# On a memory-limited server the build must not compete with the running app
+# for RAM - that is what makes it "hang" (the live Next apps hold most of the
+# memory, so the build thrashes swap). So free the memory first: stop the three
+# Next apps for the duration of the build (the API keeps serving), then restart
+# them afterwards. A trap restarts them even if the build fails, so a bad build
+# never leaves the frontends down.
+#
+# Set KEEP_APPS_RUNNING=1 to skip this (e.g. if the server has ample RAM/swap
+# and you want a zero-downtime build).
+BUILD_APPS="wdlc-web wdlc-portal wdlc-admin"
+BUILD_OK=0
+if [ "${KEEP_APPS_RUNNING:-0}" != "1" ]; then
+  echo "==> Freeing memory for the build: stopping $BUILD_APPS (API stays up)"
+  pm2 stop $BUILD_APPS >/dev/null 2>&1 || true
+  # If the build fails, bring the frontends back so the site isn't left down.
+  trap 'if [ "$BUILD_OK" != "1" ]; then echo "==> Build failed - restarting frontends"; pm2 start $BUILD_APPS >/dev/null 2>&1 || pm2 restart $BUILD_APPS >/dev/null 2>&1 || true; fi' EXIT
+fi
+
+# Cap Node's heap to ~75% of AVAILABLE memory (measured now that the apps are
+# stopped) so it garbage-collects within the free pool instead of thrashing.
+# Override by exporting NODE_OPTIONS yourself.
 if [ -z "${NODE_OPTIONS:-}" ]; then
-  MEM_MB="$(free -m 2>/dev/null | awk '/^Mem:/{print $2}')"
-  if [ -n "$MEM_MB" ] && [ "$MEM_MB" -gt 0 ]; then
-    export NODE_OPTIONS="--max-old-space-size=$(( MEM_MB * 3 / 4 ))"
-    echo "==> NODE_OPTIONS=$NODE_OPTIONS  (Node heap capped to 75% of ${MEM_MB}MB RAM)"
+  AVAIL_MB="$(free -m 2>/dev/null | awk '/^Mem:/{print $7}')"
+  case "$AVAIL_MB" in ''|*[!0-9]*|0) AVAIL_MB="$(free -m 2>/dev/null | awk '/^Mem:/{print $2}')" ;; esac
+  if [ -n "$AVAIL_MB" ] && [ "$AVAIL_MB" -gt 0 ]; then
+    export NODE_OPTIONS="--max-old-space-size=$(( AVAIL_MB * 3 / 4 ))"
+    echo "==> NODE_OPTIONS=$NODE_OPTIONS  (heap capped to 75% of ${AVAIL_MB}MB available)"
   fi
 fi
 
@@ -91,6 +108,7 @@ npm run build --prefix backend
 npm run build --workspace apps/web
 npm run build --workspace apps/portal
 npm run build --workspace apps/admin
+BUILD_OK=1
 
 # ── 3b. Data backfills (idempotent; non-fatal so they never block a deploy) ──
 # Recompute agent DD document statuses so changes to the status/cadence logic
@@ -100,7 +118,9 @@ npm run backfill:dd --prefix backend \
   || echo "WARNING: DD status backfill failed - the nightly cron will recompute. Continuing."
 
 # ── 4. Restart (only reached when every build above succeeded) ───────────────
+# Restarts the API and brings the frontends (stopped for the build) back up.
 pm2 restart wdlc-api wdlc-web wdlc-portal wdlc-admin
 pm2 save
+trap - EXIT   # builds + restart succeeded; drop the failure-recovery trap
 
 echo "==> Deploy complete: $(git rev-parse --short HEAD) on '$BRANCH'. Backup: $BACKUP_FILE"
