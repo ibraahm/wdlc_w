@@ -25,7 +25,8 @@ const CSP = [
 
 /** @type {import('next').NextConfig} */
 const config = {
-  output: 'standalone',
+  // No `output: 'standalone'` - we run `next start`, not the standalone server,
+  // so standalone only added build-time dependency tracing (extra memory/time).
   // Lint is a CI / `npm run lint` gate, not a deploy blocker — the project has a
   // pre-existing backlog. Keeps builds green while the gate runs separately.
   eslint: { ignoreDuringBuilds: true },

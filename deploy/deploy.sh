@@ -73,6 +73,20 @@ npm install
 
 (cd backend && npx prisma migrate deploy && npx prisma generate)
 
+# On a memory-limited server the Next production builds can grow Node's heap
+# past physical RAM and thrash swap - which looks like the build "hanging".
+# Cap the heap to ~75% of RAM so Node garbage-collects and stays within memory
+# (the build gets slower, but completes instead of freezing). Override by
+# exporting NODE_OPTIONS yourself, or bump the server's RAM/swap for speed.
+if [ -z "${NODE_OPTIONS:-}" ]; then
+  MEM_MB="$(free -m 2>/dev/null | awk '/^Mem:/{print $2}')"
+  if [ -n "$MEM_MB" ] && [ "$MEM_MB" -gt 0 ]; then
+    export NODE_OPTIONS="--max-old-space-size=$(( MEM_MB * 3 / 4 ))"
+    echo "==> NODE_OPTIONS=$NODE_OPTIONS  (Node heap capped to 75% of ${MEM_MB}MB RAM)"
+  fi
+fi
+
+# Build one app at a time so only one Next build holds memory at once.
 npm run build --prefix backend
 npm run build --workspace apps/web
 npm run build --workspace apps/portal
