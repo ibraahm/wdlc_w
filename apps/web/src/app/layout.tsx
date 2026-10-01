@@ -44,6 +44,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
 
+  const freshdeskWidgetId = process.env.NEXT_PUBLIC_FRESHDESK_WIDGET_ID;
+
   return (
     <html lang="en">
       <head>
@@ -65,6 +67,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
           <Footer />
           <VisitBeacon />
+          {freshdeskWidgetId && (
+            <>
+              <Script id="freshdesk-widget-settings" strategy="afterInteractive">{`
+window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
+!function(){if("function"!=typeof window.FreshworksWidget){var n=function(){n.q.push(arguments)};n.q=[],window.FreshworksWidget=n}}()
+              `}</Script>
+              <Script
+                id="freshdesk-widget"
+                src={`https://widget.freshworks.com/widgets/${freshdeskWidgetId}.js`}
+                strategy="afterInteractive"
+              />
+            </>
+          )}
         <Script id="design-effects" strategy="afterInteractive">{`
 (function () {
   var header = document.querySelector('[data-header]');
