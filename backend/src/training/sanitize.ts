@@ -1,10 +1,10 @@
 import sanitizeHtml from 'sanitize-html';
 
-// Lesson content is authored by trusted admins, but we sanitize on write as a
-// hard security boundary: anyone who reaches the API (or a compromised admin
-// account) cannot inject <script>, event handlers, or javascript: URLs that
-// would later execute in an agent's browser when the lesson is rendered.
-export function sanitizeLessonHtml(dirty: string): string {
+// Rich text (training lessons, CMS news) is authored by trusted admins, but we
+// sanitize on write as a hard security boundary: anyone who reaches the API (or
+// a compromised admin account) cannot inject <script>, event handlers, or
+// javascript: URLs that would later execute in a reader's browser.
+export function sanitizeRichHtml(dirty: string): string {
   if (!dirty) return '';
   return sanitizeHtml(dirty, {
     allowedTags: [
@@ -32,10 +32,6 @@ export function sanitizeLessonHtml(dirty: string): string {
     disallowedTagsMode: 'discard',
   });
 }
-
-// Rich-text bodies authored in the CMS (news articles) reuse the same hard
-// allowlist as training lessons.
-export const sanitizeRichHtml = sanitizeLessonHtml;
 
 // Validate and normalise a user-supplied URL. Returns the trimmed URL only when
 // it parses and uses an http(s) scheme; otherwise null. This blocks dangerous

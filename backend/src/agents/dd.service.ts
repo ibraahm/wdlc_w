@@ -640,22 +640,35 @@ export class DDService {
    * rows whose status actually changed; returns how many transitioned.
    */
   async recomputeAllStatuses(): Promise<{ scanned: number; changed: number }> {
-    const docs = await this.prisma.agentDocument.findMany({
-      where: { status: { not: 'NA' } },
-    });
-    // Risk-based cadences depend on each file's rating; load them once.
-    const files = await this.prisma.agentDDFile.findMany({ select: { id: true, riskRating: true } });
+    const [docs, files] = await Promise.all([
+      this.prisma.agentDocument.findMany({
+        where: { status: { not: 'NA' } },
+        select: { id: true, ddFileId: true, code: true, present: true, expiry: true, status: true },
+      }),
+      this.prisma.agentDDFile.findMany({ select: { id: true, riskRating: true } }),
+    ]);
     const riskByFile = new Map(files.map((f) => [f.id, f.riskRating]));
-    let changed = 0;
+    const catalogByCode = new Map(DD_CATALOG.map((c) => [c.code, c]));
+
+    const transitions = new Map<string, { from: string; to: string; ids: string[] }>();
     for (const doc of docs) {
-      const cat = DD_CATALOG.find((c) => c.code === doc.code);
+      const cat = catalogByCode.get(doc.code);
       const recheckMonths = recheckMonthsFor(cat, riskByFile.get(doc.ddFileId));
       const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths, date: doc.expiry });
-      if (status !== doc.status) {
-        await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
-        changed++;
-      }
+      if (status === doc.status) continue;
+      const key = `${doc.status}>${status}`;
+      const group = transitions.get(key) ?? { from: doc.status, to: status, ids: [] };
+      group.ids.push(doc.id);
+      transitions.set(key, group);
     }
+
+    // Guarding on the old status skips rows an admin changed mid-run.
+    const results = await this.prisma.$transaction(
+      [...transitions.values()].map(({ from, to, ids }) =>
+        this.prisma.agentDocument.updateMany({ where: { id: { in: ids }, status: from }, data: { status: to } }),
+      ),
+    );
+    const changed = results.reduce((n, r) => n + r.count, 0);
     return { scanned: docs.length, changed };
   }
 

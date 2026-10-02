@@ -12,7 +12,6 @@ import {
   apiEnableMfa,
   apiDisableMfa,
   apiSetSetting,
-  apiCreateUser,
   apiSetUserActive,
   apiSetAgentStatus,
   apiSetAgentVisibility,
@@ -59,7 +58,6 @@ import {
   apiCreateNavItem,
   apiUpdateNavItem,
   apiDeleteNavItem,
-  apiReorderNav,
   apiCreateCourse,
   apiUpdateCourse,
   apiCreateAssignment,
@@ -283,27 +281,6 @@ export async function addSettingAction(formData: FormData): Promise<{ ok: boolea
 // ---------------------------------------------------------------------------
 // User actions
 // ---------------------------------------------------------------------------
-
-export async function createUserAction(
-  formData: FormData,
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-
-  try {
-    await apiCreateUser(session.accessToken, {
-      email: formData.get('email') as string,
-      name: formData.get('name') as string,
-      password: formData.get('password') as string,
-      role: (formData.get('role') as string) || undefined,
-      regionalOfficeId: (formData.get('regionalOfficeId') as string) || undefined,
-    });
-    revalidatePath('/users');
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
-}
 
 export async function setAgentStatusAction(
   id: string,
@@ -803,20 +780,6 @@ export async function deleteNavItemAction(id: string): Promise<{ ok: boolean; er
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
-}
-
-export async function reorderNavAction(
-  items: { id: string; order: number }[],
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiReorderNav(session.accessToken, items);
-    revalidatePath('/navigation');
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Reorder failed' };
   }
 }
 

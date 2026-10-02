@@ -132,17 +132,6 @@ export async function apiListUsers(accessToken: string): Promise<AdminUser[]> {
   return handleResponse<AdminUser[]>(res);
 }
 
-export async function apiCreateUser(
-  accessToken: string,
-  data: { email: string; name: string; password: string; role?: string; regionalOfficeId?: string },
-): Promise<AdminUser> {
-  const res = await authFetch('/admin/auth/users', accessToken, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-  return handleResponse<AdminUser>(res);
-}
-
 export async function apiSetUserRegion(
   accessToken: string,
   id: string,
@@ -235,11 +224,6 @@ export async function apiSetSetting(
     method: 'PUT',
     body: JSON.stringify({ value }),
   });
-  await handleResponse<void>(res);
-}
-
-export async function apiDeleteSetting(accessToken: string, key: string): Promise<void> {
-  const res = await authFetch(`/cms/settings/${key}`, accessToken, { method: 'DELETE' });
   await handleResponse<void>(res);
 }
 
@@ -994,11 +978,6 @@ export async function apiUpdateNavItem(accessToken: string, id: string, data: Pa
 
 export async function apiDeleteNavItem(accessToken: string, id: string): Promise<void> {
   const res = await authFetch(`/cms/nav/${id}`, accessToken, { method: 'DELETE' });
-  await handleResponse<void>(res);
-}
-
-export async function apiReorderNav(accessToken: string, items: { id: string; order: number }[]): Promise<void> {
-  const res = await authFetch('/cms/nav/reorder', accessToken, { method: 'PATCH', body: JSON.stringify({ items }) });
   await handleResponse<void>(res);
 }
 
