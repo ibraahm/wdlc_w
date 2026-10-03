@@ -40,7 +40,7 @@ export default async function HomePage() {
   const widget = showWidget ? (
     <SendMoneyWidget
       countries={widgetCountries}
-      presetSlug="djibouti"
+      presetSlug="usa-to-djibouti"
       transferTime={cfg.transferTime}
       feeNote={cfg.feeNote}
       appComingSoon={cfg.appComingSoon}

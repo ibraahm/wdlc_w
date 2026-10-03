@@ -9,6 +9,9 @@ import {
   getCorridors,
   getCorridor,
   payoutMethods,
+  payoutMethodsWithPartners,
+  payoutPartner,
+  relatedCorridors,
   PAYOUT_BLURB,
   corridorJsonLd,
   corridorFaqJsonLd,
@@ -29,7 +32,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: { country: string } }): Promise<Metadata> {
   const c = await getCorridor(params.country);
   if (!c) return { title: 'Corridor not found | World Direct Link' };
-  const methods = payoutMethods(c);
+  const methods = payoutMethodsWithPartners(c);
   const facts = countryFacts(c.name);
   const title = `Send Money to ${c.name} from the USA | World Direct Link`;
   const currencyBit = facts ? ` ${c.name}'s currency is the ${facts.currency} (${facts.code}).` : '';
@@ -55,10 +58,8 @@ export default async function CorridorPage({ params }: { params: { country: stri
   const faqs = corridorFaqs(c);
   const facts = countryFacts(c.name);
   const overview = corridorOverview(c);
-  const mobilePartners = c.payoutDetails?.mobileMoney ?? [];
   const widgetCountries = toWidgetCountries(all);
-  // A small set of sibling corridors for internal linking (SEO + navigation).
-  const others = all.filter((x) => x.slug !== c.slug).slice(0, 12);
+  const others = relatedCorridors(c, all);
 
   return (
     <>
@@ -99,17 +100,16 @@ export default async function CorridorPage({ params }: { params: { country: stri
           subtitle="World Direct Link works with correspondent partners to deliver funds by the methods available in each market."
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {methods.map((m) => (
-            <Card key={m} title={m}>
-              {PAYOUT_BLURB[m] ?? `Funds are delivered to your recipient in ${c.name} by ${m.toLowerCase()}.`}
-            </Card>
-          ))}
+          {methods.map((m) => {
+            const partner = payoutPartner(c, m);
+            return (
+              <Card key={m} title={m}>
+                {PAYOUT_BLURB[m] ?? `Funds are delivered to your recipient in ${c.name} by ${m.toLowerCase()}.`}
+                {partner ? ` Payout partner in ${c.name}: ${partner}.` : null}
+              </Card>
+            );
+          })}
         </div>
-        {mobilePartners.length > 0 ? (
-          <p style={{ marginTop: '20px', color: 'var(--muted)', fontSize: '0.9rem' }}>
-            Mobile wallet partners in {c.name}: {mobilePartners.join(', ')}.
-          </p>
-        ) : null}
       </Section>
 
       {/* Distinctive, verifiable per-country facts (currency + region) and any

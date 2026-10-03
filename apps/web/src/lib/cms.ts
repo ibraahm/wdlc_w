@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { defaultNetworkCountries } from './networkDefaults';
 
 const API = process.env.API_URL || 'http://localhost:4000/api';
+const BRAND = 'World Direct Link';
 
 export type CmsNavItem = {
   id: string;
@@ -150,9 +151,12 @@ export type CmsNetworkCountry = {
     mobileMoney?: string[];
     cashPartner?: string;
     bankName?: string;
+    overview?: string;
+    payoutCurrency?: string;
   };
   flagUrl?: string;
   active: boolean;
+  updatedAt?: string;
 };
 
 export const getCmsNetworkCountries = cache(async (): Promise<CmsNetworkCountry[]> => {
@@ -224,8 +228,10 @@ export function cmsMetadata(
   page: CmsPage | null,
   fallback: { title: string; description?: string },
 ) {
+  const title = page?.seoTitle ?? page?.title ?? fallback.title;
   return {
-    title: page?.seoTitle ?? page?.title ?? fallback.title,
+    // Admin-authored titles may omit the brand; every page title carries it.
+    title: title.includes(BRAND) ? title : `${title} | ${BRAND}`,
     description: page?.seoDescription ?? page?.description ?? fallback.description,
   };
 }

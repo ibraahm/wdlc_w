@@ -12,6 +12,10 @@ import { countryFacts, isOriginCountry } from './country-facts';
 
 export type Corridor = CmsNetworkCountry & { slug: string };
 
+// Every corridor URL names both ends: /send-money/usa-to-djibouti.
+export const ORIGIN_SLUG = 'usa';
+const SLUG_PREFIX = `${ORIGIN_SLUG}-to-`;
+
 /** URL-safe slug for a country name, e.g. "Côte d'Ivoire" → "cote-divoire". */
 export function countrySlug(name: string): string {
   return name
@@ -47,6 +51,39 @@ export function payoutMethods(country: Pick<CmsNetworkCountry, 'payoutTypes'>): 
   return Array.from(new Set((country.payoutTypes ?? []).map(payoutLabel)));
 }
 
+/** The admin-entered payout partner(s) behind one payout method, if any. */
+export function payoutPartner(c: Pick<CmsNetworkCountry, 'payoutDetails'>, method: string): string | null {
+  const d = c.payoutDetails ?? {};
+  const value =
+    method === 'Cash Pickup' ? d.cashPartner
+    : method === 'Bank Deposit' ? d.bankName
+    : method === 'Mobile Wallet' ? (d.mobileMoney ?? []).join(', ')
+    : undefined;
+  return value && value.trim() ? value.trim() : null;
+}
+
+/** Payout methods with their partner when known, e.g. "Cash Pickup (Dahabshiil)". */
+export function payoutMethodsWithPartners(c: Corridor): string[] {
+  return payoutMethods(c).map((m) => {
+    const partner = payoutPartner(c, m);
+    return partner ? `${m} (${partner})` : m;
+  });
+}
+
+/**
+ * Sibling corridors for internal linking: same region first, then the
+ * countries that follow this one alphabetically (wrapping), so every
+ * corridor gets inbound links instead of only the first few of the alphabet.
+ */
+export function relatedCorridors(c: Corridor, all: Corridor[], limit = 12): Corridor[] {
+  const region = countryFacts(c.name)?.region;
+  const idx = all.findIndex((x) => x.slug === c.slug);
+  const rotated = [...all.slice(idx + 1), ...all.slice(0, Math.max(idx, 0))];
+  const sameRegion = region ? rotated.filter((x) => countryFacts(x.name)?.region === region) : [];
+  const rest = rotated.filter((x) => !sameRegion.includes(x));
+  return [...sameRegion, ...rest].slice(0, limit);
+}
+
 /** All active corridors, alphabetized, each with a slug. */
 export async function getCorridors(): Promise<Corridor[]> {
   const countries = await getCmsNetworkCountries();
@@ -55,18 +92,19 @@ export async function getCorridors(): Promise<Corridor[]> {
     if (c.active === false) continue;
     // The USA is the origin, not a destination - never a corridor.
     if (isOriginCountry(c.name)) continue;
-    const slug = countrySlug(c.name);
+    const country = countrySlug(c.name);
     // The network map is admin-editable, so two country names could slugify
     // to the same string (e.g. "Congo" and "Congo."). Keep the first so a
     // collision can never emit a duplicate static param or shadow a route.
-    if (slug && !bySlug.has(slug)) bySlug.set(slug, { ...c, slug });
+    const slug = `${SLUG_PREFIX}${country}`;
+    if (country && !bySlug.has(slug)) bySlug.set(slug, { ...c, slug });
   }
   return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Admin-authored free-text overview for a corridor, if set on the network map. */
 export function corridorOverview(c: Corridor): string | null {
-  const raw = (c.payoutDetails as { overview?: string } | undefined)?.overview;
+  const raw = c.payoutDetails?.overview;
   return raw && raw.trim() ? raw.trim() : null;
 }
 
@@ -75,7 +113,7 @@ export function toWidgetCountries(corridors: Corridor[]) {
   return corridors.map((c) => {
     const f = countryFacts(c.name);
     // Payout is USD unless the network map sets a per-corridor override.
-    const payoutCurrency = (c.payoutDetails as { payoutCurrency?: string } | undefined)?.payoutCurrency;
+    const payoutCurrency = c.payoutDetails?.payoutCurrency;
     return {
       name: c.name,
       slug: c.slug,
@@ -117,7 +155,7 @@ export function corridorJsonLd(c: Corridor) {
       '@type': 'ServiceChannel',
       serviceUrl: `${SITE_URL}/send-money/${c.slug}`,
     },
-    description: `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter. Payout by ${methods.join(', ')}.`,
+    description: `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter. Payout by ${payoutMethodsWithPartners(c).join(', ')}.`,
   };
 }
 
@@ -135,7 +173,7 @@ export function corridorFaqJsonLd(c: Corridor, faqs: { q: string; a: string }[])
 }
 
 export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
-  const methods = payoutMethods(c);
+  const methods = payoutMethodsWithPartners(c);
   const facts = countryFacts(c.name);
   return [
     {

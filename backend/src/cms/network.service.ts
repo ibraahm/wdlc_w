@@ -8,6 +8,8 @@ export class PayoutDetailsDto {
   @IsOptional() @IsArray() mobileMoney?: string[];
   @IsOptional() @IsString() @MaxLength(200) cashPartner?: string;
   @IsOptional() @IsString() @MaxLength(200) bankName?: string;
+  // Plain text shown on the public corridor page (rendered escaped, not as HTML).
+  @IsOptional() @IsString() @MaxLength(3000) overview?: string;
 }
 
 export class CreateNetworkCountryDto {

@@ -10,10 +10,8 @@ import { company } from '@/lib/site';
 import { getCmsSetting } from '@/lib/cms';
 
 export const metadata: Metadata = {
-  title: {
-    default: `${company.legalName} - ${company.tagline}`,
-    template: `%s | ${company.shortName}`,
-  },
+  // No title template: every page title already ends with the brand.
+  title: `${company.legalName} - ${company.tagline}`,
   description:
     'World Direct Link, Corp. is a licensed money transmitter serving immigrant, refugee, and diaspora families with fast, affordable, and reliable money transfers since 1999.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com'),

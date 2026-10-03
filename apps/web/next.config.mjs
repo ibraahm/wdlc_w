@@ -31,6 +31,16 @@ const config = {
   // pre-existing backlog. Keeps builds green while the gate runs separately.
   eslint: { ignoreDuringBuilds: true },
   env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
+  async redirects() {
+    return [
+      // Corridor URLs moved from /send-money/djibouti to /send-money/usa-to-djibouti.
+      {
+        source: '/send-money/:country((?!usa-to-)[^/]+)',
+        destination: '/send-money/usa-to-:country',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

@@ -39,11 +39,11 @@ const ROUTES = [
   '/legal/electronic-communications',
 ];
 
+// lastModified is only set where a real edit date exists; stamping every URL
+// with "now" on each request teaches search engines to ignore the field.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const lastModified = new Date();
   const staticEntries = ROUTES.map((path) => ({
     url: `${SITE}${path}`,
-    lastModified,
     changeFrequency: (path === '/' ? 'weekly' : 'monthly') as 'weekly' | 'monthly',
     priority: path === '/' ? 1 : 0.7,
   }));
@@ -52,7 +52,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const locations = await getAgentLocations();
   const locationEntries = locations.map((loc) => ({
     url: `${SITE}/find-an-agent/${locationSlug(loc)}`,
-    lastModified,
     changeFrequency: 'monthly' as const,
     priority: 0.6,
   }));
@@ -61,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const corridors = await getCorridors();
   const corridorEntries = corridors.map((c) => ({
     url: `${SITE}/send-money/${c.slug}`,
-    lastModified,
+    ...(c.updatedAt ? { lastModified: new Date(c.updatedAt) } : {}),
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }));

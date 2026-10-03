@@ -160,6 +160,18 @@ export default function NetworkManager({ countries }: { countries: NetworkCountr
             </div>
           )}
 
+          <div>
+            <label className={labelCls}>Country page overview (public)</label>
+            <textarea
+              value={form.payoutDetails?.overview ?? ''}
+              onChange={(e) => setDetail('overview', e.target.value)}
+              className={inputCls}
+              rows={5}
+              maxLength={3000}
+              placeholder="Shown on the public send-money page for this country. Facts only: payout partner, where pickup is available, what ID the recipient needs. No fees or exchange rates."
+            />
+          </div>
+
           <label className="inline-flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={!!form.active} onChange={(e) => setForm((p) => ({ ...p, active: e.target.checked }))} />
             Active (shown on map)

@@ -639,6 +639,7 @@ export type PayoutDetails = {
   mobileMoney?: string[];
   cashPartner?: string;
   bankName?: string;
+  overview?: string;
 };
 
 export type NetworkCountry = {
