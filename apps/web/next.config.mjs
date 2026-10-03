@@ -6,18 +6,23 @@ function apiOrigin() {
 }
 
 const isDev = process.env.NODE_ENV !== 'production';
-const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])].join(' ');
+// The Freshdesk widget loads its script and iframe from Freshworks and calls
+// the Freshdesk API, so those origins are allowed only when it's configured.
+const freshdesk = process.env.NEXT_PUBLIC_FRESHDESK_WIDGET_ID
+  ? ['https://*.freshworks.com', 'https://*.freshdesk.com']
+  : [];
+const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), ...freshdesk].join(' ');
 
 const CSP = [
   "default-src 'self'",
   `script-src ${scriptSrc}`,   // unsafe-inline needed for Next.js inline scripts; tighten with nonces in future
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  ["font-src 'self' https://fonts.gstatic.com", ...freshdesk].join(' '),
   "img-src 'self' data: blob: https:",
-  `connect-src 'self' ${apiOrigin()} https://nominatim.openstreetmap.org https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org`,
+  [`connect-src 'self' ${apiOrigin()} https://nominatim.openstreetmap.org https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org`, ...freshdesk].join(' '),
   // Allow the embedded Google Maps HQ map; without an explicit frame-src it
   // falls back to default-src 'self' and the browser blocks the iframe.
-  "frame-src 'self' https://www.google.com https://maps.google.com",
+  ["frame-src 'self' https://www.google.com https://maps.google.com", ...freshdesk].join(' '),
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
