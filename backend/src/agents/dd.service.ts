@@ -662,12 +662,18 @@ export class DDService {
       transitions.set(key, group);
     }
 
-    // Guarding on the old status skips rows an admin changed mid-run.
-    const results = await this.prisma.$transaction(
-      [...transitions.values()].map(({ from, to, ids }) =>
-        this.prisma.agentDocument.updateMany({ where: { id: { in: ids }, status: from }, data: { status: to } }),
+    // Guarding on the old status skips rows an admin changed mid-run. Chunked
+    // so a large backlog stays under Postgres's bind-parameter limit.
+    const CHUNK = 1000;
+    const updates = [...transitions.values()].flatMap(({ from, to, ids }) =>
+      Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) =>
+        this.prisma.agentDocument.updateMany({
+          where: { id: { in: ids.slice(i * CHUNK, (i + 1) * CHUNK) }, status: from },
+          data: { status: to },
+        }),
       ),
     );
+    const results = await this.prisma.$transaction(updates);
     const changed = results.reduce((n, r) => n + r.count, 0);
     return { scanned: docs.length, changed };
   }

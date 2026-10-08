@@ -74,7 +74,7 @@ window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
               <Script
                 id="freshdesk-widget"
                 src={`https://widget.freshworks.com/widgets/${freshdeskWidgetId}.js`}
-                strategy="afterInteractive"
+                strategy="lazyOnload"
               />
             </>
           )}

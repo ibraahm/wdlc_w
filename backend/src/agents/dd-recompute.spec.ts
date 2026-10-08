@@ -68,6 +68,17 @@ describe('DDService.recomputeAllStatuses', () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 
+  it('splits a large transition into chunks of 1000 ids', async () => {
+    const docs = Array.from({ length: 2500 }, (_, i) => ({
+      id: `d${i}`, ddFileId: 'f1', code: 'r1', present: true, expiry: daysAgo(5), status: 'OK',
+    }));
+    const { service, updateMany, prisma } = setup(docs, [{ id: 'f1', riskRating: 'LOW' }]);
+
+    expect(await service.recomputeAllStatuses()).toEqual({ scanned: 2500, changed: 2500 });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(updateMany.mock.calls.map(([a]) => a.where.id.in.length)).toEqual([1000, 1000, 500]);
+  });
+
   it('counts only rows the guard actually matched', async () => {
     const { service, prisma } = setup(
       [{ id: 'a', ddFileId: 'f1', code: 'r1', present: true, expiry: daysAgo(5), status: 'OK' }],
