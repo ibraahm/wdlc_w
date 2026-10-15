@@ -478,6 +478,19 @@ export async function apiUpdateApplicationAddress(
   return handleResponse<AgentApplication>(res);
 }
 
+// Edit any applicant-provided field. `patch` carries only the fields to change.
+export async function apiUpdateApplicationDetails(
+  accessToken: string,
+  id: string,
+  patch: Record<string, unknown>,
+): Promise<AgentApplication> {
+  const res = await authFetch(`/admin/agent-applications/${id}/details`, accessToken, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+  return handleResponse<AgentApplication>(res);
+}
+
 // ---------------------------------------------------------------------------
 // System status (SUPER_ADMIN) — read-only config/health, no secret values
 // ---------------------------------------------------------------------------

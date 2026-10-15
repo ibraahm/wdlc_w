@@ -359,6 +359,66 @@ export class ApplicationsService {
     return updated;
   }
 
+  // Correct any applicant-provided field (name, email, business details,
+  // operations, history…). A partial update: only the fields present in `dto`
+  // change. Signature/consent evidence and system metadata are not editable
+  // here. Allowed even when locked (it's a correction); the diff is audited.
+  async updateDetails(id: string, dto: Record<string, unknown>, adminId?: string) {
+    const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Application not found');
+
+    // Fields that must never be blanked out.
+    const REQUIRED = new Set([
+      'applicantType', 'firstName', 'lastName', 'email',
+      'businessStreet', 'businessCountry', 'businessState', 'businessCity', 'businessZip', 'businessPhone',
+    ]);
+    // Everything the admin may edit here.
+    const EDITABLE = [
+      'applicantType', 'firstName', 'lastName', 'company', 'email',
+      'businessStreet', 'businessCountry', 'businessState', 'businessCity', 'businessZip', 'businessPhone',
+      'howFound', 'howFoundOther', 'businessType', 'businessTypeOther', 'productsOffered',
+      'currentlyProvides', 'currentProvider', 'currentProviderOther',
+      'providedPast', 'pastProvider', 'pastProviderOther',
+      'declinedBefore', 'declinedExplain',
+      'preferredLanguage', 'preferredLanguageOther',
+      'monthlyVolume', 'anticipatedDollarVolume', 'totalLocations', 'comments',
+    ] as const;
+
+    const data: Record<string, unknown> = {};
+    const before: Record<string, unknown> = {};
+    const after: Record<string, unknown> = {};
+    for (const key of EDITABLE) {
+      if (!(key in dto) || dto[key] === undefined) continue;
+      let value = dto[key];
+      if (typeof value === 'string') {
+        value = value.trim();
+        if (value === '') {
+          if (REQUIRED.has(key)) throw new BadRequestException(`${key} cannot be empty`);
+          value = null; // clear an optional field
+        }
+      }
+      const current = (existing as Record<string, unknown>)[key];
+      if (current !== value) {
+        data[key] = value;
+        before[key] = current;
+        after[key] = value;
+      }
+    }
+
+    if (Object.keys(data).length === 0) return existing; // nothing changed
+
+    const updated = await this.prisma.agentApplication.update({ where: { id }, data });
+    await this.audit.log({
+      action: 'agent.application.details.update',
+      adminId,
+      entity: 'AgentApplication',
+      entityId: id,
+      before,
+      after,
+    });
+    return updated;
+  }
+
   async setStatus(id: string, status: string, adminId?: string) {
     if (!APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
       throw new BadRequestException('Invalid application status');

@@ -74,6 +74,47 @@ export class UpdateApplicationAddressDto {
   @IsString() @MaxLength(12) @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone: string;
 }
 
+// Admin correction of any applicant-provided field on the application (name,
+// email, business details, operations, history, etc.). A PATCH: only the
+// fields present are changed. Signature/consent evidence and system metadata
+// are intentionally NOT editable here. Allowed even on locked records; audited.
+export class UpdateApplicationDetailsDto {
+  @IsOptional() @IsIn(['INDIVIDUAL', 'BUSINESS']) applicantType?: string;
+  @IsOptional() @IsString() @MaxLength(120) firstName?: string;
+  @IsOptional() @IsString() @MaxLength(120) lastName?: string;
+  @IsOptional() @IsString() @MaxLength(200) company?: string;
+  @IsOptional() @IsEmail() @MaxLength(200) email?: string;
+
+  @IsOptional() @IsString() @MaxLength(300) businessStreet?: string;
+  @IsOptional() @IsString() @IsIn(['United States']) businessCountry?: string;
+  @IsOptional() @IsString() @IsIn(US_STATES) businessState?: string;
+  @IsOptional() @IsString() @MaxLength(120) businessCity?: string;
+  @IsOptional() @IsString() @MaxLength(10) @Matches(/^\d{5}(?:-\d{4})?$/, { message: 'businessZip must be a valid U.S. ZIP code' }) businessZip?: string;
+  @IsOptional() @IsString() @MaxLength(12) @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone?: string;
+
+  @IsOptional() @IsString() @MaxLength(120) howFound?: string;
+  @IsOptional() @IsString() @MaxLength(200) howFoundOther?: string;
+  @IsOptional() @IsString() @MaxLength(120) businessType?: string;
+  @IsOptional() @IsString() @MaxLength(200) businessTypeOther?: string;
+  @IsOptional() @IsString() @MaxLength(120) productsOffered?: string;
+
+  @IsOptional() @IsBoolean() currentlyProvides?: boolean;
+  @IsOptional() @IsString() @MaxLength(120) currentProvider?: string;
+  @IsOptional() @IsString() @MaxLength(200) currentProviderOther?: string;
+  @IsOptional() @IsBoolean() providedPast?: boolean;
+  @IsOptional() @IsString() @MaxLength(120) pastProvider?: string;
+  @IsOptional() @IsString() @MaxLength(200) pastProviderOther?: string;
+  @IsOptional() @IsBoolean() declinedBefore?: boolean;
+  @IsOptional() @IsString() @MaxLength(1000) declinedExplain?: string;
+
+  @IsOptional() @IsString() @MaxLength(120) preferredLanguage?: string;
+  @IsOptional() @IsString() @MaxLength(120) preferredLanguageOther?: string;
+  @IsOptional() @IsString() @MaxLength(120) monthlyVolume?: string;
+  @IsOptional() @IsString() @MaxLength(60) anticipatedDollarVolume?: string;
+  @IsOptional() @IsString() @MaxLength(60) totalLocations?: string;
+  @IsOptional() @IsString() @MaxLength(2000) comments?: string;
+}
+
 // Multipart fields accompanying the uploaded PDF when sending a document for
 // e-signature. The file itself is handled by the upload interceptor. Numeric
 // placement values arrive as strings and are parsed in the service.

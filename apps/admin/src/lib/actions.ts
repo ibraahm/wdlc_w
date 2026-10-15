@@ -24,6 +24,7 @@ import {
   apiUnarchiveApplication,
   apiForceDeleteApplication,
   apiUpdateApplicationAddress,
+  apiUpdateApplicationDetails,
   apiSendApplicationDocuSign,
   type ApplicationAddress,
   apiCreatePartner,
@@ -423,6 +424,22 @@ export async function updateApplicationAddressAction(
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiUpdateApplicationAddress(session.accessToken, id, address);
+    revalidatePath('/applications');
+    revalidatePath('/agent-dd');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
+  }
+}
+
+export async function updateApplicationDetailsAction(
+  id: string,
+  patch: Record<string, unknown>,
+): Promise<{ ok: boolean; error?: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: 'Not authenticated' };
+  try {
+    await apiUpdateApplicationDetails(session.accessToken, id, patch);
     revalidatePath('/applications');
     revalidatePath('/agent-dd');
     return { ok: true };
