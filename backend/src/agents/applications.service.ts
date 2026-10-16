@@ -3,7 +3,7 @@ import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DDService } from './dd.service';
-import { CreateApplicationDto, SendDocuSignDto } from './dto/application.dto';
+import { CreateApplicationDto, SendDocuSignDto, UpdateApplicantDto } from './dto/application.dto';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { DocuSignService } from '../docusign/docusign.service';
@@ -364,18 +364,14 @@ export class ApplicationsService {
   // changes, wrong email). Signature/consent/submission metadata stay
   // immutable. If the linked DD file's agentName was derived from the old
   // name it is kept in sync, so the register doesn't drift.
-  async updateApplicant(
-    id: string,
-    dto: { firstName?: string; lastName?: string; company?: string; email?: string; businessType?: string; businessTypeOther?: string },
-    adminId?: string,
-  ) {
+  async updateApplicant(id: string, dto: UpdateApplicantDto, adminId?: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true, agentName: true } } },
     });
     if (!existing) throw new NotFoundException('Application not found');
 
-    const data: Record<string, string | null> = {};
+    const data: Record<string, string | boolean | null> = {};
     if (dto.firstName !== undefined) {
       if (!dto.firstName.trim()) throw new BadRequestException('First name cannot be empty');
       data.firstName = dto.firstName.trim();
@@ -394,6 +390,38 @@ export class ApplicationsService {
       // "Other" detail only makes sense alongside the Other type.
       data.businessTypeOther = dto.businessType === 'Other' ? (dto.businessTypeOther?.trim() || null) : null;
     }
+    if (dto.applicantType !== undefined) data.applicantType = dto.applicantType;
+    if (dto.businessPhone !== undefined) data.businessPhone = dto.businessPhone;
+    if (dto.howFound !== undefined) {
+      data.howFound = dto.howFound;
+      data.howFoundOther = dto.howFound === 'Other' ? (dto.howFoundOther?.trim() || null) : null;
+    }
+    if (dto.productsOffered !== undefined) data.productsOffered = dto.productsOffered;
+    if (dto.preferredLanguage !== undefined) {
+      const other = dto.preferredLanguageOther?.trim() || null;
+      // Same rule as the public form: "Other" must name the language.
+      if (dto.preferredLanguage === 'Other' && !other) throw new BadRequestException('Name the preferred language');
+      data.preferredLanguage = dto.preferredLanguage;
+      data.preferredLanguageOther = dto.preferredLanguage === 'Other' ? other : null;
+    }
+    if (dto.monthlyVolume !== undefined) data.monthlyVolume = dto.monthlyVolume.trim() || null;
+
+    // Yes/no answers and their follow-ups, kept consistent the way the public
+    // form requires: "yes" needs the follow-up, "no" clears it. A follow-up sent
+    // alone applies to the stored answer.
+    const yesNo = (flag: 'currentlyProvides' | 'providedPast' | 'declinedBefore', text: 'currentProvider' | 'pastProvider' | 'declinedExplain', message: string, otherKey?: 'currentProviderOther' | 'pastProviderOther') => {
+      if (dto[flag] === undefined && dto[text] === undefined) return;
+      const answer = dto[flag] ?? existing[flag];
+      const detail = (dto[text] ?? existing[text] ?? '').trim();
+      if (answer && !detail) throw new BadRequestException(message);
+      if (dto[flag] !== undefined) data[flag] = answer;
+      data[text] = answer ? detail : null;
+      if (otherKey && !answer) data[otherKey] = null;
+    };
+    yesNo('currentlyProvides', 'currentProvider', 'Enter the current money transfer provider', 'currentProviderOther');
+    yesNo('providedPast', 'pastProvider', 'Enter the past money transfer provider', 'pastProviderOther');
+    yesNo('declinedBefore', 'declinedExplain', 'Briefly explain the decline or cancellation');
+
     if (Object.keys(data).length === 0) return existing;
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data });
@@ -413,10 +441,8 @@ export class ApplicationsService {
       adminId,
       entity: 'AgentApplication',
       entityId: id,
-      before: {
-        firstName: existing.firstName, lastName: existing.lastName, company: existing.company,
-        email: existing.email, businessType: existing.businessType, businessTypeOther: existing.businessTypeOther,
-      },
+      // Prior value of exactly the fields this edit touched.
+      before: Object.fromEntries(Object.keys(data).map((k) => [k, (existing as Record<string, unknown>)[k] ?? null])),
       after: { ...data, ...(ddRenamed ? { ddFileAgentName: newDerived } : {}) },
     });
     return updated;

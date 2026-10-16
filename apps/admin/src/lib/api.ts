@@ -420,8 +420,14 @@ export async function apiForceDeleteApplication(accessToken: string, id: string)
 }
 
 export type ApplicantFields = {
+  applicantType?: string;
   firstName?: string; lastName?: string; company?: string;
-  email?: string; businessType?: string; businessTypeOther?: string;
+  email?: string; businessPhone?: string; businessType?: string; businessTypeOther?: string;
+  howFound?: string; howFoundOther?: string; productsOffered?: string;
+  preferredLanguage?: string; preferredLanguageOther?: string; monthlyVolume?: string;
+  currentlyProvides?: boolean; currentProvider?: string;
+  providedPast?: boolean; pastProvider?: string;
+  declinedBefore?: boolean; declinedExplain?: string;
 };
 
 export async function apiUpdateApplicant(

@@ -82,13 +82,39 @@ const BUSINESS_TYPES = [
 // Admin correction of the applicant's identity/business fields. The signature
 // block, consent text, and submission metadata are deliberately NOT editable -
 // they are the attested record. Every edit is audited with before/after.
+// Choice lists mirrored from the public form (agent-application-utils.ts), so
+// admin corrections stay within the answers applicants could give.
+export const HOW_FOUND_OPTIONS = [
+  'Advertisement in newspaper / publication', 'Social media (eg Facebook)', 'Word of mouth',
+  'World Direct Link sales representative', 'World Direct Link website', 'Other',
+];
+export const PRODUCT_OPTIONS = ['Money Transmission'];
+export const LANGUAGE_OPTIONS = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
+
 export class UpdateApplicantDto {
+  @IsOptional() @IsIn(['INDIVIDUAL', 'BUSINESS']) applicantType?: string;
   @IsOptional() @IsString() @MaxLength(120) firstName?: string;
   @IsOptional() @IsString() @MaxLength(120) lastName?: string;
   @IsOptional() @IsString() @MaxLength(200) company?: string;
   @IsOptional() @IsEmail() @MaxLength(200) email?: string;
+  @IsOptional() @IsString() @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone?: string;
   @IsOptional() @IsIn(BUSINESS_TYPES) businessType?: string;
   @IsOptional() @IsString() @MaxLength(200) businessTypeOther?: string;
+
+  @IsOptional() @IsIn(HOW_FOUND_OPTIONS) howFound?: string;
+  @IsOptional() @IsString() @MaxLength(200) howFoundOther?: string;
+  @IsOptional() @IsIn(PRODUCT_OPTIONS) productsOffered?: string;
+  @IsOptional() @IsIn(LANGUAGE_OPTIONS) preferredLanguage?: string;
+  @IsOptional() @IsString() @MaxLength(120) preferredLanguageOther?: string;
+  @IsOptional() @IsString() @MaxLength(120) monthlyVolume?: string;
+
+  // Money-transfer history: each yes/no carries a follow-up that only applies on "yes".
+  @IsOptional() @IsBoolean() currentlyProvides?: boolean;
+  @IsOptional() @IsString() @MaxLength(120) currentProvider?: string;
+  @IsOptional() @IsBoolean() providedPast?: boolean;
+  @IsOptional() @IsString() @MaxLength(120) pastProvider?: string;
+  @IsOptional() @IsBoolean() declinedBefore?: boolean;
+  @IsOptional() @IsString() @MaxLength(1000) declinedExplain?: string;
 }
 
 // Selection lists mirrored from the public form (agent-application-utils.ts).
