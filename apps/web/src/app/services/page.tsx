@@ -4,11 +4,37 @@ import {
   Container,
   SectionHeading,
   Card,
+  Callout,
   CtaBand,
   ButtonOnDark,
 } from '@/components/ui';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
+
+// Payout methods - formerly /services/cash-pickup, /bank-deposit and
+// /mobile-wallet (now redirected to these anchors). Copy and notes carried
+// over verbatim; the cash-pickup note is the recipient-may-receive-less
+// disclosure language and must stay as written.
+const PAYOUT_METHODS = [
+  {
+    id: 'cash-pickup',
+    title: 'Cash Pickup',
+    body: "Your recipient can collect funds in U.S. dollars at a participating payout location in our correspondent network. They'll need a valid ID and the transaction reference details you provide at the time of sending.",
+    note: "Recipients may receive less due to fees charged by the recipient's bank and foreign taxes, as disclosed on your receipt.",
+  },
+  {
+    id: 'bank-deposit',
+    title: 'Bank Deposit',
+    body: "Where available through our correspondent network, funds can be delivered directly to a recipient's bank account. Provide the recipient's account details at the time of sending, and our agent will confirm availability for the destination.",
+    note: 'Deposit availability and timing depend on the destination and receiving institution.',
+  },
+  {
+    id: 'mobile-wallet',
+    title: 'Mobile Wallet Payout',
+    body: "In selected destinations, recipients can receive funds to a supported mobile wallet through our correspondent network. Ask your World Direct Link agent whether mobile wallet payout is available for your recipient's location.",
+    note: 'Sending is always completed in person at an authorized delegate. Mobile wallet refers to the recipient\'s payout option only.',
+  },
+];
 
 export async function generateMetadata() {
   const page = await getCmsPage('services');
@@ -41,23 +67,35 @@ export default async function ServicesPage() {
           </p>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2">
-            <Card title="Send Money" href="/services/send-money">
-              Start a transfer in person at any authorized World Direct Link agent.
+            <Card title="Send Money" href="/send-money">
+              Start a transfer in person at any authorized World Direct Link agent - see what to bring and where we send.
             </Card>
-            <Card title="Cash Pickup" href="/services/cash-pickup">
-              Recipients collect funds in U.S. dollars at a payout location.
-            </Card>
-            <Card title="Bank Deposit" href="/services/bank-deposit">
-              Deliver funds directly to a recipient&apos;s bank account where available.
-            </Card>
-            <Card title="Mobile Wallet Payout" href="/services/mobile-wallet">
-              Send to a supported mobile wallet in selected destinations.
+            <Card title="Find an Agent" href="/find-an-agent">
+              Locate an authorized World Direct Link agent near you.
             </Card>
           </div>
         </Container>
       </Section>
 
       <Section muted>
+        <Container>
+          <div id="payout-methods" className="scroll-mt-28" />
+          <SectionHeading title="Payout methods" subtitle="How your recipient can receive the money. Availability depends on the destination - each country page lists its options." />
+          <div className="mt-6 grid gap-6 lg:grid-cols-3">
+            {PAYOUT_METHODS.map((m) => (
+              <div key={m.id} id={m.id} className="scroll-mt-28 rounded-2xl border border-gray-200 bg-white p-6">
+                <h3 className="text-lg font-semibold text-gray-900">{m.title}</h3>
+                <p className="mt-3 text-gray-700">{m.body}</p>
+                <div className="mt-4">
+                  <Callout variant="info">{m.note}</Callout>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      <Section>
         <Container>
           <SectionHeading
             title="Already sent a transfer?"

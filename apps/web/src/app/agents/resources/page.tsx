@@ -1,4 +1,4 @@
-import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary } from '@/components/ui';
+import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary, Checklist } from '@/components/ui';
 import { company, PORTAL_URL } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -61,7 +61,27 @@ export default async function AgentResourcesPage() {
         </div>
       </Section>
 
+      {/* Formerly /compliance/notices (now redirected here, to #notices). */}
       <Section muted>
+        <div id="notices" className="scroll-mt-28" />
+        <SectionHeading
+          title="Regulatory notices for agents"
+          subtitle="Posting requirements and updates for authorized World Direct Link agents. Full documents are available in the Agent Training Portal."
+        />
+        <div className="max-w-2xl">
+          <Checklist
+            items={[
+              'Required consumer notice and Agent Certificate posting guidance',
+              'State-specific recordkeeping and reporting notices (e.g., Arizona thresholds)',
+              'Pre-payment disclosure requirements (Dodd-Frank §1073 / EFTA)',
+              'Updates to OFAC screening and reporting procedures',
+              'Annual training and independent review reminders',
+            ]}
+          />
+        </div>
+      </Section>
+
+      <Section>
         <Callout variant="info">
           Compliance questions?{' '}
           <a href={`mailto:${company.emails.compliance}`} className="font-medium hover:underline">

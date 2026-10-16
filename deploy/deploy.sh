@@ -116,6 +116,9 @@ BUILD_OK=1
 # the nightly cron. Only rows whose status changed are written.
 npm run backfill:dd --prefix backend \
   || echo "WARNING: DD status backfill failed - the nightly cron will recompute. Continuing."
+# One-time menu cleanup after the Oct 2026 page consolidation (no-op once applied).
+npm run nav:consolidate --prefix backend \
+  || echo "WARNING: menu consolidation failed - menus still work via redirects. Continuing."
 
 # ── 4. Restart (only reached when every build above succeeded) ───────────────
 # Restarts the API and brings the frontends (stopped for the build) back up.

@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Callout, Checklist } from '@/components/ui';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { PORTAL_URL } from '@/lib/site';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods, toWidgetCountries } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
@@ -27,9 +25,44 @@ function groupByLetter<T extends { name: string }>(items: T[]): [string, T[]][] 
   return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]));
 }
 
+// How sending works - formerly its own page (/services/send-money, now
+// redirected here). Shown even when the widget/corridor pages are switched off
+// in admin, so the "Send Money" menu link never leads to a 404.
+function HowSendingWorks() {
+  return (
+    <Section muted>
+      <SectionHeading
+        title="How sending works"
+        subtitle="Send money in person at any authorized World Direct Link agent. Bring a valid government-issued photo ID and your recipient's details, and our agent will help you complete the transfer. We accept cash, cashier's check, or personal check (at the agent's discretion)."
+      />
+      <div className="grid gap-8 lg:grid-cols-2">
+        <div>
+          <h3 style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: '14px' }}>What you&apos;ll need</h3>
+          <Checklist
+            items={[
+              'Valid government-issued photo ID',
+              "Recipient's full name and location/contact details",
+              'The amount you wish to send',
+            ]}
+          />
+        </div>
+        <div className="space-y-4">
+          <Callout variant="info">
+            Before you pay, your agent will disclose all fees and the total your recipient will receive.
+          </Callout>
+          <Callout variant="info">
+            Recipients may receive less due to fees charged by the recipient&apos;s bank and foreign taxes, as
+            disclosed on your receipt.
+          </Callout>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 export default async function SendMoneyHub() {
   const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
-  if (!cfg.enabled) notFound();
+  const enabled = cfg.enabled;
   const widgetCountries = toWidgetCountries(corridors);
   const groups = groupByLetter(corridors);
 
@@ -47,7 +80,7 @@ export default async function SendMoneyHub() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(itemListJsonLd) }} />
+      {enabled && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(itemListJsonLd) }} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
         { name: 'Home', path: '/' },
         { name: 'Send Money', path: '/send-money' },
@@ -61,17 +94,24 @@ export default async function SendMoneyHub() {
             <h1 className="page-title">Send Money from the USA, Worldwide</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
               World Direct Link is a licensed U.S. money transmitter (NMLS 1119263) helping diaspora
-              families send money home since 1999. Choose a destination country to see how your recipient
-              can be paid - cash pickup, bank deposit, or mobile wallet.
+              families send money home since 1999.{' '}
+              {enabled
+                ? 'Choose a destination country to see how your recipient can be paid - cash pickup, bank deposit, or mobile wallet.'
+                : 'Visit any authorized agent to start a transfer - cash pickup, bank deposit, or mobile wallet payout.'}
             </p>
           </div>
-          <div className="lg:justify-self-end">
-            <SendMoneyWidget countries={widgetCountries} transferTime={cfg.transferTime} feeNote={cfg.feeNote} />
-          </div>
+          {enabled && (
+            <div className="lg:justify-self-end">
+              <SendMoneyWidget countries={widgetCountries} transferTime={cfg.transferTime} feeNote={cfg.feeNote} />
+            </div>
+          )}
         </div>
       </Section>
 
-      <Section muted>
+      <HowSendingWorks />
+
+      {enabled && (
+      <Section>
         <SectionHeading title="Countries we send to" subtitle="Pick a country to see payout options and find an agent near you." />
         <div className="space-y-8">
           {groups.map(([letter, list]) => (
@@ -93,6 +133,7 @@ export default async function SendMoneyHub() {
           ))}
         </div>
       </Section>
+      )}
 
       <CtaBand
         heading="Ready to send money home?"

@@ -63,7 +63,7 @@ export default async function CompliancePage() {
           <Card title="Report or File a Complaint" href="/compliance/report">
             One intake for fraud, suspicious activity, transaction issues, refunds, and agent conduct.
           </Card>
-          <Card title="Agent Regulatory Notices" href="/compliance/notices">
+          <Card title="Agent Regulatory Notices" href="/agents/resources#notices">
             Posting requirements and compliance updates for authorized delegates.
           </Card>
           <Card title="Law Enforcement Requests" href="/compliance/law-enforcement">

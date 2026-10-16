@@ -16,6 +16,7 @@
     "db:seed:training": "ts-node prisma/seed-training.ts",
     "backfill:news": "ts-node scripts/backfill-news-sanitize.ts",
     "backfill:dd": "ts-node scripts/recompute-dd-statuses.ts",
+    "nav:consolidate": "ts-node prisma/consolidate-nav.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
