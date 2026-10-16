@@ -84,6 +84,34 @@ export function isOriginCountry(name: string): boolean {
 }
 
 /** Verifiable currency + ISO + region facts for a country, or null if unknown. */
+// ISO-3166-style list names ("Congo, the Democratic Republic of the") read
+// awkwardly on a page, so they are shown by their everyday name instead.
+// Keyed by normalizeKey of the source name.
+const DISPLAY_NAMES: Record<string, string> = {
+  'congo the democratic republic of the': 'DR Congo',
+  'tanzania united republic of': 'Tanzania',
+  'iran islamic republic of': 'Iran',
+  'korea republic of': 'South Korea',
+  'syrian arab republic': 'Syria',
+  'viet nam': 'Vietnam',
+  'lao people s democratic republic': 'Laos',
+  'bolivia plurinational state of': 'Bolivia',
+  'venezuela bolivarian republic of': 'Venezuela',
+  'moldova republic of': 'Moldova',
+  'russian federation': 'Russia',
+  'palestine state of': 'Palestine',
+};
+const SOURCE_KEY_BY_DISPLAY = new Map(Object.entries(DISPLAY_NAMES).map(([src, shown]) => [normalizeKey(shown), src]));
+
+/** Everyday name for a country as it appears in the admin network list. */
+export function displayCountryName(name: string): string {
+  const mapped = DISPLAY_NAMES[normalizeKey(name)];
+  if (mapped) return mapped;
+  // Any other "Name, qualifier" form: show the name part only.
+  return name.includes(',') ? name.split(',')[0]!.trim() : name;
+}
+
 export function countryFacts(name: string): CountryFacts | null {
-  return FACTS[normalizeKey(name)] ?? null;
+  const key = normalizeKey(name);
+  return FACTS[key] ?? FACTS[SOURCE_KEY_BY_DISPLAY.get(key) ?? ''] ?? null;
 }

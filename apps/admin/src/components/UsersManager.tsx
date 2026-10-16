@@ -3,21 +3,20 @@
 import { useState, useTransition } from 'react';
 import type { AdminUser, RegionalOffice } from '@/lib/api';
 import { inviteUserAction, setUserActiveAction, resetUserMfaAction } from '@/lib/actions';
-
-const ROLES = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'REGIONAL_OFFICER', 'AUDITOR'];
-const ROLE_LABEL: Record<string, string> = {
-  SUPER_ADMIN: 'Super Admin', COMPLIANCE_OFFICER: 'Compliance Officer', MANAGER: 'Manager',
-  EDITOR: 'Editor', REGIONAL_OFFICER: 'Regional Officer', AUDITOR: 'Auditor (read-only)',
-};
+import { ADMIN_ROLES, roleLabel } from '@/lib/roles';
+import { Badge, Button, Table } from './ui-admin';
+import { useConfirm } from './ui/Feedback';
 
 interface UserRowProps {
   user: AdminUser;
+  isSelf: boolean;
   onToggle: (id: string, active: boolean) => void;
 }
 
-function UserRow({ user, onToggle }: UserRowProps) {
+function UserRow({ user, isSelf, onToggle }: UserRowProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState('');
+  const confirmDialog = useConfirm();
 
   function handleToggle() {
     const newActive = !user.active;
@@ -31,8 +30,14 @@ function UserRow({ user, onToggle }: UserRowProps) {
     });
   }
 
-  function handleResetMfa() {
-    if (!window.confirm(`Reset two-factor for ${user.email}? They'll be signed out and must set up a new authenticator at their next sign-in.`)) return;
+  async function handleResetMfa() {
+    const ok = await confirmDialog({
+      title: 'Reset two-factor',
+      message: `Reset two-factor for ${user.email}? They'll be signed out everywhere and must set up a new authenticator at their next sign-in.`,
+      confirmLabel: 'Reset 2FA',
+      danger: true,
+    });
+    if (!ok) return;
     setError('');
     startTransition(async () => {
       const result = await resetUserMfaAction(user.id);
@@ -40,52 +45,36 @@ function UserRow({ user, onToggle }: UserRowProps) {
     });
   }
 
+  const active = user.active !== false;
+
   return (
     <tr className="hover:bg-gray-50 transition-colors">
       <td className="px-6 py-4">
-        <div className="text-sm font-medium text-gray-900">{user.name}</div>
+        <div className="text-sm font-medium text-gray-900">
+          {user.name}
+          {isSelf && <span className="ml-2 text-xs font-normal text-gray-500">(you)</span>}
+        </div>
         <div className="text-xs text-gray-500">{user.email}</div>
       </td>
       <td className="px-6 py-4">
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-          {user.role}
-        </span>
+        <Badge tone="navy">{roleLabel(user.role)}</Badge>
       </td>
       <td className="px-6 py-4">
-        <span
-          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-            user.active !== false
-              ? 'bg-green-100 text-green-800'
-              : 'bg-gray-100 text-gray-600'
-          }`}
-        >
-          {user.active !== false ? 'Active' : 'Inactive'}
-        </span>
+        <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Active' : 'Inactive'}</Badge>
       </td>
       <td className="px-6 py-4 text-right">
-        {error && <span role="alert" className="text-red-500 text-xs mr-2">{error}</span>}
-        <button
-          onClick={handleResetMfa}
-          disabled={isPending}
-          className="mr-4 text-sm font-medium text-gray-500 hover:text-amber-700 disabled:opacity-50 transition-colors"
-        >
-          Reset 2FA
-        </button>
-        <button
-          onClick={handleToggle}
-          disabled={isPending}
-          className={`text-sm font-medium disabled:opacity-50 transition-colors ${
-            user.active !== false
-              ? 'text-gray-500 hover:text-red-600'
-              : 'text-green-600 hover:text-green-800'
-          }`}
-        >
-          {isPending
-            ? 'Updating...'
-            : user.active !== false
-              ? 'Deactivate'
-              : 'Activate'}
-        </button>
+        {/* The server refuses both actions on your own account, so don't offer them. */}
+        {!isSelf && (
+          <div className="flex items-center justify-end gap-2">
+            {error && <span role="alert" className="text-red-600 text-xs mr-1">{error}</span>}
+            <Button variant="ghost" size="sm" onClick={handleResetMfa} disabled={isPending}>
+              Reset 2FA
+            </Button>
+            <Button variant={active ? 'danger' : 'secondary'} size="sm" onClick={handleToggle} disabled={isPending}>
+              {isPending ? 'Updating…' : active ? 'Deactivate' : 'Activate'}
+            </Button>
+          </div>
+        )}
       </td>
     </tr>
   );
@@ -93,10 +82,11 @@ function UserRow({ user, onToggle }: UserRowProps) {
 
 interface UsersManagerProps {
   initialUsers: AdminUser[];
+  currentUserId: string;
   offices?: RegionalOffice[];
 }
 
-export default function UsersManager({ initialUsers, offices = [] }: UsersManagerProps) {
+export default function UsersManager({ initialUsers, currentUserId, offices = [] }: UsersManagerProps) {
   const [users, setUsers] = useState<AdminUser[]>(initialUsers);
   const [showAdd, setShowAdd] = useState(false);
   const [addError, setAddError] = useState('');
@@ -135,42 +125,19 @@ export default function UsersManager({ initialUsers, offices = [] }: UsersManage
           <h2 className="font-semibold text-gray-900 text-sm">
             Admin users ({users.length})
           </h2>
-          <button
-            onClick={() => setShowAdd((v) => !v)}
-            className="px-4 py-2 bg-primary text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors"
-          >
+          <Button variant={showAdd ? 'secondary' : 'primary'} size="sm" onClick={() => setShowAdd((v) => !v)}>
             {showAdd ? 'Cancel' : 'Invite user'}
-          </button>
+          </Button>
         </div>
 
         {users.length === 0 ? (
           <div className="px-6 py-12 text-center text-sm text-gray-400">No users found.</div>
         ) : (
-          <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead>
-              <tr className="bg-gray-50">
-                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">
-                  User
-                </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">
-                  Role
-                </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">
-                  Status
-                </th>
-                <th scope="col" className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {users.map((user) => (
-                <UserRow key={user.id} user={user} onToggle={handleToggle} />
-              ))}
-            </tbody>
-          </table>
-          </div>
+          <Table columns={[{ label: 'User' }, { label: 'Role' }, { label: 'Status' }, { label: 'Actions', align: 'right' }]}>
+            {users.map((user) => (
+              <UserRow key={user.id} user={user} isSelf={user.id === currentUserId} onToggle={handleToggle} />
+            ))}
+          </Table>
         )}
       </div>
 
@@ -212,9 +179,9 @@ export default function UsersManager({ initialUsers, offices = [] }: UsersManage
                   onChange={(e) => setNewRole(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  {ROLES.map((r) => (
+                  {ADMIN_ROLES.map((r) => (
                     <option key={r} value={r}>
-                      {ROLE_LABEL[r] ?? r}
+                      {roleLabel(r)}
                     </option>
                   ))}
                 </select>
@@ -263,20 +230,12 @@ export default function UsersManager({ initialUsers, offices = [] }: UsersManage
             )}
 
             <div className="flex gap-3">
-              <button
-                type="submit"
-                disabled={isPending}
-                className="px-6 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-              >
+              <Button type="submit" disabled={isPending}>
                 {isPending ? 'Sending…' : 'Send invitation'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAdd(false)}
-                className="px-6 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
-              >
+              </Button>
+              <Button variant="secondary" onClick={() => setShowAdd(false)}>
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         </div>

@@ -18,6 +18,7 @@ export const homeBlocks = {
           { value: '1999', label: 'Founded' },
           { value: '25+', label: 'Years of Service' },
           { value: 'Licensed', label: 'Money Transmitter' },
+          { value: 'FinCEN', label: 'Registered MSB' },
         ],
       },
     },
@@ -57,17 +58,6 @@ export const homeBlocks = {
         ],
         buttonText: 'View Coverage',
         buttonHref: '/about',
-      },
-    },
-    {
-      type: 'HomeStats',
-      props: {
-        items: [
-          { value: '1999', label: 'Serving Families Since' },
-          { value: '25+', label: 'Years of Trusted Service' },
-          { value: 'FinCEN', label: 'Registered MSB' },
-          { value: 'OFAC', label: 'Screened Transfers' },
-        ],
       },
     },
     {

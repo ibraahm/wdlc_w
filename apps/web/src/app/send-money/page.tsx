@@ -58,7 +58,7 @@ export default async function SendMoneyHub() {
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
           <div>
             <div className="eyebrow"><span /><p>Money transfer from the USA</p></div>
-            <h1 style={{ marginTop: '12px' }}>Send Money from the USA, Worldwide</h1>
+            <h1 className="page-title">Send Money from the USA, Worldwide</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
               World Direct Link is a licensed U.S. money transmitter (NMLS 1119263) helping diaspora
               families send money home since 1999. Choose a destination country to see how your recipient

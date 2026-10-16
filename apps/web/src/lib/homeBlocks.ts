@@ -18,6 +18,7 @@ export const defaultHomeBlocks = {
           { value: '1999', label: 'Founded' },
           { value: '25+', label: 'Years of Service' },
           { value: 'Licensed', label: 'Money Transmitter' },
+          { value: 'FinCEN', label: 'Registered MSB' },
         ],
       },
     },
@@ -60,17 +61,6 @@ export const defaultHomeBlocks = {
       },
     },
     {
-      type: 'HomeStats',
-      props: {
-        items: [
-          { value: '1999', label: 'Serving Families Since' },
-          { value: '25+', label: 'Years of Trusted Service' },
-          { value: 'FinCEN', label: 'Registered MSB' },
-          { value: 'OFAC', label: 'Screened Transfers' },
-        ],
-      },
-    },
-    {
       type: 'HomeAgentCta',
       props: {
         label: 'Agent Opportunity',
@@ -88,3 +78,35 @@ export const defaultHomeBlocks = {
     },
   ],
 };
+
+type Block = { type?: string; props?: Record<string, unknown> };
+type Stat = { value: string; label: string };
+const MAX_HERO_STATS = 4;
+
+/**
+ * The home page used to show its trust stats twice: in the hero strip and again
+ * in a separate "HomeStats" band (1999 / 25+ years in both). Fold any stats the
+ * hero doesn't already show into the hero (up to 4) and drop the band. Runs at
+ * render so it also tidies home content already stored in the CMS.
+ */
+export function mergeHomeStats<T>(blocks: T): T {
+  const list: Block[] | null = Array.isArray(blocks)
+    ? (blocks as Block[])
+    : blocks && typeof blocks === 'object' && Array.isArray((blocks as { content?: unknown }).content)
+      ? ((blocks as unknown as { content: Block[] }).content)
+      : null;
+  if (!list) return blocks;
+  const hero = list.find((b) => b?.type === 'HomeHero');
+  const band = list.find((b) => b?.type === 'HomeStats');
+  if (!hero || !band) return blocks;
+
+  const heroStats = Array.isArray(hero.props?.stats) ? (hero.props!.stats as Stat[]) : [];
+  const bandStats = Array.isArray(band.props?.items) ? (band.props!.items as Stat[]) : [];
+  const seen = new Set(heroStats.map((s) => s.value.trim().toLowerCase()));
+  const merged = [...heroStats, ...bandStats.filter((s) => !seen.has(s.value.trim().toLowerCase()))].slice(0, MAX_HERO_STATS);
+
+  const content = list
+    .filter((b) => b !== band)
+    .map((b) => (b === hero ? { ...b, props: { ...b.props, stats: merged } } : b));
+  return (Array.isArray(blocks) ? content : { ...(blocks as object), content }) as T;
+}

@@ -1,6 +1,6 @@
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
-import { defaultHomeBlocks } from '@/lib/homeBlocks';
+import { defaultHomeBlocks, mergeHomeStats } from '@/lib/homeBlocks';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { getCorridors, toWidgetCountries } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
@@ -30,7 +30,7 @@ export default async function HomePage() {
     getCorridors(),
     getSendMoneyConfig(),
   ]);
-  const blocks = hasContent(cmsPage?.blocks) ? cmsPage!.blocks : defaultHomeBlocks;
+  const blocks = mergeHomeStats(hasContent(cmsPage?.blocks) ? cmsPage!.blocks : defaultHomeBlocks);
   const widgetCountries = toWidgetCountries(corridors);
   const showWidget = cfg.enabled && widgetCountries.length > 0;
 
@@ -40,7 +40,6 @@ export default async function HomePage() {
   const widget = showWidget ? (
     <SendMoneyWidget
       countries={widgetCountries}
-      presetSlug="usa-to-djibouti"
       transferTime={cfg.transferTime}
       feeNote={cfg.feeNote}
       appComingSoon={cfg.appComingSoon}

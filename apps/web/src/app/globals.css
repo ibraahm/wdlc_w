@@ -278,6 +278,16 @@ button { cursor: pointer; }
   font-size: clamp(4rem, 8vw, 7.6rem);
 }
 .hero-title span, .hero-title em { display: block; }
+/* Main heading on light-background pages (no dark page hero). */
+.page-title {
+  margin: 12px 0 0;
+  color: var(--navy);
+  font-family: var(--display);
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 1.05;
+}
 em { color: var(--gold); font-style: italic; }
 .hero-copy {
   max-width: 470px; margin: 30px 0 0;

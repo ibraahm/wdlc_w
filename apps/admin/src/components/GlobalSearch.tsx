@@ -84,7 +84,7 @@ export default function GlobalSearch() {
   }
 
   return (
-    <div ref={boxRef} className="relative w-full max-w-xs">
+    <div ref={boxRef} className="relative w-[min(20rem,52vw)]">
       <input
         ref={inputRef}
         value={q}

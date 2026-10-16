@@ -1,6 +1,6 @@
 import { getCmsNetworkCountries, type CmsNetworkCountry } from './cms';
 import { SITE_URL } from './locations-seo';
-import { countryFacts, isOriginCountry } from './country-facts';
+import { countryFacts, displayCountryName, isOriginCountry } from './country-facts';
 
 // ── Corridor SEO model ───────────────────────────────────────────────────────
 // "Corridor" = USA → destination country. One indexable page per country,
@@ -97,7 +97,9 @@ export async function getCorridors(): Promise<Corridor[]> {
     // to the same string (e.g. "Congo" and "Congo."). Keep the first so a
     // collision can never emit a duplicate static param or shadow a route.
     const slug = `${SLUG_PREFIX}${country}`;
-    if (country && !bySlug.has(slug)) bySlug.set(slug, { ...c, slug });
+    // The slug comes from the name as stored (so existing URLs never change);
+    // pages show the everyday name ("DR Congo", not "Congo, the Democratic…").
+    if (country && !bySlug.has(slug)) bySlug.set(slug, { ...c, name: displayCountryName(c.name), slug });
   }
   return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
 }

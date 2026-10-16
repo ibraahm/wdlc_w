@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export type WidgetCountry = {
@@ -31,6 +31,11 @@ function methodsFor(c?: WidgetCountry): string[] {
   return Array.from(new Set(c.payoutTypes.map((t) => PAYOUT_LABELS[t] ?? t)));
 }
 
+// Opens on the flagship corridor rather than whatever sorts first alphabetically,
+// and on later visits on the destination the visitor last chose.
+const DEFAULT_SLUG = 'usa-to-djibouti';
+const LAST_SLUG_KEY = 'wdl.sendMoney.lastSlug';
+
 function flagUrl(iso2?: string): string | null {
   return iso2 ? `https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/${iso2.toLowerCase()}.svg` : null;
 }
@@ -49,7 +54,7 @@ export default function SendMoneyWidget({
   ctaHref = '/find-an-agent',
   transferTime = 'Within minutes',
   feeNote = 'Confirmed at your agent',
-  appComingSoon = true,
+  appComingSoon = false,
 }: {
   countries: WidgetCountry[];
   presetSlug?: string;
@@ -60,12 +65,25 @@ export default function SendMoneyWidget({
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState('1000');
-  // Preselect the requested corridor only if it's actually available; otherwise
-  // fall back to the first country so the widget never opens on a blank option.
-  const initialSlug = countries.some((c) => c.slug === presetSlug)
-    ? (presetSlug as string)
-    : countries[0]?.slug ?? '';
+  // Preselect the page's corridor if given, else the flagship corridor, else the
+  // first country - never a blank option.
+  const has = (s?: string | null) => !!s && countries.some((c) => c.slug === s);
+  const initialSlug = has(presetSlug) ? (presetSlug as string) : has(DEFAULT_SLUG) ? DEFAULT_SLUG : countries[0]?.slug ?? '';
   const [slug, setSlug] = useState(initialSlug);
+  // Off corridor pages, reopen on the visitor's last choice (after mount, so the
+  // server render and first client render match).
+  useEffect(() => {
+    if (presetSlug) return;
+    try {
+      const last = localStorage.getItem(LAST_SLUG_KEY);
+      if (has(last)) setSlug(last as string);
+    } catch { /* storage unavailable */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function chooseSlug(next: string) {
+    setSlug(next);
+    try { localStorage.setItem(LAST_SLUG_KEY, next); } catch { /* ignore */ }
+  }
   const country = useMemo(() => countries.find((c) => c.slug === slug), [countries, slug]);
   const methods = methodsFor(country);
   const [method, setMethod] = useState('');
@@ -131,7 +149,7 @@ export default function SendMoneyWidget({
             <select
               id="send-to"
               value={slug}
-              onChange={(e) => setSlug(e.target.value)}
+              onChange={(e) => chooseSlug(e.target.value)}
               aria-label="Destination country"
               className="w-full appearance-none truncate bg-transparent px-4 py-4 pr-24 text-lg font-bold text-ink outline-none sm:pr-36 sm:text-2xl"
             >
@@ -182,7 +200,7 @@ export default function SendMoneyWidget({
         type="button"
         onClick={start}
         aria-label="Start money transfer"
-        className="mt-3 h-12 w-full rounded-xl bg-[#e8730c] text-base font-bold text-white transition-colors hover:bg-[#d0660a]"
+        className="mt-3 h-12 w-full rounded-xl bg-gold text-base font-bold text-ivory transition-colors hover:bg-gold-light"
       >
         Get started
       </button>

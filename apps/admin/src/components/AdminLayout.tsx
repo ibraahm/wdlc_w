@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/lib/actions';
 import type { AdminUser } from '@/lib/api';
 import GlobalSearch from './GlobalSearch';
+import { roleLabel } from '@/lib/roles';
 
-type NavItem = { href: string; label: string; description: string };
+// `match` widens the active state to a whole section (e.g. every /training page).
+type NavItem = { href: string; label: string; description: string; match?: string };
 type NavGroup = { heading: string; items: NavItem[] };
 
 const NAV_GROUPS: NavGroup[] = [
@@ -37,18 +39,8 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/agents', label: 'Agent Locations', description: 'Published public map locations' },
       { href: '/partners', label: 'Partners', description: 'Correspondent and partner network' },
       { href: '/network', label: 'Network Map', description: 'Country payout coverage and methods' },
-    ],
-  },
-  {
-    heading: 'Training',
-    items: [
-      { href: '/training/courses', label: 'Courses', description: 'Course and quiz management' },
-      { href: '/training/assignments', label: 'Assignments', description: 'Assign required training with reason and deadline' },
-      { href: '/training/compliance', label: 'Compliance', description: 'Completion posture and evidence export' },
-      { href: '/training/exceptions', label: 'Exceptions', description: 'Waivers, extensions and equivalencies' },
-      { href: '/training/certificate', label: 'Certificate', description: 'Completion certificate template and fields' },
-      { href: '/training/resources', label: 'Resources', description: 'Reference documents for agents' },
-      { href: '/training/reports', label: 'Reports', description: 'Score tracking and completion audit' },
+      // One entry for the whole section; its pages are tabs inside it (see training/layout.tsx).
+      { href: '/training/courses', match: '/training', label: 'Agent Training', description: 'Courses, assignments, compliance and reports' },
     ],
   },
   {
@@ -68,6 +60,16 @@ const ROLE_RESTRICTED_HREFS: Record<string, string[]> = {
 };
 
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+
+// Section landing pages. Breadcrumbs only appear below these (detail pages),
+// since on a landing page they would just repeat the page heading.
+const TRAINING_TABS = ['courses', 'assignments', 'compliance', 'exceptions', 'certificate', 'resources', 'reports'];
+const LANDING_PATHS = new Set([...ALL_ITEMS.map((i) => i.href), ...TRAINING_TABS.map((t) => `/training/${t}`)]);
+const CRUMB_OVERRIDES: Record<string, { label: string; href: string }> = {
+  '/training': { label: 'Training', href: '/training/courses' },
+};
+
+const NAV_OPEN_KEY = 'wdlc.admin.navOpen';
 
 // Public website URL. Prefer the build-time env; otherwise derive it from the
 // current host at runtime (strip a leading admin./secure./portal./www. label →
@@ -89,12 +91,57 @@ interface AdminLayoutProps {
   user: AdminUser;
 }
 
-function normalizeRole(role: string) {
-  return role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+// Regional officers get a reduced, region-scoped menu. Their only Training page
+// is Reports, so the Training entry points there for them.
+const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd', '/requests', '/training/courses', '/change-password']);
+const OFFICER_HREF_OVERRIDES: Record<string, string> = { '/training/courses': '/training/reports' };
+
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?';
 }
 
-// Regional officers get a reduced, region-scoped menu.
-const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd', '/requests', '/training/reports', '/change-password']);
+// Who is signed in, plus the account actions, behind one compact button.
+function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e: MouseEvent) { if (!ref.current?.contains(e.target as Node)) setOpen(false); }
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false); }
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  return (
+    <div className="admin-account" ref={ref}>
+      <button type="button" className="admin-account-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="admin-account-avatar" aria-hidden="true">{initials(user.name)}</span>
+        <span className="admin-account-name">{user.name}</span>
+        <span className="admin-account-caret" aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="admin-account-menu" role="menu">
+          <div className="admin-account-head">
+            <div className="admin-account-head-name">{user.name}</div>
+            <div className="admin-account-head-email">{user.email}</div>
+            <span className="admin-account-role">{roleLabel(user.role)}</span>
+          </div>
+          {siteUrl && (
+            <a role="menuitem" className="admin-account-item" href={siteUrl} target="_blank" rel="noopener noreferrer">View public site ↗</a>
+          )}
+          <Link role="menuitem" className="admin-account-item" href="/change-password">Change password</Link>
+          <form action={logoutAction}>
+            <button role="menuitem" type="submit" className="admin-account-item is-danger">Sign out</button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function AdminLayout({ children, user }: AdminLayoutProps) {
   const pathname = usePathname();
@@ -104,7 +151,12 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
   useEffect(() => { setSiteUrl(publicSiteUrl()); }, []);
 
   const baseGroups: NavGroup[] = user.role === 'REGIONAL_OFFICER'
-    ? NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => OFFICER_HREFS.has(i.href)) })).filter((g) => g.items.length > 0)
+    ? NAV_GROUPS.map((g) => ({
+        ...g,
+        items: g.items
+          .filter((i) => OFFICER_HREFS.has(i.href))
+          .map((i) => ({ ...i, href: OFFICER_HREF_OVERRIDES[i.href] ?? i.href })),
+      })).filter((g) => g.items.length > 0)
     : NAV_GROUPS;
   // Drop role-restricted items the current user can't open.
   const navGroups: NavGroup[] = baseGroups
@@ -114,21 +166,26 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
     }))
     .filter((g) => g.items.length > 0);
 
-  function isActive(href: string) {
-    return pathname === href || pathname.startsWith(href + '/');
+  function isActive(item: NavItem | string) {
+    const base = typeof item === 'string' ? item : (item.match ?? item.href);
+    return pathname === base || pathname.startsWith(base + '/');
   }
 
-  // Collapsible nav groups: only the section you're in is open by default, so
-  // the sidebar stays short and uncluttered.
-  const activeGroupHeading = navGroups.find((g) => g.items.some((i) => isActive(i.href)))?.heading;
-  // Training has its own in-page tab bar, so we don't auto-expand it in the
-  // sidebar (avoids showing the same links twice).
-  const autoOpen = activeGroupHeading && activeGroupHeading !== 'Training' ? activeGroupHeading : null;
+  // Collapsible nav groups. The section you're in always opens, and whatever
+  // else you opened is remembered across pages and visits.
+  const autoOpen = navGroups.find((g) => g.items.some((i) => isActive(i)))?.heading ?? null;
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(autoOpen ? [autoOpen] : []));
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NAV_OPEN_KEY) ?? '[]') as string[];
+      if (saved.length) setOpenGroups((prev) => new Set(Array.from(prev).concat(saved)));
+    } catch { /* storage unavailable - fall back to the active group only */ }
+  }, []);
   function toggleGroup(heading: string) {
     setOpenGroups((prev) => {
       const next = new Set(prev);
       if (next.has(heading)) next.delete(heading); else next.add(heading);
+      try { localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(Array.from(next))); } catch { /* ignore */ }
       return next;
     });
   }
@@ -150,23 +207,24 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const current = ALL_ITEMS.find((i) => isActive(i.href));
-  const pageTitle = current?.label ?? 'Admin';
-  const pageDescription = current?.description ?? 'Manage World Direct Link operations.';
-
+  // Every page renders its own heading, so the top bar carries no title; on
+  // detail pages it shows a breadcrumb trail back to the section instead.
   const crumbs = useMemo(() => {
+    if (LANDING_PATHS.has(pathname)) return [];
     const segments = pathname.split('/').filter(Boolean);
     return segments.map((seg, i) => {
-      const href = '/' + segments.slice(0, i + 1).join('/');
-      const navLabel = ALL_ITEMS.find((it) => it.href === href)?.label;
+      const path = '/' + segments.slice(0, i + 1).join('/');
+      const override = CRUMB_OVERRIDES[path];
+      const navLabel = ALL_ITEMS.find((it) => it.href === path)?.label;
       const label =
+        override?.label ??
         navLabel ??
         (seg === 'new'
           ? 'New'
           : seg.length > 24
             ? seg.slice(0, 21) + '...'
             : seg.replace(/-/g, ' '));
-      return { href, label, last: i === segments.length - 1 };
+      return { href: override?.href ?? path, label, last: i === segments.length - 1 };
     });
   }, [pathname]);
 
@@ -174,7 +232,7 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
     <nav className="admin-nav" aria-label="Main navigation">
       {navGroups.map((group) => {
         const open = openGroups.has(group.heading);
-        const hasActive = group.items.some((i) => isActive(i.href));
+        const hasActive = group.items.some((i) => isActive(i));
         return (
           <div key={group.heading} className="admin-nav-group">
             <button
@@ -188,7 +246,7 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
               <span aria-hidden="true" style={{ opacity: 0.55, fontSize: '0.7em', transition: 'transform .15s ease', transform: open ? 'rotate(90deg)' : 'none' }}>▶</span>
             </button>
             {open && group.items.map((item) => {
-              const active = isActive(item.href);
+              const active = isActive(item);
               return (
                 <Link
                   key={item.href}
@@ -222,11 +280,6 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
           </div>
         </div>
         {renderNav()}
-        <div className="admin-sidebar-user">
-          <div className="admin-sidebar-user-role">{normalizeRole(user.role)}</div>
-          <div className="admin-sidebar-user-name">{user.name}</div>
-          <div className="admin-sidebar-user-email">{user.email}</div>
-        </div>
       </aside>
 
       {drawerOpen && (
@@ -257,10 +310,6 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
               </button>
             </div>
             {renderNav()}
-            <div className="admin-sidebar-user">
-              <div className="admin-sidebar-user-role">{normalizeRole(user.role)}</div>
-              <div className="admin-sidebar-user-name">{user.name}</div>
-            </div>
           </aside>
         </>
       )}
@@ -277,38 +326,25 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
             >
               Menu
             </button>
-            <div className="admin-topbar-meta">
-              <div className="admin-topbar-title">{pageTitle}</div>
-              <div className="admin-topbar-description">{pageDescription}</div>
-            </div>
+            {crumbs.length > 0 && (
+              <nav className="admin-breadcrumbs" aria-label="Breadcrumb">
+                {crumbs.map((c) => (
+                  <span key={c.href} className="admin-crumb">
+                    {c.last ? (
+                      <span aria-current="page" className="admin-crumb-current">{c.label}</span>
+                    ) : (
+                      <Link href={c.href}>{c.label}</Link>
+                    )}
+                  </span>
+                ))}
+              </nav>
+            )}
           </div>
           <div className="admin-topbar-right">
             <GlobalSearch />
-            {siteUrl && (
-              <a className="admin-topbar-link" href={siteUrl} target="_blank" rel="noopener noreferrer">
-                View site
-              </a>
-            )}
-            <span className="admin-role-chip">{normalizeRole(user.role)}</span>
-            <form action={logoutAction}>
-              <button type="submit" className="admin-logout-btn">Sign Out</button>
-            </form>
+            <AccountMenu user={user} siteUrl={siteUrl} />
           </div>
         </header>
-
-        {crumbs.length > 0 && (
-          <nav className="admin-breadcrumbs" aria-label="Breadcrumb">
-            {crumbs.map((c) => (
-              <span key={c.href} className="admin-crumb">
-                {c.last ? (
-                  <span aria-current="page" className="admin-crumb-current">{c.label}</span>
-                ) : (
-                  <Link href={c.href}>{c.label}</Link>
-                )}
-              </span>
-            ))}
-          </nav>
-        )}
 
         <main id="admin-main" className="admin-content">{children}</main>
       </div>

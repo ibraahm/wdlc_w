@@ -2,6 +2,7 @@ import { getSession } from '@/lib/auth';
 import { apiListUsers, apiListRegionalOffices, type RegionalOffice } from '@/lib/api';
 import { redirect } from 'next/navigation';
 import UsersManager from '@/components/UsersManager';
+import { roleLabel } from '@/lib/roles';
 
 export default async function UsersPage() {
   const session = await getSession();
@@ -15,7 +16,7 @@ export default async function UsersPage() {
           <div className="text-red-500 text-4xl mb-4">⊘</div>
           <h2 className="text-lg font-semibold text-gray-900 mb-2">Access Denied</h2>
           <p className="text-gray-500 text-sm">
-            Only Super Admins can manage users. Your role: {session.user.role}
+            Only Super Admins can manage users. Your role: {roleLabel(session.user.role)}
           </p>
         </div>
       </div>
@@ -48,7 +49,7 @@ export default async function UsersPage() {
         </div>
       )}
 
-      <UsersManager initialUsers={users} offices={offices} />
+      <UsersManager initialUsers={users} currentUserId={session.user.id} offices={offices} />
     </div>
   );
 }

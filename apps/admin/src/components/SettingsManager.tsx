@@ -308,8 +308,8 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
           <FeatureToggle
             settingKey="sendMoney.appComingSoon"
             label="Widget - show “Get the app (coming soon)”"
-            description="Shows a disabled “Get the app - coming soon” button under Get started. Turn off to hide it."
-            value={readBool(settings, 'sendMoney.appComingSoon', true)}
+            description="Shows a disabled “Get the app - coming soon” button under Get started. Off by default - turn on once an app launch is announced."
+            value={readBool(settings, 'sendMoney.appComingSoon', false)}
             onChanged={applyFlag}
           />
         </div>

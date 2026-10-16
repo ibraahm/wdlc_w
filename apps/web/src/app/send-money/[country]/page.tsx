@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card } from '@/components/ui';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { PORTAL_URL } from '@/lib/site';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import {
   getCorridors,
@@ -76,7 +75,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
           <div>
             <div className="eyebrow"><span /><p>USA → {c.name}</p></div>
-            <h1 style={{ marginTop: '12px' }}>Send Money to {c.name} from the USA</h1>
+            <h1 className="page-title">Send Money to {c.name} from the USA</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
               Send money from the United States to {c.name}{facts ? `, in ${facts.region},` : ''} with World
               Direct Link - a licensed U.S. money transmitter serving diaspora families since 1999. Your
@@ -190,7 +189,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
         subtext="Find your nearest authorized World Direct Link agent, or partner with us to serve your community."
       >
         <ButtonOnDark href={`/find-an-agent?to=${encodeURIComponent(c.name)}`}>Find an agent</ButtonOnDark>
-        <ButtonOnDark href={PORTAL_URL} external>Agent login</ButtonOnDark>
+        <ButtonOnDark href="/agents/become-an-agent">Become an agent</ButtonOnDark>
       </CtaBand>
     </>
   );
