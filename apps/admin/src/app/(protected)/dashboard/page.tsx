@@ -75,14 +75,6 @@ export default async function DashboardPage() {
     gray: 'bg-gray-50 border-gray-200 text-gray-700',
   };
 
-  const quickLinks = [
-    { href: '/applications', label: 'Applications', desc: 'Review agent leads' },
-    { href: '/agent-dd', label: 'Due Diligence', desc: 'Onboarding and ongoing DD' },
-    { href: '/branches', label: 'Active Agents', desc: 'Branches and portal users' },
-    { href: '/training/courses', label: 'Training', desc: 'Courses and quizzes' },
-    { href: '/submissions', label: 'Submissions', desc: 'Website messages' },
-  ];
-
   return (
     <div className="space-y-8">
       <div>
@@ -142,18 +134,6 @@ export default async function DashboardPage() {
             All clear. No expiring documents, reviews due, or unverified users.
           </div>
         )}
-      </section>
-
-      <section aria-labelledby="quick-actions-heading">
-        <h2 id="quick-actions-heading" className="admin-section-title">Quick actions</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {quickLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="group block rounded-xl border border-smoke bg-white p-5 transition-all hover:border-gold hover:shadow-sm">
-              <div className="mb-1 text-sm font-semibold text-navy group-hover:text-gold">{link.label}</div>
-              <div className="text-xs text-charcoal/60">{link.desc}</div>
-            </Link>
-          ))}
-        </div>
       </section>
 
       <section aria-labelledby="recent-activity-heading">

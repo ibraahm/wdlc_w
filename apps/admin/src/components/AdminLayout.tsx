@@ -21,35 +21,37 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    heading: 'Content',
-    items: [
-      { href: '/news', label: 'News & Press', description: 'Newsroom and press release content' },
-      { href: '/submissions', label: 'Submissions', description: 'Public website form inbox' },
-    ],
-  },
-  {
-    heading: 'Agents & Onboarding',
+    // The agent lifecycle: lead -> due diligence -> live branch, plus training.
+    heading: 'Agents',
     items: [
       { href: '/applications', label: 'Applications', description: 'Review new agent leads' },
       { href: '/agent-dd', label: 'Due Diligence', description: 'Compliance files and review dates' },
       { href: '/branches', label: 'Active Agents', description: 'Live branches and their portal users' },
-      { href: '/regional-offices', label: 'Regional Offices', description: 'Offices, their states, and assigned agents' },
-      { href: '/requests', label: 'Agent Requests', description: 'Risk assessments, location DD, and photo submissions' },
       { href: '/tellers', label: 'Teller Applications', description: 'Branch employee applications and credentialing' },
-      { href: '/agents', label: 'Agent Locations', description: 'Published public map locations' },
-      { href: '/partners', label: 'Partners', description: 'Correspondent and partner network' },
-      { href: '/network', label: 'Network Map', description: 'Country payout coverage and methods' },
+      { href: '/requests', label: 'Agent Requests', description: 'Risk assessments, location DD, and photo submissions' },
+      { href: '/regional-offices', label: 'Regional Offices', description: 'Offices, their states, and assigned agents' },
       // One entry for the whole section; its pages are tabs inside it (see training/layout.tsx).
       { href: '/training/courses', match: '/training', label: 'Agent Training', description: 'Courses, assignments, compliance and reports' },
     ],
   },
   {
+    // Everything that appears on the public website, plus its form inbox.
+    heading: 'Website',
+    items: [
+      { href: '/news', label: 'News & Press', description: 'Newsroom and press release content' },
+      { href: '/submissions', label: 'Submissions', description: 'Public website form inbox' },
+      { href: '/agents', label: 'Agent Locations', description: 'Published public map locations' },
+      { href: '/network', label: 'Network Map', description: 'Country payout coverage and methods' },
+      { href: '/partners', label: 'Partners', description: 'Correspondent and partner network' },
+      { href: '/navigation', label: 'Navigation Menu', description: 'Header, utility, and footer menus' },
+    ],
+  },
+  {
     heading: 'Administration',
     items: [
-      { href: '/navigation', label: 'Navigation', description: 'Header, utility, and footer menus' },
       { href: '/settings', label: 'Settings', description: 'Site settings and operational defaults' },
-      { href: '/audit', label: 'Audit Log', description: 'Every change, who and when, exportable' },
       { href: '/users', label: 'Users', description: 'Admin users and access state' },
+      { href: '/audit', label: 'Audit Log', description: 'Every change, who and when, exportable' },
     ],
   },
 ];

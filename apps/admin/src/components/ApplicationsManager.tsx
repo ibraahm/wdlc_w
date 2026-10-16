@@ -18,7 +18,8 @@ import {
   bulkUnarchiveApplicationsAction,
 } from '@/lib/actions';
 import { useToast, useConfirm } from '@/components/ui/Feedback';
-import { EmptyState } from './ui-admin';
+import { Button, EmptyState } from './ui-admin';
+import RowMenu from './RowMenu';
 
 const US_STATES = [
   'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
@@ -1037,146 +1038,55 @@ export default function ApplicationsManager({
                   )}
                 </div>
 
+                {/* Only the actions that fit this status are shown; the rest live in "⋯". */}
                 <div className="flex flex-col gap-2 lg:w-44">
-                  <button
-                    type="button"
-                    onClick={() => setExpanded(isExpanded ? null : a.id)}
-                    className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                  >
-                    {isExpanded ? 'Hide packet' : 'View packet'}
-                  </button>
-
-                  <a
-                    href={`/api/applications/${a.id}/pdf`}
-                    className="rounded-lg border border-gray-300 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                  >
-                    Download PDF
-                  </a>
-
                   {viewArchived ? (
+                    canManage && (
+                      <Button size="sm" onClick={() => unarchive(a)} disabled={isPending}>Restore</Button>
+                    )
+                  ) : canApprove && a.status === 'NEW' ? (
+                    <Button size="sm" onClick={() => changeStatus(a.id, 'REVIEWING')} disabled={isPending}>Start review</Button>
+                  ) : canApprove && a.status === 'REVIEWING' ? (
                     <>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => unarchive(a)}
-                          disabled={isPending}
-                          className="rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                        >
-                          Restore
-                        </button>
-                      )}
-                      {canHardDelete && (
-                        <button
-                          type="button"
-                          onClick={() => forceDelete(a)}
-                          disabled={isPending}
-                          className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                          title="Permanently delete (blocked if evidence exists)"
-                        >
-                          Delete permanently
-                        </button>
-                      )}
+                      <Button size="sm" className="bg-green-700 hover:bg-green-800" onClick={() => changeStatus(a.id, 'APPROVED')} disabled={isPending}>
+                        Approve + open DD
+                      </Button>
+                      <Button size="sm" variant="danger" onClick={() => changeStatus(a.id, 'REJECTED')} disabled={isPending}>Reject</Button>
                     </>
-                  ) : (
-                    <>
-                      {canApprove && a.status !== 'APPROVED' && (
-                        <button
-                          type="button"
-                          onClick={() => changeStatus(a.id, 'APPROVED')}
-                          disabled={isPending}
-                          className="rounded-lg bg-green-700 px-3 py-2 text-xs font-semibold text-white hover:bg-green-800 disabled:opacity-50"
-                        >
-                          Approve + open DD
-                        </button>
-                      )}
-                      {canApprove && a.status === 'NEW' && (
-                        <button
-                          type="button"
-                          onClick={() => changeStatus(a.id, 'REVIEWING')}
-                          disabled={isPending}
-                          className="rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                        >
-                          Start review
-                        </button>
-                      )}
-                      {canApprove && a.status !== 'REJECTED' && a.status !== 'APPROVED' && (
-                        <button
-                          type="button"
-                          onClick={() => changeStatus(a.id, 'REJECTED')}
-                          disabled={isPending}
-                          className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                        >
-                          Reject
-                        </button>
-                      )}
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => { setEditingApplicant(editingApplicant === a.id ? null : a.id); setEditingAddress(null); }}
-                          disabled={isPending}
-                          className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                          title="Correct the applicant's name, business, email, or business type"
-                        >
-                          {editingApplicant === a.id ? 'Close applicant' : 'Edit applicant'}
-                        </button>
-                      )}
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => { setEditingAddress(editingAddress === a.id ? null : a.id); setEditingApplicant(null); }}
-                          disabled={isPending}
-                          className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                          title="Correct the business/service address"
-                        >
-                          {editingAddress === a.id ? 'Close address' : 'Edit address'}
-                        </button>
-                      )}
-                      {canManage && docuSignAvailable && (
-                        <button
-                          type="button"
-                          onClick={() => setSigningId(signingId === a.id ? null : a.id)}
-                          disabled={isPending}
-                          className="rounded-lg border border-navy/30 px-3 py-2 text-xs font-semibold text-navy hover:bg-navy/5 disabled:opacity-50"
-                          title="Send a PDF to the agent for e-signature via DocuSign"
-                        >
-                          {signingId === a.id ? 'Close e-sign' : 'Send for e-sign'}
-                        </button>
-                      )}
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => archive(a)}
-                          disabled={isPending}
-                          className="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-50"
-                          title="Hide from the active queue but keep on record"
-                        >
-                          Archive
-                        </button>
-                      )}
-                      {canApprove && !locked && (
-                        <button
-                          type="button"
-                          onClick={() => remove(a)}
-                          disabled={isPending}
-                          className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                          title="Delete unapproved lead (keeps audit history)"
-                        >
-                          Delete
-                        </button>
-                      )}
-                      {canHardDelete && locked && (
-                        <button
-                          type="button"
-                          onClick={() => forceDelete(a)}
-                          disabled={isPending}
-                          className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                          title="Permanently delete incl. DD file (blocked if evidence exists)"
-                        >
-                          Delete permanently
-                        </button>
-                      )}
-                    </>
-                  )}
+                  ) : null}
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="secondary" className="flex-1" onClick={() => setExpanded(isExpanded ? null : a.id)}>
+                      {isExpanded ? 'Hide packet' : 'View packet'}
+                    </Button>
+                    <RowMenu
+                      label={`More actions for ${a.company || `${a.firstName} ${a.lastName}`}`}
+                      items={[
+                        { label: 'Download PDF', href: `/api/applications/${a.id}/pdf` },
+                        ...(viewArchived
+                          ? []
+                          : [
+                              ...(canApprove && a.status === 'NEW'
+                                ? [
+                                    { label: 'Approve + open DD', onClick: () => changeStatus(a.id, 'APPROVED'), disabled: isPending },
+                                    { label: 'Reject', onClick: () => changeStatus(a.id, 'REJECTED'), disabled: isPending },
+                                  ]
+                                : []),
+                              ...(canManage
+                                ? [
+                                    { label: 'Edit applicant', onClick: () => { setEditingApplicant(a.id); setEditingAddress(null); } },
+                                    { label: 'Edit address', onClick: () => { setEditingAddress(a.id); setEditingApplicant(null); } },
+                                    ...(docuSignAvailable ? [{ label: 'Send for e-sign', onClick: () => setSigningId(a.id) }] : []),
+                                    { label: 'Archive', onClick: () => archive(a), disabled: isPending },
+                                  ]
+                                : []),
+                              ...(canApprove && !locked ? [{ label: 'Delete lead', onClick: () => remove(a), danger: true, disabled: isPending }] : []),
+                            ]),
+                        ...(canHardDelete && (viewArchived || locked)
+                          ? [{ label: 'Delete permanently', onClick: () => forceDelete(a), danger: true, disabled: isPending }]
+                          : []),
+                      ]}
+                    />
+                  </div>
                 </div>
               </div>
 

@@ -105,7 +105,9 @@ export class AdminAuthService {
       { sub: user.id, stage },
       { expiresIn: ADMIN_MFA_TICKET_EXPIRES, secret: adminSecret(), issuer: JWT_ISSUER, audience: JWT_AUDIENCE_ADMIN_MFA },
     );
-    await this.audit.log({ action: `admin.login.${stage === 'mfa' ? 'mfa_challenge' : 'mfa_enroll_required'}`, adminId: user.id, ip, userAgent: ua });
+    // The code step's outcome (success / mfa_failed) is what gets logged; issuing
+    // the ticket itself is only worth recording when it forces enrollment.
+    if (stage === 'enroll') await this.audit.log({ action: 'admin.login.mfa_enroll_required', adminId: user.id, ip, userAgent: ua });
     return stage === 'mfa' ? { mfaRequired: true, ticket } : { mfaSetupRequired: true, ticket };
   }
 
