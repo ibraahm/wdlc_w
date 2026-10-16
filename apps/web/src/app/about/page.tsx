@@ -64,12 +64,6 @@ export default async function AboutPage() {
             current name, World Direct Link, Corp., effective February 14, 2018.
           </p>
           <p>
-            We are family-founded and have never taken outside investment - every decision is made with
-            the customer in mind, not a quarterly report. We specialize in serving immigrant, refugee, and
-            diaspora communities across the United States, providing fast, reliable, and affordable money
-            transfer services to destinations in Africa, the Caribbean, and beyond.
-          </p>
-          <p>
             We are a principal money transmitter and a registered Money Services
             Business (MSB) with the U.S. Department of the Treasury&apos;s Financial
             Crimes Enforcement Network (FinCEN). Our services are offered exclusively
@@ -97,7 +91,7 @@ export default async function AboutPage() {
           rows={[
             { label: 'Legal name', value: company.legalName },
             { label: 'Founded', value: `${company.foundedDisplay} · ${company.foundedState}` },
-            { label: 'Ownership', value: 'Privately held - no outside investment' },
+            { label: 'Structure', value: 'Privately held corporation' },
             { label: 'Registration', value: `FinCEN-registered MSB · NMLS ID ${company.nmls}` },
             { label: 'Primary service', value: 'International money remittance (USD)' },
             { label: 'Headquarters', value: `${company.address.line1}, ${company.address.city}, ${company.address.state} ${company.address.zip}` },
@@ -111,30 +105,12 @@ export default async function AboutPage() {
       <Section>
         <SectionHeading title="Our mission" />
         <Callout variant="info">
-          We are dedicated to providing fast, affordable, and reliable money transfer
+          We are dedicated to providing fast and reliable money transfer
           services to immigrants, refugees, and diaspora communities who support their
           families and loved ones. Through our correspondent network, we reach regions
           where traditional financial institutions do not operate. Our success is
           measured by clients choosing us for our price, service, and expertise.
         </Callout>
-      </Section>
-
-      {/* Formerly /about/company (now redirected here, to #company). */}
-      <Section muted>
-        <div id="company" className="scroll-mt-28" />
-        <SectionHeading title="What being private means for you" />
-        <div className="grid gap-6 md:grid-cols-3">
-          {[
-            { heading: 'No outside investors', body: 'Our margins go back into better service, lower fees, and compliance - not dividends or venture returns.' },
-            { heading: 'Direct accountability', body: 'When you have a problem, you reach a real person who has authority to fix it - not a call-center script.' },
-            { heading: 'Long-term thinking', body: 'We have served the same communities for over 25 years. Our incentive is your loyalty, not short-term growth.' },
-          ].map(({ heading, body }) => (
-            <div key={heading} className="rounded-xl border border-[#d9e0e8] bg-white p-6">
-              <h3 className="mb-2 text-base font-bold text-primary-strong">{heading}</h3>
-              <p className="text-sm leading-relaxed text-muted">{body}</p>
-            </div>
-          ))}
-        </div>
       </Section>
 
       {/* Global payout network map */}

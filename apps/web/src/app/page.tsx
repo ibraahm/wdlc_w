@@ -11,7 +11,7 @@ export async function generateMetadata() {
   const page = await getCmsPage('home');
   return cmsMetadata(page, {
     title: 'World Direct Link | Licensed Money Transmitter Since 1999',
-    description: 'Fast, affordable, and reliable money transfers for immigrant, refugee, and diaspora families. Serving communities since 1999.',
+    description: 'Fast and reliable money transfers for immigrant, refugee, and diaspora families. Serving communities since 1999.',
   });
 }
 

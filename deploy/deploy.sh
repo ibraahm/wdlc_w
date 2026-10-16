@@ -119,6 +119,8 @@ npm run backfill:dd --prefix backend \
 # One-time menu cleanup after the Oct 2026 page consolidation (no-op once applied).
 npm run nav:consolidate --prefix backend \
   || echo "WARNING: menu consolidation failed - menus still work via redirects. Continuing."
+npm run content:cleanup --prefix backend \
+  || echo "WARNING: content cleanup failed - only page descriptions are affected. Continuing."
 
 # ── 4. Restart (only reached when every build above succeeded) ───────────────
 # Restarts the API and brings the frontends (stopped for the build) back up.

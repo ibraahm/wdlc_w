@@ -49,7 +49,7 @@ const config = {
       { source: '/services/cash-pickup', destination: '/services#cash-pickup', permanent: true },
       { source: '/services/bank-deposit', destination: '/services#bank-deposit', permanent: true },
       { source: '/services/mobile-wallet', destination: '/services#mobile-wallet', permanent: true },
-      { source: '/about/company', destination: '/about#company', permanent: true },
+      { source: '/about/company', destination: '/about', permanent: true },
       // Must stay a redirect: without it /news/press would be read as a news article slug.
       { source: '/news/press', destination: '/news?type=press', permanent: true },
       { source: '/compliance/notices', destination: '/agents/resources#notices', permanent: true },

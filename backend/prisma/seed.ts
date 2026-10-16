@@ -141,7 +141,7 @@ async function main() {
 
   // ── All frontend pages ────────────────────────────────────────────────────
   const pages = [
-    { slug: 'home',                      title: 'Home',                                  description: 'Fast, affordable, and reliable money transfers for immigrant, refugee, and diaspora families.' },
+    { slug: 'home',                      title: 'Home',                                  description: 'Fast and reliable money transfers for immigrant, refugee, and diaspora families.' },
     { slug: 'about',                     title: 'About World Direct Link',               description: 'Connecting communities with the people they love since 1999.' },
     { slug: 'licenses',                  title: 'Licenses & Regulatory Disclosures',     description: 'Licensed, registered, and verifiable. NMLS ID 1119263.' },
     { slug: 'support/contact',             title: 'Contact Us',                            description: "We're here to help - reach our headquarters or send us a message." },
