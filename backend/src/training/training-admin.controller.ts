@@ -44,12 +44,6 @@ export class TrainingAdminController {
     return this.training.adminDeleteCourse(id, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'AUDITOR')
-  @Get('courses/:id/versions')
-  courseVersions(@Param('id') id: string) {
-    return this.training.adminListVersions(id);
-  }
-
   // ── Curriculum: sections ────────────────────────────────────────────────────
   @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
   @Post('courses/:courseId/sections')
@@ -195,13 +189,6 @@ export class TrainingAdminController {
   @Delete('resources/:id')
   deleteResource(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.training.adminDeleteResource(id, adminId);
-  }
-
-  // ── Categories ─────────────────────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
-  @Get('categories')
-  categories() {
-    return this.training.adminCategories();
   }
 
   // ── Reporting / score tracking ─────────────────────────────────────────────

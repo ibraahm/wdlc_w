@@ -275,20 +275,6 @@ export class TrainingService {
     }
   }
 
-  async adminListVersions(courseId: string) {
-    const versions = await this.prisma.courseVersion.findMany({
-      where: { courseId },
-      orderBy: { version: 'desc' },
-      select: { id: true, version: true, effectiveAt: true, note: true, createdBy: true, createdAt: true },
-    });
-    // Mint v1 lazily so the admin always sees at least the current version.
-    if (versions.length === 0) {
-      const v = await this.ensureVersion(courseId);
-      return [{ id: v.id, version: v.version, effectiveAt: v.effectiveAt, note: v.note, createdBy: v.createdBy, createdAt: v.createdAt }];
-    }
-    return versions;
-  }
-
   // ── ADMIN: assignments (Phase 3) ───────────────────────────────────────────
   private readonly ASSIGN_REASONS = ['NEW_HIRE', 'ANNUAL', 'HAZARD', 'ROLE', 'REMEDIATION', 'OTHER'];
 
@@ -1067,17 +1053,6 @@ export class TrainingService {
     await this.prisma.resource.delete({ where: { id } });
     await this.audit.log({ action: 'training.resource.delete', adminId, entity: 'Resource', entityId: id, before: { title: existing.title } });
     return { deleted: true };
-  }
-
-  async adminCategories() {
-    const [courseCats, resourceCats] = await Promise.all([
-      this.prisma.course.findMany({ select: { category: true }, distinct: ['category'] }),
-      this.prisma.resource.findMany({ select: { category: true }, distinct: ['category'] }),
-    ]);
-    const set = new Set<string>();
-    courseCats.forEach((c) => c.category && set.add(c.category));
-    resourceCats.forEach((c) => c.category && set.add(c.category));
-    return Array.from(set).sort();
   }
 
   // ── ADMIN: reporting / score tracking ────────────────────────────────────

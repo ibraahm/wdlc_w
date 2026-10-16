@@ -97,11 +97,6 @@ export class DDAdminController {
     return this.dd.updateDocument(id, code, dto, adminId);
   }
 
-  @Post(':id/recompute')
-  recompute(@Param('id') id: string) {
-    return this.dd.recomputeStatuses(id);
-  }
-
   @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
 @Patch(':id/branch-code')
   setBranchCode(@Param('id') id: string, @Body() dto: SetBranchCodeDto, @CurrentUser('id') adminId: string) {

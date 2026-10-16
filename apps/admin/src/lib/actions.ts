@@ -16,8 +16,6 @@ import {
   apiSetSetting,
   apiSetUserActive,
   apiResetUserMfa,
-  apiSetAgentStatus,
-  apiSetAgentVisibility,
   apiToggleLocationActive,
   apiDeleteLocation,
   apiSetApplicationStatus,
@@ -305,36 +303,6 @@ export async function addSettingAction(formData: FormData): Promise<{ ok: boolea
 // ---------------------------------------------------------------------------
 // User actions
 // ---------------------------------------------------------------------------
-
-export async function setAgentStatusAction(
-  id: string,
-  status: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetAgentStatus(session.accessToken, id, status);
-    revalidatePath('/agents');
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
-}
-
-export async function setAgentVisibilityAction(
-  id: string,
-  showOnMap: boolean,
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetAgentVisibility(session.accessToken, id, showOnMap);
-    revalidatePath('/agents');
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
-}
 
 export async function toggleLocationActiveAction(
   id: string,

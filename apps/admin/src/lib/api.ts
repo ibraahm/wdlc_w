@@ -132,18 +132,6 @@ export async function apiListUsers(accessToken: string): Promise<AdminUser[]> {
   return handleResponse<AdminUser[]>(res);
 }
 
-export async function apiSetUserRegion(
-  accessToken: string,
-  id: string,
-  regionalOfficeId: string | null,
-): Promise<{ id: string; regionalOfficeId: string | null }> {
-  const res = await authFetch(`/admin/auth/users/${id}/region`, accessToken, {
-    method: 'PATCH',
-    body: JSON.stringify({ regionalOfficeId }),
-  });
-  return handleResponse(res);
-}
-
 export async function apiResetUserMfa(accessToken: string, id: string): Promise<{ ok: boolean }> {
   const res = await authFetch(`/admin/auth/users/${id}/reset-2fa`, accessToken, { method: 'POST' });
   return handleResponse<{ ok: boolean }>(res);
@@ -185,30 +173,6 @@ export type AdminAgent = {
 export async function apiListAgents(accessToken: string): Promise<AdminAgent[]> {
   const res = await authFetch('/admin/agents', accessToken);
   return handleResponse<AdminAgent[]>(res);
-}
-
-export async function apiSetAgentStatus(
-  accessToken: string,
-  id: string,
-  status: string,
-): Promise<{ id: string; status: string; showOnMap: boolean }> {
-  const res = await authFetch(`/admin/agents/${id}/status`, accessToken, {
-    method: 'PATCH',
-    body: JSON.stringify({ status }),
-  });
-  return handleResponse(res);
-}
-
-export async function apiSetAgentVisibility(
-  accessToken: string,
-  id: string,
-  showOnMap: boolean,
-): Promise<{ id: string; status: string; showOnMap: boolean }> {
-  const res = await authFetch(`/admin/agents/${id}/visibility`, accessToken, {
-    method: 'PATCH',
-    body: JSON.stringify({ showOnMap }),
-  });
-  return handleResponse(res);
 }
 
 // ---------------------------------------------------------------------------

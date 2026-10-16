@@ -332,13 +332,6 @@ export class AdminAuthService {
     });
   }
 
-  // Assign / move a user's regional office (and ensure role alignment).
-  async setUserRegion(targetId: string, regionalOfficeId: string | null, actorId: string) {
-    const user = await this.prisma.adminUser.update({ where: { id: targetId }, data: { regionalOfficeId } });
-    await this.audit.log({ action: 'admin.user.region.set', adminId: actorId, entityId: targetId, after: { regionalOfficeId } });
-    return { id: user.id, regionalOfficeId: user.regionalOfficeId };
-  }
-
   // Recovery for a lost authenticator: clear the user's 2FA and sign them out
   // everywhere. They still need their password, then re-enroll at next sign-in.
   async resetUserMfa(targetId: string, actorId: string) {

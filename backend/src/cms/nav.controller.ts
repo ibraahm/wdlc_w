@@ -1,6 +1,4 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { IsArray, IsInt, IsString, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
 import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { NavService } from './nav.service';
@@ -8,15 +6,6 @@ import { CreateNavItemDto, UpdateNavItemDto } from './dto/nav.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
-
-class ReorderItemDto {
-  @IsString() id: string;
-  @IsInt() order: number;
-}
-class ReorderDto {
-  @IsArray() @ValidateNested({ each: true }) @Type(() => ReorderItemDto)
-  items: ReorderItemDto[];
-}
 
 @UseGuards(AdminJwtAuthGuard, RolesGuard)
 @Controller('cms/nav')
@@ -39,12 +28,6 @@ export class NavController {
   @Post()
   create(@Body() dto: CreateNavItemDto, @CurrentUser() user: AuthUser) {
     return this.nav.create(dto, user.id);
-  }
-
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
-  @Patch('reorder')
-  reorder(@Body() dto: ReorderDto, @CurrentUser() user: AuthUser) {
-    return this.nav.reorder(dto.items, user.id);
   }
 
   @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')

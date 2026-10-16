@@ -9,7 +9,6 @@ import {
   AgentResetPasswordDto,
   AgentChangePasswordDto,
   VerifyEmailDto,
-  ResendVerifyDto,
   GoogleLoginDto,
 } from './dto/portal-auth.dto';
 import { Public } from '../auth/decorators/public.decorator';
@@ -65,13 +64,6 @@ export class PortalAuthController {
 
   @Public()
   @Throttle({ default: { ttl: 300_000, limit: 3 } })
-  @Post('resend-verification')
-  resendVerification(@Body() dto: ResendVerifyDto) {
-    return this.auth.resendVerification(dto.email);
-  }
-
-  @Public()
-  @Throttle({ default: { ttl: 300_000, limit: 3 } })
   @Post('forgot-password')
   async forgotPassword(@Body() dto: AgentForgotPasswordDto) {
     if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'portal_forgot_password'))
@@ -101,10 +93,5 @@ export class PortalAuthController {
   @Post('change-password')
   changePassword(@CurrentUser('id') id: string, @Body() dto: AgentChangePasswordDto, @Req() req: Request) {
     return this.auth.changePassword(id, dto, req.ip, req.headers['user-agent']);
-  }
-
-  @Get('login-history')
-  loginHistory(@CurrentUser('id') id: string) {
-    return this.auth.getLoginHistory(id);
   }
 }

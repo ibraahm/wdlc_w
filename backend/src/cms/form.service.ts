@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { CreateFormDto, UpdateFormDto } from './dto/form.dto';
 import { MailService } from '../common/mail.service';
 
 @Injectable()
@@ -89,101 +88,7 @@ export class FormService {
     }));
   }
 
-  // ── Admin ─────────────────────────────────────────────────────────────────
-  async listAll() {
-    const forms = await this.prisma.form.findMany({
-      orderBy: { updatedAt: 'desc' },
-      include: { _count: { select: { submissions: true } } },
-    });
-    return forms.map((f) => ({
-      ...this.serialize(f),
-      submissionCount: f._count.submissions,
-    }));
-  }
-
-  async getById(id: string) {
-    const form = await this.prisma.form.findUnique({ where: { id } });
-    if (!form) throw new NotFoundException(`Form ${id} not found`);
-    return this.serialize(form);
-  }
-
-  async create(dto: CreateFormDto, adminId: string) {
-    const exists = await this.prisma.form.findUnique({ where: { slug: dto.slug } });
-    if (exists) throw new BadRequestException(`A form with slug "${dto.slug}" already exists`);
-    const form = await this.prisma.form.create({
-      data: {
-        name: dto.name,
-        slug: dto.slug,
-        description: dto.description ?? null,
-        fields: JSON.stringify(dto.fields ?? []),
-        status: dto.status ?? 'DRAFT',
-        submitLabel: dto.submitLabel ?? 'Submit',
-        successMessage: dto.successMessage ?? 'Thank you - your submission has been received.',
-        recaptcha: dto.recaptcha ?? true,
-      },
-    });
-    await this.audit.log({ action: 'form.create', adminId, entity: 'Form', entityId: form.id, after: { name: dto.name, slug: dto.slug } });
-    return this.serialize(form);
-  }
-
-  async update(id: string, dto: UpdateFormDto, adminId: string) {
-    const existing = await this.prisma.form.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`Form ${id} not found`);
-    if (dto.slug && dto.slug !== existing.slug) {
-      const clash = await this.prisma.form.findUnique({ where: { slug: dto.slug } });
-      if (clash) throw new BadRequestException(`A form with slug "${dto.slug}" already exists`);
-    }
-    const form = await this.prisma.form.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
-        ...(dto.description !== undefined ? { description: dto.description } : {}),
-        ...(dto.fields !== undefined ? { fields: JSON.stringify(dto.fields) } : {}),
-        ...(dto.status !== undefined ? { status: dto.status } : {}),
-        ...(dto.submitLabel !== undefined ? { submitLabel: dto.submitLabel } : {}),
-        ...(dto.successMessage !== undefined ? { successMessage: dto.successMessage } : {}),
-        ...(dto.recaptcha !== undefined ? { recaptcha: dto.recaptcha } : {}),
-      },
-    });
-    await this.audit.log({ action: 'form.update', adminId, entity: 'Form', entityId: id, after: { status: form.status } });
-    return this.serialize(form);
-  }
-
-  async remove(id: string, adminId: string) {
-    const existing = await this.prisma.form.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`Form ${id} not found`);
-    const submissions = await this.prisma.formSubmission.count({ where: { formId: id } });
-    if (submissions > 0) {
-      throw new BadRequestException(
-        `This form has ${submissions} submission(s) on record and cannot be deleted (they are intake evidence). Unpublish it instead.`,
-      );
-    }
-    await this.prisma.form.delete({ where: { id } });
-    await this.audit.log({ action: 'form.delete', adminId, entity: 'Form', entityId: id, before: { slug: existing.slug } });
-    return { ok: true };
-  }
-
-  async listSubmissions(id: string, archived = false) {
-    const form = await this.prisma.form.findUnique({ where: { id } });
-    if (!form) throw new NotFoundException(`Form ${id} not found`);
-    const subs = await this.prisma.formSubmission.findMany({
-      where: { formId: id, archivedAt: archived ? { not: null } : null },
-      orderBy: { createdAt: 'desc' },
-      include: { messages: { orderBy: { createdAt: 'asc' } } },
-    });
-    return subs.map((s) => ({
-      id: s.id,
-      status: s.status,
-      assignee: s.assignee,
-      data: this.safeParse(s.data),
-      archivedAt: s.archivedAt,
-      createdAt: s.createdAt,
-      updatedAt: s.updatedAt,
-      messages: s.messages,
-    }));
-  }
-
+  // ── Admin: submissions ─────────────────────────────────────────────────────
   async archiveSubmission(submissionId: string, adminId: string, archived = true) {
     await this.prisma.formSubmission.update({
       where: { id: submissionId },

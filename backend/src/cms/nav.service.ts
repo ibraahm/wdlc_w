@@ -59,9 +59,4 @@ export class NavService {
     return { ok: true };
   }
 
-  async reorder(items: { id: string; order: number }[], adminId: string) {
-    await this.prisma.$transaction(items.map(({ id, order }) => this.prisma.navItem.update({ where: { id }, data: { order } })));
-    await this.audit.log({ action: 'nav.reorder', adminId, after: items });
-    return { ok: true };
-  }
 }

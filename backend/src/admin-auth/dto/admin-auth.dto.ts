@@ -57,12 +57,6 @@ export class AdminCreateUserDto {
   accessExpiresAt?: string;
 }
 
-export class SetUserRegionDto {
-  @IsOptional()
-  @IsString()
-  regionalOfficeId?: string | null;
-}
-
 export class AdminInviteUserDto {
   @IsEmail()
   email: string;

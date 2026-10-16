@@ -11,7 +11,6 @@ export const ADMIN_RT_DAYS = 7;
 export const AGENT_RT_DAYS = 30;
 
 // Email tokens
-export const EMAIL_VERIFY_HOURS = 24;
 export const PASSWORD_RESET_MINUTES = 30;
 
 // JWT issuer / audience. Tokens are verified against these in the passport

@@ -63,15 +63,6 @@ export async function apiVerifyEmail(token: string): Promise<{ ok: boolean; mess
   return handleResponse(res);
 }
 
-export async function apiResendVerification(email: string): Promise<{ ok: boolean }> {
-  const res = await safeFetch(`${API}/portal/auth/resend-verification`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  });
-  return handleResponse(res);
-}
-
 export async function apiLogin(email: string, password: string, verification?: HumanVerification): Promise<AuthResult> {
   const res = await safeFetch(`${API}/portal/auth/login`, {
     method: 'POST',

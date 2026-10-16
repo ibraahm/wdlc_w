@@ -10,7 +10,6 @@ import {
   AdminResetPasswordDto,
   AdminChangePasswordDto,
   AdminSetActiveDto,
-  SetUserRegionDto,
   AdminInviteUserDto,
   AdminGoogleLoginDto,
   MfaTicketDto,
@@ -158,15 +157,5 @@ export class AdminAuthController {
   @Post('users/:id/reset-2fa')
   resetMfa(@Param('id') targetId: string, @CurrentUser('id') id: string) {
     return this.auth.resetUserMfa(targetId, id);
-  }
-
-  @Roles('SUPER_ADMIN')
-  @Patch('users/:id/region')
-  setRegion(
-    @Param('id') targetId: string,
-    @Body() dto: SetUserRegionDto,
-    @CurrentUser('id') id: string,
-  ) {
-    return this.auth.setUserRegion(targetId, dto.regionalOfficeId ?? null, id);
   }
 }
