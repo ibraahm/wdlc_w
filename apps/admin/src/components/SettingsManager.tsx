@@ -293,24 +293,17 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
           <FeatureText
             settingKey="sendMoney.transferTime"
             label="Widget - transfer time"
-            description="Shown on the widget's Transfer time line (e.g. “Within minutes”). Keep it a general service description, not a guarantee."
+            description="Shown in the widget's summary line (e.g. “Within minutes”). Keep it a general service description, not a guarantee."
             value={readText(settings, 'sendMoney.transferTime', 'Within minutes')}
             onChanged={applyText}
           />
           <FeatureText
             settingKey="sendMoney.feeNote"
             label="Widget - fee line"
-            description="Shown on the widget's Fees line. No dollar figure - a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
+            description="Completes “Rate and fees: …” in the widget's summary line. No dollar figure - a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
             maxLength={80}
             value={readText(settings, 'sendMoney.feeNote', 'Confirmed at your agent')}
             onChanged={applyText}
-          />
-          <FeatureToggle
-            settingKey="sendMoney.appComingSoon"
-            label="Widget - show “Get the app (coming soon)”"
-            description="Shows a disabled “Get the app - coming soon” button under Get started. Off by default - turn on once an app launch is announced."
-            value={readBool(settings, 'sendMoney.appComingSoon', false)}
-            onChanged={applyFlag}
           />
         </div>
       </div>

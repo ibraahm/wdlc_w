@@ -66,7 +66,7 @@ export default async function SendMoneyHub() {
             </p>
           </div>
           <div className="lg:justify-self-end">
-            <SendMoneyWidget countries={widgetCountries} transferTime={cfg.transferTime} feeNote={cfg.feeNote} appComingSoon={cfg.appComingSoon} />
+            <SendMoneyWidget countries={widgetCountries} transferTime={cfg.transferTime} feeNote={cfg.feeNote} />
           </div>
         </div>
       </Section>

@@ -42,7 +42,6 @@ export default async function HomePage() {
       countries={widgetCountries}
       transferTime={cfg.transferTime}
       feeNote={cfg.feeNote}
-      appComingSoon={cfg.appComingSoon}
     />
   ) : undefined;
 

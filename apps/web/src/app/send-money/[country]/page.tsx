@@ -88,7 +88,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
             </div>
           </div>
           <div className="lg:justify-self-end">
-            <SendMoneyWidget countries={widgetCountries} presetSlug={c.slug} transferTime={cfg.transferTime} feeNote={cfg.feeNote} appComingSoon={cfg.appComingSoon} />
+            <SendMoneyWidget countries={widgetCountries} presetSlug={c.slug} transferTime={cfg.transferTime} feeNote={cfg.feeNote} />
           </div>
         </div>
       </Section>
