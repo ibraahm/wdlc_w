@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import type { AdminUser, RegionalOffice } from '@/lib/api';
-import { inviteUserAction, setUserActiveAction } from '@/lib/actions';
+import { inviteUserAction, setUserActiveAction, resetUserMfaAction } from '@/lib/actions';
 
 const ROLES = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'REGIONAL_OFFICER', 'AUDITOR'];
 const ROLE_LABEL: Record<string, string> = {
@@ -31,6 +31,15 @@ function UserRow({ user, onToggle }: UserRowProps) {
     });
   }
 
+  function handleResetMfa() {
+    if (!window.confirm(`Reset two-factor for ${user.email}? They'll be signed out and must set up a new authenticator at their next sign-in.`)) return;
+    setError('');
+    startTransition(async () => {
+      const result = await resetUserMfaAction(user.id);
+      if (!result.ok) setError(result.error ?? 'Reset failed');
+    });
+  }
+
   return (
     <tr className="hover:bg-gray-50 transition-colors">
       <td className="px-6 py-4">
@@ -55,6 +64,13 @@ function UserRow({ user, onToggle }: UserRowProps) {
       </td>
       <td className="px-6 py-4 text-right">
         {error && <span role="alert" className="text-red-500 text-xs mr-2">{error}</span>}
+        <button
+          onClick={handleResetMfa}
+          disabled={isPending}
+          className="mr-4 text-sm font-medium text-gray-500 hover:text-amber-700 disabled:opacity-50 transition-colors"
+        >
+          Reset 2FA
+        </button>
         <button
           onClick={handleToggle}
           disabled={isPending}

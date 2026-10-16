@@ -36,41 +36,41 @@ export type Setting = {
 // Auth
 // ---------------------------------------------------------------------------
 
-export type LoginOutcome = AuthResult | { mfaRequired: true };
+// A correct password (or Google sign-in) never yields a session directly: 2FA is
+// mandatory, so the backend returns a short-lived ticket for the code step, or
+// for enrollment if the admin hasn't set up an authenticator yet.
+export type MfaStepUp = { mfaRequired: true; ticket: string } | { mfaSetupRequired: true; ticket: string };
 
-export async function apiLogin(
-  email: string,
-  password: string,
-  opts?: HumanVerification & { code?: string },
-): Promise<LoginOutcome> {
-  const res = await fetch(`${API}/admin/auth/login`, {
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, ...opts }),
+    body: JSON.stringify(body),
   });
-  return handleResponse<LoginOutcome>(res);
+  return handleResponse<T>(res);
+}
+
+export function apiLogin(email: string, password: string, opts?: HumanVerification): Promise<MfaStepUp> {
+  return postJson('/admin/auth/login', { email, password, ...opts });
+}
+
+export function apiLoginMfa(ticket: string, code: string): Promise<AuthResult> {
+  return postJson('/admin/auth/login/mfa', { ticket, code });
 }
 
 export type MfaSetup = { secret: string; otpauthUrl: string };
 
+export function apiEnrollSetup(ticket: string): Promise<MfaSetup> {
+  return postJson('/admin/auth/login/enroll/setup', { ticket });
+}
+
+export function apiEnrollConfirm(ticket: string, code: string): Promise<AuthResult> {
+  return postJson('/admin/auth/login/enroll/confirm', { ticket, code });
+}
+
 export async function apiGetMfaStatus(accessToken: string): Promise<{ enabled: boolean }> {
   const res = await authFetch('/admin/auth/2fa/status', accessToken);
   return handleResponse<{ enabled: boolean }>(res);
-}
-
-export async function apiSetupMfa(accessToken: string): Promise<MfaSetup> {
-  const res = await authFetch('/admin/auth/2fa/setup', accessToken, { method: 'POST' });
-  return handleResponse<MfaSetup>(res);
-}
-
-export async function apiEnableMfa(accessToken: string, code: string): Promise<{ ok: boolean }> {
-  const res = await authFetch('/admin/auth/2fa/enable', accessToken, { method: 'POST', body: JSON.stringify({ code }) });
-  return handleResponse<{ ok: boolean }>(res);
-}
-
-export async function apiDisableMfa(accessToken: string, code: string): Promise<{ ok: boolean }> {
-  const res = await authFetch('/admin/auth/2fa/disable', accessToken, { method: 'POST', body: JSON.stringify({ code }) });
-  return handleResponse<{ ok: boolean }>(res);
 }
 
 export async function apiRefresh(refreshToken: string): Promise<AuthResult> {
@@ -142,6 +142,11 @@ export async function apiSetUserRegion(
     body: JSON.stringify({ regionalOfficeId }),
   });
   return handleResponse(res);
+}
+
+export async function apiResetUserMfa(accessToken: string, id: string): Promise<{ ok: boolean }> {
+  const res = await authFetch(`/admin/auth/users/${id}/reset-2fa`, accessToken, { method: 'POST' });
+  return handleResponse<{ ok: boolean }>(res);
 }
 
 export async function apiSetUserActive(
@@ -1201,13 +1206,8 @@ export async function apiInviteUser(
   return handleResponse<AdminUser>(res);
 }
 
-export async function apiGoogleLogin(credential: string): Promise<AuthResult> {
-  const res = await fetch(`${API}/admin/auth/google`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ credential }),
-  });
-  return handleResponse<AuthResult>(res);
+export function apiGoogleLogin(credential: string): Promise<MfaStepUp> {
+  return postJson('/admin/auth/google', { credential });
 }
 
 // ---------------------------------------------------------------------------

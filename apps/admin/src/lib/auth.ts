@@ -121,6 +121,33 @@ export async function clearMustChangePassword(): Promise<void> {
   }
 }
 
+// The 2FA step-up ticket rides in its own httpOnly cookie between the password
+// step and the code/enrollment step, so client JS never handles it.
+const AMFA = 'amfa';
+const MFA_TICKET_MAX_AGE = 600; // matches the backend's 10-minute ticket
+
+export async function setMfaTicket(ticket: string): Promise<void> {
+  cookies().set(AMFA, ticket, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: MFA_TICKET_MAX_AGE,
+  });
+}
+
+export function getMfaTicket(): string | undefined {
+  return cookies().get(AMFA)?.value;
+}
+
+export async function clearMfaTicket(): Promise<void> {
+  try {
+    cookies().delete(AMFA);
+  } catch {
+    // read-only cookie context (render) - ignore
+  }
+}
+
 export async function clearSessionCookies(): Promise<void> {
   const cookieStore = cookies();
   try {

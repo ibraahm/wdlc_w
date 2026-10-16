@@ -20,3 +20,9 @@ export const PASSWORD_RESET_MINUTES = 30;
 export const JWT_ISSUER = 'wdlc';
 export const JWT_AUDIENCE_ADMIN = 'wdlc-admin';
 export const JWT_AUDIENCE_AGENT = 'wdlc-agent';
+
+// Short-lived step-up ticket issued after an admin's password (and human check)
+// passes, redeemable only for the 2FA code / enrollment step. Its own audience
+// means the admin JWT strategy rejects it as a session token.
+export const JWT_AUDIENCE_ADMIN_MFA = 'wdlc-admin-mfa';
+export const ADMIN_MFA_TICKET_EXPIRES = '10m';
