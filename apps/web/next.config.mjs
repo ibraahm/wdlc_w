@@ -40,7 +40,7 @@ const config = {
     return [
       // Corridor URLs moved from /send-money/djibouti to /send-money/usa-to-djibouti.
       {
-        source: '/send-money/:country((?!usa-to-)[^/]+)',
+        source: '/send-money/:country((?!usa-to-|east-africa$|africa$)[^/]+)',
         destination: '/send-money/usa-to-:country',
         permanent: true,
       },

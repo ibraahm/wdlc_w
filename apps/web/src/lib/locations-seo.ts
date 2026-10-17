@@ -127,7 +127,7 @@ export function networkJsonLd(locations: AgentLocation[], pageUrl: string) {
     description:
       'World Direct Link, Corp. is a licensed money transmitter and FinCEN-registered ' +
       'Money Services Business offering international money transfer and remittance to Somalia, ' +
-      'Ethiopia, the Horn of Africa, and other countries across Africa and the Middle East through a network of ' +
+      'Kenya, East Africa and the Horn of Africa, and other countries across Africa and the Middle East through a network of ' +
       'authorized agent locations across the United States.',
     url: pageUrl,
     telephone: company.tollFree,

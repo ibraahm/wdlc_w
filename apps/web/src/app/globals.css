@@ -633,6 +633,13 @@ input::placeholder, textarea::placeholder { color: rgba(250, 250, 247, 0.4); }
 }
 .footer-links a { transition: color 220ms ease; }
 .footer-links a:hover { color: var(--ivory); }
+.footer-corridors {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px;
+  padding: 22px 0; border-top: 1px solid rgba(250, 250, 247, 0.07);
+}
+.footer-corridors .footer-col-label { margin: 0 6px 0 0; }
+.footer-corridors a { color: rgba(250, 250, 247, 0.5); font-size: 0.84rem; transition: color 220ms ease; }
+.footer-corridors a:hover { color: var(--ivory); }
 .footer-bottom {
   padding-top: 28px;
   display: flex; flex-wrap: wrap; align-items: center;

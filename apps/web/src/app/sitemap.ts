@@ -1,11 +1,14 @@
 import type { MetadataRoute } from 'next';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import { getCorridors } from '@/lib/corridors';
+import { getCmsNewsPosts } from '@/lib/cms';
+import { getSendMoneyConfig } from '@/lib/send-money-config';
+import { REGION_PAGES, regionCorridors, type RegionPageSlug } from '@/lib/regions';
+import { usState } from '@/lib/us-states';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
-// Static public routes. News posts and CMS forms are intentionally omitted -
-// add dynamic entries here if/when those need indexing.
+// Static public routes. CMS forms are intentionally omitted.
 const ROUTES = [
   '/',
   '/about',
@@ -58,5 +61,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticEntries, ...locationEntries, ...corridorEntries];
+  // Regional landing pages (East Africa, Africa) - only while corridor pages are live.
+  const { enabled } = await getSendMoneyConfig();
+  const regionEntries = enabled
+    ? (Object.keys(REGION_PAGES) as RegionPageSlug[])
+        .filter((slug) => regionCorridors(slug, corridors).length > 0)
+        .map((slug) => ({ url: `${SITE}/send-money/${slug}`, changeFrequency: 'weekly' as const, priority: 0.9 }))
+    : [];
+
+  // Per-state agent pages.
+  const stateSlugs = new Set(locations.map((l) => usState(l.state)?.slug).filter(Boolean) as string[]);
+  const stateEntries = Array.from(stateSlugs).map((slug) => ({
+    url: `${SITE}/find-an-agent/state/${slug}`,
+    changeFrequency: 'monthly' as const,
+    priority: 0.7,
+  }));
+
+  // News and press posts.
+  const posts = await getCmsNewsPosts();
+  const newsEntries = posts.map((p) => ({
+    url: `${SITE}/news/${p.slug}`,
+    lastModified: new Date(p.publishedAt ?? p.createdAt),
+    changeFrequency: 'yearly' as const,
+    priority: 0.5,
+  }));
+
+  return [...staticEntries, ...regionEntries, ...corridorEntries, ...stateEntries, ...locationEntries, ...newsEntries];
 }

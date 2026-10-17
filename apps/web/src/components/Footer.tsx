@@ -1,11 +1,18 @@
 import Link from 'next/link';
 import { footerNav, company } from '@/lib/site';
 import { getCmsFooterNav } from '@/lib/cms';
+import { getCorridors } from '@/lib/corridors';
+import { getSendMoneyConfig } from '@/lib/send-money-config';
+import { regionCorridors } from '@/lib/regions';
 
 export default async function Footer() {
   const year = new Date().getFullYear();
   // CMS-managed footer columns when present; otherwise the static defaults.
   const columns = (await getCmsFooterNav()) ?? footerNav;
+  // Links to our key corridors on every page (search engines weigh site-wide
+  // internal links). Only shown while the corridor pages are live.
+  const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
+  const keyCorridors = cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
 
   return (
     <footer className="footer">
@@ -35,6 +42,18 @@ export default async function Footer() {
             </nav>
           ))}
         </div>
+
+        {keyCorridors.length > 0 && (
+          <nav aria-label="Send money to" className="footer-corridors">
+            <span className="footer-col-label">Send money to</span>
+            {keyCorridors.map((c) => (
+              <Link key={c.slug} href={`/send-money/${c.slug}`}>{c.name}</Link>
+            ))}
+            <Link href="/send-money/east-africa">East Africa</Link>
+            <Link href="/send-money/africa">Africa</Link>
+            <Link href="/send-money">All countries</Link>
+          </nav>
+        )}
 
         <div className="footer-bottom">
           <p style={{ margin: 0 }}>

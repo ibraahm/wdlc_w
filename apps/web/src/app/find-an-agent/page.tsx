@@ -4,11 +4,12 @@ import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
 import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods } from '@/lib/corridors';
+import { usState, type UsState } from '@/lib/us-states';
 
 export const metadata = {
-  title: 'Find a World Direct Link Money Transfer Location | Send Money to Somalia, Ethiopia & Africa',
+  title: 'Find a Money Transfer Agent Near You | Send Money to Somalia, Kenya & Africa | World Direct Link',
   description:
-    'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Ethiopia, across Africa and the Middle East - cash pickup, bank deposit and mobile wallet payout.',
+    'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Kenya, across Africa and the Middle East - cash pickup, bank deposit and mobile wallet payout.',
   // The ?to=/?payout= params are user-flow context, not distinct pages - point
   // every variant at the clean URL so crawlers don't index duplicates.
   alternates: { canonical: `${SITE_URL}/find-an-agent` },
@@ -32,6 +33,14 @@ export default async function FindAnAgentPage({
   const destMethods = destination ? payoutMethods(destination) : [];
   const chosenPayout = payoutParam && destMethods.includes(payoutParam) ? payoutParam : undefined;
 
+  // States with agents, for the per-state pages.
+  const stateCounts = new Map<string, [UsState, number]>();
+  for (const a of agents) {
+    const st = usState(a.state);
+    if (st) stateCounts.set(st.code, [st, (stateCounts.get(st.code)?.[1] ?? 0) + 1]);
+  }
+  const states = Array.from(stateCounts.values()).sort((a, b) => a[0].name.localeCompare(b[0].name));
+
   return (
     <>
       {agents.length > 0 && (
@@ -46,7 +55,7 @@ export default async function FindAnAgentPage({
       <PageHero
         eyebrow="World Direct Link, Corp. - Money Transmission Locations"
         title={destination ? `Find an Agent to Send to ${destination.name}` : 'Find an Agent'}
-        subtitle="Locate an authorized World Direct Link money-transmission location to send money to Somalia, Ethiopia, across Africa and the Middle East. Search the map or browse the network list."
+        subtitle="Locate an authorized World Direct Link money-transmission location to send money to Somalia, Kenya, across Africa and the Middle East. Search the map or browse the network list."
       />
 
       {destination && (
@@ -74,6 +83,19 @@ export default async function FindAnAgentPage({
           <AgentLocator agents={agents} />
         )}
       </Section>
+
+      {states.length > 0 && (
+        <Section>
+          <h2>Browse by state</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {states.map(([st, n]) => (
+              <Link key={st.code} href={`/find-an-agent/state/${st.slug}`} className="rounded-full border border-[#e4e9ef] bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
+                {st.name} <span className="text-ink/50">({n})</span>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {agents.length > 0 && (
         <Section>

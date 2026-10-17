@@ -1,4 +1,4 @@
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
+import { getCmsPage } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
 import { defaultHomeBlocks, mergeHomeStats } from '@/lib/homeBlocks';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
@@ -7,12 +7,20 @@ import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
 import { jsonLdScript } from '@/lib/locations-seo';
 
+const HOME_TITLE = 'Send Money to Somalia, Kenya & East Africa from the USA | World Direct Link';
+const HOME_DESCRIPTION =
+  'Send money from the USA to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed money transmitter (NMLS 1119263) since 1999. Cash pickup, bank deposit and mobile wallet payout at agents near you.';
+
+// The CMS "home" page is seeded with a generic "Home" title, so only a real SEO
+// title or description set in the CMS overrides these.
 export async function generateMetadata() {
   const page = await getCmsPage('home');
-  return cmsMetadata(page, {
-    title: 'World Direct Link | Licensed Money Transmitter Since 1999',
-    description: 'Fast and reliable money transfers for immigrant, refugee, and diaspora families. Serving communities since 1999.',
-  });
+  const customTitle = page?.seoTitle && !/^home\b/i.test(page.seoTitle) ? page.seoTitle : null;
+  return {
+    title: customTitle || HOME_TITLE,
+    description: page?.seoDescription || HOME_DESCRIPTION,
+    alternates: { canonical: '/' },
+  };
 }
 
 function hasContent(blocks: unknown): boolean {

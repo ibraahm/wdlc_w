@@ -77,6 +77,14 @@ async function main() {
     changed++;
   }
 
+  // The seeded home SEO title/description were generic; clear them so the
+  // site's keyword-specific defaults apply (an admin-written one is kept).
+  const home = await prisma.page.updateMany({
+    where: { slug: 'home', seoDescription: 'Fast and reliable money transfers for immigrant, refugee, and diaspora families.' },
+    data: { seoDescription: null },
+  });
+  if (home.count) { console.log('Cleared the generic home SEO description'); changed++; }
+
   for (const [key, from, to] of SETTING_FIXES) {
     const row = await prisma.siteSetting.findUnique({ where: { key } });
     if (row && row.value === JSON.stringify(from)) {
