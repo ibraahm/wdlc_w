@@ -51,6 +51,11 @@ export default async function AgentResourcesPage() {
           <Card title="Recordkeeping and ID requirements quick guide" />
           <Card title="Consumer notice and signage (Agent Certificate)" />
           <Card title="Pre-payment disclosure guidance" />
+          <Card title="Hiring a teller">
+            New staff at your location apply through the{' '}
+            <a href="/agents/teller-application" className="text-primary hover:underline">teller application</a>.
+            Give them your branch code.
+          </Card>
           <Card title="Returned check reporting">
             Report returned checks to{' '}
             <a href={`mailto:${company.emails.returns}`} className="text-primary hover:underline">

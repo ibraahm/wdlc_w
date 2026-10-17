@@ -26,7 +26,7 @@ export default function TellerApplicationForm() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!/^[a-z0-9]{6}$/.test(values.branchCode.trim().toLowerCase()))
-      return setError('Branch code must be 6 letters/digits (e.g. uswdlc) - ask your agent principal.');
+      return setError('Branch code must be 6 letters/digits - ask the owner of the location you work at.');
     if (!values.firstName || !values.lastName || !values.email || !values.phone)
       return setError('Please complete all required fields.');
     if (!consent || !values.signatureName.trim())
@@ -75,8 +75,8 @@ export default function TellerApplicationForm() {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label className="block text-sm font-bold text-primary-strong mb-1">Branch code *</label>
-        <input value={values.branchCode} onChange={set('branchCode')} maxLength={6} placeholder="e.g. uswdlc" className={inputCls} />
-        <p className="text-xs text-muted mt-1">The 6-character code of the agent branch you work for. If unsure, ask your principal - compliance can correct it during review.</p>
+        <input value={values.branchCode} onChange={set('branchCode')} maxLength={6} autoComplete="off" className={inputCls} />
+        <p className="text-xs text-muted mt-1">The 6-character code of the World Direct Link location you work at. Ask the location owner for it.</p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div><label className="block text-sm font-bold text-primary-strong mb-1">First name *</label><input value={values.firstName} onChange={set('firstName')} className={inputCls} /></div>
@@ -110,7 +110,14 @@ export default function TellerApplicationForm() {
         onRefresh={() => void hv.refresh()}
       />
 
-      {error && <p className="text-sm text-[#a73535] font-medium">{error}</p>}
+      {error && (
+        <p className="text-sm text-[#a73535] font-medium">
+          {error}
+          {/become an agent/i.test(error) && (
+            <> <a href="/agents/become-an-agent#apply" className="underline">Go to the agent application</a></>
+          )}
+        </p>
+      )}
       <button type="submit" disabled={pending}
         className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary text-white font-bold hover:bg-primary-strong transition-colors disabled:opacity-60">
         {pending ? 'Submitting…' : 'Submit Application'}
