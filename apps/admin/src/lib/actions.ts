@@ -276,7 +276,7 @@ export async function saveSettingsAction(
 
   try {
     await Promise.all(entries.map(({ key, value }) => apiSetSetting(session.accessToken, key, value)));
-    revalidatePath('/settings');
+    revalidatePath('/settings', 'layout');
     await revalidatePublicSite('cms-settings');
     return { ok: true };
   } catch (err) {
@@ -293,7 +293,7 @@ export async function addSettingAction(formData: FormData): Promise<{ ok: boolea
 
   try {
     await apiSetSetting(session.accessToken, key, value);
-    revalidatePath('/settings');
+    revalidatePath('/settings', 'layout');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Add failed' };

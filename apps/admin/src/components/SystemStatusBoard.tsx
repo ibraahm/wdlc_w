@@ -27,7 +27,7 @@ export default function SystemStatusBoard({ status }: { status: SystemStatus }) 
         <div>
           <h2 className="font-semibold text-gray-900 text-sm">System &amp; integrations</h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            Live configuration health for the backend and all portals. Secret values are never shown —
+            Live configuration health for the backend, website and admin. Secret values are never shown —
             only whether each is configured. Edit secrets in the server <code>.env</code> (never here).
           </p>
         </div>

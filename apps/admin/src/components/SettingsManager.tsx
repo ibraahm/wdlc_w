@@ -7,20 +7,23 @@ import { saveSettingsAction, addSettingAction } from '@/lib/actions';
 // Friendly metadata for known setting keys. Unknown keys still render with a
 // raw editor, so nothing is hidden - this only adds labels and help text.
 const KNOWN: Record<string, { label: string; description: string }> = {
-  siteName: { label: 'Site name', description: 'Brand name shown across the site.' },
-  legalName: { label: 'Legal company name', description: 'Full registered entity name (used in footer / legal text).' },
-  tagline: { label: 'Tagline', description: 'Short slogan shown under the brand name in the footer.' },
-  nmlsId: { label: 'NMLS ID', description: 'Your NMLS registration number.' },
-  description: { label: 'Site description', description: 'Default SEO / meta description for the public site.' },
-  contactEmail: { label: 'Contact email', description: 'Public-facing contact email address.' },
-  contactPhone: { label: 'Contact phone', description: 'Public-facing phone number.' },
-  footerText: { label: 'Footer text', description: 'Free-text line shown in the footer.' },
-  maintenanceMode: { label: 'Maintenance mode', description: 'Set to true to show a maintenance page. Agent applications, contact and complaint forms stay open. Your team can unlock the full site with the MAINTENANCE_PASSWORD set on the server.' },
   'application.draftTimeoutMinutes': {
     label: 'Application draft timeout (minutes)',
-    description: 'How long an in-progress agent application is kept before it expires.',
+    description: 'How long an unfinished agent application is kept before it expires.',
   },
+  'brand.address': { label: 'Letterhead address', description: 'Shown in the header of generated application and due-diligence PDFs.' },
 };
+
+// Keys edited elsewhere (their own controls) or internal bookkeeping - kept out
+// of the advanced list. Keys the apps no longer read are hidden too.
+const MANAGED = new Set([
+  'announcement', 'announcements', 'docusign.enabled', 'maintenanceMode',
+  'sendMoney.enabled', 'sendMoney.transferTime', 'sendMoney.feeNote',
+  'application.draftTimeoutMinutes', 'brand.address',
+  'siteName', 'legalName', 'tagline', 'nmlsId', 'description', 'siteTagline', 'nmls',
+  'contactEmail', 'contactPhone', 'footerText',
+]);
+const isAdvanced = (key: string) => !MANAGED.has(key) && !key.startsWith('__seed__:');
 
 // If the stored value is a JSON string ("foo"), edit it as plain text and
 // re-encode on save; otherwise (numbers, booleans, objects) edit raw.
@@ -34,7 +37,7 @@ function decode(raw: string): { text: string; wasJsonString: boolean } {
   return { text: raw, wasJsonString: false };
 }
 
-function SettingRow({ setting }: { setting: Setting }) {
+export function SettingRow({ setting }: { setting: Setting }) {
   const meta = KNOWN[setting.key];
   const initial = decode(setting.value);
   const [text, setText] = useState(initial.text);
@@ -101,7 +104,7 @@ function SettingRow({ setting }: { setting: Setting }) {
   );
 }
 
-// Reads a boolean site setting (default true if the row is absent/unparseable).
+// Reads a boolean site setting (fallback if the row is absent/unparseable).
 function readBool(settings: Setting[], key: string, fallback: boolean): boolean {
   const row = settings.find((s) => s.key === key);
   if (!row) return fallback;
@@ -227,33 +230,56 @@ function FeatureToggle({
   );
 }
 
-export default function SettingsManager({ initialSettings }: { initialSettings: Setting[] }) {
-  const [settings, setSettings] = useState<Setting[]>(initialSettings);
+const noop = () => {};
+
+/** Website switches: maintenance mode and the Send Money widget. */
+export function SiteFeatures({ settings }: { settings: Setting[] }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-6">
+      <h2 className="font-semibold text-gray-900 text-sm mb-1">Public website</h2>
+      <p className="text-xs text-gray-500 mb-2">Changes take effect within a minute.</p>
+      <div className="divide-y divide-gray-100">
+        <FeatureToggle
+          settingKey="maintenanceMode"
+          label="Maintenance mode"
+          description="Shows a maintenance page instead of the site. Agent applications, contact and complaint forms stay open. Your team can unlock the full site with the MAINTENANCE_PASSWORD set on the server."
+          value={readBool(settings, 'maintenanceMode', false)}
+          onChanged={noop}
+        />
+        <FeatureToggle
+          settingKey="sendMoney.enabled"
+          label="Send Money widget & corridor pages"
+          description="The transfer widget on the homepage and the /send-money country pages. Off hides the widget and returns the corridor pages to Not Found."
+          value={readBool(settings, 'sendMoney.enabled', true)}
+          onChanged={noop}
+        />
+        <FeatureText
+          settingKey="sendMoney.transferTime"
+          label="Widget - transfer time"
+          description="Shown in the widget's summary line (e.g. “Typically within minutes”). Keep it a general service description - no percentages or guarantees."
+          value={readText(settings, 'sendMoney.transferTime', 'Typically within minutes')}
+          onChanged={noop}
+        />
+        <FeatureText
+          settingKey="sendMoney.feeNote"
+          label="Widget - fee line"
+          description="Completes “Rate and fees: …” in the widget's summary line. No dollar figure - a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
+          maxLength={80}
+          value={readText(settings, 'sendMoney.feeNote', 'Confirmed at your agent')}
+          onChanged={noop}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Raw key/value editor for anything without its own control (Super Admin). */
+export function AdvancedSettings({ initialSettings }: { initialSettings: Setting[] }) {
+  const [settings, setSettings] = useState<Setting[]>(initialSettings.filter((s) => isAdvanced(s.key)));
   const [showAdd, setShowAdd] = useState(false);
   const [addError, setAddError] = useState('');
   const [isPending, startTransition] = useTransition();
-
-  // Reflect a toggled/edited setting in local state (so it survives re-render).
-  function applyFlag(key: string, value: boolean | string) {
-    setSettings((prev) =>
-      prev.find((s) => s.key === key)
-        ? prev.map((s) => (s.key === key ? { key, value: JSON.stringify(value) } : s))
-        : [...prev, { key, value: JSON.stringify(value) }],
-    );
-  }
-  const applyText = applyFlag;
-
-  // Known settings first (in catalog order), then everything else alphabetically.
-  const knownOrder = Object.keys(KNOWN);
-  const sorted = [...settings].sort((a, b) => {
-    const ia = knownOrder.indexOf(a.key);
-    const ib = knownOrder.indexOf(b.key);
-    if (ia === -1 && ib === -1) return a.key.localeCompare(b.key);
-    if (ia === -1) return 1;
-    if (ib === -1) return -1;
-    return ia - ib;
-  });
-
+  const sorted = [...settings].sort((a, b) => a.key.localeCompare(b.key));
   function handleAdd(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setAddError('');
@@ -280,42 +306,13 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="font-semibold text-gray-900 text-sm mb-1">Features</h2>
-        <p className="text-xs text-gray-500 mb-2">Turn public site features on or off. Changes take effect within a minute.</p>
-        <div className="divide-y divide-gray-100">
-          <FeatureToggle
-            settingKey="sendMoney.enabled"
-            label="Send Money widget & corridor pages"
-            description="The transfer widget on the homepage and the /send-money country pages. Off hides the widget and returns the corridor pages to Not Found."
-            value={readBool(settings, 'sendMoney.enabled', true)}
-            onChanged={applyFlag}
-          />
-          <FeatureText
-            settingKey="sendMoney.transferTime"
-            label="Widget - transfer time"
-            description="Shown in the widget's summary line (e.g. “Typically within minutes”). Keep it a general service description - no percentages or guarantees."
-            value={readText(settings, 'sendMoney.transferTime', 'Typically within minutes')}
-            onChanged={applyText}
-          />
-          <FeatureText
-            settingKey="sendMoney.feeNote"
-            label="Widget - fee line"
-            description="Completes “Rate and fees: …” in the widget's summary line. No dollar figure - a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
-            maxLength={80}
-            value={readText(settings, 'sendMoney.feeNote', 'Confirmed at your agent')}
-            onChanged={applyText}
-          />
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="font-semibold text-gray-900 text-sm mb-1">Site settings</h2>
+        <h2 className="font-semibold text-gray-900 text-sm mb-1">Advanced settings</h2>
         <p className="text-xs text-gray-500 mb-4">
-          {settings.length} setting{settings.length === 1 ? '' : 's'}. Edits take effect on the public site shortly after saving.
+          Raw values the apps read by key. Change only if you know what a key does.
         </p>
 
         {settings.length === 0 ? (
-          <p className="text-sm text-gray-400 py-4 text-center">No settings configured.</p>
+          <p className="text-sm text-gray-400 py-4 text-center">No advanced settings.</p>
         ) : (
           <div>
             {sorted.map((s) => (

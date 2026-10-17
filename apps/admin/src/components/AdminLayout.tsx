@@ -67,7 +67,9 @@ const SECTIONS: Section[] = [
     label: 'Settings',
     icon: 'settings',
     tabs: [
-      { href: '/settings', label: 'General' },
+      { href: '/settings', label: 'Website' },
+      { href: '/settings/applications', label: 'Applications' },
+      { href: '/settings/system', label: 'System' },
       { href: '/users', label: 'Users' },
       { href: '/audit', label: 'Audit Log' },
     ],
@@ -77,13 +79,14 @@ const SECTIONS: Section[] = [
 // Pages limited to specific roles (others won't see the tab).
 const ROLE_RESTRICTED_HREFS: Record<string, string[]> = {
   '/audit': ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'AUDITOR'],
+  '/settings/system': ['SUPER_ADMIN'],
 };
 // Regional officers get a reduced, region-scoped menu.
 const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd']);
 
 const ALL_TABS = SECTIONS.flatMap((s) => s.tabs);
 // Tabs and no breadcrumbs on these; breadcrumbs (no tabs) on pages below them.
-const LANDING_PATHS = new Set(ALL_TABS.map((t) => t.href));
+const LANDING_PATHS = new Set([...ALL_TABS.map((t) => t.href), '/change-password']);
 
 // Public website URL. Prefer the build-time env; otherwise derive it from the
 // current host at runtime (strip a leading admin./secure./portal./www. label →
@@ -142,7 +145,7 @@ function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
           {siteUrl && (
             <a role="menuitem" className="admin-account-item" href={siteUrl} target="_blank" rel="noopener noreferrer">View public site ↗</a>
           )}
-          <Link role="menuitem" className="admin-account-item" href="/change-password">Change password</Link>
+          <Link role="menuitem" className="admin-account-item" href="/change-password">My account</Link>
           <form action={logoutAction}>
             <button role="menuitem" type="submit" className="admin-account-item is-danger">Sign out</button>
           </form>
@@ -169,7 +172,12 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
     .filter((sec) => sec.tabs.length > 0);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
-  const current = sections.find((sec) => sec.tabs.some((t) => isActive(t.href)));
+  // The most specific matching tab wins (/settings/system over /settings).
+  const activeTab = sections
+    .flatMap((sec) => sec.tabs)
+    .filter((t) => isActive(t.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const current = sections.find((sec) => activeTab && sec.tabs.includes(activeTab));
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -287,7 +295,7 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
           {showTabs && (
             <nav className="admin-tabs" aria-label={`${current.label} sections`}>
               {current.tabs.map((t) => (
-                <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? 'page' : undefined} className="admin-tab">
+                <Link key={t.href} href={t.href} aria-current={t === activeTab ? 'page' : undefined} className="admin-tab">
                   {t.label}
                 </Link>
               ))}
