@@ -21,8 +21,8 @@ const config: Config = {
         muted: 'rgba(44,44,44,0.58)',
       },
       fontFamily: {
-        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        body: ['"DM Sans"', 'system-ui', 'sans-serif'],
+        display: ['var(--font-brand-serif)', 'Georgia', 'serif'],
+        body: ['var(--font-brand-sans)', 'system-ui', 'sans-serif'],
       },
     },
   },

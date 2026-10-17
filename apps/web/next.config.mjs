@@ -16,8 +16,8 @@ const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : 
 const CSP = [
   "default-src 'self'",
   `script-src ${scriptSrc}`,   // unsafe-inline needed for Next.js inline scripts; tighten with nonces in future
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  ["font-src 'self' https://fonts.gstatic.com", ...freshdesk].join(' '),
+  "style-src 'self' 'unsafe-inline'",
+  ["font-src 'self'", ...freshdesk].join(' '),
   "img-src 'self' data: blob: https:",
   [`connect-src 'self' ${apiOrigin()} https://nominatim.openstreetmap.org https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org`, ...freshdesk].join(' '),
   // Allow the embedded Google Maps HQ map; without an explicit frame-src it

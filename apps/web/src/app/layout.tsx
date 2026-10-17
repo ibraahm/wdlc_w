@@ -7,6 +7,33 @@ import VisitBeacon from '@/components/VisitBeacon';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
 import { company } from '@/lib/site';
 import { getCmsSetting } from '@/lib/cms';
+import localFont from 'next/font/local';
+
+// Self-hosted brand fonts (latin subset, OFL - licenses in src/fonts): no
+// request to Google, preloaded, and size-adjusted fallbacks so text doesn't
+// shift when they load. Exposed as --font-brand-serif/-sans for --display / --body.
+const display = localFont({
+  src: [
+    { path: '../fonts/cormorant-garamond-latin-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: '../fonts/cormorant-garamond-latin-300-italic.woff2', weight: '300', style: 'italic' },
+    { path: '../fonts/cormorant-garamond-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/cormorant-garamond-latin-400-italic.woff2', weight: '400', style: 'italic' },
+  ],
+  variable: '--font-brand-serif',
+  display: 'swap',
+  fallback: ['Georgia', 'serif'],
+});
+const body = localFont({
+  src: [
+    { path: '../fonts/dm-sans-latin-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: '../fonts/dm-sans-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/dm-sans-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: '../fonts/dm-sans-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
+  variable: '--font-brand-sans',
+  display: 'swap',
+  fallback: ['system-ui', 'sans-serif'],
+});
 
 export const metadata: Metadata = {
   // No title template: every page title already ends with the brand.
@@ -41,15 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const freshdeskWidgetId = process.env.NEXT_PUBLIC_FRESHDESK_WIDGET_ID;
 
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
         <>
         {anyAnnouncement && <Announcement items={announcements} />}
