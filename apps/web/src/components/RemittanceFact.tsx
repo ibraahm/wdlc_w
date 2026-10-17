@@ -1,11 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { marketFor, useVisitorCountry, type Market } from '@/lib/visitor-country';
 
 // Published figures on remittances, each shown with its source and year.
 // Phrased as general context - not World Direct Link figures. When updating,
 // use the latest edition of the named source and change the year with it.
-const FACTS: { stat: string; text: string; source: string }[] = [
+// `markets` puts a fact first for visitors from that market (see marketFor);
+// facts without it are general and shown to everyone after those.
+type Fact = { stat: string; text: string; source: string; markets?: Market[] };
+const FACTS: Fact[] = [
+  {
+    stat: '1999',
+    text: 'World Direct Link has been a licensed money transmitter serving diaspora families from the United States since 1999.',
+    source: 'NMLS #1119263',
+    markets: ['US'],
+  },
+  {
+    stat: 'No. 1',
+    text: 'The United States is the largest source of remittances in the world, home to millions of migrants supporting family abroad.',
+    source: 'World Bank, 2023',
+    markets: ['US'],
+  },
   {
     stat: '$685B',
     text: 'Migrants sent about $685 billion home to low- and middle-income countries in 2024 - more than those countries received in foreign direct investment and development aid combined.',
@@ -35,16 +51,31 @@ const FACTS: { stat: string; text: string; source: string }[] = [
     stat: '$5B',
     text: 'Kenyans abroad sent about $5 billion home in 2025. Diaspora remittances have been Kenya’s largest source of foreign currency inflows since 2015.',
     source: 'Central Bank of Kenya, 2025',
+    markets: ['KE'],
+  },
+  {
+    stat: '~50%',
+    text: 'About half of all the money Kenyans abroad send home comes from the United States.',
+    source: 'Central Bank of Kenya, 2024',
+    markets: ['US', 'KE'],
   },
   {
     stat: '~22%',
     text: 'In Somalia, money sent home by the diaspora - about $2.7 billion - equaled roughly a fifth of the entire economy in 2024.',
     source: 'Central Bank of Somalia, 2024',
+    markets: ['SO'],
+  },
+  {
+    stat: '73%',
+    text: 'About 73% of Somalis aged 16 and over use mobile money - far more than the roughly 15% who have a bank account.',
+    source: 'World Bank, 2017',
+    markets: ['SO'],
   },
   {
     stat: '2007',
     text: 'East Africa leads the world in mobile money: since Kenya’s M-Pesa launched in 2007, sending and receiving funds by phone has become the everyday way families get support.',
     source: 'Safaricom, 2007',
+    markets: ['KE'],
   },
   {
     stat: '$2.5B',
@@ -60,13 +91,24 @@ const FACTS: { stat: string; text: string; source: string }[] = [
 
 export default function RemittanceFact() {
   const [i, setI] = useState(0);
+  const visitorCountry = useVisitorCountry();
+  // Facts for the visitor's market lead; other markets' facts follow the
+  // general ones. Order is fixed until the country is known (no hydration
+  // mismatch), then restarts from the first fact.
+  const facts = useMemo(() => {
+    if (visitorCountry === undefined) return FACTS;
+    const m = marketFor(visitorCountry);
+    const rank = (f: Fact) => (f.markets?.includes(m) ? 0 : f.markets ? 2 : 1);
+    return [...FACTS].sort((a, b) => rank(a) - rank(b));
+  }, [visitorCountry]);
+  useEffect(() => { setI(0); }, [facts]);
 
   useEffect(() => {
     const t = setInterval(() => setI((n) => (n + 1) % FACTS.length), 7000);
     return () => clearInterval(t);
   }, []);
 
-  const fact = FACTS[i];
+  const fact = facts[i];
 
   return (
     <div
@@ -113,7 +155,7 @@ export default function RemittanceFact() {
       </p>
 
       <div style={{ display: 'flex', gap: 6, marginTop: 'clamp(20px,3vw,32px)' }}>
-        {FACTS.map((_, n) => (
+        {facts.map((_, n) => (
           <button
             key={n}
             type="button"

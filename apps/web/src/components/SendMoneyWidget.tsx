@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useVisitorCountry } from '@/lib/visitor-country';
 
 export type WidgetCountry = {
   name: string;
@@ -66,18 +67,28 @@ export default function SendMoneyWidget({
   const has = (s?: string | null) => !!s && countries.some((c) => c.slug === s);
   const initialSlug = has(presetSlug) ? (presetSlug as string) : has(DEFAULT_SLUG) ? DEFAULT_SLUG : countries[0]?.slug ?? '';
   const [slug, setSlug] = useState(initialSlug);
-  // Off corridor pages, reopen on the visitor's last choice (after mount, so the
-  // server render and first client render match).
+  // Off corridor pages, reopen on the visitor's last choice, else on the country
+  // they're visiting from when we pay out there (after mount, so the server
+  // render and first client render match).
+  const visitorCountry = useVisitorCountry();
+  const [restored, setRestored] = useState(false);
   useEffect(() => {
     if (presetSlug) return;
     try {
       const last = localStorage.getItem(LAST_SLUG_KEY);
-      if (has(last)) setSlug(last as string);
+      if (has(last)) { setSlug(last as string); setRestored(true); }
     } catch { /* storage unavailable */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (presetSlug || restored || !visitorCountry) return;
+    const local = countries.find((c) => c.iso2?.toUpperCase() === visitorCountry);
+    if (local) setSlug(local.slug);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visitorCountry, restored]);
   function chooseSlug(next: string) {
     setSlug(next);
+    setRestored(true);
     try { localStorage.setItem(LAST_SLUG_KEY, next); } catch { /* ignore */ }
   }
 
