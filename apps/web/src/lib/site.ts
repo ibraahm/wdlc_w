@@ -89,7 +89,7 @@ export const headerNav: NavNode[] = [
       { label: 'Services Overview', href: '/services' },
       { label: 'Send Money', href: '/send-money' },
       { label: 'Payout Methods', href: '/services#payout-methods' },
-      { label: 'Track Transfer', href: '/services/track' },
+      { label: 'Check on a Transfer', href: '/services/track' },
     ],
   },
   {
@@ -141,7 +141,7 @@ export const footerNav: { title: string; links: { label: string; href: string }[
       { label: 'Services Overview', href: '/services' },
       { label: 'Send Money', href: '/send-money' },
       { label: 'Payout Methods', href: '/services#payout-methods' },
-      { label: 'Track Transfer', href: '/services/track' },
+      { label: 'Check on a Transfer', href: '/services/track' },
     ],
   },
   {

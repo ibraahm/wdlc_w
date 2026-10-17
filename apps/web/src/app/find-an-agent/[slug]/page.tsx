@@ -44,7 +44,7 @@ export async function generateMetadata({
   const title = `${locationDisplayName(loc)} | World Direct Link, Corp. Money Transfer`;
   const description =
     `Send money to Somalia, Ethiopia, Africa and the Middle East from ${place || 'this location'}. ` +
-    `World Direct Link, Corp. authorized money-transmission agent — international money transfer, ` +
+    `World Direct Link, Corp. authorized money-transmission agent - international money transfer, ` +
     `remittance, cash pickup, bank deposit and mobile wallet payout.`;
   const url = `${SITE_URL}/find-an-agent/${slug}`;
 
@@ -83,8 +83,8 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
       />
 
       <PageHero
-        eyebrow="World Direct Link, Corp. — Authorized Money Transmission Location"
-        title={loc.businessName ?? `World Direct Link Agent — ${place}`}
+        eyebrow="World Direct Link, Corp. - Authorized Money Transmission Location"
+        title={loc.businessName ?? `World Direct Link Agent - ${place}`}
         subtitle={`Send money to Somalia, Ethiopia, across Africa and the Middle East from ${place || 'this location'}.`}
       />
 
@@ -100,14 +100,14 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
         <p>
           This is an authorized <strong>{company.legalName}</strong> agent location offering licensed
           money-transmission services{place ? ` in ${place}` : ''}. Visit us to send money to Somalia,
-          Ethiopia, the Horn of Africa, all of Africa and the Middle East — with cash pickup, bank
+          Ethiopia, the Horn of Africa, and other countries across Africa and the Middle East - with cash pickup, bank
           deposit and mobile wallet payout options.
         </p>
 
         <FactTable
           rows={[
             { label: 'Location', value: locationDisplayName(loc) },
-            { label: 'Address', value: fullAddress(loc) || '—' },
+            { label: 'Address', value: fullAddress(loc) || 'Not listed' },
             {
               label: 'Phone',
               value: loc.publicPhone ? (

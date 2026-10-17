@@ -1,30 +1,74 @@
 /**
- * Removes the "affordable" pricing claim from page descriptions stored in the
- * CMS database (they override the code's descriptions in search results and
- * link previews). Only that phrase is rewritten; nothing else is touched.
+ * Rewrites specific marketing claims in content stored in the CMS database,
+ * which overrides the code's defaults on the live site (homepage blocks, page
+ * titles/descriptions used in search results, menu labels). Each entry is an
+ * exact phrase -> replacement; nothing else is touched.
  *
  * Idempotent - safe to re-run.  Run:  npm run content:cleanup
  */
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
-const FIND = /fast, affordable,? and reliable/gi;
-const REPLACE = 'fast and reliable';
 
-const fix = (text: string | null) => (text ? text.replace(FIND, (m) => (m[0] === 'F' ? 'Fast and reliable' : REPLACE)) : text);
+// Page titles / descriptions (search results and link previews).
+const META_FIXES: [RegExp | string, string][] = [
+  [/Fast, affordable,? and reliable/g, 'Fast and reliable'],
+  [/fast, affordable,? and reliable/g, 'fast and reliable'],
+  ['One link. Every way to deliver.', 'Cash pickup, bank deposit, and mobile wallet payout.'],
+  ['Grow with a trusted principal.', 'Grow your business with a licensed money transmitter.'],
+  ['Compliance you can count on.', 'How we meet our federal and state obligations.'],
+  ['Track Your Transfer', 'Check on Your Transfer'],
+  ['Check the status of a transfer using your transaction ID.', 'How to get an update on a transfer you have already sent.'],
+];
+
+// Stored page content (the homepage blocks). There is no online tracking, and
+// self-declared "trusted"/"worldwide" claims are replaced with plain facts.
+const BLOCK_FIXES: [string, string][] = [
+  ['Trusted by Families <em>Across the Globe</em>', 'Serving Families <em>Across Borders</em>'],
+  ['we work through trusted payout partners in receiving countries', 'we work through payout partners in receiving countries'],
+  ['"Trusted Service"', '"Since 1999"'],
+  ["The reliability you've known for decades.", 'Serving diaspora communities for over 25 years.'],
+  ['"Global Network"', '"Payout Network"'],
+  ['Our established worldwide payout network.', 'Cash pickup, bank deposit, and mobile wallet payout in the countries we serve.'],
+  ['Built on Trust, <em>Driven by Purpose</em>', 'What to Expect <em>From Us</em>'],
+  [' Real-time tracking keeps senders and recipients informed every step of the way.', ' Your receipt shows the date the money will be available.'],
+  ['technology, and a trusted brand.', 'technology, and the backing of a licensed money transmitter.'],
+  ['"Brand Trust"', '"Licensed Backing"'],
+];
+
+// Menu labels.
+const NAV_LABEL_FIXES: [string, string][] = [['Track Transfer', 'Check on a Transfer']];
+
+function apply(text: string | null, fixes: [RegExp | string, string][]): string | null {
+  if (!text) return text;
+  return fixes.reduce<string>((t, [from, to]) => (typeof from === 'string' ? t.split(from).join(to) : t.replace(from, to)), text);
+}
 
 async function main() {
-  const pages = await prisma.page.findMany({ select: { id: true, slug: true, description: true, seoDescription: true } });
   let changed = 0;
+
+  const pages = await prisma.page.findMany({ select: { id: true, slug: true, title: true, description: true, seoTitle: true, seoDescription: true, blocks: true } });
   for (const p of pages) {
-    const description = fix(p.description);
-    const seoDescription = fix(p.seoDescription);
-    if (description === p.description && seoDescription === p.seoDescription) continue;
-    await prisma.page.update({ where: { id: p.id }, data: { description, seoDescription } });
-    console.log(`Updated description for "${p.slug}"`);
+    const next = {
+      title: apply(p.title, META_FIXES) as string,
+      description: apply(p.description, META_FIXES),
+      seoTitle: apply(p.seoTitle, META_FIXES),
+      seoDescription: apply(p.seoDescription, META_FIXES),
+      blocks: apply(p.blocks, BLOCK_FIXES) as string,
+    };
+    const fields = (Object.keys(next) as (keyof typeof next)[]).filter((k) => next[k] !== p[k]);
+    if (!fields.length) continue;
+    await prisma.page.update({ where: { id: p.id }, data: next });
+    console.log(`Updated "${p.slug}": ${fields.join(', ')}`);
     changed++;
   }
-  console.log(changed ? `Content cleanup: ${changed} page(s) updated.` : 'Content cleanup: nothing to change.');
+
+  for (const [from, to] of NAV_LABEL_FIXES) {
+    const res = await prisma.navItem.updateMany({ where: { label: from }, data: { label: to } });
+    if (res.count) { console.log(`Renamed ${res.count} menu item(s): "${from}" -> "${to}"`); changed += res.count; }
+  }
+
+  console.log(changed ? `Content cleanup: ${changed} change(s).` : 'Content cleanup: nothing to change.');
 }
 
 main()

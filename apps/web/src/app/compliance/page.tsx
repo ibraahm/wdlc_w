@@ -20,7 +20,7 @@ export default async function CompliancePage() {
       <PageHero
         eyebrow="Compliance"
         title="Compliance & Anti-Money Laundering"
-        subtitle="Compliance you can count on."
+        subtitle="How we meet our federal and state obligations."
       />
 
       <Section>

@@ -76,7 +76,7 @@ export default async function LicensesPage() {
             { value: company.nmls, label: 'NMLS Unique ID' },
             { value: String(activeJurisdictionCount), label: 'Licensed Jurisdictions' },
             { value: 'Registered', label: 'FinCEN MSB' },
-            { value: '1999', label: 'Trusted Since' },
+            { value: '1999', label: 'Founded' },
           ]}
         />
 
@@ -84,8 +84,7 @@ export default async function LicensesPage() {
           <SectionHeading title="Licenses & Registrations" />
           <p className="max-w-3xl text-lg text-gray-700 leading-relaxed mb-6">
             {company.legalName} is a FinCEN-registered Money Services Business and a state-licensed
-            money transmitter. Our NMLS unique identifier is {company.nmls}. You don&rsquo;t have to
-            take our word for it — verify our credentials directly with the regulators below.
+            money transmitter. Our NMLS unique identifier is {company.nmls}. You can verify our credentials directly with the regulators below.
           </p>
           <div className="mb-8 flex flex-wrap gap-3">
             <ButtonPrimary href={NMLS_RECORD_URL} external>
@@ -127,7 +126,7 @@ export default async function LicensesPage() {
       {/* ── Fraud awareness ────────────────────────────────────────────────── */}
       <Section className="bg-[#f7f5ef]">
         <Callout variant="warning">
-          <strong>Protect yourself from fraud.</strong> A money transfer is like cash — once funds are
+          <strong>Protect yourself from fraud.</strong> A money transfer is like cash - once funds are
           picked up, they usually cannot be recovered. Never send money to someone you haven&rsquo;t met
           in person, or to claim a prize, loan, job, or unexpected refund. If you believe you are the
           target of a scam, stop and call us immediately at <strong>{company.tollFree}</strong>.

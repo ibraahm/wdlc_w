@@ -54,7 +54,7 @@ export default async function ServicesPage() {
       <PageHero
         eyebrow="Services"
         title="Our Services"
-        subtitle="One link. Every way to deliver."
+        subtitle="Cash pickup, bank deposit, and mobile wallet payout."
       />
 
       <Section>
@@ -102,8 +102,8 @@ export default async function ServicesPage() {
             subtitle="Check the status of a transfer you've already started."
           />
           <div className="mt-6 max-w-md">
-            <Card title="Track Transfer" href="/services/track">
-              Look up the status of a transfer using your transaction ID.
+            <Card title="Check on a Transfer" href="/services/track">
+              How to get an update on a transfer you have already sent.
             </Card>
           </div>
         </Container>

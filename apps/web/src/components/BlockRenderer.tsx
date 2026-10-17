@@ -322,7 +322,7 @@ function HomeAboutBlock({ props }: { props: Record<string, unknown> }) {
       <div className="wdl-container wdl-about-grid">
         <div>
           {!!str(props.label) && <p className="wdl-label">{str(props.label)}</p>}
-          <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Trusted by Families <em>Across the Globe</em>'), HEADING_ALLOW) }} />
+          <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Serving Families <em>Across Borders</em>'), HEADING_ALLOW) }} />
           {lines(props.body).map((p, i) => <p className="wdl-body-text" key={i}>{p}</p>)}
           {stats.length > 0 && (
             <div className="wdl-about-stats">
@@ -348,7 +348,7 @@ function HomeWhyBlock({ props }: { props: Record<string, unknown> }) {
       <div className="wdl-container">
         <div style={{ marginBottom: 48 }}>
           {!!str(props.label) && <p className="wdl-label">{str(props.label)}</p>}
-          <h2 className="wdl-headline wdl-em" style={{ margin: 0 }} dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Built on Trust, <em>Driven by Purpose</em>'), HEADING_ALLOW) }} />
+          <h2 className="wdl-headline wdl-em" style={{ margin: 0 }} dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'What to Expect <em>From Us</em>'), HEADING_ALLOW) }} />
         </div>
         <div className="wdl-why-grid">
           {items.map((item, i) => (

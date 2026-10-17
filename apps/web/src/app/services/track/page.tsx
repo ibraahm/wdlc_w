@@ -2,10 +2,10 @@ import {
   PageHero,
   Section,
   Container,
+  Steps,
   CtaBand,
   ButtonOnDark,
 } from '@/components/ui';
-import ContactForm from '@/components/ContactForm';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -13,11 +13,14 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('services/track');
   return cmsMetadata(page, {
-    title: 'Track Your Transfer | World Direct Link',
-    description: 'Check the status of a transfer using your transaction ID, or contact us toll-free for help.',
+    title: 'Check on Your Transfer | World Direct Link',
+    description: 'How to get an update on a transfer you have already sent, and how to report a problem.',
   });
 }
 
+// There is no online tracking system: transfers are handled by the agent
+// location that sent them. This page says so plainly and gives the real ways
+// to get an update - it must not present a lookup form that does nothing.
 export default async function TrackPage() {
   const cmsPage = await getCmsPage('services/track');
   const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
@@ -25,43 +28,50 @@ export default async function TrackPage() {
     <>
       {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
         <>
-      <PageHero eyebrow="Services" title="Track Your Transfer" />
+      <PageHero eyebrow="Services" title="Check on Your Transfer" />
 
       <Section>
         <Container>
           <p className="max-w-3xl text-lg text-gray-700">
-            Check the status of a transfer using your transaction ID. For help, contact the
-            authorized delegate location where you sent your transfer or call us toll-free.
+            Your transfer is handled by the World Direct Link agent location where you sent it. Keep your
+            receipt - it shows your transaction number and the date the money will be available.
           </p>
 
-          <div className="mt-10 max-w-xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-            <h2 className="text-xl font-semibold text-gray-900">Track a transfer</h2>
-            <div className="mt-6">
-              <ContactForm
-                fields={[
-                  { name: 'transactionId', label: 'Transaction ID', type: 'text', required: true },
-                  {
-                    name: 'senderRef',
-                    label: 'Sender phone or last name',
-                    type: 'text',
-                    required: true,
-                  },
-                ]}
-                submitLabel="Check Status" action="track_transfer"
-                successMessage="Thanks - if your transaction is found, status details will be shown here. For immediate help, call 800-939-7185."
-              />
-            </div>
+          <div className="mt-10 max-w-2xl">
+            <Steps
+              items={[
+                {
+                  title: 'Ask the agent location',
+                  body: 'Contact the location where you sent the transfer. Its address and phone number are on your receipt.',
+                },
+                {
+                  title: 'Call us',
+                  body: (
+                    <>
+                      Call <strong>{company.tollFree}</strong> with your receipt or transaction number, the date you sent
+                      the money, and the recipient&apos;s name.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Report a problem',
+                  body: (
+                    <>
+                      If the money didn&apos;t arrive or something is wrong, report it on our{' '}
+                      <a href="/compliance/report#your-rights" className="underline font-medium">complaint page</a>. You have
+                      180 days from the date the money was promised to be available.
+                    </>
+                  ),
+                },
+              ]}
+            />
           </div>
-
-          <p className="mt-6 max-w-xl text-sm text-gray-600">
-            Don&apos;t have your transaction ID? Call {company.tollFree} with your sending date
-            and recipient details.
-          </p>
         </Container>
       </Section>
 
       <CtaBand heading="Need help?">
         <ButtonOnDark href="/support/contact">Contact Us</ButtonOnDark>
+        <ButtonOnDark href="/compliance/report">Report a Problem</ButtonOnDark>
       </CtaBand>
         </>
       )}

@@ -41,7 +41,7 @@ const faqs = [
   },
   {
     q: 'How do I track a transfer?',
-    a: 'Use your transaction ID - found on your receipt - at our Track Transfer page, or call 800-939-7185 for immediate help.',
+    a: 'Contact the agent location where you sent it (their details are on your receipt), or call 800-939-7185 with your receipt. If something is wrong, you can report it on our complaint page - see Check on a Transfer for the steps.',
   },
   {
     q: 'Why might my recipient get less than I sent?',

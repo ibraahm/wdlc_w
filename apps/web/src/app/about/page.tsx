@@ -68,7 +68,7 @@ export default async function AboutPage() {
             Business (MSB) with the U.S. Department of the Treasury&apos;s Financial
             Crimes Enforcement Network (FinCEN). Our services are offered exclusively
             in U.S. dollars through our authorized delegate network, with payouts
-            delivered through our trusted foreign correspondent network. Each delegate is vetted,
+            delivered through our foreign correspondent network. Each delegate is vetted,
             trained, and held to our compliance standards to protect every sender and receiver.
           </p>
         </div>
@@ -78,7 +78,7 @@ export default async function AboutPage() {
             stats={[
               { value: `Licensed in ${activeJurisdictionCount} U.S. jurisdictions`, label: 'Money transmitter' },
               { value: 'Since 1999', label: 'Serving diaspora families' },
-              { value: 'Trusted', label: 'Correspondent network' },
+              { value: 'FinCEN', label: 'Registered MSB' },
             ]}
           />
         </div>
@@ -108,8 +108,7 @@ export default async function AboutPage() {
           We are dedicated to providing fast and reliable money transfer
           services to immigrants, refugees, and diaspora communities who support their
           families and loved ones. Through our correspondent network, we reach regions
-          where traditional financial institutions do not operate. Our success is
-          measured by clients choosing us for our price, service, and expertise.
+          where traditional financial institutions do not operate.
         </Callout>
       </Section>
 
