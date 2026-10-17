@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import sanitizeHtml from 'sanitize-html';
 import { PageHero, Section, Callout, CtaBand, ButtonOnDark, ButtonPrimary } from '@/components/ui';
 import NetworkMap from '@/components/NetworkMap';
@@ -472,7 +472,8 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number, 
   }
 }
 
-export default function BlockRenderer({ blocks, heroAside }: { blocks: unknown; heroAside?: ReactNode }) {
+// `afterHero` is rendered directly below the HomeHero block (the key-market strip).
+export default function BlockRenderer({ blocks, heroAside, afterHero }: { blocks: unknown; heroAside?: ReactNode; afterHero?: ReactNode }) {
   const normalised = normalise(blocks);
   if (normalised.length === 0) return null;
 
@@ -485,9 +486,10 @@ export default function BlockRenderer({ blocks, heroAside }: { blocks: unknown; 
         // Spacer has no design options - render bare.
         if (block.type === 'Spacer') return <div key={i}>{inner}</div>;
         return (
-          <LayoutWrap key={i} props={block.props}>
-            {inner}
-          </LayoutWrap>
+          <Fragment key={i}>
+            <LayoutWrap props={block.props}>{inner}</LayoutWrap>
+            {block.type === 'HomeHero' && afterHero}
+          </Fragment>
         );
       })}
     </div>

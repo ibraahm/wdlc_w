@@ -69,21 +69,28 @@ export const utilityNav: { label: string; href: string }[] = [
 ];
 
 // Primary header navigation
+// Send Money leads (our main customer action); Licenses lives in the utility bar.
 export const headerNav: NavNode[] = [
+  {
+    label: 'Send Money',
+    href: '/send-money',
+    children: [
+      { label: 'Somalia', href: '/send-money/usa-to-somalia' },
+      { label: 'Kenya', href: '/send-money/usa-to-kenya' },
+      { label: 'East Africa', href: '/send-money/east-africa' },
+      { label: 'Africa', href: '/send-money/africa' },
+      { label: 'All Countries', href: '/send-money' },
+    ],
+  },
   {
     label: 'About Us',
     href: '/about',
-  },
-  {
-    label: 'Licenses',
-    href: '/licenses',
   },
   {
     label: 'Services',
     href: '/services',
     children: [
       { label: 'Services Overview', href: '/services' },
-      { label: 'Send Money', href: '/send-money' },
       { label: 'Payout Methods', href: '/services#payout-methods' },
       { label: 'Check on a Transfer', href: '/services/track' },
     ],

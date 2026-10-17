@@ -6,6 +6,8 @@ import { getCorridors, toWidgetCountries } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
 import { jsonLdScript } from '@/lib/locations-seo';
+import Link from 'next/link';
+import { regionCorridors } from '@/lib/regions';
 
 const HOME_TITLE = 'Send Money to Somalia, Kenya & East Africa from the USA | World Direct Link';
 const HOME_DESCRIPTION =
@@ -53,13 +55,34 @@ export default async function HomePage() {
     />
   ) : undefined;
 
+  // Direct links to our key markets right under the hero.
+  const keyMarkets = cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 3) : [];
+  const marketStrip = keyMarkets.length > 0 ? (
+    <nav aria-label="Popular destinations" className="border-b border-[#e4e9ef] bg-white">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-4 sm:gap-3">
+        <span className="mr-1 text-xs font-semibold uppercase tracking-[0.16em] text-ink/50">Send money to</span>
+        {keyMarkets.map((c) => (
+          <Link key={c.slug} href={`/send-money/${c.slug}`} className="rounded-full border border-[#e4e9ef] px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
+            {c.name}
+          </Link>
+        ))}
+        <Link href="/send-money/east-africa" className="rounded-full border border-[#e4e9ef] px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
+          East Africa
+        </Link>
+        <Link href="/send-money" className="px-2 py-1.5 text-sm font-semibold text-primary hover:underline">
+          All countries →
+        </Link>
+      </div>
+    </nav>
+  ) : undefined;
+
   return (
     <>
       {/* Site-wide brand entity - one authoritative Organization + WebSite node. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteJsonLd()) }} />
 
-      <BlockRenderer blocks={blocks} heroAside={widget} />
+      <BlockRenderer blocks={blocks} heroAside={widget} afterHero={marketStrip} />
     </>
   );
 }

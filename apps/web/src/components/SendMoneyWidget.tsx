@@ -37,8 +37,10 @@ function methodsFor(c?: WidgetCountry): string[] {
   return Array.from(new Set(c.payoutTypes.map((t) => PAYOUT_LABELS[t] ?? t)));
 }
 
+// Flags are served from /public/flags (flag-icons 7.2.3, MIT; see LICENSE.txt
+// there) - one per country in lib/country-facts.ts.
 function flagUrl(iso2?: string): string | null {
-  return iso2 ? `https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/${iso2.toLowerCase()}.svg` : null;
+  return iso2 ? `/flags/${iso2.toLowerCase()}.svg` : null;
 }
 
 /**
@@ -96,7 +98,7 @@ export default function SendMoneyWidget({
   const methods = methodsFor(country);
   const [method, setMethod] = useState('');
   const activeMethod = methods.includes(method) ? method : methods[0] ?? '';
-  // A flag that fails to load (CDN blocked/slow) is dropped rather than shown
+  // A flag that fails to load is dropped rather than shown
   // broken. It renders only after hydration so the onError handler is attached
   // before the image can fail.
   const [mounted, setMounted] = useState(false);

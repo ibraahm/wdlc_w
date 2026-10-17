@@ -4,7 +4,10 @@
  * points their menu entries at the new home or removes entries that duplicate
  * one that already exists. Nothing else in the menus is touched.
  *
- * Idempotent: guarded by a run-once marker, and safe to re-run.
+ * A second step puts Send Money first in the header (with our key corridors)
+ * and drops the header's duplicate Licenses link (it stays in the top bar).
+ *
+ * Idempotent: each step is guarded by a run-once marker, and safe to re-run.
  * Run:  npm run nav:consolidate
  */
 import { PrismaClient } from '@prisma/client';
@@ -28,7 +31,14 @@ const REMOVE = [
   '/about/company',
 ];
 
+const MARKER_SEND_MONEY = '__seed__:nav.send-money.2026-10';
+
 async function main() {
+  await consolidatePages();
+  await sendMoneyFirst();
+}
+
+async function consolidatePages() {
   if (await prisma.siteSetting.findUnique({ where: { key: MARKER } })) {
     console.log('Menu consolidation already applied - nothing to do.');
     return;
@@ -51,6 +61,49 @@ async function main() {
 
   await prisma.siteSetting.create({ data: { key: MARKER, value: JSON.stringify(new Date().toISOString()) } });
   console.log('Menu consolidation applied.');
+}
+
+async function sendMoneyFirst() {
+  if (await prisma.siteSetting.findUnique({ where: { key: MARKER_SEND_MONEY } })) {
+    console.log('Send Money menu already applied - nothing to do.');
+    return;
+  }
+  const header = await prisma.navItem.findMany({ where: { location: 'HEADER' }, orderBy: { order: 'asc' } });
+  const top = header.filter((n) => !n.parentId);
+  if (top.length === 0) {
+    // No stored header menu: the site uses the built-in one, which already has this.
+    console.log('No stored header menu - nothing to change.');
+  } else {
+    // Licenses: keep it in the top bar only.
+    const inUtility = await prisma.navItem.count({ where: { location: 'UTILITY', href: '/licenses' } });
+    for (const n of top.filter((t) => t.href === '/licenses')) {
+      if (!inUtility || header.some((c) => c.parentId === n.id)) continue;
+      await prisma.navItem.delete({ where: { id: n.id } });
+      console.log('Removed the header Licenses link (still in the top bar)');
+    }
+
+    if (!top.some((t) => t.href === '/send-money')) {
+      // The old Services > Send Money sub-item becomes redundant.
+      const sub = await prisma.navItem.deleteMany({ where: { location: 'HEADER', href: '/send-money', parentId: { not: null } } });
+      if (sub.count) console.log('Removed Services > Send Money (now top-level)');
+
+      const first = Math.min(...top.map((t) => t.order)) - 1;
+      const parent = await prisma.navItem.create({ data: { label: 'Send Money', href: '/send-money', location: 'HEADER', order: first } });
+      const live = new Set((await prisma.networkCountry.findMany({ where: { active: true }, select: { name: true } })).map((c) => c.name));
+      const children = [
+        ...(live.has('Somalia') ? [{ label: 'Somalia', href: '/send-money/usa-to-somalia' }] : []),
+        ...(live.has('Kenya') ? [{ label: 'Kenya', href: '/send-money/usa-to-kenya' }] : []),
+        { label: 'East Africa', href: '/send-money/east-africa' },
+        { label: 'Africa', href: '/send-money/africa' },
+        { label: 'All Countries', href: '/send-money' },
+      ];
+      await prisma.navItem.createMany({
+        data: children.map((c, i) => ({ ...c, location: 'HEADER', order: i, parentId: parent.id })),
+      });
+      console.log(`Added Send Money to the header with ${children.length} sub-items`);
+    }
+  }
+  await prisma.siteSetting.create({ data: { key: MARKER_SEND_MONEY, value: JSON.stringify(new Date().toISOString()) } });
 }
 
 main()
