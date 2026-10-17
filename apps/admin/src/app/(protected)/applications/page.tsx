@@ -2,7 +2,6 @@ import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { apiListApplications, apiGetDocuSignConfig, type AgentApplication } from '@/lib/api';
 import ApplicationsManager from '@/components/ApplicationsManager';
-import OnboardingFlow from '@/components/OnboardingFlow';
 
 export default async function ApplicationsPage({
   searchParams,
@@ -49,8 +48,6 @@ export default async function ApplicationsPage({
           Review public Become an Agent submissions, confirm the owner and address details, and approve qualified leads into due diligence.
         </p>
       </div>
-
-      <OnboardingFlow active="applications" />
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

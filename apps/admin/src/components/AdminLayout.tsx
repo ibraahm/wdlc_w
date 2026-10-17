@@ -8,27 +8,18 @@ import type { AdminUser } from '@/lib/api';
 import GlobalSearch from './GlobalSearch';
 import { roleLabel } from '@/lib/roles';
 
-type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
-type NavGroup = { heading: string; items: NavItem[] };
+// The sidebar lists sections; a section's pages appear as tabs above the page.
+type Tab = { href: string; label: string };
+type Section = { label: string; icon: keyof typeof ICONS; tabs: Tab[] };
 
 // 24px line icons (stroke paths).
 const ICONS = {
   dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
-  analytics: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
-  applications: 'M9 3h6v3H9zM8 5H5v16h14V5h-3M8 12h8M8 16h5',
-  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   store: 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6',
-  people: 'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
-  building: 'M4 21V5l8-3v19M12 8l8 3v10M2 21h20M8 9h.01M8 13h.01M8 17h.01M16 14h.01M16 18h.01',
-  news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5',
   inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',
-  pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3',
-  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   menu: 'M4 6h16M4 12h16M4 18h16',
   settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
-  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
-  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',
   close: 'M6 6l12 12M18 6L6 18',
 };
 
@@ -42,56 +33,59 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
 
 // Agent Requests and Agent Training were fed by the agent portal, which is
 // retired (see the archive/portal branch); their pages remain but are off the menu.
-const NAV_GROUPS: NavGroup[] = [
+const SECTIONS: Section[] = [
   {
-    heading: 'Overview',
-    items: [
-      { href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-      { href: '/analytics', label: 'Analytics', icon: 'analytics' },
+    label: 'Dashboard',
+    icon: 'dashboard',
+    tabs: [
+      { href: '/dashboard', label: 'Overview' },
+      { href: '/analytics', label: 'Visitor Analytics' },
     ],
   },
   {
-    heading: 'Agents',
-    items: [
-      { href: '/applications', label: 'Applications', icon: 'applications' },
-      { href: '/agent-dd', label: 'Due Diligence', icon: 'shield' },
-      { href: '/branches', label: 'Active Agents', icon: 'store' },
-      { href: '/tellers', label: 'Tellers', icon: 'people' },
-      { href: '/regional-offices', label: 'Regional Offices', icon: 'building' },
+    label: 'Agents',
+    icon: 'store',
+    tabs: [
+      { href: '/applications', label: 'Applications' },
+      { href: '/agent-dd', label: 'Due Diligence' },
+      { href: '/branches', label: 'Active Agents' },
+      { href: '/tellers', label: 'Tellers' },
+      { href: '/regional-offices', label: 'Regional Offices' },
+    ],
+  },
+  { label: 'Inbox', icon: 'inbox', tabs: [{ href: '/submissions', label: 'Submissions' }] },
+  {
+    label: 'Website',
+    icon: 'globe',
+    tabs: [
+      { href: '/news', label: 'News & Press' },
+      { href: '/agents', label: 'Agent Locations' },
+      { href: '/network', label: 'Network Map' },
+      { href: '/partners', label: 'Partners' },
+      { href: '/navigation', label: 'Menus' },
     ],
   },
   {
-    heading: 'Website',
-    items: [
-      { href: '/news', label: 'News & Press', icon: 'news' },
-      { href: '/submissions', label: 'Submissions', icon: 'inbox' },
-      { href: '/agents', label: 'Agent Locations', icon: 'pin' },
-      { href: '/network', label: 'Network Map', icon: 'globe' },
-      { href: '/partners', label: 'Partners', icon: 'link' },
-      { href: '/navigation', label: 'Menus', icon: 'menu' },
-    ],
-  },
-  {
-    heading: 'Administration',
-    items: [
-      { href: '/settings', label: 'Settings', icon: 'settings' },
-      { href: '/users', label: 'Users', icon: 'user' },
-      { href: '/audit', label: 'Audit Log', icon: 'clock' },
+    label: 'Settings',
+    icon: 'settings',
+    tabs: [
+      { href: '/settings', label: 'General' },
+      { href: '/users', label: 'Users' },
+      { href: '/audit', label: 'Audit Log' },
     ],
   },
 ];
 
-// Pages limited to specific roles (others won't see the nav item).
+// Pages limited to specific roles (others won't see the tab).
 const ROLE_RESTRICTED_HREFS: Record<string, string[]> = {
   '/audit': ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'AUDITOR'],
 };
 // Regional officers get a reduced, region-scoped menu.
 const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd']);
 
-const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
-// Breadcrumbs only appear below section landing pages (on a landing page they
-// would just repeat the page heading).
-const LANDING_PATHS = new Set(ALL_ITEMS.map((i) => i.href));
+const ALL_TABS = SECTIONS.flatMap((s) => s.tabs);
+// Tabs and no breadcrumbs on these; breadcrumbs (no tabs) on pages below them.
+const LANDING_PATHS = new Set(ALL_TABS.map((t) => t.href));
 
 // Public website URL. Prefer the build-time env; otherwise derive it from the
 // current host at runtime (strip a leading admin./secure./portal./www. label →
@@ -167,16 +161,17 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
   const [siteUrl, setSiteUrl] = useState(process.env.NEXT_PUBLIC_WEB_URL || '');
   useEffect(() => { setSiteUrl(publicSiteUrl()); }, []);
 
-  const navGroups: NavGroup[] = NAV_GROUPS
-    .map((g) => ({
-      ...g,
-      items: g.items.filter((i) =>
-        (user.role !== 'REGIONAL_OFFICER' || OFFICER_HREFS.has(i.href)) &&
-        (!ROLE_RESTRICTED_HREFS[i.href] || ROLE_RESTRICTED_HREFS[i.href].includes(user.role))),
+  const sections = SECTIONS
+    .map((sec) => ({
+      ...sec,
+      tabs: sec.tabs.filter((t) =>
+        (user.role !== 'REGIONAL_OFFICER' || OFFICER_HREFS.has(t.href)) &&
+        (!ROLE_RESTRICTED_HREFS[t.href] || ROLE_RESTRICTED_HREFS[t.href].includes(user.role))),
     }))
-    .filter((g) => g.items.length > 0);
+    .filter((sec) => sec.tabs.length > 0);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  const current = sections.find((sec) => sec.tabs.some((t) => isActive(t.href)));
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -197,7 +192,7 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
     const segments = pathname.split('/').filter(Boolean);
     return segments.map((seg, i) => {
       const path = '/' + segments.slice(0, i + 1).join('/');
-      const navLabel = ALL_ITEMS.find((it) => it.href === path)?.label;
+      const navLabel = ALL_TABS.find((t) => t.href === path)?.label;
       const label =
         navLabel ??
         (seg === 'new'
@@ -218,27 +213,24 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
 
   const nav = (
     <nav className="admin-nav" aria-label="Main navigation">
-      {navGroups.map((group) => (
-        <div key={group.heading}>
-          <div className="admin-nav-heading">{group.heading}</div>
-          {group.items.map((item) => {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`admin-nav-link ${active ? 'is-active' : ''}`}
-              >
-                <Icon name={item.icon} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+      {sections.map((sec) => {
+        const active = sec === current;
+        return (
+          <Link
+            key={sec.label}
+            href={sec.tabs[0].href}
+            aria-current={active ? 'page' : undefined}
+            className={`admin-nav-link ${active ? 'is-active' : ''}`}
+          >
+            <Icon name={sec.icon} />
+            {sec.label}
+          </Link>
+        );
+      })}
     </nav>
   );
+
+  const showTabs = current && current.tabs.length > 1 && LANDING_PATHS.has(pathname);
 
   return (
     <div className="admin-layout">
@@ -293,7 +285,18 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
           </div>
         </header>
 
-        <main id="admin-main" className="admin-content">{children}</main>
+        <main id="admin-main" className="admin-content">
+          {showTabs && (
+            <nav className="admin-tabs" aria-label={`${current.label} sections`}>
+              {current.tabs.map((t) => (
+                <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? 'page' : undefined} className="admin-tab">
+                  {t.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

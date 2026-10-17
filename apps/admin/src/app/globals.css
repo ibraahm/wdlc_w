@@ -78,12 +78,7 @@ a { color: inherit; text-decoration: none; }
 .admin-sidebar-brand-name { display: block; color: var(--ivory); font-size: 0.9rem; font-weight: 700; line-height: 1.2; }
 .admin-sidebar-brand-sub { display: block; color: rgba(250,250,247,0.45); font-size: 0.7rem; font-weight: 500; }
 
-.admin-nav { flex: 1; overflow-y: auto; padding: 8px 10px 16px; }
-.admin-nav-heading {
-  margin: 16px 10px 6px;
-  color: rgba(250,250,247,0.38);
-  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-}
+.admin-nav { flex: 1; overflow-y: auto; padding: 14px 10px 16px; display: flex; flex-direction: column; gap: 2px; }
 .admin-nav-link {
   position: relative;
   display: flex; align-items: center; gap: 10px;
@@ -120,6 +115,19 @@ a { color: inherit; text-decoration: none; }
 .admin-hamburger { display: none; border: 1px solid var(--line); background: var(--surface); color: var(--navy); }
 .admin-drawer-close svg,
 .admin-hamburger svg { width: 18px; height: 18px; }
+
+/* Tabs for the pages inside the current section. */
+.admin-tabs {
+  display: flex; gap: 4px; overflow-x: auto;
+  margin: -8px 0 24px; border-bottom: 1px solid var(--line);
+}
+.admin-tab {
+  flex-shrink: 0; padding: 10px 12px; margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted); font-size: 0.86rem; font-weight: 600; white-space: nowrap;
+}
+.admin-tab:hover { color: var(--navy); }
+.admin-tab[aria-current='page'] { color: var(--navy); border-bottom-color: var(--gold); }
 
 /* Top bar and content */
 .admin-main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
