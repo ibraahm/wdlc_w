@@ -5,12 +5,12 @@ import { getCmsSetting } from './cms';
 // so the "fee" line is a call to action, not a dollar figure - set in admin.
 export type SendMoneyConfig = {
   enabled: boolean;
-  transferTime: string; // e.g. "Within minutes"
+  transferTime: string; // e.g. "Typically within minutes"
   feeNote: string; // e.g. "Confirmed at your agent"
 };
 
 export const SEND_MONEY_DEFAULTS: Omit<SendMoneyConfig, 'enabled'> = {
-  transferTime: 'Within minutes',
+  transferTime: 'Typically within minutes',
   feeNote: 'Confirmed at your agent',
 };
 

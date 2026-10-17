@@ -30,7 +30,7 @@ export const defaultHomeBlocks = {
         body: 'World Direct Link, Corp. has been connecting people with their loved ones since 1999. From our headquarters in Stone Mountain, Georgia, we operate from the United States in the states where we are licensed.\nFor international payouts, we work through payout partners in receiving countries and continue to seek additional partners to expand reliable service for customers and families.',
         image: '',
         stats: [
-          { title: 'Fast Transfers', desc: 'Most transfers are ready for payout within minutes.' },
+          { title: 'Fast Transfers', desc: 'Typically ready for pickup or deposit within minutes, subject to compliance review.' },
           { title: 'Since 1999', desc: "Serving diaspora communities for over 25 years." },
           { title: 'Payout Network', desc: 'Cash pickup, bank deposit, and mobile wallet payout in the countries we serve.' },
         ],
@@ -51,7 +51,7 @@ export const defaultHomeBlocks = {
         label: 'Why World Direct Link',
         headingHtml: 'What to Expect <em>From Us</em>',
         items: [
-          { title: 'Speed', desc: 'Most transfers complete within minutes. Your receipt shows the date the money will be available.' },
+          { title: 'Speed', desc: 'Transfers are typically ready for pickup or deposit within minutes, subject to compliance review. Your receipt shows the date the money will be available.' },
           { title: 'Security', desc: 'Every transfer is screened against OFAC sanctions lists regardless of amount, and monitored under our BSA/AML compliance program.' },
           { title: 'Compliance', desc: 'World Direct Link is a FinCEN-registered MSB and state-licensed money transmitter in the states where we operate. Authorized delegates in our network are vetted, trained, and monitored under our compliance program.' },
           { title: 'Transparency', desc: 'Your exchange rate and all fees are disclosed to you up front at your authorized agent, before you pay - and again on your receipt.' },

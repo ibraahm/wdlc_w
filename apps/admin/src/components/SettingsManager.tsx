@@ -293,8 +293,8 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
           <FeatureText
             settingKey="sendMoney.transferTime"
             label="Widget - transfer time"
-            description="Shown in the widget's summary line (e.g. “Within minutes”). Keep it a general service description, not a guarantee."
-            value={readText(settings, 'sendMoney.transferTime', 'Within minutes')}
+            description="Shown in the widget's summary line (e.g. “Typically within minutes”). Keep it a general service description - no percentages or guarantees."
+            value={readText(settings, 'sendMoney.transferTime', 'Typically within minutes')}
             onChanged={applyText}
           />
           <FeatureText

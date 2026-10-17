@@ -51,7 +51,7 @@ export default function SendMoneyWidget({
   countries,
   presetSlug,
   ctaHref = '/find-an-agent',
-  transferTime = 'Within minutes',
+  transferTime = 'Typically within minutes',
   feeNote = 'Confirmed at your agent',
 }: {
   countries: WidgetCountry[];

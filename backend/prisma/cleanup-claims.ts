@@ -34,7 +34,13 @@ const BLOCK_FIXES: [string, string][] = [
   [' Real-time tracking keeps senders and recipients informed every step of the way.', ' Your receipt shows the date the money will be available.'],
   ['technology, and a trusted brand.', 'technology, and the backing of a licensed money transmitter.'],
   ['"Brand Trust"', '"Licensed Backing"'],
+  // Speed: no quantities ("most", percentages), and the compliance-review caveat.
+  ['Most transfers are ready for payout within minutes.', 'Typically ready for pickup or deposit within minutes, subject to compliance review.'],
+  ['Most transfers complete within minutes.', 'Transfers are typically ready for pickup or deposit within minutes, subject to compliance review.'],
 ];
+
+// Site settings left at their old default (an admin-chosen value is kept).
+const SETTING_FIXES: [string, string, string][] = [['sendMoney.transferTime', 'Within minutes', 'Typically within minutes']];
 
 // Menu labels.
 const NAV_LABEL_FIXES: [string, string][] = [['Track Transfer', 'Check on a Transfer']];
@@ -61,6 +67,15 @@ async function main() {
     await prisma.page.update({ where: { id: p.id }, data: next });
     console.log(`Updated "${p.slug}": ${fields.join(', ')}`);
     changed++;
+  }
+
+  for (const [key, from, to] of SETTING_FIXES) {
+    const row = await prisma.siteSetting.findUnique({ where: { key } });
+    if (row && row.value === JSON.stringify(from)) {
+      await prisma.siteSetting.update({ where: { key }, data: { value: JSON.stringify(to) } });
+      console.log(`Updated setting ${key}: "${from}" -> "${to}"`);
+      changed++;
+    }
   }
 
   for (const [from, to] of NAV_LABEL_FIXES) {
