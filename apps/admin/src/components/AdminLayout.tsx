@@ -8,49 +8,75 @@ import type { AdminUser } from '@/lib/api';
 import GlobalSearch from './GlobalSearch';
 import { roleLabel } from '@/lib/roles';
 
-// `match` widens the active state to a whole section (e.g. every /training page).
-type NavItem = { href: string; label: string; description: string; match?: string };
+type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
 type NavGroup = { heading: string; items: NavItem[] };
 
+// 24px line icons (stroke paths).
+const ICONS = {
+  dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+  analytics: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+  applications: 'M9 3h6v3H9zM8 5H5v16h14V5h-3M8 12h8M8 16h5',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  store: 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6',
+  people: 'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  building: 'M4 21V5l8-3v19M12 8l8 3v10M2 21h20M8 9h.01M8 13h.01M8 17h.01M16 14h.01M16 18h.01',
+  news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5',
+  inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',
+  pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',
+  close: 'M6 6l12 12M18 6L6 18',
+};
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+// Agent Requests and Agent Training were fed by the agent portal, which is
+// retired (see the archive/portal branch); their pages remain but are off the menu.
 const NAV_GROUPS: NavGroup[] = [
   {
     heading: 'Overview',
     items: [
-      { href: '/dashboard', label: 'Dashboard', description: 'Attention queue and recent activity' },
-      { href: '/analytics', label: 'Visitor Analytics', description: 'Web and admin traffic by country' },
+      { href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+      { href: '/analytics', label: 'Analytics', icon: 'analytics' },
     ],
   },
   {
-    // The agent lifecycle: lead -> due diligence -> live branch. Agent Requests
-    // and Agent Training were fed by the agent portal, which is retired (see
-    // the archive/portal branch); their pages remain but are off the menu.
     heading: 'Agents',
     items: [
-      { href: '/applications', label: 'Applications', description: 'Review new agent leads' },
-      { href: '/agent-dd', label: 'Due Diligence', description: 'Compliance files and review dates' },
-      { href: '/branches', label: 'Active Agents', description: 'Live branches and their staff' },
-      { href: '/tellers', label: 'Teller Applications', description: 'Branch employee applications and credentialing' },
-      { href: '/regional-offices', label: 'Regional Offices', description: 'Offices, their states, and assigned agents' },
+      { href: '/applications', label: 'Applications', icon: 'applications' },
+      { href: '/agent-dd', label: 'Due Diligence', icon: 'shield' },
+      { href: '/branches', label: 'Active Agents', icon: 'store' },
+      { href: '/tellers', label: 'Tellers', icon: 'people' },
+      { href: '/regional-offices', label: 'Regional Offices', icon: 'building' },
     ],
   },
   {
-    // Everything that appears on the public website, plus its form inbox.
     heading: 'Website',
     items: [
-      { href: '/news', label: 'News & Press', description: 'Newsroom and press release content' },
-      { href: '/submissions', label: 'Submissions', description: 'Public website form inbox' },
-      { href: '/agents', label: 'Agent Locations', description: 'Published public map locations' },
-      { href: '/network', label: 'Network Map', description: 'Country payout coverage and methods' },
-      { href: '/partners', label: 'Partners', description: 'Correspondent and partner network' },
-      { href: '/navigation', label: 'Navigation Menu', description: 'Header, utility, and footer menus' },
+      { href: '/news', label: 'News & Press', icon: 'news' },
+      { href: '/submissions', label: 'Submissions', icon: 'inbox' },
+      { href: '/agents', label: 'Agent Locations', icon: 'pin' },
+      { href: '/network', label: 'Network Map', icon: 'globe' },
+      { href: '/partners', label: 'Partners', icon: 'link' },
+      { href: '/navigation', label: 'Menus', icon: 'menu' },
     ],
   },
   {
     heading: 'Administration',
     items: [
-      { href: '/settings', label: 'Settings', description: 'Site settings and operational defaults' },
-      { href: '/users', label: 'Users', description: 'Admin users and access state' },
-      { href: '/audit', label: 'Audit Log', description: 'Every change, who and when, exportable' },
+      { href: '/settings', label: 'Settings', icon: 'settings' },
+      { href: '/users', label: 'Users', icon: 'user' },
+      { href: '/audit', label: 'Audit Log', icon: 'clock' },
     ],
   },
 ];
@@ -59,18 +85,13 @@ const NAV_GROUPS: NavGroup[] = [
 const ROLE_RESTRICTED_HREFS: Record<string, string[]> = {
   '/audit': ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'AUDITOR'],
 };
+// Regional officers get a reduced, region-scoped menu.
+const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd']);
 
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
-
-// Section landing pages. Breadcrumbs only appear below these (detail pages),
-// since on a landing page they would just repeat the page heading.
-const TRAINING_TABS = ['courses', 'assignments', 'compliance', 'exceptions', 'certificate', 'resources', 'reports'];
-const LANDING_PATHS = new Set([...ALL_ITEMS.map((i) => i.href), ...TRAINING_TABS.map((t) => `/training/${t}`)]);
-const CRUMB_OVERRIDES: Record<string, { label: string; href: string }> = {
-  '/training': { label: 'Training', href: '/training/courses' },
-};
-
-const NAV_OPEN_KEY = 'wdlc.admin.navOpen';
+// Breadcrumbs only appear below section landing pages (on a landing page they
+// would just repeat the page heading).
+const LANDING_PATHS = new Set(ALL_ITEMS.map((i) => i.href));
 
 // Public website URL. Prefer the build-time env; otherwise derive it from the
 // current host at runtime (strip a leading admin./secure./portal./www. label →
@@ -91,11 +112,6 @@ interface AdminLayoutProps {
   children: React.ReactNode;
   user: AdminUser;
 }
-
-// Regional officers get a reduced, region-scoped menu. Their only Training page
-// is Reports, so the Training entry points there for them.
-const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd', '/requests', '/training/courses', '/change-password']);
-const OFFICER_HREF_OVERRIDES: Record<string, string> = { '/training/courses': '/training/reports' };
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?';
@@ -151,50 +167,16 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
   const [siteUrl, setSiteUrl] = useState(process.env.NEXT_PUBLIC_WEB_URL || '');
   useEffect(() => { setSiteUrl(publicSiteUrl()); }, []);
 
-  const baseGroups: NavGroup[] = user.role === 'REGIONAL_OFFICER'
-    ? NAV_GROUPS.map((g) => ({
-        ...g,
-        items: g.items
-          .filter((i) => OFFICER_HREFS.has(i.href))
-          .map((i) => ({ ...i, href: OFFICER_HREF_OVERRIDES[i.href] ?? i.href })),
-      })).filter((g) => g.items.length > 0)
-    : NAV_GROUPS;
-  // Drop role-restricted items the current user can't open.
-  const navGroups: NavGroup[] = baseGroups
+  const navGroups: NavGroup[] = NAV_GROUPS
     .map((g) => ({
       ...g,
-      items: g.items.filter((i) => !ROLE_RESTRICTED_HREFS[i.href] || ROLE_RESTRICTED_HREFS[i.href].includes(user.role)),
+      items: g.items.filter((i) =>
+        (user.role !== 'REGIONAL_OFFICER' || OFFICER_HREFS.has(i.href)) &&
+        (!ROLE_RESTRICTED_HREFS[i.href] || ROLE_RESTRICTED_HREFS[i.href].includes(user.role))),
     }))
     .filter((g) => g.items.length > 0);
 
-  function isActive(item: NavItem | string) {
-    const base = typeof item === 'string' ? item : (item.match ?? item.href);
-    return pathname === base || pathname.startsWith(base + '/');
-  }
-
-  // Collapsible nav groups. The section you're in always opens, and whatever
-  // else you opened is remembered across pages and visits.
-  const autoOpen = navGroups.find((g) => g.items.some((i) => isActive(i)))?.heading ?? null;
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(autoOpen ? [autoOpen] : []));
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(NAV_OPEN_KEY) ?? '[]') as string[];
-      if (saved.length) setOpenGroups((prev) => new Set(Array.from(prev).concat(saved)));
-    } catch { /* storage unavailable - fall back to the active group only */ }
-  }, []);
-  function toggleGroup(heading: string) {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(heading)) next.delete(heading); else next.add(heading);
-      try { localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(Array.from(next))); } catch { /* ignore */ }
-      return next;
-    });
-  }
-  useEffect(() => {
-    if (autoOpen) {
-      setOpenGroups((prev) => (prev.has(autoOpen) ? prev : new Set(prev).add(autoOpen)));
-    }
-  }, [autoOpen]);
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -215,57 +197,46 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
     const segments = pathname.split('/').filter(Boolean);
     return segments.map((seg, i) => {
       const path = '/' + segments.slice(0, i + 1).join('/');
-      const override = CRUMB_OVERRIDES[path];
       const navLabel = ALL_ITEMS.find((it) => it.href === path)?.label;
       const label =
-        override?.label ??
         navLabel ??
         (seg === 'new'
           ? 'New'
           : seg.length > 24
             ? seg.slice(0, 21) + '...'
             : seg.replace(/-/g, ' '));
-      return { href: override?.href ?? path, label, last: i === segments.length - 1 };
+      return { href: path, label, last: i === segments.length - 1 };
     });
   }, [pathname]);
 
-  const renderNav = () => (
+  const brand = (
+    <div className="admin-sidebar-brand-text">
+      <span className="admin-sidebar-brand-name">World Direct Link</span>
+      <span className="admin-sidebar-brand-sub">Admin Console</span>
+    </div>
+  );
+
+  const nav = (
     <nav className="admin-nav" aria-label="Main navigation">
-      {navGroups.map((group) => {
-        const open = openGroups.has(group.heading);
-        const hasActive = group.items.some((i) => isActive(i));
-        return (
-          <div key={group.heading} className="admin-nav-group">
-            <button
-              type="button"
-              className="admin-nav-heading"
-              aria-expanded={open}
-              onClick={() => toggleGroup(group.heading)}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', background: 'none', border: 0, cursor: 'pointer', textAlign: 'left' }}
-            >
-              <span>{group.heading}{!open && hasActive ? ' •' : ''}</span>
-              <span aria-hidden="true" style={{ opacity: 0.55, fontSize: '0.7em', transition: 'transform .15s ease', transform: open ? 'rotate(90deg)' : 'none' }}>▶</span>
-            </button>
-            {open && group.items.map((item) => {
-              const active = isActive(item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={`${item.label}: ${item.description}`}
-                  className={`admin-nav-link ${active ? 'is-active' : ''}`}
-                >
-                  <span className="admin-nav-indicator" aria-hidden="true" />
-                  <span className="admin-nav-copy">
-                    <span className="admin-nav-label">{item.label}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        );
-      })}
+      {navGroups.map((group) => (
+        <div key={group.heading}>
+          <div className="admin-nav-heading">{group.heading}</div>
+          {group.items.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`admin-nav-link ${active ? 'is-active' : ''}`}
+              >
+                <Icon name={item.icon} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 
@@ -275,42 +246,23 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
 
       <aside className="admin-sidebar" aria-label="Admin navigation">
         <div className="admin-sidebar-brand">
-          <div>
-            <span className="admin-sidebar-brand-name">World Direct Link</span>
-            <span className="admin-sidebar-brand-sub">Admin Console</span>
-          </div>
+          <span className="admin-brand-mark" aria-hidden="true">WDL</span>
+          {brand}
         </div>
-        {renderNav()}
+        {nav}
       </aside>
 
       {drawerOpen && (
         <>
-          <div
-            className="admin-drawer-backdrop is-open"
-            onClick={() => setDrawerOpen(false)}
-            aria-hidden="true"
-          />
-          <aside
-            className="admin-drawer is-open"
-            aria-modal="true"
-            role="dialog"
-            aria-label="Admin menu"
-          >
+          <div className="admin-drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+          <aside className="admin-drawer" aria-modal="true" role="dialog" aria-label="Admin menu">
             <div className="admin-sidebar-brand">
-              <div>
-                <span className="admin-sidebar-brand-name">World Direct Link</span>
-                <span className="admin-sidebar-brand-sub">Admin Console</span>
-              </div>
-              <button
-                type="button"
-                className="admin-drawer-close"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close menu"
-              >
-                ✕
+              {brand}
+              <button type="button" className="admin-drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
+                <Icon name="close" />
               </button>
             </div>
-            {renderNav()}
+            {nav}
           </aside>
         </>
       )}
@@ -318,14 +270,8 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
       <div className="admin-main-area">
         <header className="admin-topbar">
           <div className="admin-topbar-left">
-            <button
-              type="button"
-              className="admin-hamburger"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open menu"
-              aria-expanded={drawerOpen}
-            >
-              Menu
+            <button type="button" className="admin-hamburger" onClick={() => setDrawerOpen(true)} aria-label="Open menu" aria-expanded={drawerOpen}>
+              <Icon name="menu" />
             </button>
             {crumbs.length > 0 && (
               <nav className="admin-breadcrumbs" aria-label="Breadcrumb">
