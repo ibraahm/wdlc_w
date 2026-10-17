@@ -2,49 +2,59 @@
 
 import { useEffect, useState } from 'react';
 
-// Widely-reported facts about the impact of remittances (World Bank / UN IFAD /
-// World Bank "Migration & Development Brief"). Phrased as general, well-known
-// context - not World Direct Link figures.
-const FACTS: { stat: string; text: string }[] = [
+// Published figures on remittances, each shown with its source and year.
+// Phrased as general context - not World Direct Link figures. When updating,
+// use the latest edition of the named source and change the year with it.
+const FACTS: { stat: string; text: string; source: string }[] = [
   {
-    stat: '$650B+',
-    text: 'Migrants send more than $650 billion home to family in low- and middle-income countries each year - more than these countries receive in foreign direct investment.',
+    stat: '$685B',
+    text: 'Migrants sent about $685 billion home to low- and middle-income countries in 2024 - more than those countries received in foreign direct investment and development aid combined.',
+    source: 'World Bank, 2024',
   },
   {
     stat: '~800M',
-    text: 'About one in nine people worldwide - roughly 800 million - are supported by money sent home by a family member working abroad.',
+    text: 'More than 200 million migrant workers send money home, supporting an estimated 800 million family members.',
+    source: 'IFAD (UN), 2024',
   },
   {
-    stat: '50%+',
-    text: 'Most remittances are spent on essentials: food, housing, school fees, and healthcare - often more than half goes directly to a family’s basic needs.',
+    stat: '~75%',
+    text: 'About three-quarters of the money families receive is spent on essentials: food, housing, school fees, and healthcare.',
+    source: 'IFAD (UN), 2024',
   },
   {
     stat: 'June 16',
     text: 'The United Nations marks June 16 as the International Day of Family Remittances, recognizing the contribution migrants make to their families and communities.',
+    source: 'UN General Assembly, 2018',
   },
   {
     stat: 'Half',
-    text: 'About half of all remittances go to rural areas, where these funds are a vital lifeline for households with the fewest financial options.',
+    text: 'Close to half of all remittances go to rural areas, where these funds are a vital lifeline for households with the fewest financial options.',
+    source: 'IFAD (UN), 2024',
   },
   {
-    stat: '$4B+',
-    text: 'Diaspora remittances are Kenya’s largest single source of foreign exchange - sending home more than the country earns from tea, coffee, or tourism.',
+    stat: '$5B',
+    text: 'Kenyans abroad sent about $5 billion home in 2025. Diaspora remittances have been Kenya’s largest source of foreign currency inflows since 2015.',
+    source: 'Central Bank of Kenya, 2025',
   },
   {
-    stat: '~35%',
-    text: 'In Somalia, money sent home by the diaspora is estimated to make up roughly a third of the entire economy - among the highest reliance on remittances anywhere in the world.',
+    stat: '~22%',
+    text: 'In Somalia, money sent home by the diaspora - about $2.7 billion - equaled roughly a fifth of the entire economy in 2024.',
+    source: 'Central Bank of Somalia, 2024',
   },
   {
     stat: '2007',
     text: 'East Africa leads the world in mobile money: since Kenya’s M-Pesa launched in 2007, sending and receiving funds by phone has become the everyday way families get support.',
+    source: 'Safaricom, 2007',
   },
   {
-    stat: '$1B+',
-    text: 'Remittances rank among Uganda’s top foreign-exchange earners, with the diaspora sending home over a billion dollars a year - rivaling the country’s coffee exports.',
+    stat: '$2.5B',
+    text: 'Ugandans abroad sent about $2.5 billion home in 2025 - rivaling the country’s coffee exports as a source of foreign exchange.',
+    source: 'Bank of Uganda, 2025',
   },
   {
     stat: '~8%',
-    text: 'Sending money to sub-Saharan Africa is still the most expensive in the world - averaging close to 8% in fees - so every reduction in cost means more reaching families across East Africa.',
+    text: 'Sub-Saharan Africa remains the most expensive region in the world to send money to, with fees averaging close to 8% on a $200 transfer.',
+    source: 'World Bank Remittance Prices Worldwide, 2025',
   },
 ];
 
@@ -121,7 +131,7 @@ export default function RemittanceFact() {
           />
         ))}
       </div>
-      <p style={{ marginTop: 14, fontSize: 11, color: 'rgba(255,255,255,.45)' }}>Sources: World Bank, UN IFAD</p>
+      <p key={`src-${i}`} style={{ marginTop: 14, fontSize: 11, color: 'rgba(255,255,255,.55)' }}>Source: {fact.source}</p>
 
       <style>{`@keyframes wdlFactFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}`}</style>
     </div>

@@ -46,7 +46,7 @@ async function main() {
   const settings: Record<string, unknown> = {
     siteName: 'World Direct Link',
     legalName: 'World Direct Link, Corp.',
-    tagline: 'A Quarter Century of Financial Excellence',
+    tagline: 'Sending Money Home Since 1999',
     nmlsId: '1119263',
     description: 'Licensed money transmitter headquartered in Stone Mountain, Georgia, serving diaspora families with reliable in-person money transfer services.',
     // Public site maintenance switch - set to true in admin → Settings to show

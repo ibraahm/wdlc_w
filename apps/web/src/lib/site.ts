@@ -4,7 +4,7 @@
 export const company = {
   legalName: 'World Direct Link, Corp.',
   shortName: 'World Direct Link',
-  tagline: 'A Quarter Century of Financial Excellence',
+  tagline: 'Sending Money Home Since 1999',
   nmls: '1119263',
   foundedDisplay: 'November 2, 1999',
   foundedState: 'Georgia',

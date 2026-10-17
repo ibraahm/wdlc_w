@@ -40,7 +40,10 @@ const BLOCK_FIXES: [string, string][] = [
 ];
 
 // Site settings left at their old default (an admin-chosen value is kept).
-const SETTING_FIXES: [string, string, string][] = [['sendMoney.transferTime', 'Within minutes', 'Typically within minutes']];
+const SETTING_FIXES: [string, string, string][] = [
+  ['sendMoney.transferTime', 'Within minutes', 'Typically within minutes'],
+  ['tagline', 'A Quarter Century of Financial Excellence', 'Sending Money Home Since 1999'],
+];
 
 // Menu labels.
 const NAV_LABEL_FIXES: [string, string][] = [['Track Transfer', 'Check on a Transfer']];
