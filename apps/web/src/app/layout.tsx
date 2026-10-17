@@ -3,7 +3,6 @@ import './globals.css';
 import Script from 'next/script';
 import SiteNav from '@/components/SiteNav';
 import Footer from '@/components/Footer';
-import MaintenanceScreen from '@/components/MaintenanceScreen';
 import VisitBeacon from '@/components/VisitBeacon';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
 import { company } from '@/lib/site';
@@ -22,10 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // When maintenance mode is on, replace the whole site with the notice.
-  const maintenance = await getCmsSetting<unknown>('maintenanceMode', false);
-  const maintenanceOn = maintenance === true || maintenance === 'true';
-
+  // Maintenance mode is handled by middleware.ts (with a team unlock).
   // Admin-controlled site notices (up to 3). Prefer the new `announcements`
   // array; fall back to the legacy single `announcement` object.
   const parse = (raw: unknown): unknown => {
@@ -55,9 +51,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body>
-        {maintenanceOn ? (
-          <MaintenanceScreen />
-        ) : (
         <>
         {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
@@ -169,7 +162,6 @@ window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
 })();
         `}</Script>
         </>
-        )}
       </body>
     </html>
   );

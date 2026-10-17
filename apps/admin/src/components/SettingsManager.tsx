@@ -15,7 +15,7 @@ const KNOWN: Record<string, { label: string; description: string }> = {
   contactEmail: { label: 'Contact email', description: 'Public-facing contact email address.' },
   contactPhone: { label: 'Contact phone', description: 'Public-facing phone number.' },
   footerText: { label: 'Footer text', description: 'Free-text line shown in the footer.' },
-  maintenanceMode: { label: 'Maintenance mode', description: 'Set to true to show a maintenance notice.' },
+  maintenanceMode: { label: 'Maintenance mode', description: 'Set to true to show a maintenance page. Agent applications, contact and complaint forms stay open. Your team can unlock the full site with the MAINTENANCE_PASSWORD set on the server.' },
   'application.draftTimeoutMinutes': {
     label: 'Application draft timeout (minutes)',
     description: 'How long an in-progress agent application is kept before it expires.',
