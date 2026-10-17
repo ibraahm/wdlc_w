@@ -65,7 +65,7 @@ export default function TellerApplicationForm() {
       <div className="rounded-xl border border-green-200 bg-green-50 px-5 py-6 text-green-800">
         <p className="font-medium">
           Thank you - your teller application has been received. Our compliance team will run the
-          required checks and you will receive your portal access by email once approved.
+          required checks and contact you once your application has been reviewed.
         </p>
       </div>
     );

@@ -292,6 +292,9 @@ export class DDService {
    * fresh single-use 48h token and re-sends the welcome email.
    */
   async resendPortalSetup(userId: string, adminId: string) {
+    if (process.env.AGENT_PORTAL_ENABLED !== 'true') {
+      throw new BadRequestException('The agent portal is retired, so there is no setup email to send.');
+    }
     const user = await this.prisma.agentUser.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('Portal user not found');
     if (!user.branchCode) throw new BadRequestException('User is not assigned to a branch');

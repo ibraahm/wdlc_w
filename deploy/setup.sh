@@ -92,12 +92,11 @@ if confirm "Create the admin account + starter content now?"; then
 fi
 
 # ── 5. Production builds ─────────────────────────────────────────────────────
-step 5 "Building the four apps for production"
+step 5 "Building the three apps for production"
 note "Turning the source code into fast, optimized versions. ~2-5 minutes."
-npm run --prefix backend build           && ok "1/4 backend (the engine) built"
-npm run --workspace=apps/web build       && ok "2/4 public website built"
-npm run --workspace=apps/portal build    && ok "3/4 agent portal built"
-npm run --workspace=apps/admin build     && ok "4/4 admin panel built"
+npm run --prefix backend build           && ok "1/3 backend (the engine) built"
+npm run --workspace=apps/web build       && ok "2/3 public website built"
+npm run --workspace=apps/admin build     && ok "3/3 admin panel built"
 
 # ── 6. Backend smoke test ────────────────────────────────────────────────────
 step 6 "Test-starting the engine to prove everything is connected"
@@ -138,7 +137,6 @@ cat <<'NEXT'
        sudo npm install -g pm2
        pm2 start "npm run start:prod" --name wdlc-backend --cwd backend
        pm2 start "npm run start" --name wdlc-web    --cwd apps/web
-       pm2 start "npm run start" --name wdlc-portal --cwd apps/portal
        pm2 start "npm run start" --name wdlc-admin  --cwd apps/admin
        pm2 save && pm2 startup
 
@@ -147,7 +145,6 @@ cat <<'NEXT'
   B) Point your web server (nginx) at the apps — each domain to its port:
 
        main website   -> 127.0.0.1:3000   (also forward /api to 127.0.0.1:4000)
-       portal.…       -> 127.0.0.1:3001
        secure.…       -> 127.0.0.1:3002   (admin — MUST be https, or login
                                            silently fails)
 

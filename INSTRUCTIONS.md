@@ -1,5 +1,11 @@
 # WDLC - Operations & Deployment Guide
 
+> **Agent portal retired (Oct 2026).** The stack is now three apps: backend API,
+> public website, and admin. The agent portal (`apps/portal`, port 3001) is kept
+> on the `archive/portal` branch; ignore portal steps below. To bring it back,
+> restore `apps/portal` from that branch and set `AGENT_PORTAL_ENABLED=true` and
+> `PORTAL_BASE_URL` in `backend/.env`.
+
 Practical runbook for deploying and running the WDLC platform on a Linux server.
 For an overview of the codebase, see [README.md](./README.md).
 

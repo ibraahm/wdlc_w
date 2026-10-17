@@ -48,6 +48,9 @@ const SETTING_FIXES: [string, string, string][] = [
 // Menu labels.
 const NAV_LABEL_FIXES: [string, string][] = [['Track Transfer', 'Check on a Transfer']];
 
+// Menu links to the retired agent portal.
+const RETIRED_HOSTS = ['portal.worlddirectlink.com'];
+
 function apply(text: string | null, fixes: [RegExp | string, string][]): string | null {
   if (!text) return text;
   return fixes.reduce<string>((t, [from, to]) => (typeof from === 'string' ? t.split(from).join(to) : t.replace(from, to)), text);
@@ -84,6 +87,11 @@ async function main() {
   for (const [from, to] of NAV_LABEL_FIXES) {
     const res = await prisma.navItem.updateMany({ where: { label: from }, data: { label: to } });
     if (res.count) { console.log(`Renamed ${res.count} menu item(s): "${from}" -> "${to}"`); changed += res.count; }
+  }
+
+  for (const host of RETIRED_HOSTS) {
+    const res = await prisma.navItem.deleteMany({ where: { href: { contains: host } } });
+    if (res.count) { console.log(`Removed ${res.count} menu link(s) to ${host}`); changed += res.count; }
   }
 
   console.log(changed ? `Content cleanup: ${changed} change(s).` : 'Content cleanup: nothing to change.');

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { PageHero, Section, Callout, CtaBand, ButtonOnDark } from '@/components/ui';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
-import { PORTAL_URL } from '@/lib/site';
 import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods } from '@/lib/corridors';
 
@@ -93,9 +92,6 @@ export default async function FindAnAgentPage({
 
       <CtaBand heading="Want to join our authorized delegate network?">
         <ButtonOnDark href="/agents/become-an-agent">Become an Agent</ButtonOnDark>
-        <ButtonOnDark href={`${PORTAL_URL}/login`} external>
-          Agent Training Portal
-        </ButtonOnDark>
       </CtaBand>
     </>
   );

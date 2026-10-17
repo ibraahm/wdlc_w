@@ -10,7 +10,7 @@ import {
   ButtonPrimary,
   ButtonSecondary,
 } from '@/components/ui';
-import { company, PORTAL_URL } from '@/lib/site';
+import { company } from '@/lib/site';
 import { getAgentLocations, getAgentLocationBySlug, locationSlug, type AgentLocation } from '@/lib/agents';
 import {
   SITE_URL,
@@ -149,7 +149,6 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
 
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
           <ButtonSecondary href="/find-an-agent">← All locations</ButtonSecondary>
-          <ButtonSecondary href={`${PORTAL_URL}/login`} external>Agent Portal</ButtonSecondary>
         </div>
       </Section>
     </>

@@ -17,21 +17,20 @@ const NAV_GROUPS: NavGroup[] = [
     heading: 'Overview',
     items: [
       { href: '/dashboard', label: 'Dashboard', description: 'Attention queue and recent activity' },
-      { href: '/analytics', label: 'Visitor Analytics', description: 'Web, portal, and admin traffic by country' },
+      { href: '/analytics', label: 'Visitor Analytics', description: 'Web and admin traffic by country' },
     ],
   },
   {
-    // The agent lifecycle: lead -> due diligence -> live branch, plus training.
+    // The agent lifecycle: lead -> due diligence -> live branch. Agent Requests
+    // and Agent Training were fed by the agent portal, which is retired (see
+    // the archive/portal branch); their pages remain but are off the menu.
     heading: 'Agents',
     items: [
       { href: '/applications', label: 'Applications', description: 'Review new agent leads' },
       { href: '/agent-dd', label: 'Due Diligence', description: 'Compliance files and review dates' },
-      { href: '/branches', label: 'Active Agents', description: 'Live branches and their portal users' },
+      { href: '/branches', label: 'Active Agents', description: 'Live branches and their staff' },
       { href: '/tellers', label: 'Teller Applications', description: 'Branch employee applications and credentialing' },
-      { href: '/requests', label: 'Agent Requests', description: 'Risk assessments, location DD, and photo submissions' },
       { href: '/regional-offices', label: 'Regional Offices', description: 'Offices, their states, and assigned agents' },
-      // One entry for the whole section; its pages are tabs inside it (see training/layout.tsx).
-      { href: '/training/courses', match: '/training', label: 'Agent Training', description: 'Courses, assignments, compliance and reports' },
     ],
   },
   {

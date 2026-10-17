@@ -132,6 +132,12 @@ export class MailService {
   }
 
   sendPortalWelcome(to: string, token: string, firstName: string, branchCode: string) {
+    // The agent portal is retired (kept on the archive/portal branch). Don't
+    // email agents a link to a site that isn't running.
+    if (process.env.AGENT_PORTAL_ENABLED !== 'true') {
+      this.logger.log(`Agent portal disabled - skipped portal welcome email to ${to}`);
+      return Promise.resolve();
+    }
     const base = process.env.PORTAL_BASE_URL || 'http://localhost:3001';
     const link = `${base}/reset-password?token=${token}&welcome=1`;
     return this.sendRaw(

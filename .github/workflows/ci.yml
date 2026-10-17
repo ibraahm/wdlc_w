@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [web, admin, portal]
+        app: [web, admin]
     steps:
       - uses: actions/checkout@v4
 

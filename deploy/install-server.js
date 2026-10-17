@@ -66,7 +66,6 @@ function writeEnvFiles(v) {
   const out = [
     ['backend.env.template', path.join(ROOT, 'backend/.env')],
     ['web.env.template', path.join(ROOT, 'apps/web/.env.local')],
-    ['portal.env.template', path.join(ROOT, 'apps/portal/.env.local')],
     ['admin.env.template', path.join(ROOT, 'apps/admin/.env.local')],
   ];
   for (const [tpl, dest] of out) {
@@ -155,7 +154,6 @@ function pageHtml() {
  <h2>1 - Website addresses</h2>
  <label>Main domain</label><input name="base" id="base" value="worlddirectlink.com">
  <label>Public website</label><input name="web" id="web">
- <label>Agent portal</label><input name="portal" id="portal">
  <label>Admin panel</label><input name="admin" id="admin">
  <small>Suggestions update as you type the main domain - edit any of them.</small>
 
@@ -177,7 +175,7 @@ function pageHtml() {
 </div>
 <script>
 const $=id=>document.getElementById(id);
-function sync(){const b=$('base').value.trim();$('web').value='https://'+b;$('portal').value='https://portal.'+b;$('admin').value='https://secure.'+b;}
+function sync(){const b=$('base').value.trim();$('web').value='https://'+b;$('admin').value='https://secure.'+b;}
 $('base').addEventListener('input',sync);sync();
 $('f').addEventListener('submit',async e=>{
  e.preventDefault();$('go').disabled=true;const log=$('log');log.style.display='block';
@@ -196,8 +194,8 @@ let running = false;
 
 async function install(form, res) {
   const get = (k, d = '') => (form.get(k) || d).toString().trim();
-  const web = get('web'), portal = get('portal'), admin = get('admin');
-  if (!web || !portal || !admin) throw new Error('All three website addresses are required.');
+  const web = get('web'), admin = get('admin');
+  if (!web || !admin) throw new Error('Both website addresses are required.');
   if (!get('dbname') || !get('dbuser')) throw new Error('Database name and username are required.');
 
   const adminPass = get('adminpass') || hex32().slice(0, 20) + '!Aa1';
@@ -209,10 +207,10 @@ async function install(form, res) {
     DATABASE_URL: dbUrl,
     ADMIN_JWT_SECRET: hex32(), AGENT_JWT_SECRET: hex32(), JWT_SECRET: hex32(),
     HUMAN_VERIFICATION_SECRET: hex32(), REVALIDATE_SECRET: hex32(),
-    CORS_ORIGIN: [origin(web), origin(portal), origin(admin)].join(','),
+    CORS_ORIGIN: [origin(web), origin(admin)].join(','),
     INTERNAL_API_URL: 'http://127.0.0.1:4000/api',
     PUBLIC_API_URL: '/api',
-    PUBLIC_WEB_URL: web, PUBLIC_PORTAL_URL: portal, PUBLIC_ADMIN_URL: admin,
+    PUBLIC_WEB_URL: web, PUBLIC_ADMIN_URL: admin,
     SEED_ADMIN_EMAIL: get('adminemail', 'info@worlddirectlink.com'),
     SEED_ADMIN_PASSWORD: adminPass,
   };
@@ -232,7 +230,6 @@ async function install(form, res) {
   res.write('\nStep 4/6 - Building the four apps for production…\n');
   await run('npm run --prefix backend build', ROOT, res, 'build backend');
   await run('npm run --workspace=apps/web build', ROOT, res, 'build public website');
-  await run('npm run --workspace=apps/portal build', ROOT, res, 'build agent portal');
   await run('npm run --workspace=apps/admin build', ROOT, res, 'build admin panel');
 
   res.write('\nStep 5/6 - Verifying everything is connected…\n');
@@ -278,7 +275,6 @@ async function install(form, res) {
         const cmds = [
           `pm2 start "npm run start:prod" --name wdlc-backend --cwd ${ROOT}/backend`,
           `pm2 start "npm run start" --name wdlc-web --cwd ${ROOT}/apps/web`,
-          `pm2 start "npm run start" --name wdlc-portal --cwd ${ROOT}/apps/portal`,
           `pm2 start "npm run start" --name wdlc-admin --cwd ${ROOT}/apps/admin`,
           'pm2 save',
         ].join(' && ');
