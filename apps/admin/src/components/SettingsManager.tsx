@@ -11,7 +11,6 @@ const KNOWN: Record<string, { label: string; description: string }> = {
     label: 'Application draft timeout (minutes)',
     description: 'How long an unfinished agent application is kept before it expires.',
   },
-  'brand.address': { label: 'Letterhead address', description: 'Shown in the header of generated application and due-diligence PDFs.' },
 };
 
 // Keys edited elsewhere (their own controls) or internal bookkeeping - kept out
@@ -19,11 +18,12 @@ const KNOWN: Record<string, { label: string; description: string }> = {
 const MANAGED = new Set([
   'announcement', 'announcements', 'maintenanceMode', 'docusign.enabled',
   'sendMoney.enabled', 'sendMoney.transferTime', 'sendMoney.feeNote',
-  'application.draftTimeoutMinutes', 'brand.address',
+  'application.draftTimeoutMinutes', 'brand.address', 'brand.logo',
   'siteName', 'legalName', 'tagline', 'nmlsId', 'description', 'siteTagline', 'nmls',
   'contactEmail', 'contactPhone', 'footerText',
 ]);
-const isAdvanced = (key: string) => !MANAGED.has(key) && !key.startsWith('__seed__:');
+// cert.* belongs to the training-certificate designer (retired with the portal).
+const isAdvanced = (key: string) => !MANAGED.has(key) && !key.startsWith('__seed__:') && !key.startsWith('cert.');
 
 // If the stored value is a JSON string ("foo"), edit it as plain text and
 // re-encode on save; otherwise (numbers, booleans, objects) edit raw.
@@ -303,13 +303,17 @@ export function AdvancedSettings({ initialSettings }: { initialSettings: Setting
     });
   }
 
+  // Collapsed by default: raw key/value editing is rarely needed.
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="font-semibold text-gray-900 text-sm mb-1">Advanced settings</h2>
-        <p className="text-xs text-gray-500 mb-4">
-          Raw values the apps read by key. Change only if you know what a key does.
-        </p>
+    <details className="group bg-white rounded-xl border border-gray-200">
+      <summary className="flex cursor-pointer list-none items-center justify-between p-6">
+        <span>
+          <span className="block font-semibold text-gray-900 text-sm">Advanced settings</span>
+          <span className="block text-xs text-gray-500 mt-0.5">Raw values the apps read by key. Change only if you know what a key does.</span>
+        </span>
+        <span aria-hidden="true" className="text-gray-400 transition-transform group-open:rotate-90">▶</span>
+      </summary>
+      <div className="border-t border-gray-100 px-6 pb-6">
 
         {settings.length === 0 ? (
           <p className="text-sm text-gray-400 py-4 text-center">No advanced settings.</p>
@@ -320,14 +324,9 @@ export function AdvancedSettings({ initialSettings }: { initialSettings: Setting
             ))}
           </div>
         )}
-      </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="font-semibold text-gray-900 text-sm">Add a setting</h2>
-            <p className="text-xs text-gray-500 mt-0.5">Advanced - for keys the app reads by name.</p>
-          </div>
+        <div className="flex items-center justify-between mt-4 mb-4">
+          <h3 className="font-semibold text-gray-900 text-sm">Add a setting</h3>
           {!showAdd && (
             <button onClick={() => setShowAdd(true)} className="text-sm text-primary hover:underline">
               + Add
@@ -376,6 +375,6 @@ export function AdvancedSettings({ initialSettings }: { initialSettings: Setting
           </form>
         )}
       </div>
-    </div>
+    </details>
   );
 }

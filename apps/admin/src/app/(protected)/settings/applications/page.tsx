@@ -2,6 +2,7 @@ import { getSession } from '@/lib/auth';
 import { apiGetSettings, type Setting } from '@/lib/api';
 import { redirect } from 'next/navigation';
 import { SettingRow } from '@/components/SettingsManager';
+import LetterheadSettings from '@/components/LetterheadSettings';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,15 @@ export default async function ApplicationSettingsPage() {
     fetchError = err instanceof Error ? err.message : 'Failed to load settings';
   }
   const row = (key: string, fallback: string): Setting => settings.find((s) => s.key === key) ?? { key, value: fallback };
+  // Stored as JSON strings (brand.logo is a data URL).
+  const text = (key: string): string | null => {
+    try {
+      const v = JSON.parse(settings.find((s) => s.key === key)?.value ?? 'null');
+      return typeof v === 'string' && v ? v : null;
+    } catch {
+      return null;
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -29,8 +39,8 @@ export default async function ApplicationSettingsPage() {
       )}
       <div className="bg-white rounded-xl border border-gray-200 px-6 py-2">
         <SettingRow setting={row('application.draftTimeoutMinutes', '30')} />
-        <SettingRow setting={row('brand.address', '""')} />
       </div>
+      <LetterheadSettings logo={text('brand.logo')} address={text('brand.address') ?? ''} />
     </div>
   );
 }
