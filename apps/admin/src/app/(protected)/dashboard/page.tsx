@@ -42,7 +42,7 @@ export default async function DashboardPage() {
   const kpis = [
     { label: 'Applications to review', value: s.applications.pending, href: '/applications', tone: 'blue' as const, sub: `${s.applications.total} total` },
     { label: 'Active branches', value: s.branches.active, href: '/branches', tone: 'green' as const, sub: 'live' },
-    { label: 'Teller applications', value: s.tellerApplicationsPending, href: '/tellers', tone: 'amber' as const, sub: 'pending review' },
+    { label: 'Teller applications', value: s.tellerApplicationsPending, href: '/applications?type=teller', tone: 'amber' as const, sub: 'pending review' },
     { label: 'Open submissions', value: s.submissionsOpen, href: '/submissions', tone: 'purple' as const, sub: 'awaiting reply' },
   ] as { label: string; value: number; href: string; tone: string; sub: string }[];
   const kpiTone: Record<string, string> = {

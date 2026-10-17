@@ -35,6 +35,13 @@ const config = {
   // pre-existing backlog. Keeps builds green while the gate runs separately.
   eslint: { ignoreDuringBuilds: true },
   env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
+  // Pages folded into their section (old bookmarks keep working).
+  async redirects() {
+    return [
+      { source: '/tellers', destination: '/applications?type=teller', permanent: true },
+      { source: '/regional-offices', destination: '/branches?view=offices', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

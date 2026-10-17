@@ -49,8 +49,6 @@ const SECTIONS: Section[] = [
       { href: '/applications', label: 'Applications' },
       { href: '/agent-dd', label: 'Due Diligence' },
       { href: '/branches', label: 'Active Agents' },
-      { href: '/tellers', label: 'Tellers' },
-      { href: '/regional-offices', label: 'Regional Offices' },
     ],
   },
   { label: 'Inbox', icon: 'inbox', tabs: [{ href: '/submissions', label: 'Submissions' }] },

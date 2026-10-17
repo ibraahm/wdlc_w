@@ -810,7 +810,7 @@ export async function updateTellerApplicationAction(
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiUpdateTellerApplication(session.accessToken, id, data);
-    revalidatePath('/tellers');
+    revalidatePath('/applications');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
@@ -1269,7 +1269,7 @@ export async function createRegionalOfficeAction(data: RegionalOfficeInput): Pro
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiCreateRegionalOffice(session.accessToken, data);
-    revalidatePath('/regional-offices');
+    revalidatePath('/branches');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
@@ -1281,7 +1281,7 @@ export async function updateRegionalOfficeAction(id: string, data: RegionalOffic
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiUpdateRegionalOffice(session.accessToken, id, data);
-    revalidatePath('/regional-offices');
+    revalidatePath('/branches');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
@@ -1293,7 +1293,7 @@ export async function deleteRegionalOfficeAction(id: string): Promise<{ ok: bool
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiDeleteRegionalOffice(session.accessToken, id);
-    revalidatePath('/regional-offices');
+    revalidatePath('/branches');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
