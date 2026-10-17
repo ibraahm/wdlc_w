@@ -488,20 +488,6 @@ export async function apiGetSystemStatus(accessToken: string): Promise<SystemSta
   return handleResponse<SystemStatus>(res);
 }
 
-// Multipart send - do NOT set Content-Type; the runtime adds the boundary.
-export async function apiSendApplicationDocuSign(
-  accessToken: string,
-  id: string,
-  form: FormData,
-): Promise<{ envelopeId: string }> {
-  const res = await fetch(`${API}/admin/agent-applications/${id}/docusign`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-    body: form,
-  });
-  return handleResponse<{ envelopeId: string }>(res);
-}
-
 export async function apiSetApplicationStatus(
   accessToken: string,
   id: string,
@@ -775,13 +761,6 @@ export async function apiUpdateDDSignature(
 export async function apiDeleteDDSignature(accessToken: string, sigId: string): Promise<void> {
   const res = await authFetch(`/admin/agent-dd/signatures/${sigId}`, accessToken, { method: 'DELETE' });
   await handleResponse<void>(res);
-}
-
-export async function apiGetDocuSignConfig(
-  accessToken: string,
-): Promise<{ enabled: boolean; configured: boolean; available: boolean }> {
-  const res = await authFetch('/admin/agent-applications/docusign/config', accessToken);
-  return handleResponse(res);
 }
 
 export interface DDDashboard {

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { DocuSignService } from '../docusign/docusign.service';
 
 const isSet = (v?: string) => !!(v && v.trim());
 
@@ -10,7 +9,7 @@ const isSet = (v?: string) => !!(v && v.trim());
 // as-is so admins can verify deployment without server access.
 @Injectable()
 export class SystemService {
-  constructor(private prisma: PrismaService, private docusign: DocuSignService) {}
+  constructor(private prisma: PrismaService) {}
 
   async status() {
     let dbOk = false;
@@ -27,7 +26,6 @@ export class SystemService {
 
     const adminSecret = isSet(process.env.ADMIN_JWT_SECRET) || isSet(process.env.JWT_SECRET);
     const hvSecret = isSet(process.env.HUMAN_VERIFICATION_SECRET);
-    const dsConfigured = this.docusign.isConfigured();
     const googleAdmin = isSet(process.env.ADMIN_GOOGLE_CLIENT_ID) || isSet(process.env.GOOGLE_CLIENT_ID);
     const signerDebug = isSet(process.env.SIGNER_METADATA_DEBUG);
 
@@ -57,7 +55,6 @@ export class SystemService {
         {
           title: 'Integrations',
           items: [
-            item('DocuSign e-signature', dsConfigured ? 'ok' : 'off', dsConfigured ? `Configured (${(process.env.DS_ENV || 'demo').toLowerCase()})` : 'Not configured'),
             item('Google sign-in', googleAdmin ? 'ok' : 'off', googleAdmin ? 'Configured' : 'Off'),
           ],
         },

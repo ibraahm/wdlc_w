@@ -17,7 +17,7 @@ const KNOWN: Record<string, { label: string; description: string }> = {
 // Keys edited elsewhere (their own controls) or internal bookkeeping - kept out
 // of the advanced list. Keys the apps no longer read are hidden too.
 const MANAGED = new Set([
-  'announcement', 'announcements', 'docusign.enabled', 'maintenanceMode',
+  'announcement', 'announcements', 'maintenanceMode', 'docusign.enabled',
   'sendMoney.enabled', 'sendMoney.transferTime', 'sendMoney.feeNote',
   'application.draftTimeoutMinutes', 'brand.address',
   'siteName', 'legalName', 'tagline', 'nmlsId', 'description', 'siteTagline', 'nmls',

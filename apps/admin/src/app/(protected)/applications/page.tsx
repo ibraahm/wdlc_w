@@ -1,6 +1,6 @@
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import { apiListApplications, apiGetDocuSignConfig, apiListTellerApplications, type AgentApplication, type TellerApplication } from '@/lib/api';
+import { apiListApplications, apiListTellerApplications, type AgentApplication, type TellerApplication } from '@/lib/api';
 import ApplicationsManager from '@/components/ApplicationsManager';
 import TellersManager from '@/components/TellersManager';
 import ViewSwitch from '@/components/ViewSwitch';
@@ -72,13 +72,6 @@ export default async function ApplicationsPage({
   const canManage = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER'].includes(role);
   const canHardDelete = role === 'SUPER_ADMIN';
 
-  let docuSignAvailable = false;
-  try {
-    docuSignAvailable = (await apiGetDocuSignConfig(session.accessToken)).available;
-  } catch {
-    docuSignAvailable = false;
-  }
-
   return (
     <div className="space-y-6">
       <div>
@@ -100,7 +93,6 @@ export default async function ApplicationsPage({
           canApprove={canApprove}
           canManage={canManage}
           canHardDelete={canHardDelete}
-          docuSignAvailable={docuSignAvailable}
           initialExpandedId={searchParams?.application}
           viewArchived={viewArchived}
         />
