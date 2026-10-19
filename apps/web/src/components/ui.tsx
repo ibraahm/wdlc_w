@@ -98,8 +98,9 @@ export function ButtonPrimary({ href, children, external, className = '' }: BtnP
   );
 }
 
+// Outlined button for light backgrounds (on dark sections use ButtonOnDark).
 export function ButtonSecondary({ href, children, external, className = '' }: BtnProps) {
-  const cls = `button button-ghost ${className}`;
+  const cls = `button button-outline ${className}`;
   return external ? (
     <a href={href} className={cls} target="_blank" rel="noopener noreferrer">{children}</a>
   ) : (
