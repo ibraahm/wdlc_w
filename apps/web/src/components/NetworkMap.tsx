@@ -154,17 +154,7 @@ function FlagMark({
   );
 }
 
-// `focus: 'africa'` opens on Africa and the Middle East (where most corridors
-// are) instead of the whole world; `height` overrides the default 70vh.
-export default function NetworkMap({
-  countries,
-  focus = 'world',
-  height,
-}: {
-  countries: NetworkCountryData[];
-  focus?: 'world' | 'africa';
-  height?: number;
-}) {
+export default function NetworkMap({ countries }: { countries: NetworkCountryData[] }) {
   const mapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const mapInstance = useRef<LeafletMap | null>(null);
@@ -196,7 +186,7 @@ export default function NetworkMap({
       if (cancelled || !mapRef.current || mapInstance.current) return;
 
       const map = L.map(mapRef.current, {
-        center: focus === 'africa' ? [8, 25] : [20, 0], zoom: focus === 'africa' ? 3 : 2, minZoom: 2, maxZoom: 8,
+        center: [20, 0], zoom: 2, minZoom: 2, maxZoom: 8,
         zoomControl: true, zoomAnimation: true, fadeAnimation: true, worldCopyJump: true,
       });
       mapInstance.current = map;
@@ -408,7 +398,7 @@ export default function NetworkMap({
         }
       `}</style>
 
-      <div className="relative" style={height ? { height } : { height: '70vh', minHeight: 400 }}>
+      <div className="relative" style={{ height: '70vh', minHeight: 400 }}>
         <div ref={mapRef} className="absolute inset-0" />
         <svg ref={svgRef} className="absolute inset-0 pointer-events-none" style={{ width: '100%', height: '100%', zIndex: 500 }} />
 

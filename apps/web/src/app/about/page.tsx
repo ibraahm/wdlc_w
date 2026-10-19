@@ -1,23 +1,19 @@
 import Link from 'next/link';
-import { PageHero, Section, SectionHeading, FactTable, Steps, ButtonOnDark, CtaBand } from '@/components/ui';
+import { PageHero, Section, SectionHeading, FactTable, ButtonOnDark, CtaBand } from '@/components/ui';
 import { activeJurisdictionCount, company } from '@/lib/site';
-import { getCmsPage, getCmsNetworkCountries, cmsMetadata } from '@/lib/cms';
+import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
-import NetworkMap from '@/components/NetworkMap';
 
 export async function generateMetadata() {
   const page = await getCmsPage('about');
   return cmsMetadata(page, {
     title: 'About Us | World Direct Link',
-    description: 'World Direct Link is a licensed U.S. money transmitter (NMLS 1119263) helping families send money to the people they love since 1999.',
+    description: 'World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS 1119263) headquartered in Stone Mountain, Georgia, operating since 1999.',
   });
 }
 
 export default async function AboutPage() {
-  const [cmsPage, networkCountries] = await Promise.all([
-    getCmsPage('about'),
-    getCmsNetworkCountries(),
-  ]);
+  const cmsPage = await getCmsPage('about');
   const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0
     ? cmsPage.blocks as { type: string; data: Record<string, unknown> }[]
     : null;
@@ -31,20 +27,21 @@ export default async function AboutPage() {
       <PageHero
         eyebrow="About Us"
         title="About World Direct Link"
-        subtitle="Connecting communities with the people they love since 1999."
+        subtitle="A licensed U.S. money transmitter since 1999."
       />
 
-      {/* Who we are */}
+      {/* Who we are - factual, verifiable statements only */}
       <Section>
         <div className="max-w-3xl space-y-6 text-lg text-gray-700 leading-relaxed">
           <p>
-            World Direct Link is a licensed U.S. money transmitter that has helped families send money to
-            the people they love since 1999.
+            World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money
+            Services Business headquartered in Stone Mountain, Georgia. Since 1999, we have provided
+            in-person money transfer services through authorized agent locations in the United States and
+            established payout partners abroad.
           </p>
           <p>
-            Customers send in person, in U.S. dollars, at our network of authorized agent locations, and
-            funds are paid out through our correspondent partners. Each agent is vetted, trained, and held
-            to our compliance standards to protect every sender and receiver.
+            Our business is built on long-term relationships with our agents, our banking and payout
+            partners, and the regulators who supervise our licenses.
           </p>
         </div>
       </Section>
@@ -57,8 +54,8 @@ export default async function AboutPage() {
             className="mt-4 border-l-2 border-gold pl-6 text-2xl leading-snug text-navy md:text-3xl"
             style={{ fontFamily: 'var(--display)' }}
           >
-            To provide reliable money transfer services to families who support their loved ones, and to
-            reach places where traditional financial institutions do not.
+            To provide dependable, transparent money transfer services through a regulated network of agents
+            and payout partners.
           </blockquote>
         </figure>
       </Section>
@@ -90,27 +87,58 @@ export default async function AboutPage() {
         />
       </Section>
 
-      {/* Payout network */}
+      {/* How we operate */}
       <Section muted>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <SectionHeading title="Our payout network" subtitle="Select a country to see how funds can be received there." />
-          <Link href="/send-money" className="mb-8 text-sm font-semibold text-primary hover:underline">See all countries →</Link>
+        <SectionHeading title="How we operate" />
+        <div className="grid gap-6 md:grid-cols-3">
+          {[
+            {
+              title: 'Licensed and registered',
+              body: `State-licensed in ${activeJurisdictionCount} U.S. jurisdictions and registered with FinCEN as a Money Services Business.`,
+              link: { href: '/licenses', label: 'Licenses & disclosures' },
+            },
+            {
+              title: 'Authorized agents',
+              body: 'Transfers are sent in person, in U.S. dollars, at authorized World Direct Link agent locations in the United States.',
+              link: { href: '/find-an-agent', label: 'Find an agent' },
+            },
+            {
+              title: 'Established payout partners',
+              body: 'Funds are paid out through partners in each destination country, by cash pickup, bank deposit or mobile wallet where available.',
+              link: { href: '/send-money', label: 'Countries we serve' },
+            },
+          ].map((item) => (
+            <div key={item.title} className="rounded-xl border border-gray-200 bg-white p-6">
+              <h3 className="text-base font-semibold text-gray-900">{item.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-gray-700">{item.body}</p>
+              <Link href={item.link.href} className="mt-4 inline-block text-sm font-semibold text-primary hover:underline">
+                {item.link.label} →
+              </Link>
+            </div>
+          ))}
         </div>
-        <NetworkMap countries={networkCountries} focus="africa" height={440} />
       </Section>
 
-      {/* How money moves */}
+      {/* Institutional contacts */}
       <Section>
-        <SectionHeading title="How money moves" />
-        <div className="max-w-2xl">
-          <Steps
-            items={[
-              { title: 'You send.', body: 'Visit an authorized World Direct Link agent and place your transfer in person.' },
-              { title: 'We route.', body: 'Your transfer is processed and routed through our correspondent network.' },
-              { title: 'They receive.', body: 'Your recipient collects funds via the available payout method at the destination.' },
-            ]}
-          />
-        </div>
+        <SectionHeading title="For partners and regulators" />
+        <dl className="grid gap-6 text-sm md:grid-cols-2">
+          <div>
+            <dt className="font-semibold text-gray-900">Banking, payout and agent partnerships</dt>
+            <dd className="mt-1 text-gray-700">
+              <a href={`mailto:${company.emails.general}`} className="text-primary hover:underline">{company.emails.general}</a>
+              {' · '}
+              <a href={`tel:${company.tollFree}`} className="hover:text-primary">{company.tollFree}</a>
+            </dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-gray-900">Regulatory and law enforcement requests</dt>
+            <dd className="mt-1 text-gray-700">
+              See <Link href="/compliance/law-enforcement" className="text-primary hover:underline">Law Enforcement Requests</Link>{' '}
+              for how to submit a request.
+            </dd>
+          </div>
+        </dl>
       </Section>
 
       <CtaBand heading="Ready to send money?">
