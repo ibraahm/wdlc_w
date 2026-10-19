@@ -39,6 +39,11 @@ const BLOCK_FIXES: [string, string][] = [
   [' Real-time tracking keeps senders and recipients informed every step of the way.', ' Your receipt shows the date the money will be available.'],
   ['technology, and a trusted brand.', 'technology, and the backing of a licensed money transmitter.'],
   ['"Brand Trust"', '"Licensed Backing"'],
+  // Our Story: say what makes us specific (family support, small transfers).
+  [
+    'World Direct Link, Corp. has been connecting people with their loved ones since 1999. From our headquarters in Stone Mountain, Georgia, we operate from the United States in the states where we are licensed.\\nFor international payouts, we work through payout partners in receiving countries and continue to seek additional partners to expand reliable service for customers and families.',
+    'Since 1999, World Direct Link has helped people in the United States support their families abroad. Nearly all of the transfers we handle are family support - money for everyday needs back home - and most are $500 or less.\\nCustomers send in person at authorized agent locations in the states where we are licensed, and their families are paid through established partners in each destination country.',
+  ],
   // Speed: no quantities ("most", percentages), and the compliance-review caveat.
   ['Most transfers are ready for payout within minutes.', 'Typically ready for pickup or deposit within minutes, subject to compliance review.'],
   ['Most transfers complete within minutes.', 'Transfers are typically ready for pickup or deposit within minutes, subject to compliance review.'],

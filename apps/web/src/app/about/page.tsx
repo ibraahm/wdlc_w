@@ -40,24 +40,40 @@ export default async function AboutPage() {
             established payout partners abroad.
           </p>
           <p>
+            Nearly all of the transfers we handle are family support - money that people working in the
+            United States send home for everyday needs - and most are $500 or less.
+          </p>
+          <p>
             Our business is built on long-term relationships with our agents, our banking and payout
             partners, and the regulators who supervise our licenses.
           </p>
         </div>
       </Section>
 
-      {/* Mission - a company statement, not a notice box */}
+      {/* Mission and vision - company statements, not notice boxes */}
       <Section muted>
-        <figure className="max-w-4xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Our mission</p>
-          <blockquote
-            className="mt-4 border-l-2 border-gold pl-6 text-2xl leading-snug text-navy md:text-3xl"
-            style={{ fontFamily: 'var(--display)' }}
-          >
-            To provide dependable, transparent money transfer services through a regulated network of agents
-            and payout partners.
-          </blockquote>
-        </figure>
+        <div className="grid max-w-5xl gap-10 md:grid-cols-2">
+          {[
+            {
+              label: 'Our mission',
+              text: 'To make supporting family abroad simple and dependable, one everyday transfer at a time.',
+            },
+            {
+              label: 'Our vision',
+              text: 'To be the money transmitter families choose for the money that matters most at home, through a regulated network that our partners and regulators can rely on.',
+            },
+          ].map((s) => (
+            <figure key={s.label}>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{s.label}</p>
+              <blockquote
+                className="mt-4 border-l-2 border-gold pl-6 text-2xl leading-snug text-navy"
+                style={{ fontFamily: 'var(--display)' }}
+              >
+                {s.text}
+              </blockquote>
+            </figure>
+          ))}
+        </div>
       </Section>
 
       {/* At a glance - the single place for company facts */}
