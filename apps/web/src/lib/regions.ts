@@ -53,13 +53,13 @@ export const REGION_PAGES = {
     name: 'East Africa',
     match: (c: Corridor) => regionOf(c) === 'east-africa',
     intro:
-      'Families in Somalia, Kenya and across East Africa and the Horn of Africa receive support from relatives in the United States every day. World Direct Link has served these communities from the USA since 1999.',
+      'Send money from the United States to Somalia, Kenya and across East Africa and the Horn of Africa with World Direct Link, a licensed U.S. money transmitter since 1999.',
   },
   africa: {
     name: 'Africa',
     match: (c: Corridor) => regionOf(c) === 'east-africa' || regionOf(c) === 'africa',
     intro:
-      'Send money from the United States to East, West, Central, North and Southern Africa. World Direct Link has served African diaspora communities in the USA since 1999.',
+      'Send money from the United States to East, West, Central, North and Southern Africa with World Direct Link, a licensed U.S. money transmitter since 1999.',
   },
 } as const;
 

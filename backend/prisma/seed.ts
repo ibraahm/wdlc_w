@@ -48,7 +48,7 @@ async function main() {
     legalName: 'World Direct Link, Corp.',
     tagline: 'Sending Money Home Since 1999',
     nmlsId: '1119263',
-    description: 'Licensed money transmitter headquartered in Stone Mountain, Georgia, serving diaspora families with reliable in-person money transfer services.',
+    description: 'Licensed money transmitter headquartered in Stone Mountain, Georgia, serving families with reliable in-person money transfer services.',
     // Public site maintenance switch - set to true in admin → Settings to show
     // the maintenance notice across the public site.
     maintenanceMode: false,
@@ -141,7 +141,7 @@ async function main() {
 
   // ── All frontend pages ────────────────────────────────────────────────────
   const pages = [
-    { slug: 'home',                      title: 'Home',                                  description: 'Fast and reliable money transfers for immigrant, refugee, and diaspora families.' },
+    { slug: 'home',                      title: 'Home',                                  description: 'Reliable money transfers for families sending money home.' },
     { slug: 'about',                     title: 'About World Direct Link',               description: 'Connecting communities with the people they love since 1999.' },
     { slug: 'licenses',                  title: 'Licenses & Regulatory Disclosures',     description: 'Licensed, registered, and verifiable. NMLS ID 1119263.' },
     { slug: 'support/contact',             title: 'Contact Us',                            description: "We're here to help - reach our headquarters or send us a message." },

@@ -45,7 +45,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
     },
     {
       q: 'Is World Direct Link licensed?',
-      a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID ${company.nmls}), serving diaspora communities since 1999.`,
+      a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID ${company.nmls}), serving families since 1999.`,
     },
   ];
   const path = `/send-money/${slug}`;

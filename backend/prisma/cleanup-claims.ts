@@ -19,6 +19,9 @@ const META_FIXES: [RegExp | string, string][] = [
   ['Compliance you can count on.', 'How we meet our federal and state obligations.'],
   ['Track Your Transfer', 'Check on Your Transfer'],
   ['Check the status of a transfer using your transaction ID.', 'How to get an update on a transfer you have already sent.'],
+  // Customers aren't described by immigration status.
+  ['Fast and reliable money transfers for immigrant, refugee, and diaspora families.', 'Reliable money transfers for families sending money home.'],
+  [/connecting immigrant, refugee, and diaspora communities with their families/g, 'helping families send money to the people they love'],
 ];
 
 // Stored page content (the homepage blocks). There is no online tracking, and
@@ -27,7 +30,9 @@ const BLOCK_FIXES: [string, string][] = [
   ['Trusted by Families <em>Across the Globe</em>', 'Serving Families <em>Across Borders</em>'],
   ['we work through trusted payout partners in receiving countries', 'we work through payout partners in receiving countries'],
   ['"Trusted Service"', '"Since 1999"'],
-  ["The reliability you've known for decades.", 'Serving diaspora communities for over 25 years.'],
+  ["The reliability you've known for decades.", 'Serving families for over 25 years.'],
+  // Customers aren't described by origin.
+  ['Serving diaspora communities for over 25 years.', 'Serving families for over 25 years.'],
   ['"Global Network"', '"Payout Network"'],
   ['Our established worldwide payout network.', 'Cash pickup, bank deposit, and mobile wallet payout in the countries we serve.'],
   ['Built on Trust, <em>Driven by Purpose</em>', 'What to Expect <em>From Us</em>'],
@@ -43,6 +48,11 @@ const BLOCK_FIXES: [string, string][] = [
 const SETTING_FIXES: [string, string, string][] = [
   ['sendMoney.transferTime', 'Within minutes', 'Typically within minutes'],
   ['tagline', 'A Quarter Century of Financial Excellence', 'Sending Money Home Since 1999'],
+  [
+    'description',
+    'Licensed money transmitter headquartered in Stone Mountain, Georgia, serving diaspora families with reliable in-person money transfer services.',
+    'Licensed money transmitter headquartered in Stone Mountain, Georgia, serving families with reliable in-person money transfer services.',
+  ],
 ];
 
 // Menu labels.
@@ -61,6 +71,15 @@ function apply(text: string | null, fixes: [RegExp | string, string][]): string 
 async function main() {
   let changed = 0;
 
+  // The seeded home SEO title/description were generic; clear them so the
+  // site's keyword-specific defaults apply (an admin-written one is kept).
+  const home = await prisma.page.updateMany({
+    where: { slug: 'home', seoDescription: 'Fast and reliable money transfers for immigrant, refugee, and diaspora families.' },
+    data: { seoDescription: null },
+  });
+  if (home.count) { console.log('Cleared the generic home SEO description'); changed++; }
+
+
   const pages = await prisma.page.findMany({ select: { id: true, slug: true, title: true, description: true, seoTitle: true, seoDescription: true, blocks: true } });
   for (const p of pages) {
     const next = {
@@ -76,14 +95,6 @@ async function main() {
     console.log(`Updated "${p.slug}": ${fields.join(', ')}`);
     changed++;
   }
-
-  // The seeded home SEO title/description were generic; clear them so the
-  // site's keyword-specific defaults apply (an admin-written one is kept).
-  const home = await prisma.page.updateMany({
-    where: { slug: 'home', seoDescription: 'Fast and reliable money transfers for immigrant, refugee, and diaspora families.' },
-    data: { seoDescription: null },
-  });
-  if (home.count) { console.log('Cleared the generic home SEO description'); changed++; }
 
   for (const [key, from, to] of SETTING_FIXES) {
     const row = await prisma.siteSetting.findUnique({ where: { key } });

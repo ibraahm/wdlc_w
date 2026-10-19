@@ -31,7 +31,7 @@ export const homeBlocks = {
         image: '',
         stats: [
           { title: 'Fast Transfers', desc: 'Typically ready for pickup or deposit within minutes, subject to compliance review.' },
-          { title: 'Since 1999', desc: "Serving diaspora communities for over 25 years." },
+          { title: 'Since 1999', desc: "Serving families for over 25 years." },
           { title: 'Payout Network', desc: 'Cash pickup, bank deposit, and mobile wallet payout in the countries we serve.' },
         ],
         buttonText: 'Learn More',

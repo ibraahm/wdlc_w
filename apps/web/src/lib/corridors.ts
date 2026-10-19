@@ -180,7 +180,7 @@ export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
   return [
     {
       q: `How can I send money from the USA to ${c.name}?`,
-      a: `Visit an authorized World Direct Link agent location in the United States to send money to ${c.name}. World Direct Link is a licensed U.S. money transmitter (NMLS ID 1119263) serving diaspora communities since 1999.`,
+      a: `Visit an authorized World Direct Link agent location in the United States to send money to ${c.name}. World Direct Link is a licensed U.S. money transmitter (NMLS ID 1119263) serving families since 1999.`,
     },
     {
       q: `How is money received in ${c.name}?`,
@@ -198,7 +198,7 @@ export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
     },
     {
       q: `Can I become a World Direct Link agent for the ${c.name} corridor?`,
-      a: `Yes. Businesses serving the ${c.name} diaspora can apply to become an authorized World Direct Link agent and offer money transfer services to their community.`,
+      a: `Yes. Businesses can apply to become an authorized World Direct Link agent and offer money transfers to ${c.name} and our other destinations to their customers.`,
     },
   ];
 }

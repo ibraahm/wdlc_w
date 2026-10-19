@@ -1,16 +1,5 @@
 import Link from 'next/link';
-import {
-  PageHero,
-  Section,
-  SectionHeading,
-  StatStrip,
-  FactTable,
-  Steps,
-  Callout,
-  ButtonPrimary,
-  ButtonOnDark,
-  CtaBand,
-} from '@/components/ui';
+import { PageHero, Section, SectionHeading, FactTable, Steps, ButtonOnDark, CtaBand } from '@/components/ui';
 import { activeJurisdictionCount, company } from '@/lib/site';
 import { getCmsPage, getCmsNetworkCountries, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -20,7 +9,7 @@ export async function generateMetadata() {
   const page = await getCmsPage('about');
   return cmsMetadata(page, {
     title: 'About Us | World Direct Link',
-    description: 'World Direct Link is a licensed money transmitter connecting immigrant, refugee, and diaspora communities with their families since 1999.',
+    description: 'World Direct Link is a licensed U.S. money transmitter (NMLS 1119263) helping families send money to the people they love since 1999.',
   });
 }
 
@@ -43,57 +32,57 @@ export default async function AboutPage() {
         eyebrow="About Us"
         title="About World Direct Link"
         subtitle="Connecting communities with the people they love since 1999."
-      >
-        <ButtonOnDark href="/find-an-agent">Find an Agent</ButtonOnDark>
-        <Link
-          href="/send-money"
-          className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-white/40 text-white font-semibold hover:bg-white/10 transition-colors"
-        >
-          Send Money
-        </Link>
-      </PageHero>
+      />
 
       {/* Who we are */}
       <Section>
         <div className="max-w-3xl space-y-6 text-lg text-gray-700 leading-relaxed">
           <p>
-            World Direct Link, Corp. is a privately held, for-profit corporation
-            organized under the laws of the State of Georgia on November 2, 1999, to
-            operate an international money transfer business. The company was
-            previously named North American Money Transfer, Inc. and adopted its
-            current name, World Direct Link, Corp., effective February 14, 2018.
+            World Direct Link is a licensed U.S. money transmitter that has helped families send money to
+            the people they love since 1999.
           </p>
           <p>
-            We are a principal money transmitter and a registered Money Services
-            Business (MSB) with the U.S. Department of the Treasury&apos;s Financial
-            Crimes Enforcement Network (FinCEN). Our services are offered exclusively
-            in U.S. dollars through our authorized delegate network, with payouts
-            delivered through our foreign correspondent network. Each delegate is vetted,
-            trained, and held to our compliance standards to protect every sender and receiver.
+            Customers send in person, in U.S. dollars, at our network of authorized agent locations, and
+            funds are paid out through our correspondent partners. Each agent is vetted, trained, and held
+            to our compliance standards to protect every sender and receiver.
           </p>
-        </div>
-
-        <div className="mt-10">
-          <StatStrip
-            stats={[
-              { value: `Licensed in ${activeJurisdictionCount} U.S. jurisdictions`, label: 'Money transmitter' },
-              { value: 'Since 1999', label: 'Serving diaspora families' },
-              { value: 'FinCEN', label: 'Registered MSB' },
-            ]}
-          />
         </div>
       </Section>
 
-      {/* At a glance */}
+      {/* Mission - a company statement, not a notice box */}
       <Section muted>
+        <figure className="max-w-4xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Our mission</p>
+          <blockquote
+            className="mt-4 border-l-2 border-gold pl-6 text-2xl leading-snug text-navy md:text-3xl"
+            style={{ fontFamily: 'var(--display)' }}
+          >
+            To provide reliable money transfer services to families who support their loved ones, and to
+            reach places where traditional financial institutions do not.
+          </blockquote>
+        </figure>
+      </Section>
+
+      {/* At a glance - the single place for company facts */}
+      <Section>
         <SectionHeading title="At a glance" />
         <FactTable
           rows={[
             { label: 'Legal name', value: company.legalName },
-            { label: 'Founded', value: `${company.foundedDisplay} · ${company.foundedState}` },
+            { label: 'Formerly', value: 'North American Money Transfer, Inc. (renamed February 14, 2018)' },
+            { label: 'Incorporated', value: `${company.foundedDisplay} · ${company.foundedState}` },
             { label: 'Structure', value: 'Privately held corporation' },
-            { label: 'Registration', value: `FinCEN-registered MSB · NMLS ID ${company.nmls}` },
             { label: 'Primary service', value: 'Money transmission' },
+            { label: 'Registration', value: `FinCEN-registered Money Services Business · NMLS ID ${company.nmls}` },
+            {
+              label: 'Licenses',
+              value: (
+                <>
+                  Licensed in {activeJurisdictionCount} U.S. jurisdictions ·{' '}
+                  <Link href="/licenses" className="font-medium text-primary hover:underline">View licenses →</Link>
+                </>
+              ),
+            },
             { label: 'Headquarters', value: `${company.address.line1}, ${company.address.city}, ${company.address.state} ${company.address.zip}` },
             { label: 'Toll-free', value: company.tollFree },
             { label: 'General email', value: company.emails.general },
@@ -101,56 +90,30 @@ export default async function AboutPage() {
         />
       </Section>
 
-      {/* Mission */}
-      <Section>
-        <SectionHeading title="Our mission" />
-        <Callout variant="info">
-          We are dedicated to providing fast and reliable money transfer
-          services to immigrants, refugees, and diaspora communities who support their
-          families and loved ones. Through our correspondent network, we reach regions
-          where traditional financial institutions do not operate.
-        </Callout>
-      </Section>
-
-      {/* Global payout network map */}
-      <Section>
-        <SectionHeading title="Global Payout Network" subtitle="Explore the countries where your family can receive funds through our correspondent network." />
-        <NetworkMap countries={networkCountries} />
-      </Section>
-
-      {/* Network */}
+      {/* Payout network */}
       <Section muted>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <SectionHeading title="Our payout network" subtitle="Select a country to see how funds can be received there." />
+          <Link href="/send-money" className="mb-8 text-sm font-semibold text-primary hover:underline">See all countries →</Link>
+        </div>
+        <NetworkMap countries={networkCountries} focus="africa" height={440} />
+      </Section>
+
+      {/* How money moves */}
+      <Section>
         <SectionHeading title="How money moves" />
-        <p className="max-w-3xl text-lg text-gray-700 leading-relaxed mb-8">
-          World Direct Link delivers funds through a vetted foreign correspondent
-          network, enabling reliable delivery to regions around the world -
-          including areas where conventional banking is limited. Our correspondents
-          undergo annual due diligence and ongoing risk-based monitoring to protect
-          every transaction.
-        </p>
         <div className="max-w-2xl">
           <Steps
             items={[
               { title: 'You send.', body: 'Visit an authorized World Direct Link agent and place your transfer in person.' },
-              { title: 'We route.', body: 'Your transfer is screened, processed, and routed through our correspondent network.' },
+              { title: 'We route.', body: 'Your transfer is processed and routed through our correspondent network.' },
               { title: 'They receive.', body: 'Your recipient collects funds via the available payout method at the destination.' },
             ]}
           />
         </div>
       </Section>
 
-      {/* Licenses & regulatory disclosures live on their own page (/licenses). */}
-      <Section muted>
-        <SectionHeading title="Licenses & Regulatory Disclosures" />
-        <p className="max-w-3xl text-lg text-gray-700 leading-relaxed mb-6">
-          World Direct Link, Corp. is a FinCEN-registered Money Services Business and a
-          state-licensed money transmitter (NMLS ID 1119263). View our licenses by state
-          and required consumer disclosures on our dedicated page.
-        </p>
-        <ButtonPrimary href="/licenses">View Licenses &amp; Regulatory Disclosures</ButtonPrimary>
-      </Section>
-
-      <CtaBand heading="Ready to send money home?">
+      <CtaBand heading="Ready to send money?">
         <ButtonOnDark href="/find-an-agent">Find an Agent</ButtonOnDark>
         <Link
           href="/send-money"
