@@ -4,6 +4,7 @@ import Script from 'next/script';
 import SiteNav from '@/components/SiteNav';
 import Footer from '@/components/Footer';
 import VisitBeacon from '@/components/VisitBeacon';
+import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
 import { company } from '@/lib/site';
 import { getCmsSetting } from '@/lib/cms';
@@ -181,6 +182,7 @@ window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
 })();
         `}</Script>
         </>
+        <MaintenanceViewingBar />
       </body>
     </html>
   );

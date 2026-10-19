@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Setting } from '@/lib/api';
 import { saveSettingsAction, addSettingAction } from '@/lib/actions';
 
@@ -16,7 +17,7 @@ const KNOWN: Record<string, { label: string; description: string }> = {
 // Keys edited elsewhere (their own controls) or internal bookkeeping - kept out
 // of the advanced list. Keys the apps no longer read are hidden too.
 const MANAGED = new Set([
-  'announcement', 'announcements', 'maintenanceMode', 'docusign.enabled',
+  'announcement', 'announcements', 'maintenanceMode', 'maintenance.message', 'maintenance.until', 'maintenance.formsOpen', 'docusign.enabled',
   'sendMoney.enabled', 'sendMoney.transferTime', 'sendMoney.feeNote',
   'application.draftTimeoutMinutes', 'brand.address', 'brand.logo',
   'siteName', 'legalName', 'tagline', 'nmlsId', 'description', 'siteTagline', 'nmls',
@@ -232,20 +233,120 @@ function FeatureToggle({
 
 const noop = () => {};
 
+// "YYYY-MM-DDTHH:mm" in this browser's time zone, for <input type="datetime-local">.
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Maintenance mode: the switch, the notice's wording and return time, and a preview. */
+function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteUrl: string }) {
+  const router = useRouter();
+  const [on, setOn] = useState(readBool(settings, 'maintenanceMode', false));
+  const savedMessage = readText(settings, 'maintenance.message', '');
+  const savedUntil = readText(settings, 'maintenance.until', '');
+  const [message, setMessage] = useState(savedMessage);
+  const [until, setUntil] = useState('');
+  // Local time is only known in the browser - fill after mount (no hydration mismatch).
+  useEffect(() => { setUntil(savedUntil ? toLocalInput(savedUntil) : ''); }, [savedUntil]);
+  const [status, setStatus] = useState('');
+  const [pending, start] = useTransition();
+  const untilIso = until ? new Date(until).toISOString() : '';
+  // Compared at the input's minute precision.
+  const dirty = message.trim() !== savedMessage.trim() || until !== (savedUntil ? toLocalInput(savedUntil) : '');
+  const past = !!untilIso && new Date(untilIso).getTime() <= Date.now();
+
+  function saveNotice() {
+    start(async () => {
+      const res = await saveSettingsAction([
+        { key: 'maintenance.message', value: message.trim() },
+        { key: 'maintenance.until', value: untilIso },
+      ]);
+      setStatus(res.ok ? 'Saved' : res.error || 'Save failed');
+      if (res.ok) { router.refresh(); setTimeout(() => setStatus(''), 1800); }
+    });
+  }
+
+  return (
+    <div className={`rounded-lg my-1 ${on ? 'border border-amber-300 bg-amber-50 px-4' : ''}`}>
+      <FeatureToggle
+        settingKey="maintenanceMode"
+        label={on ? 'Maintenance mode - ON' : 'Maintenance mode'}
+        description={on
+          ? 'Visitors see the maintenance page now. Your team can still browse the full site after unlocking it with the MAINTENANCE_PASSWORD set on the server.'
+          : 'Replaces the public site with a short maintenance page. Turn it on before a big update and off when you are done.'}
+        value={on}
+        onChanged={(_, v) => { setOn(v); router.refresh(); }}
+      />
+      <div className="pb-4 space-y-4">
+        <div>
+          <label htmlFor="maint-message" className="text-sm font-semibold text-gray-900">Message to visitors</label>
+          <p className="text-xs text-gray-500 mb-2">Leave empty for the standard wording. Plain text, up to 280 characters.</p>
+          <textarea
+            id="maint-message"
+            rows={3}
+            maxLength={280}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Our website is being updated and will be back shortly. Our agent locations are open as usual."
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+          />
+        </div>
+        <div>
+          <label htmlFor="maint-until" className="text-sm font-semibold text-gray-900">Expected back by (optional)</label>
+          <p className="text-xs text-gray-500 mb-2">Shown to visitors in Eastern Time, and hidden automatically once it passes. Search engines are told when to check back.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="maint-until"
+              type="datetime-local"
+              value={until}
+              onChange={(e) => setUntil(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+            />
+            {until && (
+              <button type="button" onClick={() => setUntil('')} className="text-xs font-semibold text-gray-600 underline">Clear</button>
+            )}
+          </div>
+          {past && <p className="mt-1 text-xs text-amber-700">This time has passed, so it won&rsquo;t be shown.</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={saveNotice}
+            disabled={pending || !dirty}
+            className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+          >
+            {pending ? 'Saving…' : 'Save message'}
+          </button>
+          {siteUrl && (
+            <a href={`${siteUrl.replace(/\/$/, '')}/api/maintenance?preview=1`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-navy underline">
+              Preview maintenance page{dirty ? ' (save first)' : ''}
+            </a>
+          )}
+          {status && <span className="text-xs text-gray-600" role="status">{status}</span>}
+        </div>
+        <FeatureToggle
+          settingKey="maintenance.formsOpen"
+          label="Keep forms open during maintenance"
+          description="Agent and teller applications, Contact us, Report a problem and the legal pages they link to stay reachable. Turn off to close the whole site."
+          value={readBool(settings, 'maintenance.formsOpen', true)}
+          onChanged={noop}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** Website switches: maintenance mode and the Send Money widget. */
-export function SiteFeatures({ settings }: { settings: Setting[] }) {
+export function SiteFeatures({ settings, siteUrl }: { settings: Setting[]; siteUrl: string }) {
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6">
       <h2 className="font-semibold text-gray-900 text-sm mb-1">Public website</h2>
       <p className="text-xs text-gray-500 mb-2">Changes take effect within a minute.</p>
       <div className="divide-y divide-gray-100">
-        <FeatureToggle
-          settingKey="maintenanceMode"
-          label="Maintenance mode"
-          description="Shows a maintenance page instead of the site. Agent applications, contact and complaint forms stay open. Your team can unlock the full site with the MAINTENANCE_PASSWORD set on the server."
-          value={readBool(settings, 'maintenanceMode', false)}
-          onChanged={noop}
-        />
+        <MaintenanceSettings settings={settings} siteUrl={siteUrl} />
         <FeatureToggle
           settingKey="sendMoney.enabled"
           label="Send Money widget & corridor pages"

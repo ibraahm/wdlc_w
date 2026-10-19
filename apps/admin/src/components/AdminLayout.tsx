@@ -106,6 +106,7 @@ function publicSiteUrl(): string {
 interface AdminLayoutProps {
   children: React.ReactNode;
   user: AdminUser;
+  maintenanceOn?: boolean;
 }
 
 function initials(name: string) {
@@ -155,7 +156,7 @@ function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
   );
 }
 
-export default function AdminLayout({ children, user }: AdminLayoutProps) {
+export default function AdminLayout({ children, user, maintenanceOn = false }: AdminLayoutProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Resolve the public-site URL after mount (uses window when no env is set).
@@ -291,6 +292,12 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
           </div>
         </header>
 
+        {maintenanceOn && (
+          <div role="status" className="admin-maint-banner">
+            <span><strong>Maintenance mode is on.</strong> Visitors to the public website see the maintenance page.</span>
+            {pathname !== '/settings' && <Link href="/settings">Manage</Link>}
+          </div>
+        )}
         <main id="admin-main" className="admin-content">
           {showTabs && (
             <nav className="admin-tabs" aria-label={`${current.label} sections`}>
