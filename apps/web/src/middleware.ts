@@ -27,7 +27,9 @@ async function maintenanceOn(): Promise<boolean> {
 
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  if (path === '/api/maintenance' || !(await maintenanceOn())) return NextResponse.next();
+  // API routes aren't pages: the forms kept open during maintenance load their
+  // verification question and submit through them, so they always pass.
+  if (path.startsWith('/api/') || !(await maintenanceOn())) return NextResponse.next();
   if (OPEN_DURING_MAINTENANCE.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)))) {
     return NextResponse.next();
   }
@@ -37,8 +39,6 @@ export async function middleware(req: NextRequest) {
     res.headers.set('Cache-Control', 'private, no-store');
     return res;
   }
-  // Internal API routes (beacons, geo) aren't pages - just stop them.
-  if (path.startsWith('/api/')) return new NextResponse(null, { status: 503 });
   return new NextResponse(
     maintenanceHtml({ email: company.email, phone: company.tollFree, canUnlock: !!password, next: path + req.nextUrl.search }),
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '1800' } },

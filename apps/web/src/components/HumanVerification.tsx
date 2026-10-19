@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 type Challenge = {
   question: string;
@@ -14,21 +14,35 @@ export function useHumanVerification(context: string, enabled: boolean) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async () => {
+  const retried = useRef(false);
+
+  const refresh = useCallback(async (): Promise<Challenge | null> => {
     setLoading(true);
     setError('');
     try {
       const res = await fetch(`/api/human-verification/challenge?context=${encodeURIComponent(context)}`, {
         cache: 'no-store',
       });
-      if (!res.ok) throw new Error('Verification could not be loaded.');
+      if (!res.ok) throw new Error(res.status === 429 ? 'busy' : 'unavailable');
       const next = (await res.json()) as Challenge;
+      if (!next?.question || !next?.token) throw new Error('unavailable');
+      retried.current = false;
       setChallenge(next);
       setAnswer('');
       return next;
     } catch (err) {
       setChallenge(null);
-      setError(err instanceof Error ? err.message : 'Verification could not be loaded.');
+      // One quiet automatic retry covers a brief hiccup (e.g. a restart).
+      if (!retried.current) {
+        retried.current = true;
+        await new Promise((r) => setTimeout(r, 1500));
+        return refresh();
+      }
+      setError(
+        err instanceof Error && err.message === 'busy'
+          ? 'Too many attempts right now. Please wait a minute, then tap Try again.'
+          : "We couldn't load the question. Please tap Try again.",
+      );
       return null;
     } finally {
       setLoading(false);
@@ -39,6 +53,16 @@ export function useHumanVerification(context: string, enabled: boolean) {
     if (!enabled) return;
     void refresh();
   }, [enabled, refresh]);
+
+  // Fetch a fresh question shortly before this one expires, so a slow form
+  // isn't rejected at submit time.
+  useEffect(() => {
+    if (!challenge?.expiresAt) return;
+    const ms = new Date(challenge.expiresAt).getTime() - Date.now() - 30_000;
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    const t = setTimeout(() => void refresh(), ms);
+    return () => clearTimeout(t);
+  }, [challenge, refresh]);
 
   return {
     answer,
@@ -75,7 +99,7 @@ export function HumanVerificationField({
             Human verification *
           </label>
           <p className="mb-2 text-sm text-ink/70">
-            {loading ? 'Loading verification...' : challenge?.question ?? 'Verification unavailable.'}
+            {loading ? 'Loading question…' : challenge?.question ?? 'Question not loaded.'}
           </p>
           <input
             id={inputId}
@@ -93,7 +117,7 @@ export function HumanVerificationField({
           className="inline-flex items-center justify-center rounded-lg border border-[#d9e0e8] bg-white px-4 py-2 text-sm font-semibold text-primary-strong hover:bg-gray-50 disabled:opacity-60"
           disabled={loading}
         >
-          Refresh
+          {challenge ? 'New question' : 'Try again'}
         </button>
       </div>
       {error ? <p className="mt-2 text-sm text-[#a73535] font-medium">{error}</p> : null}
