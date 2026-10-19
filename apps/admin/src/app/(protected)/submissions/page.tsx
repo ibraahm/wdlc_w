@@ -1,51 +1,43 @@
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { apiListAllSubmissions } from '@/lib/api';
-import { EmptyState } from '@/components/ui-admin';
-import SubmissionsInbox, { type Row } from '@/components/SubmissionsInbox';
+import SubmissionsInbox, { type InboxView, type Row } from '@/components/SubmissionsInbox';
 
 export const dynamic = 'force-dynamic';
 
-export default async function WebsiteSubmissionsPage() {
+const isOpen = (s: Row['submission']) => !['RESPONDED', 'CLOSED'].includes(s.status || 'NEW');
+
+export default async function WebsiteSubmissionsPage({ searchParams }: { searchParams?: { view?: string } }) {
   const session = await getSession();
   if (!session) redirect('/login');
 
-  let rows: Row[] = [];
-  let archivedRows: Row[] = [];
-  let error = '';
+  const view: InboxView = searchParams?.view === 'archived' ? 'archived' : searchParams?.view === 'closed' ? 'closed' : 'open';
 
+  // Archived submissions are only fetched on the Archived tab.
+  let rows: Row[] = [];
+  let error = '';
   try {
-    // Two queries total (active + archived), instead of a per-form fan-out.
-    [rows, archivedRows] = await Promise.all([
-      apiListAllSubmissions(session.accessToken, false),
-      apiListAllSubmissions(session.accessToken, true),
-    ]);
+    rows = await apiListAllSubmissions(session.accessToken, view === 'archived');
   } catch (err) {
     error = err instanceof Error ? err.message : 'Failed to load website submissions';
   }
 
-  const open = rows.filter((r) => !['RESPONDED', 'CLOSED'].includes(r.submission.status || 'NEW')).length;
+  const open = rows.filter((r) => isOpen(r.submission));
+  const closed = rows.filter((r) => !isOpen(r.submission));
+  const counts = view === 'archived' ? { archived: rows.length } : { open: open.length, closed: closed.length };
+  const visible = view === 'open' ? open : view === 'closed' ? closed : rows;
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="admin-page-title">Submissions Inbox</h1>
-        <p className="admin-section-subtitle">
-          Track contact, claim, and support submissions, reply by email, and keep a documented
-          case history. {open > 0 ? `${open} open.` : 'All caught up.'}
-        </p>
+        <h1 className="admin-page-title">Submissions</h1>
+        <p className="admin-page-sub">Contact, claim and support messages from the website. Reply by email or add internal notes.</p>
       </div>
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
-      ) : rows.length === 0 && archivedRows.length === 0 ? (
-        <EmptyState
-          icon="IN"
-          title="No submissions yet"
-          description="Messages from the public contact, claim, and support forms will appear here."
-        />
       ) : (
-        <SubmissionsInbox rows={rows} archivedRows={archivedRows} currentUser={session.user.name} />
+        <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={session.user.name} />
       )}
     </div>
   );
