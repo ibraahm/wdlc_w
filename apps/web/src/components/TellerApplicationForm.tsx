@@ -32,7 +32,7 @@ export default function TellerApplicationForm() {
     if (!consent || !values.signatureName.trim())
       return setError('Please sign and consent to the background check.');
     if (!hv.challenge || !hv.answer.trim())
-      return setError('Please answer the verification question.');
+      return setError('Please answer the quick check (the small sum above the submit button).');
 
     setError('');
     setPending(true);
@@ -50,7 +50,7 @@ export default function TellerApplicationForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (res.status === 403 || String(data.error).toLowerCase().includes('security')) void hv.refresh();
+        if (res.status === 403 || /security|quick check/i.test(String(data.error))) void hv.refresh();
         setError(data.error || 'Submission failed. Please try again.');
         return;
       }

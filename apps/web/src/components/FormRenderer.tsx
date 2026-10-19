@@ -42,7 +42,7 @@ export default function FormRenderer({ form }: { form: CmsForm }) {
     setPending(true);
 
     if (showHumanVerification && (!humanVerification.challenge || !humanVerification.answer.trim())) {
-      setError('Please answer the verification question.');
+      setError('Please answer the quick check (the small sum above the submit button).');
       setPending(false);
       return;
     }
@@ -65,7 +65,7 @@ export default function FormRenderer({ form }: { form: CmsForm }) {
       }
       setDone(true);
     } catch (err) {
-      if ((err instanceof Error ? err.message : '').toLowerCase().includes('security')) {
+      if (/security|quick check/i.test(err instanceof Error ? err.message : '')) {
         void humanVerification.refresh(); // challenge is single-use - get a fresh one
       }
       setError(err instanceof Error ? err.message : 'Submission failed');

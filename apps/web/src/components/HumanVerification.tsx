@@ -93,31 +93,34 @@ export function HumanVerificationField({
 
   return (
     <div className="rounded-lg border border-[#d9e0e8] bg-[#f8fafc] p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <label htmlFor={inputId} className="block text-sm font-bold text-primary-strong mb-1">
-            Human verification *
-          </label>
-          <p className="mb-2 text-sm text-ink/70">
-            {loading ? 'Loading question…' : challenge?.question ?? 'Question not loaded.'}
-          </p>
-          <input
-            id={inputId}
-            inputMode="numeric"
-            autoComplete="off"
-            value={answer}
-            onChange={(event) => onAnswerChange(event.target.value)}
-            className="w-full rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            disabled={!challenge || loading}
-          />
-        </div>
+      <label htmlFor={inputId} className="block text-sm font-bold text-primary-strong">
+        Quick check *
+      </label>
+      <p className="mt-1 text-sm text-ink/70" aria-live="polite">
+        {loading
+          ? 'Loading a question…'
+          : challenge
+            ? <>To show you&apos;re a person, what is <strong className="text-base text-ink">{challenge.question.replace(/^What is\s*/i, '').replace(/\?$/, '')}</strong>?</>
+            : 'The question did not load.'}
+      </p>
+      <div className="mt-2 flex items-center gap-3">
+        <input
+          id={inputId}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="Answer"
+          value={answer}
+          onChange={(event) => onAnswerChange(event.target.value)}
+          className="w-28 rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-lg text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+          disabled={!challenge || loading}
+        />
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex items-center justify-center rounded-lg border border-[#d9e0e8] bg-white px-4 py-2 text-sm font-semibold text-primary-strong hover:bg-gray-50 disabled:opacity-60"
+          className="text-sm font-semibold text-primary underline-offset-2 hover:underline disabled:opacity-60"
           disabled={loading}
         >
-          {challenge ? 'New question' : 'Try again'}
+          {challenge ? 'Different question' : 'Try again'}
         </button>
       </div>
       {error ? <p className="mt-2 text-sm text-[#a73535] font-medium">{error}</p> : null}

@@ -17,7 +17,7 @@ import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { FormService } from './form.service';
 import { SubmitFormDto, SetSubmissionStatusDto, SubmissionNoteDto, SubmissionReplyDto } from './dto/form.dto';
-import { HumanVerificationService } from '../common/human-verification.service';
+import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
@@ -98,7 +98,7 @@ export class FormController {
     if (form.recaptcha !== false) {
       const ok = this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, action);
       if (!ok) {
-        throw new BadRequestException('Security check failed. Please try again.');
+        throw new BadRequestException(HUMAN_CHECK_FAILED);
       }
     }
 

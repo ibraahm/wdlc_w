@@ -304,7 +304,7 @@ export default function AgentApplicationForm({
       if (showHumanVerification) {
         if (humanError) return humanError;
         if (!humanChallenge) return 'Verification question is loading. Please try again.';
-        if (!humanAnswer.trim()) return 'Please answer the verification question.';
+        if (!humanAnswer.trim()) return 'Please answer the quick check (the small sum above the submit button).';
       }
     }
     return '';
@@ -343,7 +343,7 @@ export default function AgentApplicationForm({
     const humanReady = !!humanChallenge && !!humanAnswer.trim();
     if (!humanReady) {
       if (!humanChallenge) void loadHumanChallenge();
-      setError('Please answer the verification question.');
+      setError('Please answer the quick check (the small sum above the submit button).');
       setPending(false);
       return;
     }
@@ -397,7 +397,7 @@ export default function AgentApplicationForm({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const message: string = data.error || data.message || 'Submission failed. Please review the form and try again.';
-        if (res.status === 403 || message.toLowerCase().includes('security')) {
+        if (res.status === 403 || /security|quick check/i.test(message)) {
           // Challenges are single-use - fetch a fresh question for the retry.
           void loadHumanChallenge();
         }

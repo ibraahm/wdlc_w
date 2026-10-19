@@ -3,7 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { ApplicationsService } from './applications.service';
 import { CreateApplicationDto } from './dto/application.dto';
-import { HumanVerificationService } from '../common/human-verification.service';
+import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
 import { Public } from '../auth/decorators/public.decorator';
 
 // Unauthenticated "Become an Agent" application intake.
@@ -30,7 +30,7 @@ export class ApplicationsPublicController {
       dto.humanVerificationAnswer,
       'agent_application',
     );
-    if (!ok) throw new ForbiddenException('Security check failed. Please try again.');
+    if (!ok) throw new ForbiddenException(HUMAN_CHECK_FAILED);
     const {
       humanVerificationToken: _humanVerificationToken,
       humanVerificationAnswer: _humanVerificationAnswer,
