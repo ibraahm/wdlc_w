@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Card } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Card, ProofBar } from '@/components/ui';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
@@ -79,6 +79,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
         </p>
       </Section>
 
+      <ProofBar />
       <Section muted>
         <SectionHeading title={`Countries we send to in ${region.name}`} subtitle="Choose a country for payout options and to find an agent near you." />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

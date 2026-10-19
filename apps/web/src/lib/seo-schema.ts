@@ -1,4 +1,4 @@
-import { company } from './site';
+import { company, NMLS_RECORD_URL } from './site';
 import { SITE_URL } from './locations-seo';
 
 // Site-wide structured data built ONLY from real company facts in site.ts -
@@ -14,8 +14,9 @@ function e164(number: string): string {
   return digits.length === 10 ? `+1${digits}` : `+${digits}`;
 }
 
-/** Authoritative Organization node for World Direct Link (money transmitter). */
-export function organizationJsonLd() {
+/** Authoritative Organization node for World Direct Link (money transmitter).
+ *  `profiles` are the official social profile URLs (see lib/social.ts). */
+export function organizationJsonLd(profiles: string[] = []) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FinancialService',
@@ -39,6 +40,7 @@ export function organizationJsonLd() {
     },
     areaServed: { '@type': 'Country', name: 'United States' },
     identifier: { '@type': 'PropertyValue', propertyID: 'NMLS', value: company.nmls },
+    sameAs: [NMLS_RECORD_URL, ...profiles],
   };
 }
 

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { policyEffectiveDate, formatPolicyDate } from '@/lib/site';
+import { policyEffectiveDate, formatPolicyDate, company, activeJurisdictionCount, NMLS_RECORD_URL } from '@/lib/site';
 
 // ── Shell container ───────────────────────────────────────────────────────────
 export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -317,4 +317,24 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
 // ── Prose ─────────────────────────────────────────────────────────────────────
 export function Prose({ children }: { children: ReactNode }) {
   return <div className="prose-content">{children}</div>;
+}
+
+// ── Proof bar ────────────────────────────────────────────────────────────────
+// The same verifiable facts, worded the same way, on every key page. Every
+// item comes from site.ts (the license list drives the count), so it can't drift.
+export function ProofBar() {
+  const items = [
+    'Licensed money transmitter',
+    `NMLS #${company.nmls}`,
+    `Licensed in ${activeJurisdictionCount} U.S. jurisdictions`,
+    company.tagline,
+  ];
+  return (
+    <div className="proof-bar" role="note" aria-label="About World Direct Link">
+      <div className="shell">
+        {items.map((t) => <span key={t}>{t}</span>)}
+        <a href={NMLS_RECORD_URL} target="_blank" rel="noopener noreferrer">Verify on NMLS</a>
+      </div>
+    </div>
+  );
 }

@@ -109,6 +109,7 @@ export const headerNav: NavNode[] = [
     label: 'Compliance',
     href: '/compliance',
     children: [
+      { label: 'Trust & Safety', href: '/trust' },
       { label: 'Compliance Overview', href: '/compliance' },
       { label: 'Fraud & Consumer Scams', href: '/compliance/fraud' },
       { label: 'Report or File a Complaint', href: '/compliance/report' },
@@ -121,6 +122,7 @@ export const headerNav: NavNode[] = [
     href: '/support/help',
     children: [
       { label: 'Newsroom', href: '/news' },
+      { label: 'Press Kit', href: '/press-kit' },
       { label: 'Help Center', href: '/support/help' },
       { label: 'Contact Us', href: '/support/contact' },
       { label: 'Report or File a Complaint', href: '/compliance/report' },
@@ -135,6 +137,8 @@ export const footerNav: { title: string; links: { label: string; href: string }[
     links: [
       { label: 'About Us', href: '/about' },
       { label: 'Licenses & Regulatory Disclosures', href: '/licenses' },
+      { label: 'Trust & Safety', href: '/trust' },
+      { label: 'Press Kit', href: '/press-kit' },
       { label: 'Contact Us', href: '/support/contact' },
     ],
   },
@@ -216,6 +220,9 @@ export const licenses: StateLicense[] = [
 export const activeJurisdictionCount = new Set(
   licenses.filter((l) => (l.status ?? 'Active') === 'Active').map((l) => l.state),
 ).size;
+
+// Public NMLS Consumer Access record - the one place anyone can verify our license.
+export const NMLS_RECORD_URL = `https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/${company.nmls}`;
 
 // State-specific consumer complaint disclosures. Several states require a money
 // transmitter to publish a specific notice telling consumers how to escalate a

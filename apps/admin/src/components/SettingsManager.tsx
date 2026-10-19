@@ -24,7 +24,7 @@ const MANAGED = new Set([
   'contactEmail', 'contactPhone', 'footerText',
 ]);
 // cert.* belongs to the training-certificate designer (retired with the portal).
-const isAdvanced = (key: string) => !MANAGED.has(key) && !key.startsWith('__seed__:') && !key.startsWith('cert.');
+const isAdvanced = (key: string) => !MANAGED.has(key) && !key.startsWith('social.') && !key.startsWith('__seed__:') && !key.startsWith('cert.');
 
 // If the stored value is a JSON string ("foo"), edit it as plain text and
 // re-encode on save; otherwise (numbers, booleans, objects) edit raw.
@@ -334,6 +334,41 @@ function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteU
           value={readBool(settings, 'maintenance.formsOpen', true)}
           onChanged={noop}
         />
+      </div>
+    </div>
+  );
+}
+
+const SOCIAL = [
+  { key: 'social.facebook', label: 'Facebook', example: 'https://www.facebook.com/yourpage' },
+  { key: 'social.linkedin', label: 'LinkedIn', example: 'https://www.linkedin.com/company/yourcompany' },
+  { key: 'social.instagram', label: 'Instagram', example: 'https://www.instagram.com/yourhandle' },
+  { key: 'social.tiktok', label: 'TikTok', example: 'https://www.tiktok.com/@yourhandle' },
+  { key: 'social.youtube', label: 'YouTube', example: 'https://www.youtube.com/@yourchannel' },
+  { key: 'social.x', label: 'X (Twitter)', example: 'https://x.com/yourhandle' },
+  { key: 'social.whatsapp', label: 'WhatsApp channel', example: 'https://whatsapp.com/channel/…' },
+];
+
+/** Official social profiles - shown in the site footer and given to search engines. */
+export function SocialProfiles({ settings }: { settings: Setting[] }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-6">
+      <h2 className="font-semibold text-gray-900 text-sm mb-1">Social profiles</h2>
+      <p className="text-xs text-gray-500 mb-2">
+        Paste the full link to each official profile. Filled-in profiles appear under &ldquo;Follow us&rdquo; in the site footer and are linked to the company in search results. Leave a field empty to hide it. Only https links on the platform&rsquo;s own website are shown.
+      </p>
+      <div className="divide-y divide-gray-100">
+        {SOCIAL.map((p) => (
+          <FeatureText
+            key={p.key}
+            settingKey={p.key}
+            label={p.label}
+            description={`For example ${p.example}`}
+            maxLength={200}
+            value={readText(settings, p.key, '')}
+            onChanged={noop}
+          />
+        ))}
       </div>
     </div>
   );

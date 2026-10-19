@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PageHero, Section, Callout, CtaBand, ButtonOnDark } from '@/components/ui';
+import { PageHero, Section, Callout, CtaBand, ButtonOnDark, ProofBar } from '@/components/ui';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
 import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
@@ -57,6 +57,7 @@ export default async function FindAnAgentPage({
         title={destination ? `Find an Agent to Send to ${destination.name}` : 'Find an Agent'}
         subtitle="Locate an authorized World Direct Link money-transmission location to send money to Somalia, Kenya, across Africa and the Middle East. Search the map or browse the network list."
       />
+      <ProofBar />
 
       {destination && (
         <Section>

@@ -42,6 +42,24 @@ export const PAYOUT_BLURB: Record<string, string> = {
   'Bank Deposit': 'Funds are deposited directly into your recipient’s bank account.',
 };
 
+// What the recipient should have ready for each payout method. Kept general -
+// the payout partner may ask for more, and the agent confirms the details.
+export const RECIPIENT_NEEDS: Record<string, string[]> = {
+  'Cash Pickup': [
+    'A valid government-issued photo ID',
+    'The transfer reference number you were given',
+    'The sender’s full name and the expected amount',
+  ],
+  'Mobile Wallet': [
+    'An active mobile money account in their own name',
+    'The phone number linked to that account - give it to the agent exactly',
+  ],
+  'Bank Deposit': [
+    'The account holder’s full name, exactly as the bank has it',
+    'The bank name and account number (and branch, where the bank requires it)',
+  ],
+};
+
 export function payoutLabel(type: string): string {
   return PAYOUT_LABELS[type] ?? type;
 }
@@ -185,6 +203,14 @@ export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
     {
       q: `How is money received in ${c.name}?`,
       a: `Recipients in ${c.name} can receive funds by ${methods.join(', ')}, depending on the payout partner in that market.`,
+    },
+    {
+      q: `What do I need to send money to ${c.name}?`,
+      a: `Bring a valid government-issued photo ID, your recipient's full name as it appears on their ID, and their phone number or bank details depending on how they will be paid. Your agent will confirm anything else that is needed.`,
+    },
+    {
+      q: `What does my recipient in ${c.name} need to collect the money?`,
+      a: `For cash pickup, a valid photo ID and the transfer reference number. For mobile wallet payout, an active mobile money account in their name. For bank deposit, the account details must match the account holder's name. The payout partner may ask for more in some cases.`,
     },
     ...(facts
       ? [{

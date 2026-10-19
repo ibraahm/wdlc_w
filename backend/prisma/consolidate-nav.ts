@@ -33,9 +33,12 @@ const REMOVE = [
 
 const MARKER_SEND_MONEY = '__seed__:nav.send-money.2026-10';
 
+const MARKER_TRUST_PRESS = '__seed__:nav.trust-press.2026-10';
+
 async function main() {
   await consolidatePages();
   await sendMoneyFirst();
+  await trustAndPress();
 }
 
 async function consolidatePages() {
@@ -104,6 +107,37 @@ async function sendMoneyFirst() {
     }
   }
   await prisma.siteSetting.create({ data: { key: MARKER_SEND_MONEY, value: JSON.stringify(new Date().toISOString()) } });
+}
+
+// Insert a link right after an existing one (same menu, parent and column),
+// unless that menu already links to `href`.
+async function addAfter(location: string, afterHref: string, label: string, href: string): Promise<boolean> {
+  if (await prisma.navItem.count({ where: { location, href } })) return false;
+  // A section and its first sub-item often share a URL (Compliance > Compliance
+  // Overview); add to the sub-menu, not the top level.
+  const anchors = await prisma.navItem.findMany({ where: { location, href: afterHref }, orderBy: { order: 'asc' } });
+  const anchor = anchors.find((a) => a.parentId) ?? anchors[0];
+  if (!anchor) return false;
+  const group = { location, parentId: anchor.parentId, column: anchor.column };
+  await prisma.navItem.updateMany({ where: { ...group, order: { gt: anchor.order } }, data: { order: { increment: 1 } } });
+  await prisma.navItem.create({ data: { ...group, label, href, order: anchor.order + 1 } });
+  console.log(`Added "${label}" after ${afterHref} (${location})`);
+  return true;
+}
+
+// Trust & Safety hub and Press Kit (Oct 2026): next to Compliance Overview /
+// Newsroom in the header, and next to Licenses in the footer.
+async function trustAndPress() {
+  if (await prisma.siteSetting.findUnique({ where: { key: MARKER_TRUST_PRESS } })) {
+    console.log('Trust & Press menu links already applied - nothing to do.');
+    return;
+  }
+  await addAfter('HEADER', '/compliance', 'Trust & Safety', '/trust');
+  await addAfter('HEADER', '/news', 'Press Kit', '/press-kit');
+  if (await addAfter('FOOTER', '/licenses', 'Trust & Safety', '/trust')) {
+    await addAfter('FOOTER', '/trust', 'Press Kit', '/press-kit');
+  }
+  await prisma.siteSetting.create({ data: { key: MARKER_TRUST_PRESS, value: JSON.stringify(new Date().toISOString()) } });
 }
 
 main()

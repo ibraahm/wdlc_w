@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { footerNav, company } from '@/lib/site';
+import { footerNav, company, NMLS_RECORD_URL } from '@/lib/site';
 import { getCmsFooterNav } from '@/lib/cms';
 import { getCorridors } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { regionCorridors } from '@/lib/regions';
+import { getSocialLinks } from '@/lib/social';
 
 export default async function Footer() {
   const year = new Date().getFullYear();
@@ -11,7 +12,7 @@ export default async function Footer() {
   const columns = (await getCmsFooterNav()) ?? footerNav;
   // Links to our key corridors on every page (search engines weigh site-wide
   // internal links). Only shown while the corridor pages are live.
-  const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
+  const [cfg, corridors, social] = await Promise.all([getSendMoneyConfig(), getCorridors(), getSocialLinks()]);
   const keyCorridors = cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
 
   return (
@@ -55,10 +56,19 @@ export default async function Footer() {
           </nav>
         )}
 
+        {social.length > 0 && (
+          <nav aria-label="Follow World Direct Link" className="footer-corridors">
+            <span className="footer-col-label">Follow us</span>
+            {social.map((l) => (
+              <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer me">{l.label}</a>
+            ))}
+          </nav>
+        )}
+
         <div className="footer-bottom">
           <p style={{ margin: 0 }}>
             {company.legalName} · NMLS #{company.nmls} ·{' '}
-            <a href="https://www.nmlsconsumeraccess.org" target="_blank" rel="noopener noreferrer">
+            <a href={NMLS_RECORD_URL} target="_blank" rel="noopener noreferrer">
               Verify on NMLS
             </a>
           </p>

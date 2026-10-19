@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card, Checklist, ProofBar } from '@/components/ui';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import {
@@ -12,6 +12,7 @@ import {
   payoutPartner,
   relatedCorridors,
   PAYOUT_BLURB,
+  RECIPIENT_NEEDS,
   corridorJsonLd,
   corridorFaqJsonLd,
   corridorFaqs,
@@ -93,6 +94,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
         </div>
       </Section>
 
+      <ProofBar />
       <Section muted>
         <SectionHeading
           title={`How your recipient receives money in ${c.name}`}
@@ -109,6 +111,22 @@ export default async function CorridorPage({ params }: { params: { country: stri
             );
           })}
         </div>
+        {methods.some((m) => RECIPIENT_NEEDS[m]) && (
+          <div style={{ marginTop: '36px' }}>
+            <h3 style={{ fontFamily: 'var(--display)', fontSize: '1.5rem', color: 'var(--navy)', marginBottom: '6px' }}>What your recipient needs</h3>
+            <p style={{ color: 'var(--muted)', marginBottom: '18px', maxWidth: '62ch' }}>
+              Share this with your recipient before you send. A name that matches their ID or account is the most common reason a payout goes smoothly.
+            </p>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {methods.filter((m) => RECIPIENT_NEEDS[m]).map((m) => (
+                <div key={m} className="rounded-xl border border-[#e4e9ef] bg-white p-5">
+                  <p style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: '10px' }}>{m}</p>
+                  <Checklist items={RECIPIENT_NEEDS[m]} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </Section>
 
       {/* Distinctive, verifiable per-country facts (currency + region) and any
@@ -122,10 +140,9 @@ export default async function CorridorPage({ params }: { params: { country: stri
                 <p style={{ color: 'var(--muted)', fontSize: '1rem', lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{overview}</p>
               ) : (
                 <p style={{ color: 'var(--muted)', fontSize: '1rem', lineHeight: 1.8, maxWidth: '60ch' }}>
-                  For families across {facts?.region ?? c.name}, money sent by relatives working abroad is an
-                  important way to stay connected and support loved ones back home. World Direct Link helps the{' '}
-                  {c.name} community in the United States send money to family and friends through a network of
-                  authorized agents.
+                  Families in {c.name} count on money from loved ones for everyday needs - food, rent, school
+                  fees and healthcare. World Direct Link helps customers in the United States send that support
+                  through authorized agent locations near them.
                 </p>
               )}
             </div>

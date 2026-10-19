@@ -25,6 +25,13 @@ const PUBLIC_SETTING_KEYS = new Set([
   'sendMoney.enabled',
   'sendMoney.transferTime',
   'sendMoney.feeNote',
+  'social.facebook',
+  'social.linkedin',
+  'social.instagram',
+  'social.tiktok',
+  'social.youtube',
+  'social.x',
+  'social.whatsapp',
 ]);
 
 @UseGuards(AdminJwtAuthGuard, RolesGuard)

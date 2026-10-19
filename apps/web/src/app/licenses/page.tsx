@@ -7,11 +7,11 @@ import {
   stateDisclosures,
   licenseDisclosureGeneral,
   activeJurisdictionCount,
+  NMLS_RECORD_URL,
   policyEffectiveDate,
 } from '@/lib/site';
 
 // Verification + regulator links (researched, canonical URLs).
-const NMLS_RECORD_URL = `https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/${company.nmls}`;
 const FINCEN_MSB_URL = 'https://msb.fincen.gov/';
 
 // Effective date is maintained centrally in site.ts (policyDates['/licenses']).

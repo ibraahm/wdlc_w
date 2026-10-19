@@ -1,4 +1,4 @@
-import { Section, PageHero, ButtonOnDark } from '@/components/ui';
+import { Section, PageHero, ButtonOnDark, ProofBar } from '@/components/ui';
 import AgentApplicationForm from '@/components/AgentApplicationForm';
 import { getCmsPage, cmsMetadata, getCmsForm, getCmsSetting } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -30,6 +30,7 @@ export default async function BecomeAnAgentPage() {
       >
         <ButtonOnDark href="#apply">Start Your Application</ButtonOnDark>
       </PageHero>
+      <ProofBar />
 
       <Section>
         <div className="grid lg:grid-cols-5 gap-10 items-start">

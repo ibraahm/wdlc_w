@@ -18,18 +18,18 @@ const FACTS: Fact[] = [
   },
   {
     stat: 'No. 1',
-    text: 'The United States is the largest source of remittances in the world, home to millions of migrants supporting family abroad.',
+    text: 'The United States is the largest source of remittances in the world - more money is sent to families from here than from any other country.',
     source: 'World Bank, 2023',
     markets: ['US'],
   },
   {
     stat: '$685B',
-    text: 'Migrants sent about $685 billion home to low- and middle-income countries in 2024 - more than those countries received in foreign direct investment and development aid combined.',
+    text: 'About $685 billion was sent to families in low- and middle-income countries in 2024 - more than those countries received in foreign direct investment and development aid combined.',
     source: 'World Bank, 2024',
   },
   {
     stat: '~800M',
-    text: 'More than 200 million migrant workers send money home, supporting an estimated 800 million family members.',
+    text: 'Money sent home supports an estimated 800 million family members around the world.',
     source: 'IFAD (UN), 2024',
   },
   {
@@ -39,7 +39,7 @@ const FACTS: Fact[] = [
   },
   {
     stat: 'June 16',
-    text: 'The United Nations marks June 16 as the International Day of Family Remittances, recognizing the contribution migrants make to their families and communities.',
+    text: 'The United Nations marks June 16 as the International Day of Family Remittances, recognizing what these transfers mean to families and communities.',
     source: 'UN General Assembly, 2018',
   },
   {
@@ -49,19 +49,19 @@ const FACTS: Fact[] = [
   },
   {
     stat: '$5B',
-    text: 'Kenyans abroad sent about $5 billion home in 2025. Diaspora remittances have been Kenya’s largest source of foreign currency inflows since 2015.',
+    text: 'About $5 billion was sent to families in Kenya in 2025, making remittances one of the country’s largest sources of foreign currency.',
     source: 'Central Bank of Kenya, 2025',
     markets: ['KE'],
   },
   {
     stat: '~50%',
-    text: 'About half of all the money Kenyans abroad send home comes from the United States.',
+    text: 'About half of all the money sent to families in Kenya from abroad comes from the United States.',
     source: 'Central Bank of Kenya, 2024',
     markets: ['US', 'KE'],
   },
   {
     stat: '~22%',
-    text: 'In Somalia, money sent home by the diaspora - about $2.7 billion - equaled roughly a fifth of the entire economy in 2024.',
+    text: 'In Somalia, money sent to families - about $2.7 billion - equaled roughly a fifth of the entire economy in 2024.',
     source: 'Central Bank of Somalia, 2024',
     markets: ['SO'],
   },
@@ -79,13 +79,8 @@ const FACTS: Fact[] = [
   },
   {
     stat: '$2.5B',
-    text: 'Ugandans abroad sent about $2.5 billion home in 2025 - rivaling the country’s coffee exports as a source of foreign exchange.',
+    text: 'About $2.5 billion was sent to families in Uganda in 2025 - rivaling the country’s coffee exports as a source of foreign exchange.',
     source: 'Bank of Uganda, 2025',
-  },
-  {
-    stat: '~8%',
-    text: 'Sub-Saharan Africa remains the most expensive region in the world to send money to, with fees averaging close to 8% on a $200 transfer.',
-    source: 'World Bank Remittance Prices Worldwide, 2025',
   },
 ];
 

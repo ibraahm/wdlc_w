@@ -976,3 +976,10 @@ input::placeholder, textarea::placeholder { color: rgba(250, 250, 247, 0.4); }
 
 @keyframes ann-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ann-pop { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+/* Proof bar - verifiable company facts repeated on key pages */
+.proof-bar { background: #fff; border-bottom: 1px solid #e4e9ef; }
+.proof-bar .shell { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 0; padding-top: 12px; padding-bottom: 12px; font-size: 0.8rem; font-weight: 600; color: var(--navy); }
+.proof-bar span::after { content: '·'; margin: 0 10px; color: var(--gold); }
+.proof-bar a { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
+.proof-bar a:hover { color: var(--gold); }
