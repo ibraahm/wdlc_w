@@ -93,7 +93,7 @@ export default async function AboutPage() {
             { label: 'Founded', value: `${company.foundedDisplay} · ${company.foundedState}` },
             { label: 'Structure', value: 'Privately held corporation' },
             { label: 'Registration', value: `FinCEN-registered MSB · NMLS ID ${company.nmls}` },
-            { label: 'Primary service', value: 'International money remittance (USD)' },
+            { label: 'Primary service', value: 'Money transmission' },
             { label: 'Headquarters', value: `${company.address.line1}, ${company.address.city}, ${company.address.state} ${company.address.zip}` },
             { label: 'Toll-free', value: company.tollFree },
             { label: 'General email', value: company.emails.general },
