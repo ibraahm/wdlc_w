@@ -27,7 +27,7 @@ Use only these facts, worded the same way. Each one can be checked.
 | History | Founded November 2, 1999, in Georgia. Formerly North American Money Transfer, Inc. (renamed 2018) |
 | Headquarters | Stone Mountain, Georgia |
 
-On the website, the proof bar (`ProofBar` in `apps/web/src/components/ui.tsx`) shows these facts on key pages. Change the facts in `apps/web/src/lib/site.ts` and the proof bar, press kit and footer all update together.
+On the website, the proof bar (`apps/web/src/components/ProofBar.tsx`) shows these facts on key pages. Change the facts in `apps/web/src/lib/site.ts` and the proof bar and footer update together.
 
 ## Name
 
@@ -59,8 +59,6 @@ One line:
 
 > World Direct Link, Corp. is a licensed U.S. money transmitter (NMLS 1119263) that has helped customers send money to their families since 1999.
 
-The live versions are on the press kit page (`/press-kit`). There, the destination countries come from the network map.
-
 ## Colours
 
 | Name | Hex | Use |
@@ -72,7 +70,6 @@ The live versions are on the press kit page (`/press-kit`). There, the destinati
 ## Where things live
 
 - **Trust & Safety hub:** `/trust`. It links licenses, compliance, fraud, complaints and privacy.
-- **Press kit:** `/press-kit`
 - **Newsroom:** `/news`, and `/news?type=press` for press releases.
 - **Social profiles:** Admin → Settings → Website → Social profiles. They are shown in the footer and in search-engine data.
 

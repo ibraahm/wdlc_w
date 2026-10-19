@@ -122,7 +122,6 @@ export const headerNav: NavNode[] = [
     href: '/support/help',
     children: [
       { label: 'Newsroom', href: '/news' },
-      { label: 'Press Kit', href: '/press-kit' },
       { label: 'Help Center', href: '/support/help' },
       { label: 'Contact Us', href: '/support/contact' },
       { label: 'Report or File a Complaint', href: '/compliance/report' },
@@ -138,7 +137,6 @@ export const footerNav: { title: string; links: { label: string; href: string }[
       { label: 'About Us', href: '/about' },
       { label: 'Licenses & Regulatory Disclosures', href: '/licenses' },
       { label: 'Trust & Safety', href: '/trust' },
-      { label: 'Press Kit', href: '/press-kit' },
       { label: 'Contact Us', href: '/support/contact' },
     ],
   },

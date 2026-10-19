@@ -28,7 +28,6 @@ const ROUTES = [
   '/news',
   '/licenses',
   '/trust',
-  '/press-kit',
   '/support/help',
   '/support/contact',
   '/privacy',

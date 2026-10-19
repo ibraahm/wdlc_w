@@ -8,8 +8,6 @@ export const FEATURE_DEFAULTS = {
   'feature.recipientNeeds': true, // "What your recipient needs" on country pages
   'feature.requirementFaqs': true, // sender / recipient requirement FAQs on country pages
   'feature.trustPage': true, // /trust
-  'feature.pressKit': true, // /press-kit
-  'feature.pressKitFormerName': true, // former company name in the press kit fact sheet
   'feature.socialLinks': true, // "Follow us" in the footer + sameAs
   'feature.remittanceFacts': true, // "Did you know?" facts on the home page
 } as const;
@@ -33,6 +31,5 @@ export async function getFeatures(): Promise<Features> {
 export function hiddenHrefs(f: Features): Set<string> {
   const hidden = new Set<string>();
   if (!f['feature.trustPage']) hidden.add('/trust');
-  if (!f['feature.pressKit']) hidden.add('/press-kit');
   return hidden;
 }

@@ -33,12 +33,12 @@ const REMOVE = [
 
 const MARKER_SEND_MONEY = '__seed__:nav.send-money.2026-10';
 
-const MARKER_TRUST_PRESS = '__seed__:nav.trust-press.2026-10';
+const MARKER_TRUST_PRESS = '__seed__:nav.trust.2026-10';
 
 async function main() {
   await consolidatePages();
   await sendMoneyFirst();
-  await trustAndPress();
+  await trustAndSafety();
 }
 
 async function consolidatePages() {
@@ -125,18 +125,15 @@ async function addAfter(location: string, afterHref: string, label: string, href
   return true;
 }
 
-// Trust & Safety hub and Press Kit (Oct 2026): next to Compliance Overview /
-// Newsroom in the header, and next to Licenses in the footer.
-async function trustAndPress() {
+// Trust & Safety hub (Oct 2026): next to Compliance Overview in the header,
+// and next to Licenses in the footer.
+async function trustAndSafety() {
   if (await prisma.siteSetting.findUnique({ where: { key: MARKER_TRUST_PRESS } })) {
-    console.log('Trust & Press menu links already applied - nothing to do.');
+    console.log('Trust & Safety menu links already applied - nothing to do.');
     return;
   }
   await addAfter('HEADER', '/compliance', 'Trust & Safety', '/trust');
-  await addAfter('HEADER', '/news', 'Press Kit', '/press-kit');
-  if (await addAfter('FOOTER', '/licenses', 'Trust & Safety', '/trust')) {
-    await addAfter('FOOTER', '/trust', 'Press Kit', '/press-kit');
-  }
+  await addAfter('FOOTER', '/licenses', 'Trust & Safety', '/trust');
   await prisma.siteSetting.create({ data: { key: MARKER_TRUST_PRESS, value: JSON.stringify(new Date().toISOString()) } });
 }
 

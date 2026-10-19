@@ -37,8 +37,6 @@ const PUBLIC_SETTING_KEYS = new Set([
   'feature.recipientNeeds',
   'feature.requirementFaqs',
   'feature.trustPage',
-  'feature.pressKit',
-  'feature.pressKitFormerName',
   'feature.socialLinks',
   'feature.remittanceFacts',
 ]);
