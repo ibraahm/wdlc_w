@@ -314,12 +314,14 @@ function HomeHeroBlock({ props, aside }: { props: Record<string, unknown>; aside
   );
 }
 
-function HomeAboutBlock({ props }: { props: Record<string, unknown> }) {
+function HomeAboutBlock({ props, facts = true }: { props: Record<string, unknown>; facts?: boolean }) {
   const stats = arr<{ title: string; desc: string }>(props.stats);
   const image = str(props.image);
+  // With no image and the facts box switched off, the text takes the full width.
+  const aside = image || facts;
   return (
     <section className="wdl-about" aria-label="About">
-      <div className="wdl-container wdl-about-grid">
+      <div className="wdl-container wdl-about-grid" style={aside ? undefined : { gridTemplateColumns: '1fr' }}>
         <div>
           {!!str(props.label) && <p className="wdl-label">{str(props.label)}</p>}
           <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Serving Families <em>Across Borders</em>'), HEADING_ALLOW) }} />
@@ -333,9 +335,11 @@ function HomeAboutBlock({ props }: { props: Record<string, unknown> }) {
           )}
           {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-outline" href={str(props.buttonHref, '#')}>{str(props.buttonText)} &rarr;</a>}
         </div>
-        <div className="wdl-about-image">
-          {image ? <img src={image} alt={str(props.label, 'About')} /> : <RemittanceFact />}
-        </div>
+        {aside && (
+          <div className="wdl-about-image">
+            {image ? <img src={image} alt={str(props.label, 'About')} /> : <RemittanceFact />}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -445,7 +449,7 @@ function LayoutWrap({ props, children }: { props: Record<string, unknown>; child
 
 // ── Main renderer ────────────────────────────────────────────────────────────
 
-function renderBlock(type: string, props: Record<string, unknown>, key: number, heroAside?: ReactNode) {
+function renderBlock(type: string, props: Record<string, unknown>, key: number, heroAside?: ReactNode, facts = true) {
   switch (type) {
     case 'Hero':
     case 'hero':         return <HeroBlock props={props} />;
@@ -462,7 +466,7 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number, 
     case 'cta':          return <CtaBandBlock props={props} />;
     case 'Spacer':       return <SpacerBlock props={props} />;
     case 'HomeHero':     return <HomeHeroBlock props={props} aside={heroAside} />;
-    case 'HomeAbout':    return <HomeAboutBlock props={props} />;
+    case 'HomeAbout':    return <HomeAboutBlock props={props} facts={facts} />;
     case 'HomeWhy':      return <HomeWhyBlock props={props} />;
     case 'HomeStats':    return <HomeStatsBlock props={props} />;
     case 'HomeAgentCta': return <HomeAgentCtaBlock props={props} />;
@@ -473,7 +477,8 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number, 
 }
 
 // `afterHero` is rendered directly below the HomeHero block (the key-market strip).
-export default function BlockRenderer({ blocks, heroAside, afterHero }: { blocks: unknown; heroAside?: ReactNode; afterHero?: ReactNode }) {
+// `facts` switches the "Did you know?" box in the About block (admin setting).
+export default function BlockRenderer({ blocks, heroAside, afterHero, facts = true }: { blocks: unknown; heroAside?: ReactNode; afterHero?: ReactNode; facts?: boolean }) {
   const normalised = normalise(blocks);
   if (normalised.length === 0) return null;
 
@@ -481,7 +486,7 @@ export default function BlockRenderer({ blocks, heroAside, afterHero }: { blocks
     <div className="wdl-blocks">
       <style dangerouslySetInnerHTML={{ __html: HOME_CSS }} />
       {normalised.map((block, i) => {
-        const inner = renderBlock(block.type, block.props, i, heroAside);
+        const inner = renderBlock(block.type, block.props, i, heroAside, facts);
         if (inner === null) return null;
         // Spacer has no design options - render bare.
         if (block.type === 'Spacer') return <div key={i}>{inner}</div>;

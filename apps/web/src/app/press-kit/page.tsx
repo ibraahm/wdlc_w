@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageHero, ProofBar, Section, SectionHeading, FactTable, CtaBand, ButtonOnDark } from '@/components/ui';
+import { PageHero, Section, SectionHeading, FactTable, CtaBand, ButtonOnDark } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import CopyBlock from '@/components/CopyBlock';
 import { company, activeJurisdictionCount, NMLS_RECORD_URL } from '@/lib/site';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { getCorridors } from '@/lib/corridors';
 import { regionCorridors } from '@/lib/regions';
+import { notFound } from 'next/navigation';
+import { getFeatures } from '@/lib/site-features';
 
 // Approved company facts and wording for reporters, partners and banks. Every
 // fact comes from site.ts or the live network map - nothing is typed twice.
@@ -23,6 +26,8 @@ const BRAND_COLORS = [
 ];
 
 export default async function PressKitPage() {
+  const features = await getFeatures();
+  if (!features['feature.pressKit']) notFound();
   const corridors = await getCorridors();
   const featured = regionCorridors('east-africa', corridors).slice(0, 4).map((c) => c.name);
   const destinations = featured.length
@@ -63,7 +68,7 @@ export default async function PressKitPage() {
             rows={[
               { label: 'Legal name', value: company.legalName },
               { label: 'Founded', value: `${company.foundedDisplay}, ${company.foundedState}` },
-              { label: 'Former name', value: 'North American Money Transfer, Inc. (renamed in 2018)' },
+              ...(features['feature.pressKitFormerName'] ? [{ label: 'Former name', value: 'North American Money Transfer, Inc. (renamed in 2018)' }] : []),
               { label: 'Headquarters', value: `${company.address.line1}, ${company.address.city}, ${company.address.state} ${company.address.zip}` },
               { label: 'NMLS ID', value: <a href={NMLS_RECORD_URL} target="_blank" rel="noopener noreferrer" className="underline">{company.nmls}</a> },
               { label: 'Licensing', value: <>State-licensed money transmitter in {activeJurisdictionCount} U.S. jurisdictions (<Link href="/licenses" className="underline">see licenses</Link>)</> },

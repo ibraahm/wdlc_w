@@ -192,7 +192,8 @@ export function corridorFaqJsonLd(c: Corridor, faqs: { q: string; a: string }[])
   };
 }
 
-export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
+// `requirements` adds the what-to-bring FAQs (switchable in admin).
+export function corridorFaqs(c: Corridor, requirements = true): { q: string; a: string }[] {
   const methods = payoutMethodsWithPartners(c);
   const facts = countryFacts(c.name);
   return [
@@ -204,14 +205,14 @@ export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
       q: `How is money received in ${c.name}?`,
       a: `Recipients in ${c.name} can receive funds by ${methods.join(', ')}, depending on the payout partner in that market.`,
     },
-    {
+    ...(requirements ? [{
       q: `What do I need to send money to ${c.name}?`,
       a: `Bring a valid government-issued photo ID, your recipient's full name as it appears on their ID, and their phone number or bank details depending on how they will be paid. Your agent will confirm anything else that is needed.`,
     },
     {
       q: `What does my recipient in ${c.name} need to collect the money?`,
       a: `For cash pickup, a valid photo ID and the transfer reference number. For mobile wallet payout, an active mobile money account in their name. For bank deposit, the account details must match the account holder's name. The payout partner may ask for more in some cases.`,
-    },
+    }] : []),
     ...(facts
       ? [{
           q: `What currency is used in ${c.name}?`,

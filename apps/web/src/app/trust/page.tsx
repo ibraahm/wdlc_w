@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
-import { PageHero, ProofBar, Section, SectionHeading, Card, Checklist, CtaBand, ButtonOnDark } from '@/components/ui';
+import { PageHero, Section, SectionHeading, Card, Checklist, CtaBand, ButtonOnDark } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import { company, activeJurisdictionCount, NMLS_RECORD_URL } from '@/lib/site';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
+import { notFound } from 'next/navigation';
+import { getFeatures } from '@/lib/site-features';
 
 // One place that links everything a customer, bank or partner checks before
 // trusting a money transmitter. Facts only - each card leads to the full page.
@@ -23,7 +26,8 @@ const LINKS: { title: string; href: string; body: string }[] = [
   { title: 'Accessibility', href: '/accessibility', body: 'Our commitment to a website everyone can use.' },
 ];
 
-export default function TrustPage() {
+export default async function TrustPage() {
+  if (!(await getFeatures())['feature.trustPage']) notFound();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([

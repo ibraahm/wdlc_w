@@ -5,11 +5,16 @@ import { getCorridors } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { regionCorridors } from '@/lib/regions';
 import { getSocialLinks } from '@/lib/social';
+import { getFeatures, hiddenHrefs } from '@/lib/site-features';
 
 export default async function Footer() {
   const year = new Date().getFullYear();
   // CMS-managed footer columns when present; otherwise the static defaults.
-  const columns = (await getCmsFooterNav()) ?? footerNav;
+  // Links to pages switched off in admin are left out.
+  const hidden = hiddenHrefs(await getFeatures());
+  const columns = ((await getCmsFooterNav()) ?? footerNav)
+    .map((col) => ({ ...col, links: col.links.filter((l) => !hidden.has(l.href)) }))
+    .filter((col) => col.links.length > 0);
   // Links to our key corridors on every page (search engines weigh site-wide
   // internal links). Only shown while the corridor pages are live.
   const [cfg, corridors, social] = await Promise.all([getSendMoneyConfig(), getCorridors(), getSocialLinks()]);

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { PageHero, Section, SectionHeading, FactTable, ButtonOnDark, CtaBand, ProofBar } from '@/components/ui';
+import { PageHero, Section, SectionHeading, FactTable, ButtonOnDark, CtaBand } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import { activeJurisdictionCount, company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';

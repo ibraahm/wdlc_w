@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Card, ProofBar } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Card } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';

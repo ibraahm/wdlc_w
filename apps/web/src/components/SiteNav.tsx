@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { headerNav, utilityNav, company } from '@/lib/site';
 import { getCmsNav, getCmsUtilityNav, type CmsNavItem } from '@/lib/cms';
+import { getFeatures, hiddenHrefs } from '@/lib/site-features';
 
 type NavNode = { label: string; href: string; children?: { label: string; href: string }[] };
 
@@ -14,7 +15,11 @@ function toNavNodes(items: CmsNavItem[]): NavNode[] {
 
 export default async function SiteNav() {
   const [cmsItems, cmsUtility] = await Promise.all([getCmsNav(), getCmsUtilityNav()]);
-  const nav: NavNode[] = cmsItems && cmsItems.length > 0 ? toNavNodes(cmsItems) : headerNav;
+  // Links to pages switched off in admin are left out.
+  const hidden = hiddenHrefs(await getFeatures());
+  const nav: NavNode[] = (cmsItems && cmsItems.length > 0 ? toNavNodes(cmsItems) : headerNav)
+    .filter((n) => !hidden.has(n.href))
+    .map((n) => (n.children ? { ...n, children: n.children.filter((c) => !hidden.has(c.href)) } : n));
   const utility: { label: string; href: string }[] =
     cmsUtility && cmsUtility.length > 0
       ? cmsUtility.map((i) => ({ label: i.label, href: i.href }))

@@ -8,8 +8,9 @@ import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
 import { jsonLdScript } from '@/lib/locations-seo';
 import Link from 'next/link';
 import { regionCorridors } from '@/lib/regions';
-import { ProofBar } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import { getSocialLinks } from '@/lib/social';
+import { getFeatures } from '@/lib/site-features';
 
 const HOME_TITLE = 'Send Money to Somalia, Kenya & East Africa from the USA | World Direct Link';
 const HOME_DESCRIPTION =
@@ -43,6 +44,7 @@ export default async function HomePage() {
     getSendMoneyConfig(),
     getSocialLinks(),
   ]);
+  const features = await getFeatures();
   const blocks = mergeHomeStats(hasContent(cmsPage?.blocks) ? cmsPage!.blocks : defaultHomeBlocks);
   const widgetCountries = toWidgetCountries(corridors);
   const showWidget = cfg.enabled && widgetCountries.length > 0;
@@ -85,7 +87,7 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd(social.map((l) => l.url))) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteJsonLd()) }} />
 
-      <BlockRenderer blocks={blocks} heroAside={widget} afterHero={<>{marketStrip}<ProofBar /></>} />
+      <BlockRenderer blocks={blocks} heroAside={widget} afterHero={<>{marketStrip}<ProofBar home /></>} facts={features['feature.remittanceFacts']} />
     </>
   );
 }

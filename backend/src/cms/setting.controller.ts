@@ -32,6 +32,15 @@ const PUBLIC_SETTING_KEYS = new Set([
   'social.youtube',
   'social.x',
   'social.whatsapp',
+  'feature.proofBar',
+  'feature.proofBarHome',
+  'feature.recipientNeeds',
+  'feature.requirementFaqs',
+  'feature.trustPage',
+  'feature.pressKit',
+  'feature.pressKitFormerName',
+  'feature.socialLinks',
+  'feature.remittanceFacts',
 ]);
 
 @UseGuards(AdminJwtAuthGuard, RolesGuard)

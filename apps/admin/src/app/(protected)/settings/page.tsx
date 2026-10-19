@@ -1,7 +1,7 @@
 import { getSession } from '@/lib/auth';
 import { apiGetSettings, type Setting } from '@/lib/api';
 import { redirect } from 'next/navigation';
-import { SiteFeatures, SocialProfiles } from '@/components/SettingsManager';
+import { SiteFeatures, BrandFeatures, SocialProfiles } from '@/components/SettingsManager';
 import AnnouncementSettings, { type AnnouncementConfig } from '@/components/AnnouncementSettings';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +51,7 @@ export default async function WebsiteSettingsPage() {
       )}
       <SiteFeatures settings={settings} siteUrl={process.env.NEXT_PUBLIC_WEB_URL || process.env.WEB_URL || ''} />
       <AnnouncementSettings initial={announcements} />
+      <BrandFeatures settings={settings} />
       <SocialProfiles settings={settings} />
     </div>
   );

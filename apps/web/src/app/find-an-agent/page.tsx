@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { PageHero, Section, Callout, CtaBand, ButtonOnDark, ProofBar } from '@/components/ui';
+import { PageHero, Section, Callout, CtaBand, ButtonOnDark } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
 import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card, Checklist, ProofBar } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card, Checklist } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import {
@@ -21,6 +22,7 @@ import {
   toWidgetCountries,
 } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
+import { getFeatures } from '@/lib/site-features';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 
 // Statically generate a page for every network-map country at build time.
@@ -47,15 +49,16 @@ export async function generateMetadata({ params }: { params: { country: string }
 }
 
 export default async function CorridorPage({ params }: { params: { country: string } }) {
-  const [c, all, cfg] = await Promise.all([
+  const [c, all, cfg, features] = await Promise.all([
     getCorridor(params.country),
     getCorridors(),
     getSendMoneyConfig(),
+    getFeatures(),
   ]);
   if (!cfg.enabled || !c) notFound();
 
   const methods = payoutMethods(c);
-  const faqs = corridorFaqs(c);
+  const faqs = corridorFaqs(c, features['feature.requirementFaqs']);
   const facts = countryFacts(c.name);
   const overview = corridorOverview(c);
   const widgetCountries = toWidgetCountries(all);
@@ -111,7 +114,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
             );
           })}
         </div>
-        {methods.some((m) => RECIPIENT_NEEDS[m]) && (
+        {features['feature.recipientNeeds'] && methods.some((m) => RECIPIENT_NEEDS[m]) && (
           <div style={{ marginTop: '36px' }}>
             <h3 style={{ fontFamily: 'var(--display)', fontSize: '1.5rem', color: 'var(--navy)', marginBottom: '6px' }}>What your recipient needs</h3>
             <p style={{ color: 'var(--muted)', marginBottom: '18px', maxWidth: '62ch' }}>

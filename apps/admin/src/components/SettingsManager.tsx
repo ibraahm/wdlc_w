@@ -24,7 +24,7 @@ const MANAGED = new Set([
   'contactEmail', 'contactPhone', 'footerText',
 ]);
 // cert.* belongs to the training-certificate designer (retired with the portal).
-const isAdvanced = (key: string) => !MANAGED.has(key) && !key.startsWith('social.') && !key.startsWith('__seed__:') && !key.startsWith('cert.');
+const isAdvanced = (key: string) => !MANAGED.has(key) && !key.startsWith('social.') && !key.startsWith('feature.') && !key.startsWith('__seed__:') && !key.startsWith('cert.');
 
 // If the stored value is a JSON string ("foo"), edit it as plain text and
 // re-encode on save; otherwise (numbers, booleans, objects) edit raw.
@@ -334,6 +334,51 @@ function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteU
           value={readBool(settings, 'maintenance.formsOpen', true)}
           onChanged={noop}
         />
+      </div>
+    </div>
+  );
+}
+
+// Brand & trust features on the public site. Defaults match the website's
+// (apps/web/src/lib/site-features.ts) so a switch shows the live state before it is ever saved.
+const BRAND_FEATURES: { key: string; label: string; description: string; fallback: boolean }[] = [
+  { key: 'feature.proofBar', label: 'Proof bar', fallback: true,
+    description: 'The strip of company facts (licensed money transmitter, NMLS number, licensed jurisdictions, brand line, Verify on NMLS) on the Send Money, country, region, About, Find an Agent, Become an Agent, Trust & Safety and Press Kit pages.' },
+  { key: 'feature.proofBarHome', label: 'Proof bar on the home page', fallback: false,
+    description: 'Also show it on the home page, under the country links. Off by default because the home page hero already shows these facts. Needs the Proof bar switch on.' },
+  { key: 'feature.recipientNeeds', label: '“What your recipient needs” on country pages', fallback: true,
+    description: 'What the recipient should have ready for each payout method (photo ID and reference number, a mobile money account in their name, matching bank details). Check it matches your payout partners before turning it on.' },
+  { key: 'feature.requirementFaqs', label: 'Sender and recipient requirement FAQs', fallback: true,
+    description: 'Two questions on each country page: “What do I need to send money?” (photo ID) and “What does my recipient need to collect the money?”. Check it matches your ID policy.' },
+  { key: 'feature.trustPage', label: 'Trust & Safety page (/trust)', fallback: true,
+    description: 'The hub linking licenses, compliance, fraud, complaints and privacy. Off hides the page and its menu links.' },
+  { key: 'feature.pressKit', label: 'Press Kit page (/press-kit)', fallback: true,
+    description: 'Company description, fact sheet, brand basics and media contact. Off hides the page and its menu links.' },
+  { key: 'feature.pressKitFormerName', label: 'Former company name in the Press Kit', fallback: true,
+    description: 'Shows “North American Money Transfer, Inc. (renamed in 2018)” in the fact sheet.' },
+  { key: 'feature.socialLinks', label: 'Social profile links', fallback: true,
+    description: '“Follow us” links in the footer and for search engines, from the Social profiles section below.' },
+  { key: 'feature.remittanceFacts', label: '“Did you know?” facts on the home page', fallback: true,
+    description: 'Rotating, sourced facts about remittances in the home page’s About section (shown when that section has no image).' },
+];
+
+/** On/off switches for the brand & trust features added to the public site. */
+export function BrandFeatures({ settings }: { settings: Setting[] }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-6">
+      <h2 className="font-semibold text-gray-900 text-sm mb-1">Brand &amp; trust features</h2>
+      <p className="text-xs text-gray-500 mb-2">Turn each part on or off. Changes take effect within a minute.</p>
+      <div className="divide-y divide-gray-100">
+        {BRAND_FEATURES.map((f) => (
+          <FeatureToggle
+            key={f.key}
+            settingKey={f.key}
+            label={f.label}
+            description={f.description}
+            value={readBool(settings, f.key, f.fallback)}
+            onChanged={noop}
+          />
+        ))}
       </div>
     </div>
   );

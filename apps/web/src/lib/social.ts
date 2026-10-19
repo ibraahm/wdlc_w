@@ -1,4 +1,5 @@
 import { getCmsSetting } from './cms';
+import { getFeatures } from './site-features';
 
 // Official social profiles, entered in admin (Settings → Website). Shown in the
 // footer and listed as `sameAs` in the Organization schema so search engines
@@ -26,6 +27,7 @@ export function validSocialUrl(raw: unknown, hosts: readonly string[]): string |
 }
 
 export async function getSocialLinks(): Promise<{ label: string; url: string }[]> {
+  if (!(await getFeatures())['feature.socialLinks']) return [];
   const out: { label: string; url: string }[] = [];
   for (const p of SOCIAL_PLATFORMS) {
     const url = validSocialUrl(await getCmsSetting<unknown>(p.key, null), p.hosts);

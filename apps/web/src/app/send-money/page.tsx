@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Callout, Checklist, ProofBar } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Callout, Checklist } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods, toWidgetCountries } from '@/lib/corridors';
