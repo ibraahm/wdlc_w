@@ -18,6 +18,7 @@
     "backfill:dd": "ts-node scripts/recompute-dd-statuses.ts",
     "nav:consolidate": "ts-node prisma/consolidate-nav.ts",
     "content:cleanup": "ts-node prisma/cleanup-claims.ts",
+    "news:drafts": "ts-node prisma/news-drafts.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",

@@ -120,6 +120,9 @@ npm run nav:consolidate --prefix backend \
   || echo "WARNING: menu consolidation failed - menus still work via redirects. Continuing."
 npm run content:cleanup --prefix backend \
   || echo "WARNING: content cleanup failed - only page descriptions are affected. Continuing."
+# One-time: ten News & Press drafts for review (never published automatically).
+npm run news:drafts --prefix backend \
+  || echo "WARNING: adding news drafts failed. Continuing."
 
 # ── 4. Restart (only reached when every build above succeeded) ───────────────
 # Restarts the API and brings the frontends (stopped for the build) back up.
