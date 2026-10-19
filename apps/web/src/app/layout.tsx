@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   // No title template: every page title already ends with the brand.
   title: `${company.legalName} - ${company.tagline}`,
   description:
-    'World Direct Link, Corp. is a licensed U.S. money transmitter (NMLS 1119263) helping families send money to the people they love since 1999.',
+    'World Direct Link, Corp. is a licensed U.S. money transmitter (NMLS 1119263) helping customers support their families abroad since 1999.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com'),
   openGraph: { siteName: company.legalName, type: 'website' },
   // The file-based opengraph-image is auto-used for both og:image and

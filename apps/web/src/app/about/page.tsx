@@ -40,8 +40,8 @@ export default async function AboutPage() {
             established payout partners abroad.
           </p>
           <p>
-            Nearly all of the transfers we handle are family support - money that people working in the
-            United States send home for everyday needs - and most are $500 or less.
+            Nearly all of the transfers we handle are family support - money our customers send home for
+            everyday needs - and most are $500 or less.
           </p>
           <p>
             Our business is built on long-term relationships with our agents, our banking and payout

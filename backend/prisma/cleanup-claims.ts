@@ -21,7 +21,8 @@ const META_FIXES: [RegExp | string, string][] = [
   ['Check the status of a transfer using your transaction ID.', 'How to get an update on a transfer you have already sent.'],
   // Customers aren't described by immigration status.
   ['Fast and reliable money transfers for immigrant, refugee, and diaspora families.', 'Reliable money transfers for families sending money home.'],
-  [/connecting immigrant, refugee, and diaspora communities with their families/g, 'helping families send money to the people they love'],
+  [/connecting immigrant, refugee, and diaspora communities with their families/g, 'helping customers support their families abroad'],
+  ['Connecting communities with the people they love since 1999.', 'A licensed U.S. money transmitter since 1999.'],
 ];
 
 // Stored page content (the homepage blocks). There is no online tracking, and
@@ -42,7 +43,7 @@ const BLOCK_FIXES: [string, string][] = [
   // Our Story: say what makes us specific (family support, small transfers).
   [
     'World Direct Link, Corp. has been connecting people with their loved ones since 1999. From our headquarters in Stone Mountain, Georgia, we operate from the United States in the states where we are licensed.\\nFor international payouts, we work through payout partners in receiving countries and continue to seek additional partners to expand reliable service for customers and families.',
-    'Since 1999, World Direct Link has helped people in the United States support their families abroad. Nearly all of the transfers we handle are family support - money for everyday needs back home - and most are $500 or less.\\nCustomers send in person at authorized agent locations in the states where we are licensed, and their families are paid through established partners in each destination country.',
+    'Since 1999, World Direct Link has helped customers in the United States support their families abroad. Nearly all of the transfers we handle are family support - money for everyday needs back home - and most are $500 or less.\\nCustomers send in person at authorized agent locations in the states where we are licensed, and their families are paid through established partners in each destination country.',
   ],
   // Speed: no quantities ("most", percentages), and the compliance-review caveat.
   ['Most transfers are ready for payout within minutes.', 'Typically ready for pickup or deposit within minutes, subject to compliance review.'],
