@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { Cormorant_Garamond, DM_Sans } from 'next/font/google';
 import Script from 'next/script';
 import SiteNav from '@/components/SiteNav';
 import Footer from '@/components/Footer';
@@ -8,6 +9,24 @@ import VisitBeacon from '@/components/VisitBeacon';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
 import { company } from '@/lib/site';
 import { getCmsSetting } from '@/lib/cms';
+
+// Self-hosted via next/font: fonts are fetched and inlined at build time, so
+// there are no render-blocking round-trips to fonts.googleapis.com on first
+// paint and no font-swap layout shift. The CSS variables feed --display/--body
+// in globals.css (which keep the literal family names as a fallback).
+const displayFont = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['300', '400'],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap',
+});
+const bodyFont = DM_Sans({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600'],
+  variable: '--font-body',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: {
@@ -45,15 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
 
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
       <body>
         {maintenanceOn ? (
           <MaintenanceScreen />
