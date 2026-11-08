@@ -46,7 +46,7 @@ export function PageHero({
   children?: ReactNode;
 }) {
   return (
-    <section className="page-hero">
+    <section className="page-hero page-hero-light">
       <div className="shell">
         {eyebrow && (
           <div className="eyebrow">

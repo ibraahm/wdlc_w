@@ -83,21 +83,21 @@ export default function SendMoneyWidget({
     router.push(`${ctaHref}${params.toString() ? `?${params.toString()}` : ''}`);
   }
 
-  const pill = 'absolute right-0 top-0 h-full flex items-center gap-2 rounded-r-xl bg-primary px-4 text-white';
+  const pill = 'absolute right-0 top-0 h-full flex items-center gap-2 bg-primary px-4 text-white';
   const flagCls = 'w-7 h-7 rounded-full overflow-hidden flex-shrink-0 border-2 border-white/30 object-cover';
 
   return (
-    <div className="w-full max-w-lg rounded-3xl border border-[#e4e9ef] bg-white p-6 shadow-2xl sm:p-7">
+    <div className="w-full max-w-lg border border-[#e8e4dc] bg-white p-6 shadow-[0_4px_24px_rgba(11,31,58,0.08)] sm:p-7">
       <div className="mb-4 text-center">
-        <h3 className="mb-1 text-xl font-bold text-primary-strong">Start Your Transfer</h3>
-        <p className="text-sm text-ink/60">Choose a destination and payout method</p>
+        <h3 className="mb-1 text-xl font-bold text-primary-strong">Plan your transfer</h3>
+        <p className="text-sm text-ink/60">Choose a destination and how they receive, then find an agent to send</p>
       </div>
 
       <div className="space-y-4">
         {/* You send */}
         <div className="space-y-2">
           <label htmlFor="send-amount" className="text-sm font-medium text-ink/60">You send</label>
-          <div className="relative rounded-xl border border-[#e4e9ef] bg-ivory">
+          <div className="relative border border-[#e8e4dc] bg-ivory">
             <input
               id="send-amount"
               type="text"
@@ -127,7 +127,7 @@ export default function SendMoneyWidget({
         {/* Send to (destination) */}
         <div className="space-y-2">
           <label htmlFor="send-to" className="text-sm font-medium text-ink/60">They receive in</label>
-          <div className="relative rounded-xl border border-[#e4e9ef] bg-ivory">
+          <div className="relative border border-[#e8e4dc] bg-ivory">
             <select
               id="send-to"
               value={slug}
@@ -158,7 +158,7 @@ export default function SendMoneyWidget({
               id="delivery-method"
               value={activeMethod}
               onChange={(e) => setMethod(e.target.value)}
-              className="h-12 w-full rounded-xl border border-[#e4e9ef] bg-ivory px-4 font-semibold text-ink outline-none"
+              className="h-12 w-full border border-[#e8e4dc] bg-ivory px-4 font-semibold text-ink outline-none"
             >
               {methods.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
@@ -174,24 +174,24 @@ export default function SendMoneyWidget({
         </div>
         <div className="flex items-center justify-between py-2">
           <span className="text-sm text-ink/60">Transfer time</span>
-          <span className="text-sm font-semibold text-gold">{transferTime}</span>
+          <span className="text-sm font-semibold text-ink">{transferTime}</span>
         </div>
       </div>
 
       <button
         type="button"
         onClick={start}
-        aria-label="Start money transfer"
-        className="mt-3 h-12 w-full rounded-xl bg-[#e8730c] text-base font-bold text-white transition-colors hover:bg-[#d0660a]"
+        aria-label="Find an agent to send"
+        className="mt-3 h-12 w-full bg-navy text-base font-bold text-white transition-colors hover:bg-navy-mid"
       >
-        Get started
+        Find an agent to send
       </button>
 
       {appComingSoon && (
         <button
           type="button"
           disabled
-          className="mt-2 h-11 w-full cursor-not-allowed rounded-xl border border-[#e4e9ef] bg-ivory text-sm font-semibold text-ink/50"
+          className="mt-2 h-11 w-full cursor-not-allowed border border-[#e8e4dc] bg-ivory text-sm font-semibold text-ink/50"
         >
           📱 Get the app - coming soon
         </button>
