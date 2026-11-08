@@ -19,6 +19,7 @@ import {
 } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
+import { pageTitle } from '@/lib/cms';
 
 // Statically generate a page for every network-map country at build time.
 export async function generateStaticParams() {
@@ -28,15 +29,15 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: { country: string } }): Promise<Metadata> {
   const c = await getCorridor(params.country);
-  if (!c) return { title: 'Corridor not found | World Direct Link' };
+  if (!c) return { title: pageTitle('Corridor not found | World Direct Link') };
   const methods = payoutMethods(c);
-  const facts = countryFacts(c.name);
   const title = `Send Money to ${c.name} from the USA | World Direct Link`;
-  const currencyBit = facts ? ` ${c.name}'s currency is the ${facts.currency} (${facts.code}).` : '';
-  const description = `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Payout by ${methods.join(', ')}.${currencyBit} Find an agent near you.`;
+  // Kept within ~160 characters so it is not truncated in search results. The
+  // currency and region facts live in the page body and FAQ, not the snippet.
+  const description = `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter. Payout by ${methods.join(', ')}. Find an agent near you.`;
   const url = `${SITE_URL}/send-money/${c.slug}`;
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: 'website' },

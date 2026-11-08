@@ -21,6 +21,7 @@ import {
   locationJsonLd,
   jsonLdScript,
 } from '@/lib/locations-seo';
+import { pageTitle } from '@/lib/cms';
 
 // New locations appear without a redeploy; pages are revalidated periodically.
 export const revalidate = 300;
@@ -38,18 +39,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const loc = await getAgentLocationBySlug(slug);
-  if (!loc) return { title: 'Location not found | World Direct Link' };
+  if (!loc) return { title: pageTitle('Location not found | World Direct Link') };
 
   const place = [loc.city, loc.state].filter(Boolean).join(', ');
   const title = `${locationDisplayName(loc)} | World Direct Link, Corp. Money Transfer`;
+  // Kept within ~160 characters so it is not truncated in search results.
   const description =
-    `Send money to Somalia, Ethiopia, Africa and the Middle East from ${place || 'this location'}. ` +
-    `World Direct Link, Corp. authorized money-transmission agent — international money transfer, ` +
-    `remittance, cash pickup, bank deposit and mobile wallet payout.`;
+    `World Direct Link, Corp. authorized money transfer agent in ${place || 'the USA'}. ` +
+    `Send money to Somalia, Ethiopia, Africa and the Middle East - cash pickup, bank deposit, mobile wallet.`;
   const url = `${SITE_URL}/find-an-agent/${slug}`;
 
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: 'website' },
@@ -83,8 +84,8 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
       />
 
       <PageHero
-        eyebrow="World Direct Link, Corp. — Authorized Money Transmission Location"
-        title={loc.businessName ?? `World Direct Link Agent — ${place}`}
+        eyebrow="World Direct Link, Corp. - Authorized Money Transmission Location"
+        title={loc.businessName ?? `World Direct Link Agent - ${place}`}
         subtitle={`Send money to Somalia, Ethiopia, across Africa and the Middle East from ${place || 'this location'}.`}
       />
 
@@ -100,14 +101,14 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
         <p>
           This is an authorized <strong>{company.legalName}</strong> agent location offering licensed
           money-transmission services{place ? ` in ${place}` : ''}. Visit us to send money to Somalia,
-          Ethiopia, the Horn of Africa, all of Africa and the Middle East — with cash pickup, bank
+          Ethiopia, the Horn of Africa, all of Africa and the Middle East - with cash pickup, bank
           deposit and mobile wallet payout options.
         </p>
 
         <FactTable
           rows={[
             { label: 'Location', value: locationDisplayName(loc) },
-            { label: 'Address', value: fullAddress(loc) || '—' },
+            { label: 'Address', value: fullAddress(loc) || '-' },
             {
               label: 'Phone',
               value: loc.publicPhone ? (

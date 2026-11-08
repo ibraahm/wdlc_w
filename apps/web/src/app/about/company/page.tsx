@@ -10,10 +10,10 @@ import {
   ButtonOnDark,
 } from '@/components/ui';
 import { company, activeJurisdictionCount } from '@/lib/site';
-import { SITE_URL } from '@/lib/cms';
+import { SITE_URL, pageTitle } from '@/lib/cms';
 
 export const metadata = {
-  title: 'Our Company | World Direct Link',
+  title: pageTitle('Our Company | World Direct Link'),
   description:
     'World Direct Link, Corp. is a privately held, family-founded money transmitter licensed in the states where it operates, connecting diaspora communities with their families since 1999.',
   alternates: { canonical: `${SITE_URL}/about/company` },

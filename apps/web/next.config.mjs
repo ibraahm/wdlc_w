@@ -11,8 +11,10 @@ const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : 
 const CSP = [
   "default-src 'self'",
   `script-src ${scriptSrc}`,   // unsafe-inline needed for Next.js inline scripts; tighten with nonces in future
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  // Fonts are self-hosted via next/font (served from /_next/static), so the
+  // Google Fonts origins are no longer needed here.
+  "style-src 'self' 'unsafe-inline' https://unpkg.com",
+  "font-src 'self'",
   "img-src 'self' data: blob: https:",
   `connect-src 'self' ${apiOrigin()} https://nominatim.openstreetmap.org https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org`,
   // Allow the embedded Google Maps HQ map; without an explicit frame-src it
@@ -27,7 +29,7 @@ const CSP = [
 const config = {
   // No `output: 'standalone'` - we run `next start`, not the standalone server,
   // so standalone only added build-time dependency tracing (extra memory/time).
-  // Lint is a CI / `npm run lint` gate, not a deploy blocker — the project has a
+  // Lint is a CI / `npm run lint` gate, not a deploy blocker - the project has a
   // pre-existing backlog. Keeps builds green while the gate runs separately.
   eslint: { ignoreDuringBuilds: true },
   env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
@@ -40,6 +42,10 @@ const config = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // Browsers ignore HSTS over plain HTTP, so this is inert in local
+          // dev and only takes effect behind the TLS-terminating proxy. No
+          // `preload` directive: that is a one-way, hard-to-revert commitment.
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
         ],
       },
     ];

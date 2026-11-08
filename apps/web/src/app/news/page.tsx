@@ -57,8 +57,9 @@ function StoryCard({ post }: { post: NewsPostSummary }) {
     >
       <div className="relative aspect-[16/9] overflow-hidden bg-[#0f1f3d]">
         {post.imageUrl ? (
+          // Story cards sit below the featured story, so they lazy-load.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={post.imageUrl} alt={post.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          <img src={post.imageUrl} alt={post.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
         ) : (
           <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#13325f] to-[#0a1c3a] font-display text-white/70">
             WDL

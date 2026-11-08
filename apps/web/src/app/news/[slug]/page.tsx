@@ -2,14 +2,15 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Section } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsNewsPost, SITE_URL } from '@/lib/cms';
+import { getCmsNewsPost, pageTitle, SITE_URL } from '@/lib/cms';
+import { jsonLdScript } from '@/lib/locations-seo';
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const post = await getCmsNewsPost(params.slug);
-  if (!post) return { title: 'Not Found | World Direct Link' };
+  if (!post) return { title: pageTitle('Not Found | World Direct Link') };
   const url = `${SITE_URL}/news/${post.slug}`;
   return {
-    title: `${post.title} | World Direct Link`,
+    title: pageTitle(`${post.title} | World Direct Link`),
     description: post.summary,
     alternates: { canonical: url },
     // Articles get the `article` OG type with a real publish date so social
@@ -39,9 +40,33 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
   const isPress = post.category === 'PRESS';
   const backHref = isPress ? '/news/press' : '/news';
   const backLabel = isPress ? 'Press Releases' : 'Newsroom';
+  const url = `${SITE_URL}/news/${post.slug}`;
+
+  // NewsArticle structured data, built only from the post's real fields. No
+  // dateModified: the CMS does not track one, so none is claimed.
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: post.title,
+    ...(post.summary ? { description: post.summary } : {}),
+    datePublished: post.publishedAt ?? post.createdAt,
+    mainEntityOfPage: url,
+    url,
+    ...(post.imageUrl ? { image: [post.imageUrl] } : {}),
+    author: post.author
+      ? { '@type': 'Person', name: post.author }
+      : { '@type': 'Organization', name: company.legalName },
+    publisher: {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: company.legalName,
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/opengraph-image` },
+    },
+  };
 
   return (
     <article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(articleJsonLd) }} />
       {/* Editorial header */}
       <header className="border-b border-[#e2e8f0] bg-[#f8fafc]">
         <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
@@ -68,8 +93,13 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
       <Section>
         <div className="mx-auto max-w-3xl">
           {post.imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={post.imageUrl} alt={post.title} className="mb-10 max-h-[420px] w-full rounded-2xl object-cover" />
+            // Fixed aspect-ratio box reserves the image's space before it
+            // loads, so the article body does not jump (CLS). Above the
+            // fold, so it is deliberately not lazy-loaded.
+            <div className="mb-10 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#0f1f3d]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={post.imageUrl} alt={post.title} decoding="async" className="h-full w-full object-cover" />
+            </div>
           )}
 
           {post.body ? (

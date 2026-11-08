@@ -8,9 +8,10 @@ import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods, toWidgetCountries } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
+import { pageTitle } from '@/lib/cms';
 
 export const metadata: Metadata = {
-  title: 'Send Money Abroad from the USA | World Direct Link',
+  title: pageTitle('Send Money Abroad from the USA | World Direct Link'),
   description:
     'Send money from the United States worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.',
   alternates: { canonical: `${SITE_URL}/send-money` },

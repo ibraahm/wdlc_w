@@ -221,6 +221,15 @@ export const getCmsSetting = cache(async <T,>(key: string, fallback: T): Promise
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
+// The root layout applies a title template ("%s | World Direct Link") to every
+// page title. Many page titles (and admin-authored CMS seoTitles) already end
+// in the brand, which rendered as "Page | World Direct Link | World Direct Link"
+// on every page. If the brand is already present, opt out of the template so
+// it appears exactly once; otherwise let the template add it.
+export function pageTitle(raw: string): string | { absolute: string } {
+  return /\|\s*World Direct Link/i.test(raw) ? { absolute: raw } : raw;
+}
+
 // Build Next.js Metadata from a CMS page, with static fallbacks.
 //
 // Pass `path` (the page's route, e.g. '/privacy') to emit a self-referencing
@@ -236,7 +245,7 @@ export function cmsMetadata(
   // Only `alternates` is set here: Next replaces (not deep-merges) a page's
   // `openGraph` object, so emitting one would drop the layout's siteName/type.
   return {
-    title,
+    title: pageTitle(title),
     description,
     ...(fallback.path ? { alternates: { canonical: `${SITE_URL}${fallback.path}` } } : {}),
   };
