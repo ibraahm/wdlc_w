@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('terms');
   return cmsMetadata(page, {
+    path: '/terms',
     title: 'Terms of Use | World Direct Link',
     description: 'Terms of use for the World Direct Link, Corp. website.',
   });

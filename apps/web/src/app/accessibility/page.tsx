@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('accessibility');
   return cmsMetadata(page, {
+    path: '/accessibility',
     title: 'Accessibility Statement | World Direct Link',
     description: 'World Direct Link, Corp. is committed to digital accessibility for all users.',
   });

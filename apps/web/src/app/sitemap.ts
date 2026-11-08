@@ -1,11 +1,13 @@
 import type { MetadataRoute } from 'next';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import { getCorridors } from '@/lib/corridors';
+import { getCmsNewsPosts } from '@/lib/cms';
+import { policyDates } from '@/lib/site';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
-// Static public routes. News posts and CMS forms are intentionally omitted -
-// add dynamic entries here if/when those need indexing.
+// Static public routes. CMS forms are intentionally omitted (they are
+// transactional, not content). News and press articles are added below.
 const ROUTES = [
   '/',
   '/about',
@@ -39,32 +41,47 @@ const ROUTES = [
   '/legal/electronic-communications',
 ];
 
+// lastModified policy: only report a date we actually know. Stamping every URL
+// with "now" on each crawl (the previous behaviour) tells search engines the
+// whole site changed every time they look, so they learn to ignore the field
+// entirely. Policy pages carry their real effective date; articles their
+// publish date; everything else omits it, which engines treat as "unknown".
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const lastModified = new Date();
-  const staticEntries = ROUTES.map((path) => ({
+  const [locations, corridors, posts] = await Promise.all([
+    getAgentLocations(),
+    getCorridors(),
+    getCmsNewsPosts(),
+  ]);
+
+  const staticEntries: MetadataRoute.Sitemap = ROUTES.map((path) => ({
     url: `${SITE}${path}`,
-    lastModified,
-    changeFrequency: (path === '/' ? 'weekly' : 'monthly') as 'weekly' | 'monthly',
+    ...(policyDates[path] ? { lastModified: policyDates[path] } : {}),
+    changeFrequency: path === '/' ? ('weekly' as const) : ('monthly' as const),
     priority: path === '/' ? 1 : 0.7,
   }));
 
   // Per-location pages for the agent network (drives local map/search SEO).
-  const locations = await getAgentLocations();
-  const locationEntries = locations.map((loc) => ({
+  const locationEntries: MetadataRoute.Sitemap = locations.map((loc) => ({
     url: `${SITE}/find-an-agent/${locationSlug(loc)}`,
-    lastModified,
     changeFrequency: 'monthly' as const,
     priority: 0.6,
   }));
 
   // Corridor pages (USA → country) - the programmatic money-transfer SEO set.
-  const corridors = await getCorridors();
-  const corridorEntries = corridors.map((c) => ({
+  const corridorEntries: MetadataRoute.Sitemap = corridors.map((c) => ({
     url: `${SITE}/send-money/${c.slug}`,
-    lastModified,
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }));
 
-  return [...staticEntries, ...locationEntries, ...corridorEntries];
+  // News + press articles - the site's regularly fresh content, dated by
+  // their actual publish time so crawlers can prioritise new ones.
+  const articleEntries: MetadataRoute.Sitemap = posts.map((p) => ({
+    url: `${SITE}/news/${p.slug}`,
+    lastModified: p.publishedAt ?? p.createdAt,
+    changeFrequency: 'yearly' as const,
+    priority: 0.5,
+  }));
+
+  return [...staticEntries, ...locationEntries, ...corridorEntries, ...articleEntries];
 }

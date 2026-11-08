@@ -12,6 +12,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('services/cash-pickup');
   return cmsMetadata(page, {
+    path: '/services/cash-pickup',
     title: 'Cash Pickup | World Direct Link',
     description: 'Recipients can collect funds in U.S. dollars at a participating payout location in our correspondent network.',
   });

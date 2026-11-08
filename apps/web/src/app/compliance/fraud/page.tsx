@@ -5,6 +5,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('compliance/fraud');
   return cmsMetadata(page, {
+    path: '/compliance/fraud',
     title: 'Protect Yourself from Fraud | World Direct Link',
     description: 'Stay alert to common money-transfer scams and learn how to protect yourself when sending money with World Direct Link.',
   });

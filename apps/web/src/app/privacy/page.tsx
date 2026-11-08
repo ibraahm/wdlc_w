@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('privacy');
   return cmsMetadata(page, {
+    path: '/privacy',
     title: 'Privacy Policy | World Direct Link',
     description: 'Privacy policy for World Direct Link, Corp.',
   });

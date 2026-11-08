@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('news');
   return cmsMetadata(page, {
+    path: '/news',
     title: 'Newsroom | World Direct Link',
     description: 'Company news, community initiatives, and service updates from World Direct Link, Corp.',
   });

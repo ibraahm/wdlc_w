@@ -219,14 +219,26 @@ export const getCmsSetting = cache(async <T,>(key: string, fallback: T): Promise
   }
 });
 
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
+
 // Build Next.js Metadata from a CMS page, with static fallbacks.
+//
+// Pass `path` (the page's route, e.g. '/privacy') to emit a self-referencing
+// canonical URL. Without one, crawlers must guess which of /privacy,
+// /privacy/, /privacy?utm=... is the real page; with it, every variant
+// consolidates onto the clean URL.
 export function cmsMetadata(
   page: CmsPage | null,
-  fallback: { title: string; description?: string },
+  fallback: { title: string; description?: string; path?: string },
 ) {
+  const title = page?.seoTitle ?? page?.title ?? fallback.title;
+  const description = page?.seoDescription ?? page?.description ?? fallback.description;
+  // Only `alternates` is set here: Next replaces (not deep-merges) a page's
+  // `openGraph` object, so emitting one would drop the layout's siteName/type.
   return {
-    title: page?.seoTitle ?? page?.title ?? fallback.title,
-    description: page?.seoDescription ?? page?.description ?? fallback.description,
+    title,
+    description,
+    ...(fallback.path ? { alternates: { canonical: `${SITE_URL}${fallback.path}` } } : {}),
   };
 }
 

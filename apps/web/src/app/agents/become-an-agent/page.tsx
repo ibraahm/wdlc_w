@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('agents/become-an-agent');
   return cmsMetadata(page, {
+    path: '/agents/become-an-agent',
     title: 'Become an Agent | World Direct Link',
     description: 'Partner with World Direct Link to offer money transfer services, earn commissions, and serve your community with ongoing support.',
   });

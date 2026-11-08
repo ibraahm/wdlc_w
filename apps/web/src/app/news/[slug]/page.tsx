@@ -2,15 +2,27 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Section } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsNewsPost } from '@/lib/cms';
+import { getCmsNewsPost, SITE_URL } from '@/lib/cms';
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const post = await getCmsNewsPost(params.slug);
   if (!post) return { title: 'Not Found | World Direct Link' };
+  const url = `${SITE_URL}/news/${post.slug}`;
   return {
     title: `${post.title} | World Direct Link`,
     description: post.summary,
-    openGraph: post.imageUrl ? { images: [post.imageUrl] } : undefined,
+    alternates: { canonical: url },
+    // Articles get the `article` OG type with a real publish date so social
+    // and search previews show it as dated news, not a generic web page.
+    openGraph: {
+      type: 'article',
+      url,
+      title: post.title,
+      description: post.summary,
+      publishedTime: post.publishedAt ?? post.createdAt,
+      ...(post.author ? { authors: [post.author] } : {}),
+      ...(post.imageUrl ? { images: [post.imageUrl] } : {}),
+    },
   };
 }
 

@@ -5,6 +5,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('compliance');
   return cmsMetadata(page, {
+    path: '/compliance',
     title: 'Compliance & Anti-Money Laundering | World Direct Link',
     description: 'World Direct Link maintains a comprehensive, risk-based BSA/AML compliance program.',
   });

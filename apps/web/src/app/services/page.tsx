@@ -13,6 +13,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('services');
   return cmsMetadata(page, {
+    path: '/services',
     title: 'Our Services | World Direct Link',
     description: 'World Direct Link makes it simple to support family abroad. Choose the payout method that works best for your recipient: cash pickup, bank deposit, or mobile wallet.',
   });

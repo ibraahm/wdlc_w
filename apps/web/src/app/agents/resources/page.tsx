@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('agents/resources');
   return cmsMetadata(page, {
+    path: '/agents/resources',
     title: 'Agent Resources | World Direct Link',
     description: 'Tools and documents World Direct Link authorized delegates need to stay compliant and serve customers well.',
   });

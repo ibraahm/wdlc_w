@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { PageHero, Section } from '@/components/ui';
 import TellerApplicationForm from '@/components/TellerApplicationForm';
+import { SITE_URL } from '@/lib/cms';
 
 export const metadata: Metadata = {
   title: 'Teller Application | World Direct Link',
   description: 'Apply to work as a teller at an authorized World Direct Link agent branch.',
+  alternates: { canonical: `${SITE_URL}/agents/teller-application` },
 };
 
 export default function TellerApplicationPage() {

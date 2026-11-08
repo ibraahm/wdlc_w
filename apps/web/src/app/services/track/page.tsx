@@ -13,6 +13,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('services/track');
   return cmsMetadata(page, {
+    path: '/services/track',
     title: 'Track Your Transfer | World Direct Link',
     description: 'Check the status of a transfer using your transaction ID, or contact us toll-free for help.',
   });

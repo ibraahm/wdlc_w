@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('legal/cookies');
   return cmsMetadata(page, {
+    path: '/legal/cookies',
     title: 'Cookie Policy | World Direct Link',
     description: 'How World Direct Link, Corp. uses cookies and similar technologies on this website.',
   });

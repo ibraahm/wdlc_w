@@ -39,7 +39,10 @@ export const metadata: Metadata = {
   openGraph: { siteName: company.legalName, type: 'website' },
   // The file-based opengraph-image is auto-used for both og:image and
   // twitter:image; this sets the large-image card type for X/Twitter shares.
-  twitter: { card: 'summary_large_image', title: company.legalName, description: company.tagline },
+  // Deliberately no title/description here: Next merges this object down into
+  // every page, so a fixed title would make every page's card read as the
+  // generic company name instead of the page's own title.
+  twitter: { card: 'summary_large_image' },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

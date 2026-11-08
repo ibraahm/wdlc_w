@@ -19,6 +19,7 @@ import NetworkMap from '@/components/NetworkMap';
 export async function generateMetadata() {
   const page = await getCmsPage('about');
   return cmsMetadata(page, {
+    path: '/about',
     title: 'About Us | World Direct Link',
     description: 'World Direct Link is a licensed money transmitter connecting immigrant, refugee, and diaspora communities with their families since 1999.',
   });

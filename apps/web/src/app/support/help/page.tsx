@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('support/help');
   return cmsMetadata(page, {
+    path: '/support/help',
     title: 'Help Center | World Direct Link',
     description: 'Find answers about sending money, fees, refunds, and your consumer rights with World Direct Link.',
   });

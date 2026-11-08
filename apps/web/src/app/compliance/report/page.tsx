@@ -7,6 +7,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('compliance/report');
   return cmsMetadata(page, {
+    path: '/compliance/report',
     title: 'Report Fraud or File a Complaint | World Direct Link',
     description: 'Report fraud, suspicious activity, transaction concerns, refund issues, or agent complaints to World Direct Link.',
   });

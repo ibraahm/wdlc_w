@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('legal/electronic-communications');
   return cmsMetadata(page, {
+    path: '/legal/electronic-communications',
     title: 'Electronic Communications Consent | World Direct Link',
     description:
       'Consent to receive disclosures and communications electronically from World Direct Link, Corp.',

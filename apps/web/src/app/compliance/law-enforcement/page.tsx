@@ -6,6 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('compliance/law-enforcement');
   return cmsMetadata(page, {
+    path: '/compliance/law-enforcement',
     title: 'Law Enforcement Requests | World Direct Link',
     description: 'How law enforcement agencies can submit lawful records requests to World Direct Link, Corp.',
   });

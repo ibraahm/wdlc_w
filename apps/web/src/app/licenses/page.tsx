@@ -34,6 +34,7 @@ const LAST_UPDATED = policyEffectiveDate('/licenses') ?? '';
 export async function generateMetadata() {
   const page = await getCmsPage('licenses');
   return cmsMetadata(page, {
+    path: '/licenses',
     title: 'Licenses & Regulatory Disclosures | World Direct Link',
     description:
       'World Direct Link is a FinCEN-registered Money Services Business and a state-licensed money transmitter (NMLS ID 1119263). View our licenses by state, your consumer rights, required disclosures, and how to file a complaint.',

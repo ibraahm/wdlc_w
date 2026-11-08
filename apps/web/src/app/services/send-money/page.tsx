@@ -14,6 +14,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('services/send-money');
   return cmsMetadata(page, {
+    path: '/services/send-money',
     title: 'Send Money | World Direct Link',
     description: 'Send money quickly and affordably at any authorized World Direct Link agent. Bring a valid photo ID and your recipient\'s details to complete the transfer in person.',
   });
