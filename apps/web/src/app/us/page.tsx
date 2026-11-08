@@ -9,7 +9,6 @@ import {
   StatStrip,
   Callout,
   CtaBand,
-  ButtonPrimary,
   ButtonOnDark,
 } from '@/components/ui';
 import { getCorridors } from '@/lib/corridors';
@@ -45,7 +44,7 @@ export default async function UsHomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteJsonLd()) }} />
 
       {/* Hero: the locator is the page's task card. Plain GET form, no client JS. */}
-      <section className="page-hero" id="find">
+      <section className="page-hero page-hero-light" id="find">
         <div className="shell home-hero-grid">
           <div>
             <div className="eyebrow"><span /><p style={{ color: 'var(--gold)', margin: 0, maxWidth: 'none' }}>Authorized agent network · since 1999</p></div>
@@ -82,7 +81,7 @@ export default async function UsHomePage() {
                 {PAYOUT_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </label>
-            <button className="button button-gold" type="submit">Show agents near me</button>
+            <button className="button button-navy" type="submit">Show agents near me</button>
             <p className="locator-fine">
               World Direct Link does not take payments online; every transfer is completed at an agent.
             </p>
@@ -121,12 +120,12 @@ export default async function UsHomePage() {
         </div>
       </Section>
 
-      <Section dark>
-        <SectionHeading dark eyebrow="Our network" title="Where our agents are, and where they send" subtitle="Money transmission is offered only through authorized agents where the company holds an active license." />
+      <Section>
+        <SectionHeading eyebrow="Our network" title="Where our agents are, and where they send" subtitle="Money transmission is offered only through authorized agents where the company holds an active license." />
         <div className="grid gap-12 lg:grid-cols-2">
           <div>
-            <h3 style={{ color: 'var(--ivory)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>Agents in {activeJurisdictionCount} U.S. jurisdictions</h3>
-            <p style={{ color: 'var(--muted-dark)', marginTop: '12px' }}>Georgia is our home state, licensed since {company.foundedDisplay}.</p>
+            <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>Agents in {activeJurisdictionCount} U.S. jurisdictions</h3>
+            <p style={{ color: 'var(--muted)', marginTop: '12px' }}>Georgia is our home state, licensed since {company.foundedDisplay}.</p>
             <ul className="hairline-list">
               {activeLicenses.map((l) => (
                 <li key={l.state}>{l.state}{l.state === company.foundedState ? <span>Home state</span> : null}</li>
@@ -135,8 +134,8 @@ export default async function UsHomePage() {
             <p style={{ marginTop: '24px' }}><Link className="textlink" href="/company/licenses">License numbers and regulators</Link></p>
           </div>
           <div>
-            <h3 style={{ color: 'var(--ivory)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>Destinations our agents serve</h3>
-            <p style={{ color: 'var(--muted-dark)', marginTop: '12px' }}>Each destination page explains how the receiver collects and which payout methods are available.</p>
+            <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>Destinations our agents serve</h3>
+            <p style={{ color: 'var(--muted)', marginTop: '12px' }}>Each destination page explains how the receiver collects and which payout methods are available.</p>
             <div className="chip-row">
               {corridors.slice(0, 14).map((c) => (
                 <Link key={c.slug} href={`/us/send-money/${c.slug}`}>{c.name}</Link>
@@ -147,7 +146,7 @@ export default async function UsHomePage() {
         </div>
       </Section>
 
-      <Section id="prepare">
+      <Section muted id="prepare">
         <SectionHeading eyebrow="Before you visit" title="Arrive ready" subtitle="With these in hand, the visit takes minutes." />
         <div className="grid gap-5 md:grid-cols-2">
           <Card title="If you are sending">
@@ -170,19 +169,19 @@ export default async function UsHomePage() {
         </div>
       </Section>
 
-      <Section muted>
+      <Section>
         <div className="grid gap-5 md:grid-cols-2">
-          <div style={{ background: 'var(--navy)', color: 'var(--ivory)', padding: 'clamp(28px, 5vw, 48px)' }}>
+          <div style={{ background: 'white', border: '1px solid var(--smoke)', padding: 'clamp(28px, 5vw, 48px)' }}>
             <div className="eyebrow" style={{ marginBottom: '12px' }}><span /><p>No agent near you?</p></div>
-            <h3 style={{ color: 'var(--ivory)', fontFamily: 'var(--display)', fontWeight: 300, fontSize: '2rem', lineHeight: 1.05 }}>Call us and we will find the closest one.</h3>
-            <p style={{ color: 'var(--muted-dark)', margin: '16px 0 24px', lineHeight: 1.85 }}>Our team in {company.address.city}, Georgia can locate an agent, confirm a destination or help with an existing transfer. Toll-free {company.tollFree}.</p>
-            <ButtonOnDark href="/us/support/contact">Contact us</ButtonOnDark>
+            <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 300, fontSize: '2rem', lineHeight: 1.05 }}>Call us and we will find the closest one.</h3>
+            <p style={{ color: 'var(--muted)', margin: '16px 0 24px', lineHeight: 1.85 }}>Our team in {company.address.city}, Georgia can locate an agent, confirm a destination or help with an existing transfer. Toll-free {company.tollFree}.</p>
+            <Link className="button button-navy" href="/us/support/contact">Contact us</Link>
           </div>
           <div style={{ background: 'white', border: '1px solid var(--smoke)', padding: 'clamp(28px, 5vw, 48px)' }}>
             <div className="eyebrow" style={{ marginBottom: '12px' }}><span /><p>For businesses</p></div>
             <h3 style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: '2rem', lineHeight: 1.05, color: 'var(--navy)' }}>Become the agent your community sends from.</h3>
             <p style={{ color: 'var(--muted)', margin: '16px 0 24px', lineHeight: 1.85 }}>Grocery stores, phone shops and community businesses in a licensed jurisdiction can apply. We provide compliance training, a secure portal and settlement support.</p>
-            <ButtonPrimary href="/us/agents/become-an-agent">Apply to become an agent</ButtonPrimary>
+            <Link className="button button-outline" href="/us/agents/become-an-agent">Apply to become an agent</Link>
           </div>
         </div>
       </Section>

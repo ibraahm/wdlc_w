@@ -7,7 +7,6 @@ import {
   FactTable,
   Callout,
   CtaBand,
-  ButtonPrimary,
   ButtonOnDark,
 } from '@/components/ui';
 import { company, activeJurisdictionCount, PORTAL_URL } from '@/lib/site';
@@ -32,7 +31,7 @@ export default function CompanyHomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd()) }} />
 
-      <section className="page-hero">
+      <section className="page-hero page-hero-light">
         <div className="shell home-hero-grid" style={{ alignItems: 'end' }}>
           <div>
             <div className="eyebrow"><span /><p style={{ color: 'var(--gold)', margin: 0, maxWidth: 'none' }}>{company.legalName}</p></div>
@@ -43,8 +42,8 @@ export default function CompanyHomePage() {
               federal registration.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', marginTop: '40px' }}>
-              <ButtonOnDark href="#partners">Partner with us</ButtonOnDark>
-              <Link className="button button-ghost" href="#governance">Governance and compliance</Link>
+              <Link className="button button-navy" href="#partners">Partner with us</Link>
+              <Link className="button button-outline" href="#governance">Governance and compliance</Link>
             </div>
           </div>
           <div className="hero-facts" aria-label="Company at a glance">
@@ -133,8 +132,8 @@ export default function CompanyHomePage() {
         </div>
       </Section>
 
-      <Section dark id="growth">
-        <SectionHeading dark eyebrow="Growth" title="How we grow, and how we don't" subtitle="Growth that outruns compliance is not growth we want. Each lever below is pulled only as the program behind it allows." />
+      <Section muted id="growth">
+        <SectionHeading eyebrow="Growth" title="How we grow, and how we don't" subtitle="Growth that outruns compliance is not growth we want. Each lever below is pulled only as the program behind it allows." />
         <div className="grid gap-10 lg:grid-cols-2">
           {[
             ['I', 'Licensing footprint', 'We enter a state when we are licensed there, and not before. Expansion follows the regulatory map: new jurisdictions are added through the NMLS licensing process, with each regulator’s requirements built into our program before the first agent opens.'],
@@ -143,11 +142,11 @@ export default function CompanyHomePage() {
             ['IV', 'Technology in service of agents', 'We build for the people who complete transfers: a transaction portal, a training and certification platform with versioned courses, document and due-diligence tracking, and a public locator that brings customers to the nearest authorized location.'],
             ['V', 'Independence', 'No outside capital means no pressure to grow faster than our controls. We reinvest in service, pricing and compliance, and we measure success by families choosing us for price, service and expertise.'],
           ].map(([num, title, body]) => (
-            <div key={num} style={{ display: 'grid', gridTemplateColumns: '48px 1fr', gap: '20px', paddingBottom: '28px', borderBottom: '1px solid rgba(250,250,247,0.12)' }}>
+            <div key={num} style={{ display: 'grid', gridTemplateColumns: '48px 1fr', gap: '20px', paddingBottom: '28px', borderBottom: '1px solid var(--smoke)' }}>
               <span style={{ fontFamily: 'var(--display)', fontSize: '1.6rem', fontWeight: 300, color: 'var(--gold)', lineHeight: 1.2 }}>{num}</span>
               <div>
-                <h3 style={{ color: 'var(--ivory)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>{title}</h3>
-                <p style={{ color: 'var(--muted-dark)', marginTop: '10px', lineHeight: 1.85, fontSize: '0.95rem' }}>{body}</p>
+                <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>{title}</h3>
+                <p style={{ color: 'var(--muted)', marginTop: '10px', lineHeight: 1.85, fontSize: '0.95rem' }}>{body}</p>
               </div>
             </div>
           ))}
@@ -169,15 +168,15 @@ export default function CompanyHomePage() {
         <div className="grid gap-5 lg:grid-cols-3">
           <Card title="Become an authorized agent">
             <p>For retailers and community businesses in a licensed jurisdiction. Compliance training, a secure portal and settlement support are provided.</p>
-            <div style={{ marginTop: '20px' }}><ButtonPrimary href="/us/agents/become-an-agent">Apply as an agent</ButtonPrimary></div>
+            <div style={{ marginTop: '20px' }}><Link className="button button-navy" href="/us/agents/become-an-agent">Apply as an agent</Link></div>
           </Card>
           <Card title="Payout and correspondent partners">
             <p>Banks, mobile money operators and cash-payout networks in destination markets. Inquiries go to our operations team.</p>
-            <div style={{ marginTop: '20px' }}><Link className="button button-navy" href="/us/agents/partners">Partnership inquiries</Link></div>
+            <div style={{ marginTop: '20px' }}><Link className="button button-outline" href="/us/agents/partners">Partnership inquiries</Link></div>
           </Card>
           <Card title="Agent portal">
             <p>Existing agents sign in for transactions, training courses, certificates, regulatory notices and support.</p>
-            <div style={{ marginTop: '20px' }}><a className="button button-navy" href={PORTAL_URL} target="_blank" rel="noopener noreferrer">Agent login</a></div>
+            <div style={{ marginTop: '20px' }}><a className="button button-outline" href={PORTAL_URL} target="_blank" rel="noopener noreferrer">Agent login</a></div>
           </Card>
         </div>
       </Section>
@@ -187,8 +186,8 @@ export default function CompanyHomePage() {
           <div>
             <SectionHeading eyebrow="Newsroom" title="Company news and press" subtitle="Announcements, community initiatives, service updates and press releases from World Direct Link, Corp." />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px' }}>
-              <ButtonPrimary href="/company/news">Visit the newsroom</ButtonPrimary>
-              <Link className="button button-navy" href="/company/news/press">Press releases</Link>
+              <Link className="button button-navy" href="/company/news">Visit the newsroom</Link>
+              <Link className="button button-outline" href="/company/news/press">Press releases</Link>
             </div>
           </div>
           <Card title="Media inquiries">

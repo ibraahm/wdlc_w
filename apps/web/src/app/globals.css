@@ -1016,3 +1016,24 @@ input::placeholder, textarea::placeholder { color: rgba(250, 250, 247, 0.4); }
    figures never clip. --stat-cols is set inline by the StatStrip component. */
 .stat-strip { display: grid; grid-template-columns: repeat(var(--stat-cols, 4), minmax(0, 1fr)); gap: 1px; background: var(--smoke); }
 @media (max-width: 720px) { .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── Restrained palette ──────────────────────────────────────────────────── */
+/* Header is always solid navy (so it reads over light heroes); the homepages
+   use a light hero with navy type; gold is kept for small accents only. */
+.site-header { background: var(--navy); }
+.page-hero-light { background: var(--ivory); color: var(--navy); border-bottom: 1px solid var(--smoke); }
+.page-hero-light h1 { color: var(--navy); }
+.page-hero-light p { color: var(--muted); }
+.page-hero-light .hero-points li { color: var(--charcoal); }
+.page-hero-light .hero-call { color: var(--muted); }
+.page-hero-light .hero-call b { color: var(--navy); }
+.page-hero-light .locator { box-shadow: 0 4px 24px rgba(11, 31, 58, 0.08); }
+.page-hero-light .hero-facts { border-top-color: var(--smoke); }
+.page-hero-light .hero-facts div { border-bottom-color: var(--smoke); }
+.page-hero-light .hero-facts b { color: var(--navy); }
+.page-hero-light .hero-facts span { color: var(--muted); }
+.hairline-list li { color: var(--charcoal); border-bottom-color: var(--smoke); }
+.chip-row a { border-color: var(--smoke); color: var(--navy); }
+.chip-row a:hover { border-color: var(--gold); color: var(--navy); }
+.button-outline { border-color: var(--navy); color: var(--navy); }
+.button-outline:hover { background: var(--navy); color: var(--ivory); }
