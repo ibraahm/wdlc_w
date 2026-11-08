@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const ua = req.headers.get('user-agent');
 
   try {
-    const res = await fetch(`${API}/us/agents/apply`, {
+    const res = await fetch(`${API}/agents/apply`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
