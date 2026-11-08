@@ -111,6 +111,28 @@ type StepUpResult = { error?: string; stage?: MfaStage };
 
 const errMsg = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
+// Shared frame for the authenticated `{ ok, error }` actions below: resolve the
+// admin session, run `work` with its access token, revalidate the listed admin
+// paths, and normalise anything thrown into `{ ok: false, error }` using
+// `fallback` when the error carries no message. `work` returns the full success
+// payload itself (`{ ok: true }`, `{ ok: true, id }`, ...) so each action keeps
+// its exact response shape and nothing from the API response leaks by accident.
+async function withSession<T>(
+  fallback: string,
+  revalidate: string[],
+  work: (token: string) => Promise<T>,
+): Promise<T | { ok: false; error: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: 'Not authenticated' };
+  try {
+    const result = await work(session.accessToken);
+    revalidate.forEach((p) => revalidatePath(p));
+    return result;
+  } catch (err) {
+    return { ok: false, error: errMsg(err, fallback) };
+  }
+}
+
 async function beginStepUp(result: MfaStepUp): Promise<StepUpResult> {
   await setMfaTicket(result.ticket);
   return { stage: 'mfaRequired' in result ? 'mfa' : 'enroll' };
@@ -197,7 +219,7 @@ export async function forgotPasswordAction(formData: FormData): Promise<{ ok: bo
     await apiForgotPassword(email, { humanVerificationToken, humanVerificationAnswer });
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Request failed' };
+    return { ok: false, error: errMsg(err, 'Request failed') };
   }
 }
 
@@ -214,7 +236,7 @@ export async function resetPasswordAction(formData: FormData): Promise<{ ok: boo
     await apiResetPassword(token, newPassword);
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Reset failed' };
+    return { ok: false, error: errMsg(err, 'Reset failed') };
   }
 }
 
@@ -235,7 +257,7 @@ export async function changePasswordAction(formData: FormData): Promise<{ ok: bo
     await clearMustChangePassword();
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Change password failed' };
+    return { ok: false, error: errMsg(err, 'Change password failed') };
   }
 }
 
@@ -270,33 +292,22 @@ async function revalidatePublicSite(tag: 'cms-settings' | 'cms-network'): Promis
 export async function saveSettingsAction(
   entries: { key: string; value: unknown }[],
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-
-  try {
-    await Promise.all(entries.map(({ key, value }) => apiSetSetting(session.accessToken, key, value)));
+  return withSession('Save failed', [], async (token) => {
+    await Promise.all(entries.map(({ key, value }) => apiSetSetting(token, key, value)));
     revalidatePath('/settings', 'layout');
     await revalidatePublicSite('cms-settings');
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Save failed' };
-  }
+  });
 }
 
 export async function addSettingAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-
-  const key = formData.get('key') as string;
-  const value = formData.get('value') as string;
-
-  try {
-    await apiSetSetting(session.accessToken, key, value);
+  return withSession('Add failed', [], async (token) => {
+    const key = formData.get('key') as string;
+    const value = formData.get('value') as string;
+    await apiSetSetting(token, key, value);
     revalidatePath('/settings', 'layout');
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Add failed' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -307,169 +318,102 @@ export async function toggleLocationActiveAction(
   id: string,
   active: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiToggleLocationActive(session.accessToken, id, active);
-    revalidatePath('/agents');
+  return withSession('Update failed', ['/agents'], async (token) => {
+    await apiToggleLocationActive(token, id, active);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteLocationAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteLocation(session.accessToken, id);
-    revalidatePath('/agents');
+  return withSession('Delete failed', ['/agents'], async (token) => {
+    await apiDeleteLocation(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 export async function setApplicationStatusAction(
   id: string,
   status: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetApplicationStatus(session.accessToken, id, status);
-    revalidatePath('/applications');
-    revalidatePath('/agent-dd');
+  return withSession('Update failed', ['/applications', '/agent-dd'], async (token) => {
+    await apiSetApplicationStatus(token, id, status);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteApplicationAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteApplication(session.accessToken, id);
-    revalidatePath('/applications');
+  return withSession('Delete failed', ['/applications'], async (token) => {
+    await apiDeleteApplication(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 export async function archiveApplicationAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiArchiveApplication(session.accessToken, id);
-    revalidatePath('/applications');
-    revalidatePath('/agent-dd');
+  return withSession('Archive failed', ['/applications', '/agent-dd'], async (token) => {
+    await apiArchiveApplication(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Archive failed' };
-  }
+  });
 }
 
 export async function unarchiveApplicationAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUnarchiveApplication(session.accessToken, id);
-    revalidatePath('/applications');
-    revalidatePath('/agent-dd');
+  return withSession('Restore failed', ['/applications', '/agent-dd'], async (token) => {
+    await apiUnarchiveApplication(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Restore failed' };
-  }
+  });
 }
 
 export async function forceDeleteApplicationAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiForceDeleteApplication(session.accessToken, id);
-    revalidatePath('/applications');
-    revalidatePath('/agent-dd');
+  return withSession('Delete failed', ['/applications', '/agent-dd'], async (token) => {
+    await apiForceDeleteApplication(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 export async function updateApplicantAction(
   id: string,
   fields: ApplicantFields,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateApplicant(session.accessToken, id, fields);
-    revalidatePath('/applications');
-    revalidatePath('/agent-dd');
+  return withSession('Update failed', ['/applications', '/agent-dd'], async (token) => {
+    await apiUpdateApplicant(token, id, fields);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function updateApplicationDetailsAction(
   id: string,
   details: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateApplicationDetails(session.accessToken, id, details);
-    revalidatePath('/applications');
-    revalidatePath('/agent-dd');
+  return withSession('Update failed', ['/applications', '/agent-dd'], async (token) => {
+    await apiUpdateApplicationDetails(token, id, details);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function updateApplicationAddressAction(
   id: string,
   address: ApplicationAddress,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateApplicationAddress(session.accessToken, id, address);
-    revalidatePath('/applications');
-    revalidatePath('/agent-dd');
+  return withSession('Update failed', ['/applications', '/agent-dd'], async (token) => {
+    await apiUpdateApplicationAddress(token, id, address);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function setUserActiveAction(
   id: string,
   active: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-
-  try {
-    await apiSetUserActive(session.accessToken, id, active);
-    revalidatePath('/users');
+  return withSession('Update failed', ['/users'], async (token) => {
+    await apiSetUserActive(token, id, active);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function resetUserMfaAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiResetUserMfa(session.accessToken, id);
+  return withSession('Reset failed', [], async (token) => {
+    await apiResetUserMfa(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: errMsg(err, 'Reset failed') };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -479,42 +423,27 @@ export async function resetUserMfaAction(id: string): Promise<{ ok: boolean; err
 export async function createPartnerAction(
   data: Partial<Partner>,
 ): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    const partner = await apiCreatePartner(session.accessToken, data);
-    revalidatePath('/partners');
+  return withSession('Create failed', ['/partners'], async (token) => {
+    const partner = await apiCreatePartner(token, data);
     return { ok: true, id: partner.id };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updatePartnerAction(
   id: string,
   data: Partial<Partner>,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdatePartner(session.accessToken, id, data);
-    revalidatePath('/partners');
+  return withSession('Update failed', ['/partners'], async (token) => {
+    await apiUpdatePartner(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deletePartnerAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeletePartner(session.accessToken, id);
-    revalidatePath('/partners');
+  return withSession('Delete failed', ['/partners'], async (token) => {
+    await apiDeletePartner(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -524,45 +453,33 @@ export async function deletePartnerAction(id: string): Promise<{ ok: boolean; er
 export async function createNetworkCountryAction(
   data: Partial<NetworkCountry>,
 ): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    const c = await apiCreateNetworkCountry(session.accessToken, data);
+  return withSession('Create failed', [], async (token) => {
+    const c = await apiCreateNetworkCountry(token, data);
     revalidatePath('/network');
     await revalidatePublicSite('cms-network');
     return { ok: true, id: c.id };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updateNetworkCountryAction(
   id: string,
   data: Partial<NetworkCountry>,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateNetworkCountry(session.accessToken, id, data);
+  return withSession('Update failed', [], async (token) => {
+    await apiUpdateNetworkCountry(token, id, data);
     revalidatePath('/network');
     await revalidatePublicSite('cms-network');
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteNetworkCountryAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteNetworkCountry(session.accessToken, id);
+  return withSession('Delete failed', [], async (token) => {
+    await apiDeleteNetworkCountry(token, id);
     revalidatePath('/network');
     await revalidatePublicSite('cms-network');
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 // ─── Agent Due Diligence ────────────────────────────────────────────────────
@@ -573,15 +490,10 @@ export async function createDDFileAction(data: {
   regionalOffice?: string;
   applicationId?: string;
 }): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    const file = await apiCreateDDFile(session.accessToken, data);
-    revalidatePath('/agent-dd');
+  return withSession('Create failed', ['/agent-dd'], async (token) => {
+    const file = await apiCreateDDFile(token, data);
     return { ok: true, id: file.id };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updateDDDocumentAction(
@@ -589,30 +501,20 @@ export async function updateDDDocumentAction(
   code: string,
   data: { present?: boolean; expiry?: string | null; notes?: string; dropboxUrl?: string | null },
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateDDDocument(session.accessToken, fileId, code, data);
-    revalidatePath(`/agent-dd/${fileId}`);
+  return withSession('Update failed', [`/agent-dd/${fileId}`], async (token) => {
+    await apiUpdateDDDocument(token, fileId, code, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function addDDSignatureAction(
   fileId: string,
   data: { label: string; method?: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiAddDDSignature(session.accessToken, fileId, data);
-    revalidatePath(`/agent-dd/${fileId}`);
+  return withSession('Add failed', [`/agent-dd/${fileId}`], async (token) => {
+    await apiAddDDSignature(token, fileId, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Add failed' };
-  }
+  });
 }
 
 export async function updateDDSignatureAction(
@@ -620,70 +522,44 @@ export async function updateDDSignatureAction(
   sigId: string,
   data: Partial<{ label: string; status: string; method: string | null; sentAt: string | null; signedAt: string | null; notes: string | null }>,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateDDSignature(session.accessToken, sigId, data);
-    revalidatePath(`/agent-dd/${fileId}`);
+  return withSession('Update failed', [`/agent-dd/${fileId}`], async (token) => {
+    await apiUpdateDDSignature(token, sigId, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteDDSignatureAction(
   fileId: string,
   sigId: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteDDSignature(session.accessToken, sigId);
-    revalidatePath(`/agent-dd/${fileId}`);
+  return withSession('Delete failed', [`/agent-dd/${fileId}`], async (token) => {
+    await apiDeleteDDSignature(token, sigId);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 export async function setDDStageAction(id: string, stage: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetDDStage(session.accessToken, id, stage);
-    revalidatePath(`/agent-dd/${id}`);
-    revalidatePath('/agent-dd');
+  return withSession('Update failed', [`/agent-dd/${id}`, '/agent-dd'], async (token) => {
+    await apiSetDDStage(token, id, stage);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function setDDRiskAction(id: string, riskRating: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetDDRisk(session.accessToken, id, riskRating);
-    revalidatePath(`/agent-dd/${id}`);
+  return withSession('Update failed', [`/agent-dd/${id}`], async (token) => {
+    await apiSetDDRisk(token, id, riskRating);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function recordDDReviewAction(
   id: string,
   nextReviewDueAt?: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiRecordDDReview(session.accessToken, id, nextReviewDueAt);
-    revalidatePath(`/agent-dd/${id}`);
+  return withSession('Update failed', [`/agent-dd/${id}`], async (token) => {
+    await apiRecordDDReview(token, id, nextReviewDueAt);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -691,39 +567,24 @@ export async function recordDDReviewAction(
 // ---------------------------------------------------------------------------
 
 export async function createNewsPostAction(data: import('./api').NewsPostInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await import('./api').then((m) => m.apiCreateNewsPost(session.accessToken, data));
-    revalidatePath('/news');
+  return withSession('Create failed', ['/news'], async (token) => {
+    await import('./api').then((m) => m.apiCreateNewsPost(token, data));
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updateNewsPostAction(id: string, data: Partial<import('./api').NewsPostInput>): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await import('./api').then((m) => m.apiUpdateNewsPost(session.accessToken, id, data));
-    revalidatePath('/news');
+  return withSession('Update failed', ['/news'], async (token) => {
+    await import('./api').then((m) => m.apiUpdateNewsPost(token, id, data));
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteNewsPostAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await import('./api').then((m) => m.apiDeleteNewsPost(session.accessToken, id));
-    revalidatePath('/news');
+  return withSession('Delete failed', ['/news'], async (token) => {
+    await import('./api').then((m) => m.apiDeleteNewsPost(token, id));
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -733,42 +594,27 @@ export async function deleteNewsPostAction(id: string): Promise<{ ok: boolean; e
 export async function createNavItemAction(
   data: NavItemInput,
 ): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    const item = await apiCreateNavItem(session.accessToken, data);
-    revalidatePath('/navigation');
+  return withSession('Create failed', ['/navigation'], async (token) => {
+    const item = await apiCreateNavItem(token, data);
     return { ok: true, id: item.id };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updateNavItemAction(
   id: string,
   data: Partial<NavItemInput>,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateNavItem(session.accessToken, id, data);
-    revalidatePath('/navigation');
+  return withSession('Update failed', ['/navigation'], async (token) => {
+    await apiUpdateNavItem(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteNavItemAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteNavItem(session.accessToken, id);
-    revalidatePath('/navigation');
+  return withSession('Delete failed', ['/navigation'], async (token) => {
+    await apiDeleteNavItem(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -776,30 +622,20 @@ export async function deleteNavItemAction(id: string): Promise<{ ok: boolean; er
 // ---------------------------------------------------------------------------
 
 export async function setDDBranchCodeAction(id: string, branchCode: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetDDBranchCode(session.accessToken, id, branchCode.trim().toLowerCase());
-    revalidatePath(`/agent-dd/${id}`);
+  return withSession('Update failed', [`/agent-dd/${id}`], async (token) => {
+    await apiSetDDBranchCode(token, id, branchCode.trim().toLowerCase());
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function updateTellerApplicationAction(
   id: string,
   data: { branchCode?: string; status?: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateTellerApplication(session.accessToken, id, data);
-    revalidatePath('/applications');
+  return withSession('Update failed', ['/applications'], async (token) => {
+    await apiUpdateTellerApplication(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -814,67 +650,43 @@ function csvCell(v: unknown): string {
 export async function exportAuditCsvAction(
   filters: Omit<AuditLogQuery, 'take' | 'skip'>,
 ): Promise<{ ok: boolean; csv?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    const { items } = await apiGetAuditLog(session.accessToken, { ...filters, take: 500, skip: 0 });
+  return withSession('Export failed', [], async (token) => {
+    const { items } = await apiGetAuditLog(token, { ...filters, take: 500, skip: 0 });
     const header = ['Time', 'Actor', 'Actor type', 'Action', 'Entity', 'Entity ID', 'IP'];
     const rows = items.map((e) => {
       const actor = e.admin?.email || (e.agent ? `${e.agent.firstName} ${e.agent.lastName}` : '') || 'system';
       return [e.createdAt, actor, e.actorType ?? '', e.action, e.entity ?? '', e.entityId ?? '', e.ip ?? ''].map(csvCell).join(',');
     });
     return { ok: true, csv: [header.join(','), ...rows].join('\n') };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Export failed' };
-  }
+  });
 }
 
 export async function setSubmissionStatusAction(submissionId: string, status: string, assignee?: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetSubmissionStatus(session.accessToken, submissionId, status, assignee);
-    revalidatePath('/submissions');
+  return withSession('Update failed', ['/submissions'], async (token) => {
+    await apiSetSubmissionStatus(token, submissionId, status, assignee);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function archiveSubmissionAction(submissionId: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiArchiveSubmission(session.accessToken, submissionId);
-    revalidatePath('/submissions');
+  return withSession('Archive failed', ['/submissions'], async (token) => {
+    await apiArchiveSubmission(token, submissionId);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Archive failed' };
-  }
+  });
 }
 
 export async function unarchiveSubmissionAction(submissionId: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUnarchiveSubmission(session.accessToken, submissionId);
-    revalidatePath('/submissions');
+  return withSession('Restore failed', ['/submissions'], async (token) => {
+    await apiUnarchiveSubmission(token, submissionId);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Restore failed' };
-  }
+  });
 }
 
 export async function deleteSubmissionAction(submissionId: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteSubmission(session.accessToken, submissionId);
-    revalidatePath('/submissions');
+  return withSession('Delete failed', ['/submissions'], async (token) => {
+    await apiDeleteSubmission(token, submissionId);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 // ── Bulk submission actions (loop the per-item API; cap to keep it sane) ──────
@@ -883,19 +695,17 @@ async function runBulk(
   fn: (token: string, id: string) => Promise<unknown>,
   revalidate: string[],
 ): Promise<{ ok: boolean; count?: number; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  if (!ids.length) return { ok: true, count: 0 };
-  if (ids.length > 200) return { ok: false, error: 'Too many at once (max 200).' };
-  try {
-    const results = await Promise.allSettled(ids.map((id) => fn(session.accessToken, id)));
+  // Paths are revalidated inside `work` (not via withSession's list) so that
+  // the empty / over-cap early returns still skip revalidation, as before.
+  return withSession('Bulk action failed', [], async (token) => {
+    if (!ids.length) return { ok: true, count: 0 };
+    if (ids.length > 200) return { ok: false, error: 'Too many at once (max 200).' };
+    const results = await Promise.allSettled(ids.map((id) => fn(token, id)));
     const failed = results.filter((r) => r.status === 'rejected').length;
     revalidate.forEach((p) => revalidatePath(p));
     if (failed) return { ok: false, count: ids.length - failed, error: `${failed} of ${ids.length} failed.` };
     return { ok: true, count: ids.length };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Bulk action failed' };
-  }
+  });
 }
 
 export const bulkArchiveSubmissionsAction = (ids: string[]) => runBulk(ids, apiArchiveSubmission, ['/submissions']);
@@ -905,67 +715,42 @@ export const bulkArchiveApplicationsAction = (ids: string[]) => runBulk(ids, api
 export const bulkUnarchiveApplicationsAction = (ids: string[]) => runBulk(ids, apiUnarchiveApplication, ['/applications', '/agent-dd']);
 
 export async function addSubmissionNoteAction(submissionId: string, body: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  if (!body.trim()) return { ok: false, error: 'Note cannot be empty' };
-  try {
-    await apiAddSubmissionNote(session.accessToken, submissionId, body.trim());
-    revalidatePath('/submissions');
+  return withSession('Failed to add note', ['/submissions'], async (token) => {
+    if (!body.trim()) return { ok: false, error: 'Note cannot be empty' };
+    await apiAddSubmissionNote(token, submissionId, body.trim());
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Failed to add note' };
-  }
+  });
 }
 
 export async function replySubmissionAction(submissionId: string, subject: string, body: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  if (!subject.trim() || !body.trim()) return { ok: false, error: 'Subject and message are required' };
-  try {
-    await apiReplySubmission(session.accessToken, submissionId, subject.trim(), body.trim());
-    revalidatePath('/submissions');
+  return withSession('Reply failed', ['/submissions'], async (token) => {
+    if (!subject.trim() || !body.trim()) return { ok: false, error: 'Subject and message are required' };
+    await apiReplySubmission(token, submissionId, subject.trim(), body.trim());
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Reply failed' };
-  }
+  });
 }
 
 export async function resendBranchUserSetupAction(userId: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiResendBranchUserSetup(session.accessToken, userId);
-    revalidatePath('/branches');
+  return withSession('Resend failed', ['/branches'], async (token) => {
+    await apiResendBranchUserSetup(token, userId);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Resend failed' };
-  }
+  });
 }
 
 export async function verifyBranchUserAction(userId: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiVerifyBranchUser(session.accessToken, userId);
-    revalidatePath('/branches');
+  return withSession('Verify failed', ['/branches'], async (token) => {
+    await apiVerifyBranchUser(token, userId);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Verify failed' };
-  }
+  });
 }
 
 export async function generateBranchUserPasswordAction(
   userId: string,
 ): Promise<{ ok: boolean; email?: string; password?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    const res = await apiGenerateBranchUserPassword(session.accessToken, userId);
-    revalidatePath('/branches');
+  return withSession('Could not generate password', ['/branches'], async (token) => {
+    const res = await apiGenerateBranchUserPassword(token, userId);
     return { ok: true, email: res.email, password: res.password };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Could not generate password' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -973,168 +758,102 @@ export async function generateBranchUserPasswordAction(
 // ---------------------------------------------------------------------------
 
 export async function createCourseAction(data: CourseInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiCreateCourse(session.accessToken, data);
-    revalidatePath('/training/courses');
+  return withSession('Create failed', ['/training/courses'], async (token) => {
+    await apiCreateCourse(token, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function saveCertificateAction(
   data: { templateImage?: string | null; layout?: CertLayout; brandLogo?: string | null; brandAddress?: string | null },
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSaveCertificateConfig(session.accessToken, data);
-    revalidatePath('/training/certificate');
+  return withSession('Save failed', ['/training/certificate'], async (token) => {
+    await apiSaveCertificateConfig(token, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Save failed' };
-  }
+  });
 }
 
 export async function saveCourseCertAction(
   courseId: string,
   data: { templateImage?: string | null; layout?: CertLayout },
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSaveCourseCertConfig(session.accessToken, courseId, data);
-    revalidatePath(`/training/certificate/course/${courseId}`);
+  return withSession('Save failed', [`/training/certificate/course/${courseId}`], async (token) => {
+    await apiSaveCourseCertConfig(token, courseId, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Save failed' };
-  }
+  });
 }
 
 export async function resetCourseCertAction(courseId: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiResetCourseCertConfig(session.accessToken, courseId);
-    revalidatePath(`/training/certificate/course/${courseId}`);
+  return withSession('Reset failed', [`/training/certificate/course/${courseId}`], async (token) => {
+    await apiResetCourseCertConfig(token, courseId);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Reset failed' };
-  }
+  });
 }
 
 export async function createExceptionAction(data: ExceptionInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiCreateException(session.accessToken, data);
-    revalidatePath('/training/exceptions');
+  return withSession('Request failed', ['/training/exceptions'], async (token) => {
+    await apiCreateException(token, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Request failed' };
-  }
+  });
 }
 
 export async function decideExceptionAction(id: string, status: 'APPROVED' | 'REJECTED', note?: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDecideException(session.accessToken, id, status, note);
-    revalidatePath('/training/exceptions');
-    revalidatePath('/training/compliance');
+  return withSession('Decision failed', ['/training/exceptions', '/training/compliance'], async (token) => {
+    await apiDecideException(token, id, status, note);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Decision failed' };
-  }
+  });
 }
 
 export async function createAssignmentAction(data: AssignmentInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiCreateAssignment(session.accessToken, data);
-    revalidatePath('/training/assignments');
+  return withSession('Assign failed', ['/training/assignments'], async (token) => {
+    await apiCreateAssignment(token, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Assign failed' };
-  }
+  });
 }
 
 export async function updateAssignmentAction(
   id: string,
   data: Partial<{ reason: string; note: string; dueAt: string | null; active: boolean }>,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateAssignment(session.accessToken, id, data);
-    revalidatePath('/training/assignments');
+  return withSession('Update failed', ['/training/assignments'], async (token) => {
+    await apiUpdateAssignment(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function updateCourseAction(id: string, data: Partial<CourseInput>): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateCourse(session.accessToken, id, data);
-    revalidatePath('/training/courses');
+  return withSession('Update failed', ['/training/courses'], async (token) => {
+    await apiUpdateCourse(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteCourseAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteCourse(session.accessToken, id);
-    revalidatePath('/training/courses');
+  return withSession('Delete failed', ['/training/courses'], async (token) => {
+    await apiDeleteCourse(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 export async function createResourceAction(data: ResourceInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiCreateResource(session.accessToken, data);
-    revalidatePath('/training/resources');
+  return withSession('Create failed', ['/training/resources'], async (token) => {
+    await apiCreateResource(token, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updateResourceAction(id: string, data: Partial<ResourceInput>): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateResource(session.accessToken, id, data);
-    revalidatePath('/training/resources');
+  return withSession('Update failed', ['/training/resources'], async (token) => {
+    await apiUpdateResource(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteResourceAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteResource(session.accessToken, id);
-    revalidatePath('/training/resources');
+  return withSession('Delete failed', ['/training/resources'], async (token) => {
+    await apiDeleteResource(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 // ── Curriculum (sections & lessons) ─────────────────────────────────────────
@@ -1146,75 +865,50 @@ export async function getCourseCurriculumAction(courseId: string): Promise<{ cou
     const course = await apiGetCourse(session.accessToken, courseId);
     return { course };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Load failed' };
+    return { error: errMsg(err, 'Load failed') };
   }
 }
 
 export async function createSectionAction(courseId: string, data: SectionInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiCreateSection(session.accessToken, courseId, data);
-    revalidatePath('/training/courses');
+  return withSession('Create failed', ['/training/courses'], async (token) => {
+    await apiCreateSection(token, courseId, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updateSectionAction(id: string, data: Partial<SectionInput>): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateSection(session.accessToken, id, data);
+  return withSession('Update failed', [], async (token) => {
+    await apiUpdateSection(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteSectionAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteSection(session.accessToken, id);
+  return withSession('Delete failed', [], async (token) => {
+    await apiDeleteSection(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 export async function createLessonAction(sectionId: string, data: LessonInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiCreateLesson(session.accessToken, sectionId, data);
+  return withSession('Create failed', [], async (token) => {
+    await apiCreateLesson(token, sectionId, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updateLessonAction(id: string, data: Partial<LessonInput>): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateLesson(session.accessToken, id, data);
+  return withSession('Update failed', [], async (token) => {
+    await apiUpdateLesson(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteLessonAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteLesson(session.accessToken, id);
+  return withSession('Delete failed', [], async (token) => {
+    await apiDeleteLesson(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 export async function loadCompletionsAction(
@@ -1226,7 +920,7 @@ export async function loadCompletionsAction(
     const rows = await apiTrainingCompletions(session.accessToken, filter);
     return { rows };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Load failed' };
+    return { error: errMsg(err, 'Load failed') };
   }
 }
 
@@ -1241,7 +935,7 @@ export async function adminSearchAction(q: string): Promise<{ results?: SearchRe
     const { results } = await apiAdminSearch(session.accessToken, q);
     return { results };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Search failed' };
+    return { error: errMsg(err, 'Search failed') };
   }
 }
 
@@ -1250,39 +944,24 @@ export async function adminSearchAction(q: string): Promise<{ results?: SearchRe
 // ---------------------------------------------------------------------------
 
 export async function createRegionalOfficeAction(data: RegionalOfficeInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiCreateRegionalOffice(session.accessToken, data);
-    revalidatePath('/branches');
+  return withSession('Create failed', ['/branches'], async (token) => {
+    await apiCreateRegionalOffice(token, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
+  });
 }
 
 export async function updateRegionalOfficeAction(id: string, data: RegionalOfficeInput): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateRegionalOffice(session.accessToken, id, data);
-    revalidatePath('/branches');
+  return withSession('Update failed', ['/branches'], async (token) => {
+    await apiUpdateRegionalOffice(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function deleteRegionalOfficeAction(id: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiDeleteRegionalOffice(session.accessToken, id);
-    revalidatePath('/branches');
+  return withSession('Delete failed', ['/branches'], async (token) => {
+    await apiDeleteRegionalOffice(token, id);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1290,21 +969,16 @@ export async function deleteRegionalOfficeAction(id: string): Promise<{ ok: bool
 // ---------------------------------------------------------------------------
 
 export async function inviteUserAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiInviteUser(session.accessToken, {
+  return withSession('Invite failed', ['/users'], async (token) => {
+    await apiInviteUser(token, {
       email: formData.get('email') as string,
       name: formData.get('name') as string,
       role: (formData.get('role') as string) || undefined,
       regionalOfficeId: (formData.get('regionalOfficeId') as string) || undefined,
       accessExpiresAt: (formData.get('accessExpiresAt') as string) || undefined,
     });
-    revalidatePath('/users');
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Invite failed' };
-  }
+  });
 }
 
 export async function googleLoginAction(credential: string): Promise<StepUpResult> {
@@ -1327,31 +1001,22 @@ export async function loadOfficeRequestAction(id: string): Promise<{ request?: O
     const request = await apiGetOfficeRequest(session.accessToken, id);
     return { request };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Load failed' };
+    return { error: errMsg(err, 'Load failed') };
   }
 }
 
 export async function updateOfficeRequestAction(id: string, data: { status?: string; assignee?: string }): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiUpdateOfficeRequest(session.accessToken, id, data);
-    revalidatePath('/requests');
+  return withSession('Update failed', ['/requests'], async (token) => {
+    await apiUpdateOfficeRequest(token, id, data);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
+  });
 }
 
 export async function officeRequestMessageAction(id: string, body: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiOfficeRequestMessage(session.accessToken, id, body);
+  return withSession('Send failed', [], async (token) => {
+    await apiOfficeRequestMessage(token, id, body);
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Send failed' };
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1365,18 +1030,13 @@ export async function loadRiskAssessmentsAction(ddFileId: string): Promise<{ row
     const rows = await apiListRiskAssessments(session.accessToken, ddFileId);
     return { rows };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Load failed' };
+    return { error: errMsg(err, 'Load failed') };
   }
 }
 
 export async function createRiskAssessmentAction(ddFileId: string, factors: RiskFactor[], notes?: string): Promise<{ ok: boolean; rating?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    const r = await apiCreateRiskAssessment(session.accessToken, ddFileId, { factors, notes });
-    revalidatePath(`/agent-dd/${ddFileId}`);
+  return withSession('Save failed', [`/agent-dd/${ddFileId}`], async (token) => {
+    const r = await apiCreateRiskAssessment(token, ddFileId, { factors, notes });
     return { ok: true, rating: r.rating };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Save failed' };
-  }
+  });
 }
