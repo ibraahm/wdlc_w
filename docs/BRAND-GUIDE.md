@@ -69,7 +69,7 @@ One line:
 
 ## Where things live
 
-- **Trust & Safety hub:** `/trust`. It links licenses, compliance, fraud, complaints and privacy.
+- **Compliance, Trust & Safety hub:** `/compliance`. It links licenses, fraud, complaints, law-enforcement requests, privacy and accessibility. (The former `/trust` redirects here.)
 - **Newsroom:** `/news`, and `/news?type=press` for press releases.
 - **Social profiles:** Admin → Settings → Website → Social profiles. They are shown in the footer and in search-engine data.
 

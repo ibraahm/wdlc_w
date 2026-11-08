@@ -343,15 +343,13 @@ function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteU
 // (apps/web/src/lib/site-features.ts) so a switch shows the live state before it is ever saved.
 const BRAND_FEATURES: { key: string; label: string; description: string; fallback: boolean }[] = [
   { key: 'feature.proofBar', label: 'Proof bar', fallback: true,
-    description: 'The strip of company facts (licensed money transmitter, NMLS number, licensed jurisdictions, brand line, Verify on NMLS) on the Send Money, country, region, About, Find an Agent, Become an Agent, and Trust & Safety pages.' },
+    description: 'The strip of company facts (licensed money transmitter, NMLS number, licensed jurisdictions, brand line, Verify on NMLS) on the Send Money, country, region, About, Find an Agent, Become an Agent, and Compliance pages.' },
   { key: 'feature.proofBarHome', label: 'Proof bar on the home page', fallback: false,
     description: 'Also show it on the home page, under the country links. Off by default because the home page hero already shows these facts. Needs the Proof bar switch on.' },
   { key: 'feature.recipientNeeds', label: '“What your recipient needs” on country pages', fallback: true,
     description: 'What the recipient should have ready for each payout method (photo ID and reference number, a mobile money account in their name, matching bank details). Check it matches your payout partners before turning it on.' },
   { key: 'feature.requirementFaqs', label: 'Sender and recipient requirement FAQs', fallback: true,
     description: 'Two questions on each country page: “What do I need to send money?” (photo ID) and “What does my recipient need to collect the money?”. Check it matches your ID policy.' },
-  { key: 'feature.trustPage', label: 'Trust & Safety page (/trust)', fallback: true,
-    description: 'The hub linking licenses, compliance, fraud, complaints and privacy. Off hides the page and its menu links.' },
   { key: 'feature.socialLinks', label: 'Social profile links', fallback: true,
     description: '“Follow us” links in the footer and for search engines, from the Social profiles section below.' },
   { key: 'feature.remittanceFacts', label: '“Did you know?” facts on the home page', fallback: true,

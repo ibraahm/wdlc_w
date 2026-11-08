@@ -7,6 +7,9 @@
  * A second step puts Send Money first in the header (with our key corridors)
  * and drops the header's duplicate Licenses link (it stays in the top bar).
  *
+ * A third step (Nov 2026) removes the Trust & Safety links: /trust was folded
+ * into /compliance, which the menus already link to.
+ *
  * Idempotent: each step is guarded by a run-once marker, and safe to re-run.
  * Run:  npm run nav:consolidate
  */
@@ -33,12 +36,12 @@ const REMOVE = [
 
 const MARKER_SEND_MONEY = '__seed__:nav.send-money.2026-10';
 
-const MARKER_TRUST_PRESS = '__seed__:nav.trust.2026-10';
+const MARKER_TRUST_FOLD = '__seed__:nav.trust-fold.2026-11';
 
 async function main() {
   await consolidatePages();
   await sendMoneyFirst();
-  await trustAndSafety();
+  await foldTrustIntoCompliance();
 }
 
 async function consolidatePages() {
@@ -52,15 +55,7 @@ async function consolidatePages() {
     console.log(`Rewrote ${res.count} menu item(s): ${from} -> ${to}`);
   }
 
-  const doomed = await prisma.navItem.findMany({ where: { href: { in: REMOVE } }, select: { id: true, label: true, href: true, location: true } });
-  // Children of a removed entry would be orphaned; none are expected, but never delete a parent with children.
-  const withChildren = await prisma.navItem.findMany({ where: { parentId: { in: doomed.map((d) => d.id) } }, select: { parentId: true } });
-  const keep = new Set(withChildren.map((c) => c.parentId));
-  for (const d of doomed) {
-    if (keep.has(d.id)) { console.log(`Kept "${d.label}" (${d.href}, ${d.location}) - it has sub-items`); continue; }
-    await prisma.navItem.delete({ where: { id: d.id } });
-    console.log(`Removed "${d.label}" (${d.href}, ${d.location})`);
-  }
+  await removeEntries(REMOVE);
 
   await prisma.siteSetting.create({ data: { key: MARKER, value: JSON.stringify(new Date().toISOString()) } });
   console.log('Menu consolidation applied.');
@@ -109,32 +104,31 @@ async function sendMoneyFirst() {
   await prisma.siteSetting.create({ data: { key: MARKER_SEND_MONEY, value: JSON.stringify(new Date().toISOString()) } });
 }
 
-// Insert a link right after an existing one (same menu, parent and column),
-// unless that menu already links to `href`.
-async function addAfter(location: string, afterHref: string, label: string, href: string): Promise<boolean> {
-  if (await prisma.navItem.count({ where: { location, href } })) return false;
-  // A section and its first sub-item often share a URL (Compliance > Compliance
-  // Overview); add to the sub-menu, not the top level.
-  const anchors = await prisma.navItem.findMany({ where: { location, href: afterHref }, orderBy: { order: 'asc' } });
-  const anchor = anchors.find((a) => a.parentId) ?? anchors[0];
-  if (!anchor) return false;
-  const group = { location, parentId: anchor.parentId, column: anchor.column };
-  await prisma.navItem.updateMany({ where: { ...group, order: { gt: anchor.order } }, data: { order: { increment: 1 } } });
-  await prisma.navItem.create({ data: { ...group, label, href, order: anchor.order + 1 } });
-  console.log(`Added "${label}" after ${afterHref} (${location})`);
-  return true;
+// Remove every menu entry pointing at one of `hrefs`. Children of a removed
+// entry would be orphaned; none are expected, but never delete a parent with
+// sub-items.
+async function removeEntries(hrefs: string[]) {
+  const doomed = await prisma.navItem.findMany({ where: { href: { in: hrefs } }, select: { id: true, label: true, href: true, location: true } });
+  const withChildren = await prisma.navItem.findMany({ where: { parentId: { in: doomed.map((d) => d.id) } }, select: { parentId: true } });
+  const keep = new Set(withChildren.map((c) => c.parentId));
+  for (const d of doomed) {
+    if (keep.has(d.id)) { console.log(`Kept "${d.label}" (${d.href}, ${d.location}) - it has sub-items`); continue; }
+    await prisma.navItem.delete({ where: { id: d.id } });
+    console.log(`Removed "${d.label}" (${d.href}, ${d.location})`);
+  }
 }
 
-// Trust & Safety hub (Oct 2026): next to Compliance Overview in the header,
-// and next to Licenses in the footer.
-async function trustAndSafety() {
-  if (await prisma.siteSetting.findUnique({ where: { key: MARKER_TRUST_PRESS } })) {
-    console.log('Trust & Safety menu links already applied - nothing to do.');
+// Trust & Safety hub folded into Compliance (Nov 2026). /trust now redirects
+// to /compliance, which the menus already link to, so its entries are removed
+// (an earlier, now retired, step of this script had added them).
+async function foldTrustIntoCompliance() {
+  if (await prisma.siteSetting.findUnique({ where: { key: MARKER_TRUST_FOLD } })) {
+    console.log('Trust & Safety fold already applied - nothing to do.');
     return;
   }
-  await addAfter('HEADER', '/compliance', 'Trust & Safety', '/trust');
-  await addAfter('FOOTER', '/licenses', 'Trust & Safety', '/trust');
-  await prisma.siteSetting.create({ data: { key: MARKER_TRUST_PRESS, value: JSON.stringify(new Date().toISOString()) } });
+  await removeEntries(['/trust']);
+  await prisma.siteSetting.create({ data: { key: MARKER_TRUST_FOLD, value: JSON.stringify(new Date().toISOString()) } });
+  console.log('Trust & Safety fold applied.');
 }
 
 main()

@@ -7,7 +7,6 @@ export const FEATURE_DEFAULTS = {
   'feature.proofBarHome': false, // ... and on the home page (the hero already shows these facts)
   'feature.recipientNeeds': true, // "What your recipient needs" on country pages
   'feature.requirementFaqs': true, // sender / recipient requirement FAQs on country pages
-  'feature.trustPage': true, // /trust
   'feature.socialLinks': true, // "Follow us" in the footer + sameAs
   'feature.remittanceFacts': true, // "Did you know?" facts on the home page
 } as const;
@@ -25,11 +24,4 @@ export async function getFeatures(): Promise<Features> {
     else if (v === false || v === 'false') out[key] = false;
   }
   return out;
-}
-
-/** Pages turned off in admin - their menu links are hidden too. */
-export function hiddenHrefs(f: Features): Set<string> {
-  const hidden = new Set<string>();
-  if (!f['feature.trustPage']) hidden.add('/trust');
-  return hidden;
 }

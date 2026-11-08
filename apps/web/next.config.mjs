@@ -53,6 +53,8 @@ const config = {
       // Must stay a redirect: without it /news/press would be read as a news article slug.
       { source: '/news/press', destination: '/news?type=press', permanent: true },
       { source: '/compliance/notices', destination: '/agents/resources#notices', permanent: true },
+      // Trust & Safety hub folded into the Compliance hub (Nov 2026).
+      { source: '/trust', destination: '/compliance', permanent: true },
     ];
   },
   async headers() {

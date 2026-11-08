@@ -109,7 +109,6 @@ export const headerNav: NavNode[] = [
     label: 'Compliance',
     href: '/compliance',
     children: [
-      { label: 'Trust & Safety', href: '/trust' },
       { label: 'Compliance Overview', href: '/compliance' },
       { label: 'Fraud & Consumer Scams', href: '/compliance/fraud' },
       { label: 'Report or File a Complaint', href: '/compliance/report' },
@@ -136,7 +135,6 @@ export const footerNav: { title: string; links: { label: string; href: string }[
     links: [
       { label: 'About Us', href: '/about' },
       { label: 'Licenses & Regulatory Disclosures', href: '/licenses' },
-      { label: 'Trust & Safety', href: '/trust' },
       { label: 'Contact Us', href: '/support/contact' },
     ],
   },
@@ -177,9 +175,11 @@ export const footerNav: { title: string; links: { label: string; href: string }[
   },
 ];
 
-// State money transmitter licenses.
-// `since` = date first licensed (per NMLS records); leave undefined if not on hand.
-// `status` defaults to Active.
+// State money transmitter licenses - mirrors the public NMLS Consumer Access
+// record for NMLS ID 1119263. `since` is each license's ORIGINAL ISSUE DATE per
+// NMLS - not the company's 1999 formation date (the earliest license is 2002).
+// Renewal years are deliberately not stored: NMLS is the live source and is
+// linked from the page. `status` defaults to Active.
 export type StateLicense = {
   state: string;
   number: string;
@@ -189,26 +189,27 @@ export type StateLicense = {
 };
 
 export const licenses: StateLicense[] = [
-  { state: 'Alaska', number: 'AKMT-10045', status: 'Active' },
-  { state: 'Arizona', number: 'MT-0907819', status: 'Active' },
-  { state: 'Colorado', number: '500171', status: 'Active' },
-  { state: 'District of Columbia', number: 'MTR1119263', status: 'Active' },
-  { state: 'Georgia', number: '19028', status: 'Active', since: 'Nov 2, 1999', licenseType: 'Seller of Payment Instruments / Money Transmitter (home state)' },
-  { state: 'Illinois', number: 'MT.0000238', status: 'Active' },
-  { state: 'Kansas', number: 'MT.0000296', status: 'Active' },
-  { state: 'Maine', number: '(state-assigned)', status: 'Active' },
-  { state: 'Maryland', number: '1119263', status: 'Active' },
-  { state: 'Michigan', number: 'MT0026529', status: 'Active' },
-  { state: 'Minnesota', number: 'MN-MT-51987', status: 'Active' },
-  { state: 'Missouri', number: 'MO-26-4255', status: 'Active' },
-  { state: 'North Dakota', number: 'MT104978', status: 'Active' },
-  { state: 'Ohio', number: 'OHMT056', status: 'Active' },
-  { state: 'South Dakota', number: '1119263.MT', status: 'Active' },
-  { state: 'Tennessee', number: '1119263', status: 'Active' },
-  { state: 'Texas', number: '3097', status: 'Active' },
-  { state: 'Utah', number: '76', status: 'Active' },
-  { state: 'Washington', number: '550-MT-25829', status: 'Active' },
-  { state: 'Wisconsin', number: '114MT', status: 'Active' },
+  { state: 'Alaska', number: 'AKMT-10045', status: 'Active', since: 'Aug 27, 2010' },
+  { state: 'Arizona', number: 'MT-0907819', status: 'Active', since: 'Mar 28, 2006' },
+  { state: 'Colorado', number: '500171', status: 'Active', since: 'Sep 1, 2008' },
+  { state: 'District of Columbia', number: 'MTR1119263', status: 'Active', since: 'May 22, 2025' },
+  { state: 'Georgia', number: '19028', status: 'Active', since: 'Dec 24, 2003', licenseType: 'Money Transmitter License (home state)' },
+  { state: 'Illinois', number: 'MT.0000238', status: 'Active', since: 'Jun 19, 2014' },
+  { state: 'Kansas', number: 'MT.0000296', status: 'Active', since: 'Jun 2, 2025' },
+  // NMLS lists no license number for Maine.
+  { state: 'Maine', number: 'No number issued', status: 'Active', since: 'Dec 24, 2014' },
+  { state: 'Maryland', number: '1119263', status: 'Active', since: 'Jun 5, 2025' },
+  { state: 'Michigan', number: 'MT0026529', status: 'Active', since: 'Apr 17, 2025' },
+  { state: 'Minnesota', number: 'MN-MT-51987', status: 'Active', since: 'Mar 7, 2002' },
+  { state: 'Missouri', number: 'MO-26-4255', status: 'Active', since: 'Jan 3, 2006' },
+  { state: 'North Dakota', number: 'MT104978', status: 'Active', since: 'May 1, 2025' },
+  { state: 'Ohio', number: 'OHMT056', status: 'Active', since: 'Mar 11, 2008' },
+  { state: 'South Dakota', number: '1119263.MT', status: 'Active', since: 'Apr 1, 2025' },
+  { state: 'Tennessee', number: '1119263', status: 'Active', since: 'Feb 19, 2014' },
+  { state: 'Texas', number: '3097', status: 'Active', since: 'Jan 31, 2014' },
+  { state: 'Utah', number: '76', status: 'Active', since: 'Dec 31, 2015' },
+  { state: 'Washington', number: '550-MT-25829', status: 'Active', since: 'Aug 3, 2004', licenseType: 'Money Transmitter (includes Currency Exchange)' },
+  { state: 'Wisconsin', number: '114MT', status: 'Active', since: 'Jan 1, 2009' },
 ];
 
 // Number of active money-transmission jurisdictions, computed from `licenses`

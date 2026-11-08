@@ -28,7 +28,7 @@ export default async function AboutPage() {
       <PageHero
         eyebrow="About Us"
         title="About World Direct Link"
-        subtitle="A licensed U.S. money transmitter since 1999."
+        subtitle="A licensed U.S. money transmitter, serving families since 1999."
       />
       <ProofBar />
 
@@ -84,7 +84,7 @@ export default async function AboutPage() {
         <FactTable
           rows={[
             { label: 'Legal name', value: company.legalName },
-            { label: 'Formerly', value: 'North American Money Transfer, Inc. (renamed February 14, 2018)' },
+            { label: 'Formerly', value: 'North American Money Transfer, Inc. (legal name until February 14, 2018) · traded as Mustaqbal Express' },
             { label: 'Incorporated', value: `${company.foundedDisplay} · ${company.foundedState}` },
             { label: 'Structure', value: 'Privately held corporation' },
             { label: 'Primary service', value: 'Money transmission' },
