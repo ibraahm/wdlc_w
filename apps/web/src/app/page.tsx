@@ -14,7 +14,7 @@ import { getFeatures } from '@/lib/site-features';
 
 const HOME_TITLE = 'Send Money to Somalia, Kenya & East Africa from the USA | World Direct Link';
 const HOME_DESCRIPTION =
-  'Send money from the USA to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed money transmitter (NMLS 1119263) since 1999. Cash pickup, bank deposit and mobile wallet payout at agents near you.';
+  'Send money from the USA to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed money transmitter (NMLS 1119263) serving families since 1999. Cash pickup, bank deposit and mobile wallet payout at agents near you.';
 
 // The CMS "home" page is seeded with a generic "Home" title, so only a real SEO
 // title or description set in the CMS overrides these.

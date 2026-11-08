@@ -1,4 +1,3 @@
-import { getFeatures, hiddenHrefs } from '@/lib/site-features';
 import type { MetadataRoute } from 'next';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import { getCorridors } from '@/lib/corridors';
@@ -27,7 +26,6 @@ const ROUTES = [
   '/compliance/resources',
   '/news',
   '/licenses',
-  '/trust',
   '/support/help',
   '/support/contact',
   '/privacy',
@@ -40,8 +38,7 @@ const ROUTES = [
 // lastModified is only set where a real edit date exists; stamping every URL
 // with "now" on each request teaches search engines to ignore the field.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const hidden = hiddenHrefs(await getFeatures());
-  const staticEntries = ROUTES.filter((path) => !hidden.has(path)).map((path) => ({
+  const staticEntries = ROUTES.map((path) => ({
     url: `${SITE}${path}`,
     changeFrequency: (path === '/' ? 'weekly' : 'monthly') as 'weekly' | 'monthly',
     priority: path === '/' ? 1 : 0.7,

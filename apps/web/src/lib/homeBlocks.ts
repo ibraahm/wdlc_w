@@ -70,7 +70,7 @@ export const defaultHomeBlocks = {
           { title: 'Training', desc: 'Full onboarding, compliance training, and ongoing support from our regional team.' },
           { title: 'Technology', desc: 'Access to our platform, agent tools, and reporting dashboard.' },
           { title: 'Revenue', desc: 'Earn commission on the money-transfer services you offer your community.' },
-          { title: 'Licensed Backing', desc: 'Serve your community under a licensed money transmitter operating since 1999.' },
+          { title: 'Licensed Backing', desc: 'Serve your community under a licensed money transmitter that has served families since 1999.' },
         ],
         buttonText: 'Apply Now',
         buttonHref: '/agents/become-an-agent',

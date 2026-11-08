@@ -28,6 +28,10 @@ export async function generateMetadata() {
 
 const slug = (state: string) => state.toLowerCase().replace(/[^a-z]+/g, '-');
 
+// Secondary line under a state: license type (if notable) and NMLS original issue date.
+const licenseNote = (r: { licenseType?: string; since?: string }) =>
+  [r.licenseType, r.since ? `licensed ${r.since}` : null].filter(Boolean).join(', ');
+
 // Regulator contacts are stored as "phone · website"; render each part as a
 // link where it is one (a bare label such as "ndfid (state portal)" stays text).
 function RegulatorContact({ contact }: { contact?: string }) {
@@ -122,7 +126,7 @@ export default async function LicensesPage() {
                   {r.status ?? 'Active'}
                 </span>
               </div>
-              {r.licenseType && <p className="mt-0.5 text-xs text-gray-500">{r.licenseType}{r.since ? `, licensed ${r.since}` : ''}</p>}
+              {licenseNote(r) && <p className="mt-0.5 text-xs text-gray-500">{licenseNote(r)}</p>}
               <p className="mt-2 text-gray-500">License <span className="font-mono text-[13px] text-gray-800">{r.number}</span></p>
               <div className="mt-1 text-gray-700"><RegulatorContact contact={regulatorMap.get(r.state)} /></div>
               {stateDisclosures[r.state] && (
@@ -148,7 +152,7 @@ export default async function LicensesPage() {
                 <tr key={r.state} className="align-top">
                   <th scope="row" className="px-5 py-3 text-left font-semibold text-gray-900">
                     {r.state}
-                    {r.licenseType && <span className="mt-0.5 block text-xs font-normal text-gray-500">{r.licenseType}{r.since ? `, licensed ${r.since}` : ''}</span>}
+                    {licenseNote(r) && <span className="mt-0.5 block text-xs font-normal text-gray-500">{licenseNote(r)}</span>}
                   </th>
                   <td className="px-5 py-3 font-mono text-[13px] text-gray-800">{r.number}</td>
                   <td className="px-5 py-3 text-gray-700"><RegulatorContact contact={regulatorMap.get(r.state)} /></td>
@@ -197,31 +201,16 @@ export default async function LicensesPage() {
         </div>
       </Section>
 
-      {/* Consumer protection: rights + fraud */}
+      {/* Rights, complaints and fraud guidance each have their own page - linked here, not repeated. */}
       <Section muted>
-        <div className="grid gap-8 md:grid-cols-2">
-          <div>
-            <SectionHeading title="Your rights & complaints" />
-            <p className="text-gray-700 leading-relaxed">
-              International money transfers are protected by the Remittance Transfer Rule (Regulation E), enforced by
-              the Consumer Financial Protection Bureau (CFPB): up-front disclosures, a window to cancel, and help if
-              something goes wrong. Your rights and the steps to escalate a complaint to the CFPB or your state
-              regulator are on one page.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <ButtonPrimary href="/compliance/report#your-rights">Your rights &amp; complaints</ButtonPrimary>
-              <ButtonSecondary href="/support/contact">Contact support</ButtonSecondary>
-            </div>
-          </div>
-          <div>
-            <SectionHeading title="Protect yourself from fraud" />
-            <p className="text-gray-700 leading-relaxed">
-              A money transfer is like cash - once funds are picked up, they usually cannot be recovered. Never send
-              money to someone you haven&rsquo;t met in person, or to claim a prize, loan, job, or unexpected refund.
-              If you believe you are the target of a scam, stop and call us immediately at{' '}
-              <a href={`tel:${company.tollFree}`} className="font-semibold text-gray-900">{company.tollFree}</a>.
-            </p>
-          </div>
+        <SectionHeading
+          title="Your rights, complaints and fraud protection"
+          subtitle="Consumer rights under the Remittance Transfer Rule, how to file a complaint, and how to spot a scam are each covered in full on their own page."
+        />
+        <div className="flex flex-wrap gap-3">
+          <ButtonPrimary href="/compliance/report#your-rights">Your rights &amp; complaints</ButtonPrimary>
+          <ButtonSecondary href="/compliance/fraud">Protect yourself from fraud</ButtonSecondary>
+          <ButtonSecondary href="/support/contact">Contact support</ButtonSecondary>
         </div>
         <p className="mt-10 text-sm text-gray-500">Last updated: {LAST_UPDATED}.</p>
       </Section>
