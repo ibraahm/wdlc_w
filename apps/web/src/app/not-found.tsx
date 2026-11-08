@@ -1,22 +1,29 @@
 import Link from 'next/link';
+import SiteNav from '@/components/SiteNav';
+import Footer from '@/components/Footer';
 
+// Rendered inside the root layout, which no longer carries the header and
+// footer (those belong to the /us and /company section layouts), so this page
+// brings its own. It uses the customer-site chrome and sends people to /us.
 export default function NotFound() {
   return (
-    <main className="flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
-      <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-4">404</p>
-      <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-900 mb-4">Page not found</h1>
-      <p className="text-lg text-gray-500 max-w-md mb-8">
-        Sorry, we couldn&apos;t find the page you&apos;re looking for.
-      </p>
-      <Link
-        href="/"
-        className="inline-flex items-center px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-      >
-        <svg className="mr-2 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-        </svg>
-        Back to home
-      </Link>
-    </main>
+    <>
+      <SiteNav variant="us" />
+      <main className="page-hero" style={{ minHeight: '60vh' }}>
+        <div className="shell" style={{ textAlign: 'center' }}>
+          <div className="eyebrow" style={{ justifyContent: 'center' }}><span /><p>404</p></div>
+          <h1>Page not found</h1>
+          <p style={{ margin: '20px auto 0' }}>
+            Sorry, we couldn&rsquo;t find the page you&rsquo;re looking for.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', justifyContent: 'center', marginTop: '40px' }}>
+            <Link className="button button-gold" href="/us">Customer site</Link>
+            <Link className="button button-ghost" href="/us/find-an-agent">Find an agent</Link>
+            <Link className="button button-ghost" href="/company">Corporate</Link>
+          </div>
+        </div>
+      </main>
+      <Footer variant="us" />
+    </>
   );
 }

@@ -33,6 +33,29 @@ const config = {
   // pre-existing backlog. Keeps builds green while the gate runs separately.
   eslint: { ignoreDuringBuilds: true },
   env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
+  // The public site is split into a customer site (/us) and a corporate site
+  // (/company). Every pre-split URL redirects permanently (301) to its new
+  // home so inbound links, search rankings and CMS-stored menu links carry
+  // over. Specific rules come before wildcard rules.
+  async redirects() {
+    const us = ['accessibility', 'agents', 'find-an-agent', 'forms', 'legal', 'privacy', 'send-money', 'services', 'support', 'terms'];
+    const companyRoots = ['about', 'news', 'compliance'];
+    return [
+      { source: '/', destination: '/us', permanent: true },
+      // Consumer-facing compliance pages live on the customer site.
+      { source: '/compliance/fraud', destination: '/us/compliance/fraud', permanent: true },
+      { source: '/compliance/report', destination: '/us/compliance/report', permanent: true },
+      { source: '/licenses', destination: '/company/licenses', permanent: true },
+      ...companyRoots.flatMap((s) => [
+        { source: `/${s}`, destination: `/company/${s}`, permanent: true },
+        { source: `/${s}/:path+`, destination: `/company/${s}/:path+`, permanent: true },
+      ]),
+      ...us.flatMap((s) => [
+        { source: `/${s}`, destination: `/us/${s}`, permanent: true },
+        { source: `/${s}/:path+`, destination: `/us/${s}/:path+`, permanent: true },
+      ]),
+    ];
+  },
   async headers() {
     return [
       {

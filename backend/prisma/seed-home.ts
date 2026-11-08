@@ -10,9 +10,9 @@ export const homeBlocks = {
         eyebrow: 'Global Money Transfer · Est. 1999 · NMLS 1119263',
         headingHtml: 'Connecting<br>the World,<br><em>since 1999.</em>',
         primaryText: 'Send Money Now',
-        primaryHref: '/find-an-agent',
+        primaryHref: '/us/find-an-agent',
         secondaryText: 'Become an Agent',
-        secondaryHref: '/agents/become-an-agent',
+        secondaryHref: '/us/agents/become-an-agent',
         backgroundImage: '',
         stats: [
           { value: '1999', label: 'Founded' },
@@ -34,7 +34,7 @@ export const homeBlocks = {
           { title: 'Global Network', desc: 'Our established worldwide payout network.' },
         ],
         buttonText: 'Learn More',
-        buttonHref: '/about',
+        buttonHref: '/company/about',
       },
     },
     {
@@ -56,7 +56,7 @@ export const homeBlocks = {
           { title: 'Transparency', desc: 'Your exchange rate and all fees are disclosed to you up front at your authorized agent, before you pay - and again on your receipt.' },
         ],
         buttonText: 'View Coverage',
-        buttonHref: '/about',
+        buttonHref: '/company/about',
       },
     },
     {
@@ -83,7 +83,7 @@ export const homeBlocks = {
           { title: 'Brand Trust', desc: 'Serve your community under a licensed money transmitter operating since 1999.' },
         ],
         buttonText: 'Apply Now',
-        buttonHref: '/agents/become-an-agent',
+        buttonHref: '/us/agents/become-an-agent',
       },
     },
   ],

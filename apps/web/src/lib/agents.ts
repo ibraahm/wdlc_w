@@ -15,7 +15,7 @@ export type AgentLocation = {
 
 export async function getAgentLocations(): Promise<AgentLocation[]> {
   try {
-    const res = await fetch(`${API}/agents/locations`, { next: { revalidate: 120 } });
+    const res = await fetch(`${API}/us/agents/locations`, { next: { revalidate: 120 } });
     if (!res.ok) return [];
     return (await res.json()) as AgentLocation[];
   } catch {

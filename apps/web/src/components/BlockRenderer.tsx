@@ -400,7 +400,7 @@ function HomeAgentCtaBlock({ props }: { props: Record<string, unknown> }) {
             ))}
           </div>
         )}
-        {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-primary" href={str(props.buttonHref, '/agents/become-an-agent')}>{str(props.buttonText)} &rarr;</a>}
+        {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-primary" href={str(props.buttonHref, '/us/agents/become-an-agent')}>{str(props.buttonText)} &rarr;</a>}
       </div>
     </section>
   );

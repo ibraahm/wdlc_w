@@ -1,18 +1,21 @@
 import Link from 'next/link';
-import { footerNav, company } from '@/lib/site';
+import { footerNav, companyFooterNav, company } from '@/lib/site';
 import { getCmsFooterNav } from '@/lib/cms';
+import type { SiteVariant } from './SiteNav';
 
-export default async function Footer() {
+export default async function Footer({ variant = 'us' }: { variant?: SiteVariant }) {
   const year = new Date().getFullYear();
-  // CMS-managed footer columns when present; otherwise the static defaults.
-  const columns = (await getCmsFooterNav()) ?? footerNav;
+  const isCompany = variant === 'company';
+  // Customer site: CMS-managed footer columns when present, else the static
+  // defaults. Corporate site: always the static corporate columns.
+  const columns = isCompany ? companyFooterNav : ((await getCmsFooterNav()) ?? footerNav);
 
   return (
     <footer className="footer">
       <div className="shell">
         <div className="footer-grid">
           <div>
-            <strong>{company.shortName}</strong>
+            <strong>{isCompany ? company.legalName : company.shortName}</strong>
             <span className="footer-brand-sub">{company.tagline}</span>
             <p style={{ marginBottom: '12px' }}>
               {company.address.line1}<br />
@@ -45,12 +48,13 @@ export default async function Footer() {
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
             <span>&copy; {year} {company.legalName}</span>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/legal/cookies">Cookies</Link>
-            <Link href="/legal/electronic-communications">E-Sign Consent</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/accessibility">Accessibility</Link>
-            <Link href="/licenses">Licenses &amp; Regulatory Disclosures</Link>
+            <Link href="/us/privacy">Privacy</Link>
+            <Link href="/us/legal/cookies">Cookies</Link>
+            <Link href="/us/legal/electronic-communications">E-Sign Consent</Link>
+            <Link href="/us/terms">Terms</Link>
+            <Link href="/us/accessibility">Accessibility</Link>
+            <Link href="/company/licenses">Licenses &amp; Regulatory Disclosures</Link>
+            <Link href={isCompany ? '/us' : '/company'}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
           </div>
         </div>
       </div>

@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Cormorant_Garamond, DM_Sans } from 'next/font/google';
 import Script from 'next/script';
-import SiteNav from '@/components/SiteNav';
-import Footer from '@/components/Footer';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
 import VisitBeacon from '@/components/VisitBeacon';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
@@ -75,9 +73,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <>
         {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
-          <SiteNav />
+          {/* Header and footer are rendered by the section layouts (/us and
+              /company), each with its own navigation. */}
           {children}
-          <Footer />
           <VisitBeacon />
         <Script id="design-effects" strategy="afterInteractive">{`
 (function () {

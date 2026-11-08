@@ -1,8 +1,15 @@
 import Link from 'next/link';
-import { headerNav, utilityNav, company } from '@/lib/site';
+import {
+  headerNav,
+  utilityNav,
+  companyHeaderNav,
+  companyUtilityNav,
+  company,
+  type NavNode,
+} from '@/lib/site';
 import { getCmsNav, getCmsUtilityNav, type CmsNavItem } from '@/lib/cms';
 
-type NavNode = { label: string; href: string; children?: { label: string; href: string }[] };
+export type SiteVariant = 'us' | 'company';
 
 function toNavNodes(items: CmsNavItem[]): NavNode[] {
   return items.map((item) => ({
@@ -12,13 +19,21 @@ function toNavNodes(items: CmsNavItem[]): NavNode[] {
   }));
 }
 
-export default async function SiteNav() {
-  const [cmsItems, cmsUtility] = await Promise.all([getCmsNav(), getCmsUtilityNav()]);
-  const nav: NavNode[] = cmsItems && cmsItems.length > 0 ? toNavNodes(cmsItems) : headerNav;
-  const utility: { label: string; href: string }[] =
-    cmsUtility && cmsUtility.length > 0
-      ? cmsUtility.map((i) => ({ label: i.label, href: i.href }))
-      : utilityNav;
+// Two sites, one header component. The customer site (/us) takes its menus from
+// the CMS when the admin has configured them; the corporate site (/company) uses
+// the static corporate set so a CMS edit to the customer menu never changes it.
+export default async function SiteNav({ variant = 'us' }: { variant?: SiteVariant }) {
+  const isCompany = variant === 'company';
+  let nav: NavNode[] = isCompany ? companyHeaderNav : headerNav;
+  let utility: { label: string; href: string }[] = isCompany ? companyUtilityNav : utilityNav;
+
+  if (!isCompany) {
+    const [cmsItems, cmsUtility] = await Promise.all([getCmsNav(), getCmsUtilityNav()]);
+    if (cmsItems && cmsItems.length > 0) nav = toNavNodes(cmsItems);
+    if (cmsUtility && cmsUtility.length > 0) utility = cmsUtility.map((i) => ({ label: i.label, href: i.href }));
+  }
+
+  const home = isCompany ? '/company' : '/us';
 
   return (
     <>
@@ -29,9 +44,9 @@ export default async function SiteNav() {
       </div>
 
       <header className="site-header" data-header>
-        <Link className="brand" href="/" aria-label="Home">
-          <span className="brand-main">{company.shortName}</span>
-          <span className="brand-sub">{company.tagline}</span>
+        <Link className="brand" href={home} aria-label="Home">
+          <span className="brand-main">{isCompany ? company.legalName : company.shortName}</span>
+          <span className="brand-sub">{isCompany ? 'Corporate' : company.tagline}</span>
         </Link>
 
         <nav className="nav-links" aria-label="Primary navigation">
@@ -51,7 +66,11 @@ export default async function SiteNav() {
           )}
         </nav>
 
-        <Link className="nav-cta" href="/find-an-agent">Find an Agent</Link>
+        {isCompany ? (
+          <Link className="nav-cta" href="/us">Customer site</Link>
+        ) : (
+          <Link className="nav-cta" href="/us/find-an-agent">Find an Agent</Link>
+        )}
 
         <button
           className="menu-button"
@@ -79,6 +98,9 @@ export default async function SiteNav() {
             )}
           </div>
         ))}
+        <div>
+          <Link href={isCompany ? '/us' : '/company'}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
+        </div>
       </div>
     </>
   );

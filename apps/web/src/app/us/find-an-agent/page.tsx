@@ -1,0 +1,104 @@
+import Link from 'next/link';
+import { PageHero, Section, Callout, CtaBand, ButtonOnDark } from '@/components/ui';
+import { getAgentLocations, locationSlug } from '@/lib/agents';
+import AgentLocator from '@/components/AgentLocator';
+import { PORTAL_URL } from '@/lib/site';
+import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
+import { getCorridors, payoutMethods } from '@/lib/corridors';
+
+export const metadata = {
+  title: 'Find a World Direct Link Money Transfer Location | Send Money to Somalia, Ethiopia & Africa',
+  description:
+    'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Ethiopia, across Africa and the Middle East - cash pickup, bank deposit and mobile wallet payout.',
+  // The ?to=/?payout= params are user-flow context, not distinct pages - point
+  // every variant at the clean URL so crawlers don't index duplicates.
+  alternates: { canonical: `${SITE_URL}/us/find-an-agent` },
+};
+
+export default async function FindAnAgentPage({
+  searchParams,
+}: {
+  searchParams?: { to?: string; payout?: string; q?: string };
+}) {
+  const [agents, corridors] = await Promise.all([getAgentLocations(), getCorridors()]);
+
+  // Carry the corridor context from the Send Money widget. Validate the
+  // destination against the real network map (so only genuine corridors echo),
+  // and only surface a payout method the destination actually supports.
+  const toParam = searchParams?.to?.trim();
+  const destination = toParam
+    ? corridors.find((c) => c.name.toLowerCase() === toParam.toLowerCase())
+    : undefined;
+  const payoutParam = searchParams?.payout?.trim();
+  const destMethods = destination ? payoutMethods(destination) : [];
+  const chosenPayout = payoutParam && destMethods.includes(payoutParam) ? payoutParam : undefined;
+  // Free-text place search carried from the homepage locator (city, state or ZIP).
+  const placeQuery = (searchParams?.q ?? '').trim().slice(0, 80);
+
+  return (
+    <>
+      {agents.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript(networkJsonLd(agents, `${SITE_URL}/us/find-an-agent`)),
+          }}
+        />
+      )}
+
+      <PageHero
+        eyebrow="World Direct Link, Corp. - Money Transmission Locations"
+        title={destination ? `Find an Agent to Send to ${destination.name}` : placeQuery ? `Agents near ${placeQuery}` : 'Find an Agent'}
+        subtitle="Locate an authorized World Direct Link money-transmission location to send money to Somalia, Ethiopia, across Africa and the Middle East. Search the map or browse the network list."
+      />
+
+      {destination && (
+        <Section>
+          <Callout variant="gold">
+            You&rsquo;re sending to <strong>{destination.name}</strong>
+            {chosenPayout ? <> by <strong>{chosenPayout}</strong></> : null}. Find your nearest authorized
+            World Direct Link agent below to start your transfer - {destMethods.join(', ')} available for{' '}
+            {destination.name}.{' '}
+            <Link href={`/us/send-money/${destination.slug}`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+              Back to {destination.name} details
+            </Link>
+            .
+          </Callout>
+        </Section>
+      )}
+
+      <Section>
+        {agents.length === 0 ? (
+          <Callout variant="info">
+            Agent locations are being added. Please check back soon, or contact us for the nearest
+            authorized delegate.
+          </Callout>
+        ) : (
+          <AgentLocator agents={agents} initialQuery={placeQuery} />
+        )}
+      </Section>
+
+      {agents.length > 0 && (
+        <Section>
+          <h2>All money transmission locations</h2>
+          <p>Browse every authorized {`World Direct Link, Corp.`} location and view directions, hours and services:</p>
+          <ul className="location-index">
+            {agents.map((a) => (
+              <li key={a.id}>
+                <Link href={`/us/find-an-agent/${locationSlug(a)}`}>{locationDisplayName(a)}</Link>
+                {fullAddress(a) ? <span> - {fullAddress(a)}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <CtaBand heading="Want to join our authorized delegate network?">
+        <ButtonOnDark href="/us/agents/become-an-agent">Become an Agent</ButtonOnDark>
+        <ButtonOnDark href={`${PORTAL_URL}/login`} external>
+          Agent Training Portal
+        </ButtonOnDark>
+      </CtaBand>
+    </>
+  );
+}

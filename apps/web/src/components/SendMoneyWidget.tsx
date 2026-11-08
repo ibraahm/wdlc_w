@@ -46,7 +46,7 @@ function flagUrl(iso2?: string): string | null {
 export default function SendMoneyWidget({
   countries,
   presetSlug,
-  ctaHref = '/find-an-agent',
+  ctaHref = '/us/find-an-agent',
   transferTime = 'Within minutes',
   feeNote = 'Confirmed at your agent',
   appComingSoon = true,

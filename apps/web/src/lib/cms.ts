@@ -232,7 +232,7 @@ export function pageTitle(raw: string): string | { absolute: string } {
 
 // Build Next.js Metadata from a CMS page, with static fallbacks.
 //
-// Pass `path` (the page's route, e.g. '/privacy') to emit a self-referencing
+// Pass `path` (the page's route, e.g. '/us/privacy') to emit a self-referencing
 // canonical URL. Without one, crawlers must guess which of /privacy,
 // /privacy/, /privacy?utm=... is the real page; with it, every variant
 // consolidates onto the clean URL.

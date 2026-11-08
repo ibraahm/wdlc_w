@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { policyEffectiveDate, formatPolicyDate } from '@/lib/site';
 
 // ── Shell container ───────────────────────────────────────────────────────────
@@ -72,15 +72,18 @@ export function Section({
   className = '',
   muted = false,
   dark = false,
+  id,
 }: {
   children: ReactNode;
   className?: string;
   muted?: boolean;
   dark?: boolean;
+  /** Optional anchor target so in-page navigation can link to the section. */
+  id?: string;
 }) {
   const base = dark ? 'dark-section' : muted ? 'page-section page-section-muted' : 'page-section';
   return (
-    <section className={`${base} ${className}`}>
+    <section id={id} className={`${base} ${className}`}>
       <div className="shell">{children}</div>
     </section>
   );
@@ -222,7 +225,7 @@ export function Steps({ items }: { items: { title: string; body?: ReactNode }[] 
 // ── Stat strip ────────────────────────────────────────────────────────────────
 export function StatStrip({ stats }: { stats: { value: string; label: string }[] }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${stats.length}, minmax(0,1fr))`, gap: '1px', background: 'var(--smoke)' }}>
+    <div className="stat-strip" style={{ '--stat-cols': stats.length } as CSSProperties}>
       {stats.map((s, i) => (
         <div key={i} style={{ background: 'var(--ivory)', padding: 'clamp(24px,4vw,40px)', textAlign: 'center' }}>
           <div style={{ fontFamily: 'var(--display)', fontSize: '2.4rem', fontWeight: 300, color: 'var(--navy)', lineHeight: 1 }}>{s.value}</div>
