@@ -1,73 +1,92 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/lib/actions';
 import type { AdminUser } from '@/lib/api';
 import GlobalSearch from './GlobalSearch';
+import { roleLabel } from '@/lib/roles';
 
-type NavItem = { href: string; label: string; description: string };
-type NavGroup = { heading: string; items: NavItem[] };
+// The sidebar lists sections; a section's pages appear as tabs above the page.
+type Tab = { href: string; label: string };
+type Section = { label: string; icon: keyof typeof ICONS; tabs: Tab[] };
 
-const NAV_GROUPS: NavGroup[] = [
+// 24px line icons (stroke paths).
+const ICONS = {
+  dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+  store: 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6',
+  inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+  close: 'M6 6l12 12M18 6L6 18',
+};
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+// Agent Requests and Agent Training were fed by the agent portal, which is
+// retired (see the archive/portal branch); their pages remain but are off the menu.
+const SECTIONS: Section[] = [
   {
-    heading: 'Overview',
-    items: [
-      { href: '/dashboard', label: 'Dashboard', description: 'Attention queue and recent activity' },
-      { href: '/analytics', label: 'Visitor Analytics', description: 'Web, portal, and admin traffic by country' },
+    label: 'Dashboard',
+    icon: 'dashboard',
+    tabs: [
+      { href: '/dashboard', label: 'Overview' },
+      { href: '/analytics', label: 'Visitor Analytics' },
     ],
   },
   {
-    heading: 'Content',
-    items: [
-      { href: '/news', label: 'News & Press', description: 'Newsroom and press release content' },
-      { href: '/submissions', label: 'Submissions', description: 'Public website form inbox' },
+    label: 'Agents',
+    icon: 'store',
+    tabs: [
+      { href: '/applications', label: 'Applications' },
+      { href: '/agent-dd', label: 'Due Diligence' },
+      { href: '/branches', label: 'Active Agents' },
+    ],
+  },
+  { label: 'Inbox', icon: 'inbox', tabs: [{ href: '/submissions', label: 'Submissions' }] },
+  {
+    label: 'Website',
+    icon: 'globe',
+    tabs: [
+      { href: '/news', label: 'News & Press' },
+      { href: '/agents', label: 'Agent Locations' },
+      { href: '/network', label: 'Network Map' },
+      { href: '/partners', label: 'Partners' },
+      { href: '/navigation', label: 'Menus' },
     ],
   },
   {
-    heading: 'Agents & Onboarding',
-    items: [
-      { href: '/applications', label: 'Applications', description: 'Review new agent leads' },
-      { href: '/agent-dd', label: 'Due Diligence', description: 'Compliance files and review dates' },
-      { href: '/branches', label: 'Active Agents', description: 'Live branches and their portal users' },
-      { href: '/regional-offices', label: 'Regional Offices', description: 'Offices, their states, and assigned agents' },
-      { href: '/requests', label: 'Agent Requests', description: 'Risk assessments, location DD, and photo submissions' },
-      { href: '/tellers', label: 'Teller Applications', description: 'Branch employee applications and credentialing' },
-      { href: '/agents', label: 'Agent Locations', description: 'Published public map locations' },
-      { href: '/partners', label: 'Partners', description: 'Correspondent and partner network' },
-      { href: '/network', label: 'Network Map', description: 'Country payout coverage and methods' },
-    ],
-  },
-  {
-    heading: 'Training',
-    items: [
-      { href: '/training/courses', label: 'Courses', description: 'Course and quiz management' },
-      { href: '/training/assignments', label: 'Assignments', description: 'Assign required training with reason and deadline' },
-      { href: '/training/compliance', label: 'Compliance', description: 'Completion posture and evidence export' },
-      { href: '/training/exceptions', label: 'Exceptions', description: 'Waivers, extensions and equivalencies' },
-      { href: '/training/certificate', label: 'Certificate', description: 'Completion certificate template and fields' },
-      { href: '/training/resources', label: 'Resources', description: 'Reference documents for agents' },
-      { href: '/training/reports', label: 'Reports', description: 'Score tracking and completion audit' },
-    ],
-  },
-  {
-    heading: 'Administration',
-    items: [
-      { href: '/navigation', label: 'Navigation', description: 'Header, utility, and footer menus' },
-      { href: '/settings', label: 'Settings', description: 'Site settings and operational defaults' },
-      { href: '/audit', label: 'Audit Log', description: 'Every change, who and when, exportable' },
-      { href: '/users', label: 'Users', description: 'Admin users and access state' },
+    label: 'Settings',
+    icon: 'settings',
+    tabs: [
+      { href: '/settings', label: 'Website' },
+      { href: '/settings/applications', label: 'Applications' },
+      { href: '/settings/system', label: 'System' },
+      { href: '/users', label: 'Users' },
+      { href: '/audit', label: 'Audit Log' },
     ],
   },
 ];
 
-// Pages limited to specific roles (others won't see the nav item).
+// Pages limited to specific roles (others won't see the tab).
 const ROLE_RESTRICTED_HREFS: Record<string, string[]> = {
   '/audit': ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'AUDITOR'],
+  '/settings/system': ['SUPER_ADMIN'],
 };
+// Regional officers get a reduced, region-scoped menu.
+const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd']);
 
-const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+const ALL_TABS = SECTIONS.flatMap((s) => s.tabs);
+// Tabs and no breadcrumbs on these; breadcrumbs (no tabs) on pages below them.
+const LANDING_PATHS = new Set([...ALL_TABS.map((t) => t.href), '/change-password']);
 
 // Public website URL. Prefer the build-time env; otherwise derive it from the
 // current host at runtime (strip a leading admin./secure./portal./www. label →
@@ -87,56 +106,79 @@ function publicSiteUrl(): string {
 interface AdminLayoutProps {
   children: React.ReactNode;
   user: AdminUser;
+  maintenanceOn?: boolean;
 }
 
-function normalizeRole(role: string) {
-  return role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?';
 }
 
-// Regional officers get a reduced, region-scoped menu.
-const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd', '/requests', '/training/reports', '/change-password']);
+// Who is signed in, plus the account actions, behind one compact button.
+function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
 
-export default function AdminLayout({ children, user }: AdminLayoutProps) {
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e: MouseEvent) { if (!ref.current?.contains(e.target as Node)) setOpen(false); }
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false); }
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  return (
+    <div className="admin-account" ref={ref}>
+      <button type="button" className="admin-account-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="admin-account-avatar" aria-hidden="true">{initials(user.name)}</span>
+        <span className="admin-account-name">{user.name}</span>
+        <span className="admin-account-caret" aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="admin-account-menu" role="menu">
+          <div className="admin-account-head">
+            <div className="admin-account-head-name">{user.name}</div>
+            <div className="admin-account-head-email">{user.email}</div>
+            <span className="admin-account-role">{roleLabel(user.role)}</span>
+          </div>
+          {siteUrl && (
+            <a role="menuitem" className="admin-account-item" href={siteUrl} target="_blank" rel="noopener noreferrer">View public site ↗</a>
+          )}
+          <Link role="menuitem" className="admin-account-item" href="/change-password">My account</Link>
+          <form action={logoutAction}>
+            <button role="menuitem" type="submit" className="admin-account-item is-danger">Sign out</button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AdminLayout({ children, user, maintenanceOn = false }: AdminLayoutProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Resolve the public-site URL after mount (uses window when no env is set).
   const [siteUrl, setSiteUrl] = useState(process.env.NEXT_PUBLIC_WEB_URL || '');
   useEffect(() => { setSiteUrl(publicSiteUrl()); }, []);
 
-  const baseGroups: NavGroup[] = user.role === 'REGIONAL_OFFICER'
-    ? NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => OFFICER_HREFS.has(i.href)) })).filter((g) => g.items.length > 0)
-    : NAV_GROUPS;
-  // Drop role-restricted items the current user can't open.
-  const navGroups: NavGroup[] = baseGroups
-    .map((g) => ({
-      ...g,
-      items: g.items.filter((i) => !ROLE_RESTRICTED_HREFS[i.href] || ROLE_RESTRICTED_HREFS[i.href].includes(user.role)),
+  const sections = SECTIONS
+    .map((sec) => ({
+      ...sec,
+      tabs: sec.tabs.filter((t) =>
+        (user.role !== 'REGIONAL_OFFICER' || OFFICER_HREFS.has(t.href)) &&
+        (!ROLE_RESTRICTED_HREFS[t.href] || ROLE_RESTRICTED_HREFS[t.href].includes(user.role))),
     }))
-    .filter((g) => g.items.length > 0);
+    .filter((sec) => sec.tabs.length > 0);
 
-  function isActive(href: string) {
-    return pathname === href || pathname.startsWith(href + '/');
-  }
-
-  // Collapsible nav groups: only the section you're in is open by default, so
-  // the sidebar stays short and uncluttered.
-  const activeGroupHeading = navGroups.find((g) => g.items.some((i) => isActive(i.href)))?.heading;
-  // Training has its own in-page tab bar, so we don't auto-expand it in the
-  // sidebar (avoids showing the same links twice).
-  const autoOpen = activeGroupHeading && activeGroupHeading !== 'Training' ? activeGroupHeading : null;
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(autoOpen ? [autoOpen] : []));
-  function toggleGroup(heading: string) {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(heading)) next.delete(heading); else next.add(heading);
-      return next;
-    });
-  }
-  useEffect(() => {
-    if (autoOpen) {
-      setOpenGroups((prev) => (prev.has(autoOpen) ? prev : new Set(prev).add(autoOpen)));
-    }
-  }, [autoOpen]);
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  // The most specific matching tab wins (/settings/system over /settings).
+  const activeTab = sections
+    .flatMap((sec) => sec.tabs)
+    .filter((t) => isActive(t.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const current = sections.find((sec) => activeTab && sec.tabs.includes(activeTab));
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -150,15 +192,14 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const current = ALL_ITEMS.find((i) => isActive(i.href));
-  const pageTitle = current?.label ?? 'Admin';
-  const pageDescription = current?.description ?? 'Manage World Direct Link operations.';
-
+  // Every page renders its own heading, so the top bar carries no title; on
+  // detail pages it shows a breadcrumb trail back to the section instead.
   const crumbs = useMemo(() => {
+    if (LANDING_PATHS.has(pathname)) return [];
     const segments = pathname.split('/').filter(Boolean);
     return segments.map((seg, i) => {
-      const href = '/' + segments.slice(0, i + 1).join('/');
-      const navLabel = ALL_ITEMS.find((it) => it.href === href)?.label;
+      const path = '/' + segments.slice(0, i + 1).join('/');
+      const navLabel = ALL_TABS.find((t) => t.href === path)?.label;
       const label =
         navLabel ??
         (seg === 'new'
@@ -166,49 +207,37 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
           : seg.length > 24
             ? seg.slice(0, 21) + '...'
             : seg.replace(/-/g, ' '));
-      return { href, label, last: i === segments.length - 1 };
+      return { href: path, label, last: i === segments.length - 1 };
     });
   }, [pathname]);
 
-  const renderNav = () => (
+  const brand = (
+    <div className="admin-sidebar-brand-text">
+      <span className="admin-sidebar-brand-name">World Direct Link</span>
+      <span className="admin-sidebar-brand-sub">Admin Console</span>
+    </div>
+  );
+
+  const nav = (
     <nav className="admin-nav" aria-label="Main navigation">
-      {navGroups.map((group) => {
-        const open = openGroups.has(group.heading);
-        const hasActive = group.items.some((i) => isActive(i.href));
+      {sections.map((sec) => {
+        const active = sec === current;
         return (
-          <div key={group.heading} className="admin-nav-group">
-            <button
-              type="button"
-              className="admin-nav-heading"
-              aria-expanded={open}
-              onClick={() => toggleGroup(group.heading)}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', background: 'none', border: 0, cursor: 'pointer', textAlign: 'left' }}
-            >
-              <span>{group.heading}{!open && hasActive ? ' •' : ''}</span>
-              <span aria-hidden="true" style={{ opacity: 0.55, fontSize: '0.7em', transition: 'transform .15s ease', transform: open ? 'rotate(90deg)' : 'none' }}>▶</span>
-            </button>
-            {open && group.items.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={`${item.label}: ${item.description}`}
-                  className={`admin-nav-link ${active ? 'is-active' : ''}`}
-                >
-                  <span className="admin-nav-indicator" aria-hidden="true" />
-                  <span className="admin-nav-copy">
-                    <span className="admin-nav-label">{item.label}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+          <Link
+            key={sec.label}
+            href={sec.tabs[0].href}
+            aria-current={active ? 'page' : undefined}
+            className={`admin-nav-link ${active ? 'is-active' : ''}`}
+          >
+            <Icon name={sec.icon} />
+            {sec.label}
+          </Link>
         );
       })}
     </nav>
   );
+
+  const showTabs = current && current.tabs.length > 1 && LANDING_PATHS.has(pathname);
 
   return (
     <div className="admin-layout">
@@ -216,51 +245,23 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
 
       <aside className="admin-sidebar" aria-label="Admin navigation">
         <div className="admin-sidebar-brand">
-          <div>
-            <span className="admin-sidebar-brand-name">World Direct Link</span>
-            <span className="admin-sidebar-brand-sub">Admin Console</span>
-          </div>
+          <span className="admin-brand-mark" aria-hidden="true">WDL</span>
+          {brand}
         </div>
-        {renderNav()}
-        <div className="admin-sidebar-user">
-          <div className="admin-sidebar-user-role">{normalizeRole(user.role)}</div>
-          <div className="admin-sidebar-user-name">{user.name}</div>
-          <div className="admin-sidebar-user-email">{user.email}</div>
-        </div>
+        {nav}
       </aside>
 
       {drawerOpen && (
         <>
-          <div
-            className="admin-drawer-backdrop is-open"
-            onClick={() => setDrawerOpen(false)}
-            aria-hidden="true"
-          />
-          <aside
-            className="admin-drawer is-open"
-            aria-modal="true"
-            role="dialog"
-            aria-label="Admin menu"
-          >
+          <div className="admin-drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+          <aside className="admin-drawer" aria-modal="true" role="dialog" aria-label="Admin menu">
             <div className="admin-sidebar-brand">
-              <div>
-                <span className="admin-sidebar-brand-name">World Direct Link</span>
-                <span className="admin-sidebar-brand-sub">Admin Console</span>
-              </div>
-              <button
-                type="button"
-                className="admin-drawer-close"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close menu"
-              >
-                ✕
+              {brand}
+              <button type="button" className="admin-drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
+                <Icon name="close" />
               </button>
             </div>
-            {renderNav()}
-            <div className="admin-sidebar-user">
-              <div className="admin-sidebar-user-role">{normalizeRole(user.role)}</div>
-              <div className="admin-sidebar-user-name">{user.name}</div>
-            </div>
+            {nav}
           </aside>
         </>
       )}
@@ -268,49 +269,47 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
       <div className="admin-main-area">
         <header className="admin-topbar">
           <div className="admin-topbar-left">
-            <button
-              type="button"
-              className="admin-hamburger"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open menu"
-              aria-expanded={drawerOpen}
-            >
-              Menu
+            <button type="button" className="admin-hamburger" onClick={() => setDrawerOpen(true)} aria-label="Open menu" aria-expanded={drawerOpen}>
+              <Icon name="menu" />
             </button>
-            <div className="admin-topbar-meta">
-              <div className="admin-topbar-title">{pageTitle}</div>
-              <div className="admin-topbar-description">{pageDescription}</div>
-            </div>
+            {crumbs.length > 0 && (
+              <nav className="admin-breadcrumbs" aria-label="Breadcrumb">
+                {crumbs.map((c) => (
+                  <span key={c.href} className="admin-crumb">
+                    {c.last ? (
+                      <span aria-current="page" className="admin-crumb-current">{c.label}</span>
+                    ) : (
+                      <Link href={c.href}>{c.label}</Link>
+                    )}
+                  </span>
+                ))}
+              </nav>
+            )}
           </div>
           <div className="admin-topbar-right">
             <GlobalSearch />
-            {siteUrl && (
-              <a className="admin-topbar-link" href={siteUrl} target="_blank" rel="noopener noreferrer">
-                View site
-              </a>
-            )}
-            <span className="admin-role-chip">{normalizeRole(user.role)}</span>
-            <form action={logoutAction}>
-              <button type="submit" className="admin-logout-btn">Sign Out</button>
-            </form>
+            <AccountMenu user={user} siteUrl={siteUrl} />
           </div>
         </header>
 
-        {crumbs.length > 0 && (
-          <nav className="admin-breadcrumbs" aria-label="Breadcrumb">
-            {crumbs.map((c) => (
-              <span key={c.href} className="admin-crumb">
-                {c.last ? (
-                  <span aria-current="page" className="admin-crumb-current">{c.label}</span>
-                ) : (
-                  <Link href={c.href}>{c.label}</Link>
-                )}
-              </span>
-            ))}
-          </nav>
+        {maintenanceOn && (
+          <div role="status" className="admin-maint-banner">
+            <span><strong>Maintenance mode is on.</strong> Visitors to the public website see the maintenance page.</span>
+            {pathname !== '/settings' && <Link href="/settings">Manage</Link>}
+          </div>
         )}
-
-        <main id="admin-main" className="admin-content">{children}</main>
+        <main id="admin-main" className="admin-content">
+          {showTabs && (
+            <nav className="admin-tabs" aria-label={`${current.label} sections`}>
+              {current.tabs.map((t) => (
+                <Link key={t.href} href={t.href} aria-current={t === activeTab ? 'page' : undefined} className="admin-tab">
+                  {t.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

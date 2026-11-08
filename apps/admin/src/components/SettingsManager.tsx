@@ -1,26 +1,30 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Setting } from '@/lib/api';
 import { saveSettingsAction, addSettingAction } from '@/lib/actions';
 
 // Friendly metadata for known setting keys. Unknown keys still render with a
 // raw editor, so nothing is hidden - this only adds labels and help text.
 const KNOWN: Record<string, { label: string; description: string }> = {
-  siteName: { label: 'Site name', description: 'Brand name shown across the site.' },
-  legalName: { label: 'Legal company name', description: 'Full registered entity name (used in footer / legal text).' },
-  tagline: { label: 'Tagline', description: 'Short slogan shown under the brand name in the footer.' },
-  nmlsId: { label: 'NMLS ID', description: 'Your NMLS registration number.' },
-  description: { label: 'Site description', description: 'Default SEO / meta description for the public site.' },
-  contactEmail: { label: 'Contact email', description: 'Public-facing contact email address.' },
-  contactPhone: { label: 'Contact phone', description: 'Public-facing phone number.' },
-  footerText: { label: 'Footer text', description: 'Free-text line shown in the footer.' },
-  maintenanceMode: { label: 'Maintenance mode', description: 'Set to true to show a maintenance notice.' },
   'application.draftTimeoutMinutes': {
     label: 'Application draft timeout (minutes)',
-    description: 'How long an in-progress agent application is kept before it expires.',
+    description: 'How long an unfinished agent application is kept before it expires.',
   },
 };
+
+// Keys edited elsewhere (their own controls) or internal bookkeeping - kept out
+// of the advanced list. Keys the apps no longer read are hidden too.
+const MANAGED = new Set([
+  'announcement', 'announcements', 'maintenanceMode', 'maintenance.message', 'maintenance.until', 'maintenance.formsOpen', 'docusign.enabled',
+  'sendMoney.enabled', 'sendMoney.transferTime', 'sendMoney.feeNote',
+  'application.draftTimeoutMinutes', 'brand.address', 'brand.logo',
+  'siteName', 'legalName', 'tagline', 'nmlsId', 'description', 'siteTagline', 'nmls',
+  'contactEmail', 'contactPhone', 'footerText',
+]);
+// cert.* belongs to the training-certificate designer (retired with the portal).
+const isAdvanced = (key: string) => !MANAGED.has(key) && !key.startsWith('social.') && !key.startsWith('feature.') && !key.startsWith('__seed__:') && !key.startsWith('cert.');
 
 // If the stored value is a JSON string ("foo"), edit it as plain text and
 // re-encode on save; otherwise (numbers, booleans, objects) edit raw.
@@ -34,7 +38,7 @@ function decode(raw: string): { text: string; wasJsonString: boolean } {
   return { text: raw, wasJsonString: false };
 }
 
-function SettingRow({ setting }: { setting: Setting }) {
+export function SettingRow({ setting }: { setting: Setting }) {
   const meta = KNOWN[setting.key];
   const initial = decode(setting.value);
   const [text, setText] = useState(initial.text);
@@ -101,7 +105,7 @@ function SettingRow({ setting }: { setting: Setting }) {
   );
 }
 
-// Reads a boolean site setting (default true if the row is absent/unparseable).
+// Reads a boolean site setting (fallback if the row is absent/unparseable).
 function readBool(settings: Setting[], key: string, fallback: boolean): boolean {
   const row = settings.find((s) => s.key === key);
   if (!row) return fallback;
@@ -227,33 +231,232 @@ function FeatureToggle({
   );
 }
 
-export default function SettingsManager({ initialSettings }: { initialSettings: Setting[] }) {
-  const [settings, setSettings] = useState<Setting[]>(initialSettings);
+const noop = () => {};
+
+// "YYYY-MM-DDTHH:mm" in this browser's time zone, for <input type="datetime-local">.
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Maintenance mode: the switch, the notice's wording and return time, and a preview. */
+function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteUrl: string }) {
+  const router = useRouter();
+  const [on, setOn] = useState(readBool(settings, 'maintenanceMode', false));
+  const savedMessage = readText(settings, 'maintenance.message', '');
+  const savedUntil = readText(settings, 'maintenance.until', '');
+  const [message, setMessage] = useState(savedMessage);
+  const [until, setUntil] = useState('');
+  // Local time is only known in the browser - fill after mount (no hydration mismatch).
+  useEffect(() => { setUntil(savedUntil ? toLocalInput(savedUntil) : ''); }, [savedUntil]);
+  const [status, setStatus] = useState('');
+  const [pending, start] = useTransition();
+  const untilIso = until ? new Date(until).toISOString() : '';
+  // Compared at the input's minute precision.
+  const dirty = message.trim() !== savedMessage.trim() || until !== (savedUntil ? toLocalInput(savedUntil) : '');
+  const past = !!untilIso && new Date(untilIso).getTime() <= Date.now();
+
+  function saveNotice() {
+    start(async () => {
+      const res = await saveSettingsAction([
+        { key: 'maintenance.message', value: message.trim() },
+        { key: 'maintenance.until', value: untilIso },
+      ]);
+      setStatus(res.ok ? 'Saved' : res.error || 'Save failed');
+      if (res.ok) { router.refresh(); setTimeout(() => setStatus(''), 1800); }
+    });
+  }
+
+  return (
+    <div className={`rounded-lg my-1 ${on ? 'border border-amber-300 bg-amber-50 px-4' : ''}`}>
+      <FeatureToggle
+        settingKey="maintenanceMode"
+        label={on ? 'Maintenance mode - ON' : 'Maintenance mode'}
+        description={on
+          ? 'Visitors see the maintenance page now. Your team can still browse the full site after unlocking it with the MAINTENANCE_PASSWORD set on the server.'
+          : 'Replaces the public site with a short maintenance page. Turn it on before a big update and off when you are done.'}
+        value={on}
+        onChanged={(_, v) => { setOn(v); router.refresh(); }}
+      />
+      <div className="pb-4 space-y-4">
+        <div>
+          <label htmlFor="maint-message" className="text-sm font-semibold text-gray-900">Message to visitors</label>
+          <p className="text-xs text-gray-500 mb-2">Leave empty for the standard wording. Plain text, up to 280 characters.</p>
+          <textarea
+            id="maint-message"
+            rows={3}
+            maxLength={280}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Our website is being updated and will be back shortly. Our agent locations are open as usual."
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+          />
+        </div>
+        <div>
+          <label htmlFor="maint-until" className="text-sm font-semibold text-gray-900">Expected back by (optional)</label>
+          <p className="text-xs text-gray-500 mb-2">Shown to visitors in Eastern Time, and hidden automatically once it passes. Search engines are told when to check back.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="maint-until"
+              type="datetime-local"
+              value={until}
+              onChange={(e) => setUntil(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+            />
+            {until && (
+              <button type="button" onClick={() => setUntil('')} className="text-xs font-semibold text-gray-600 underline">Clear</button>
+            )}
+          </div>
+          {past && <p className="mt-1 text-xs text-amber-700">This time has passed, so it won&rsquo;t be shown.</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={saveNotice}
+            disabled={pending || !dirty}
+            className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+          >
+            {pending ? 'Saving…' : 'Save message'}
+          </button>
+          {siteUrl && (
+            <a href={`${siteUrl.replace(/\/$/, '')}/api/maintenance?preview=1`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-navy underline">
+              Preview maintenance page{dirty ? ' (save first)' : ''}
+            </a>
+          )}
+          {status && <span className="text-xs text-gray-600" role="status">{status}</span>}
+        </div>
+        <FeatureToggle
+          settingKey="maintenance.formsOpen"
+          label="Keep forms open during maintenance"
+          description="Agent and teller applications, Contact us, Report a problem and the legal pages they link to stay reachable. Turn off to close the whole site."
+          value={readBool(settings, 'maintenance.formsOpen', true)}
+          onChanged={noop}
+        />
+      </div>
+    </div>
+  );
+}
+
+// Brand & trust features on the public site. Defaults match the website's
+// (apps/web/src/lib/site-features.ts) so a switch shows the live state before it is ever saved.
+const BRAND_FEATURES: { key: string; label: string; description: string; fallback: boolean }[] = [
+  { key: 'feature.proofBar', label: 'Proof bar', fallback: true,
+    description: 'The strip of company facts (licensed money transmitter, NMLS number, licensed jurisdictions, brand line, Verify on NMLS) on the Send Money, country, region, About, Find an Agent, Become an Agent, and Trust & Safety pages.' },
+  { key: 'feature.proofBarHome', label: 'Proof bar on the home page', fallback: false,
+    description: 'Also show it on the home page, under the country links. Off by default because the home page hero already shows these facts. Needs the Proof bar switch on.' },
+  { key: 'feature.recipientNeeds', label: '“What your recipient needs” on country pages', fallback: true,
+    description: 'What the recipient should have ready for each payout method (photo ID and reference number, a mobile money account in their name, matching bank details). Check it matches your payout partners before turning it on.' },
+  { key: 'feature.requirementFaqs', label: 'Sender and recipient requirement FAQs', fallback: true,
+    description: 'Two questions on each country page: “What do I need to send money?” (photo ID) and “What does my recipient need to collect the money?”. Check it matches your ID policy.' },
+  { key: 'feature.trustPage', label: 'Trust & Safety page (/trust)', fallback: true,
+    description: 'The hub linking licenses, compliance, fraud, complaints and privacy. Off hides the page and its menu links.' },
+  { key: 'feature.socialLinks', label: 'Social profile links', fallback: true,
+    description: '“Follow us” links in the footer and for search engines, from the Social profiles section below.' },
+  { key: 'feature.remittanceFacts', label: '“Did you know?” facts on the home page', fallback: true,
+    description: 'Rotating, sourced facts about remittances in the home page’s About section (shown when that section has no image).' },
+];
+
+/** On/off switches for the brand & trust features added to the public site. */
+export function BrandFeatures({ settings }: { settings: Setting[] }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-6">
+      <h2 className="font-semibold text-gray-900 text-sm mb-1">Brand &amp; trust features</h2>
+      <p className="text-xs text-gray-500 mb-2">Turn each part on or off. Changes take effect within a minute.</p>
+      <div className="divide-y divide-gray-100">
+        {BRAND_FEATURES.map((f) => (
+          <FeatureToggle
+            key={f.key}
+            settingKey={f.key}
+            label={f.label}
+            description={f.description}
+            value={readBool(settings, f.key, f.fallback)}
+            onChanged={noop}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const SOCIAL = [
+  { key: 'social.facebook', label: 'Facebook', example: 'https://www.facebook.com/yourpage' },
+  { key: 'social.linkedin', label: 'LinkedIn', example: 'https://www.linkedin.com/company/yourcompany' },
+  { key: 'social.instagram', label: 'Instagram', example: 'https://www.instagram.com/yourhandle' },
+  { key: 'social.tiktok', label: 'TikTok', example: 'https://www.tiktok.com/@yourhandle' },
+  { key: 'social.youtube', label: 'YouTube', example: 'https://www.youtube.com/@yourchannel' },
+  { key: 'social.x', label: 'X (Twitter)', example: 'https://x.com/yourhandle' },
+  { key: 'social.whatsapp', label: 'WhatsApp channel', example: 'https://whatsapp.com/channel/…' },
+];
+
+/** Official social profiles - shown in the site footer and given to search engines. */
+export function SocialProfiles({ settings }: { settings: Setting[] }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-6">
+      <h2 className="font-semibold text-gray-900 text-sm mb-1">Social profiles</h2>
+      <p className="text-xs text-gray-500 mb-2">
+        Paste the full link to each official profile. Filled-in profiles appear under &ldquo;Follow us&rdquo; in the site footer and are linked to the company in search results. Leave a field empty to hide it. Only https links on the platform&rsquo;s own website are shown.
+      </p>
+      <div className="divide-y divide-gray-100">
+        {SOCIAL.map((p) => (
+          <FeatureText
+            key={p.key}
+            settingKey={p.key}
+            label={p.label}
+            description={`For example ${p.example}`}
+            maxLength={200}
+            value={readText(settings, p.key, '')}
+            onChanged={noop}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Website switches: maintenance mode and the Send Money widget. */
+export function SiteFeatures({ settings, siteUrl }: { settings: Setting[]; siteUrl: string }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-6">
+      <h2 className="font-semibold text-gray-900 text-sm mb-1">Public website</h2>
+      <p className="text-xs text-gray-500 mb-2">Changes take effect within a minute.</p>
+      <div className="divide-y divide-gray-100">
+        <MaintenanceSettings settings={settings} siteUrl={siteUrl} />
+        <FeatureToggle
+          settingKey="sendMoney.enabled"
+          label="Send Money widget & corridor pages"
+          description="The transfer widget on the homepage and the /send-money country pages. Off hides the widget and returns the corridor pages to Not Found."
+          value={readBool(settings, 'sendMoney.enabled', true)}
+          onChanged={noop}
+        />
+        <FeatureText
+          settingKey="sendMoney.transferTime"
+          label="Widget - transfer time"
+          description="Shown in the widget's summary line (e.g. “Typically within minutes”). Keep it a general service description - no percentages or guarantees."
+          value={readText(settings, 'sendMoney.transferTime', 'Typically within minutes')}
+          onChanged={noop}
+        />
+        <FeatureText
+          settingKey="sendMoney.feeNote"
+          label="Widget - fee line"
+          description="Completes “Rate and fees: …” in the widget's summary line. No dollar figure - a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
+          maxLength={80}
+          value={readText(settings, 'sendMoney.feeNote', 'Confirmed at your agent')}
+          onChanged={noop}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Raw key/value editor for anything without its own control (Super Admin). */
+export function AdvancedSettings({ initialSettings }: { initialSettings: Setting[] }) {
+  const [settings, setSettings] = useState<Setting[]>(initialSettings.filter((s) => isAdvanced(s.key)));
   const [showAdd, setShowAdd] = useState(false);
   const [addError, setAddError] = useState('');
   const [isPending, startTransition] = useTransition();
-
-  // Reflect a toggled/edited setting in local state (so it survives re-render).
-  function applyFlag(key: string, value: boolean | string) {
-    setSettings((prev) =>
-      prev.find((s) => s.key === key)
-        ? prev.map((s) => (s.key === key ? { key, value: JSON.stringify(value) } : s))
-        : [...prev, { key, value: JSON.stringify(value) }],
-    );
-  }
-  const applyText = applyFlag;
-
-  // Known settings first (in catalog order), then everything else alphabetically.
-  const knownOrder = Object.keys(KNOWN);
-  const sorted = [...settings].sort((a, b) => {
-    const ia = knownOrder.indexOf(a.key);
-    const ib = knownOrder.indexOf(b.key);
-    if (ia === -1 && ib === -1) return a.key.localeCompare(b.key);
-    if (ia === -1) return 1;
-    if (ib === -1) return -1;
-    return ia - ib;
-  });
-
+  const sorted = [...settings].sort((a, b) => a.key.localeCompare(b.key));
   function handleAdd(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setAddError('');
@@ -277,52 +480,20 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
     });
   }
 
+  // Collapsed by default: raw key/value editing is rarely needed.
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="font-semibold text-gray-900 text-sm mb-1">Features</h2>
-        <p className="text-xs text-gray-500 mb-2">Turn public site features on or off. Changes take effect within a minute.</p>
-        <div className="divide-y divide-gray-100">
-          <FeatureToggle
-            settingKey="sendMoney.enabled"
-            label="Send Money widget & corridor pages"
-            description="The transfer widget on the homepage and the /send-money country pages. Off hides the widget and returns the corridor pages to Not Found."
-            value={readBool(settings, 'sendMoney.enabled', true)}
-            onChanged={applyFlag}
-          />
-          <FeatureText
-            settingKey="sendMoney.transferTime"
-            label="Widget - transfer time"
-            description="Shown on the widget's Transfer time line (e.g. “Within minutes”). Keep it a general service description, not a guarantee."
-            value={readText(settings, 'sendMoney.transferTime', 'Within minutes')}
-            onChanged={applyText}
-          />
-          <FeatureText
-            settingKey="sendMoney.feeNote"
-            label="Widget - fee line"
-            description="Shown on the widget's Fees line. No dollar figure - a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
-            maxLength={80}
-            value={readText(settings, 'sendMoney.feeNote', 'Confirmed at your agent')}
-            onChanged={applyText}
-          />
-          <FeatureToggle
-            settingKey="sendMoney.appComingSoon"
-            label="Widget - show “Get the app (coming soon)”"
-            description="Shows a disabled “Get the app - coming soon” button under Get started. Turn off to hide it."
-            value={readBool(settings, 'sendMoney.appComingSoon', true)}
-            onChanged={applyFlag}
-          />
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="font-semibold text-gray-900 text-sm mb-1">Site settings</h2>
-        <p className="text-xs text-gray-500 mb-4">
-          {settings.length} setting{settings.length === 1 ? '' : 's'}. Edits take effect on the public site shortly after saving.
-        </p>
+    <details className="group bg-white rounded-xl border border-gray-200">
+      <summary className="flex cursor-pointer list-none items-center justify-between p-6">
+        <span>
+          <span className="block font-semibold text-gray-900 text-sm">Advanced settings</span>
+          <span className="block text-xs text-gray-500 mt-0.5">Raw values the apps read by key. Change only if you know what a key does.</span>
+        </span>
+        <span aria-hidden="true" className="text-gray-400 transition-transform group-open:rotate-90">▶</span>
+      </summary>
+      <div className="border-t border-gray-100 px-6 pb-6">
 
         {settings.length === 0 ? (
-          <p className="text-sm text-gray-400 py-4 text-center">No settings configured.</p>
+          <p className="text-sm text-gray-400 py-4 text-center">No advanced settings.</p>
         ) : (
           <div>
             {sorted.map((s) => (
@@ -330,14 +501,9 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
             ))}
           </div>
         )}
-      </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="font-semibold text-gray-900 text-sm">Add a setting</h2>
-            <p className="text-xs text-gray-500 mt-0.5">Advanced - for keys the app reads by name.</p>
-          </div>
+        <div className="flex items-center justify-between mt-4 mb-4">
+          <h3 className="font-semibold text-gray-900 text-sm">Add a setting</h3>
           {!showAdd && (
             <button onClick={() => setShowAdd(true)} className="text-sm text-primary hover:underline">
               + Add
@@ -386,6 +552,6 @@ export default function SettingsManager({ initialSettings }: { initialSettings: 
           </form>
         )}
       </div>
-    </div>
+    </details>
   );
 }

@@ -4,8 +4,7 @@
 #
 # Friendly interactive prompts; every question shows a [default] you can accept
 # by just pressing ENTER. Writes:
-#   backend/.env            apps/web/.env.local
-#   apps/portal/.env.local  apps/admin/.env.local
+#   backend/.env  apps/web/.env.local  apps/admin/.env.local
 #
 # Usage:
 #   deploy/generate-env.sh            # interactive prompts
@@ -17,7 +16,7 @@
 #   SERVER_IP     203.0.113.5      (ip mode)
 #   SCHEME        https | http     (default: https for domain, http for ip)
 #   DATABASE_URL  postgresql://user:pass@host:5432/wdlc?schema=public
-#   PUBLIC_WEB_URL / PUBLIC_PORTAL_URL / PUBLIC_ADMIN_URL / PUBLIC_API_URL
+#   PUBLIC_WEB_URL / PUBLIC_ADMIN_URL / PUBLIC_API_URL
 #   INTERNAL_API_URL   (default http://127.0.0.1:4000/api)
 #   SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
 #
@@ -92,7 +91,6 @@ if [[ "$DEPLOY_MODE" == "domain" ]]; then
   SCHEME="${SCHEME:-https}"
   ask BASE_DOMAIN "Your main domain" "worlddirectlink.com"
   DEF_WEB="$SCHEME://$BASE_DOMAIN"
-  DEF_PORTAL="$SCHEME://portal.$BASE_DOMAIN"
   DEF_ADMIN="$SCHEME://secure.$BASE_DOMAIN"
   # Default: same-origin /api proxied to the backend on the web domain — no
   # api. subdomain and no CORS needed for the public site.
@@ -105,7 +103,6 @@ elif [[ "$DEPLOY_MODE" == "ip" ]]; then
   ask SERVER_IP "This server's public IP address" ""
   [[ -n "$SERVER_IP" ]] || die "I need the server IP to continue."
   DEF_WEB="$SCHEME://$SERVER_IP:3000"
-  DEF_PORTAL="$SCHEME://$SERVER_IP:3001"
   DEF_ADMIN="$SCHEME://$SERVER_IP:3002"
   DEF_API="$SCHEME://$SERVER_IP:4000/api"
   warn "Heads-up: IP mode is fine for testing, but the admin login only fully"
@@ -115,7 +112,6 @@ else
 fi
 
 ask PUBLIC_WEB_URL    "Public website (visitors)" "$DEF_WEB"
-ask PUBLIC_PORTAL_URL "Agent portal"              "$DEF_PORTAL"
 ask PUBLIC_ADMIN_URL  "Admin panel"               "$DEF_ADMIN"
 ask PUBLIC_API_URL    "API address browsers use (keep /api unless you know otherwise)" "$DEF_API"
 
@@ -156,7 +152,7 @@ if [[ -z "${SEED_ADMIN_PASSWORD:-}" ]]; then
 fi
 
 # CORS = the browser-facing app origins (web definitely calls cross-origin).
-CORS_ORIGIN="$(origin "$PUBLIC_WEB_URL"),$(origin "$PUBLIC_PORTAL_URL"),$(origin "$PUBLIC_ADMIN_URL")"
+CORS_ORIGIN="$(origin "$PUBLIC_WEB_URL"),$(origin "$PUBLIC_ADMIN_URL")"
 
 # Secrets — generated once; REVALIDATE_SECRET shared between web + admin.
 ADMIN_JWT_SECRET="$(gen)"
@@ -179,7 +175,6 @@ render() { # render TEMPLATE DEST
     -e "s|@@INTERNAL_API_URL@@|${INTERNAL_API_URL//|/\\|}|g" \
     -e "s|@@PUBLIC_API_URL@@|${PUBLIC_API_URL//|/\\|}|g" \
     -e "s|@@PUBLIC_WEB_URL@@|${PUBLIC_WEB_URL//|/\\|}|g" \
-    -e "s|@@PUBLIC_PORTAL_URL@@|${PUBLIC_PORTAL_URL//|/\\|}|g" \
     -e "s|@@PUBLIC_ADMIN_URL@@|${PUBLIC_ADMIN_URL//|/\\|}|g" \
     -e "s|@@SEED_ADMIN_EMAIL@@|${SEED_ADMIN_EMAIL}|g" \
     -e "s|@@SEED_ADMIN_PASSWORD@@|${SEED_ADMIN_PASSWORD//|/\\|}|g" \
@@ -192,7 +187,6 @@ echo
 say "Writing configuration files (strong security keys are generated for you)…"
 render "$TPL/backend.env.template" "$ROOT/backend/.env"
 render "$TPL/web.env.template"     "$ROOT/apps/web/.env.local"
-render "$TPL/portal.env.template"  "$ROOT/apps/portal/.env.local"
 render "$TPL/admin.env.template"   "$ROOT/apps/admin/.env.local"
 
 echo
@@ -201,7 +195,6 @@ say "  All set! Here's your summary — keep it somewhere safe"
 say "════════════════════════════════════════════════════════════"
 cat <<SUMMARY
   Public website : $PUBLIC_WEB_URL
-  Agent portal   : $PUBLIC_PORTAL_URL
   Admin panel    : $PUBLIC_ADMIN_URL
   Admin login    : $SEED_ADMIN_EMAIL
 SUMMARY

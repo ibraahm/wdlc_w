@@ -24,8 +24,14 @@ import {
   PASSWORD_RESET_MINUTES,
   JWT_ISSUER,
   JWT_AUDIENCE_ADMIN,
+  JWT_AUDIENCE_ADMIN_MFA,
+  ADMIN_MFA_TICKET_EXPIRES,
 } from '../common/security.constants';
 import { AdminCreateUserDto } from './dto/admin-auth.dto';
+
+// 'mfa' = enrolled, must enter a code; 'enroll' = 2FA is mandatory but not yet set up.
+type MfaStage = 'mfa' | 'enroll';
+export type MfaStepUp = { mfaRequired: true; ticket: string } | { mfaSetupRequired: true; ticket: string };
 
 const OWNER_KEY = 'adminId';
 const adminSecret = () => process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
@@ -54,7 +60,7 @@ export class AdminAuthService {
   }
 
   // ── Login ──────────────────────────────────────────────────────────────────
-  async login(email: string, password: string, code?: string, ip?: string, ua?: string) {
+  async login(email: string, password: string, ip?: string, ua?: string): Promise<MfaStepUp> {
     // Email is matched case-insensitively (and trimmed) so a different-case
     // address than the one on file doesn't read as wrong credentials.
     const user = await this.prisma.adminUser.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } } });
@@ -82,63 +88,89 @@ export class AdminAuthService {
       throw new UnauthorizedException('Account is not active - contact support');
     }
 
-    // Second factor: if enabled, a valid authenticator code is required. The
-    // password is already verified here, so this can't be used for enumeration.
-    if (user.mfaEnabled) {
-      if (!code) return { mfaRequired: true } as const;
-      if (!verifyTotp(code, user.mfaSecret)) {
-        await this.audit.log({ action: 'admin.login.mfa_failed', adminId: user.id, ip, userAgent: ua });
-        throw new UnauthorizedException('Invalid authentication code');
-      }
-    }
-
-    await this.prisma.adminUser.update({ where: { id: user.id }, data: { ...CLEAR_LOCKOUT, lastLoginAt: new Date() } });
-    await this.audit.log({ action: 'admin.login.success', adminId: user.id, ip, userAgent: ua });
-    return { ...(await this.issueTokens(user, ip, ua)), user: publicUser(user) };
+    // Two-factor is mandatory for every admin, so a correct password never yields
+    // a session on its own - only a ticket for the code (or enrollment) step.
+    return this.stepUp(user, ip, ua);
   }
 
-  // ── Two-factor (TOTP) enrolment ───────────────────────────────────────────────
+  // ── Two-factor (TOTP), mandatory for all admins ────────────────────────────────
   async mfaStatus(adminId: string) {
     const user = await this.prisma.adminUser.findUnique({ where: { id: adminId }, select: { mfaEnabled: true } });
     return { enabled: !!user?.mfaEnabled };
   }
 
-  // Generate a fresh secret and return the provisioning URI; not active until
-  // the admin confirms a code via enableMfa.
-  async setupMfa(adminId: string) {
-    const user = await this.prisma.adminUser.findUnique({ where: { id: adminId } });
-    if (!user) throw new UnauthorizedException('Not found');
-    if (user.mfaEnabled) throw new BadRequestException('Two-factor authentication is already enabled.');
+  private async stepUp(user: { id: string; mfaEnabled: boolean }, ip?: string, ua?: string): Promise<MfaStepUp> {
+    const stage: MfaStage = user.mfaEnabled ? 'mfa' : 'enroll';
+    const ticket = await this.jwt.signAsync(
+      { sub: user.id, stage },
+      { expiresIn: ADMIN_MFA_TICKET_EXPIRES, secret: adminSecret(), issuer: JWT_ISSUER, audience: JWT_AUDIENCE_ADMIN_MFA },
+    );
+    // The code step's outcome (success / mfa_failed) is what gets logged; issuing
+    // the ticket itself is only worth recording when it forces enrollment.
+    if (stage === 'enroll') await this.audit.log({ action: 'admin.login.mfa_enroll_required', adminId: user.id, ip, userAgent: ua });
+    return stage === 'mfa' ? { mfaRequired: true, ticket } : { mfaSetupRequired: true, ticket };
+  }
+
+  // Resolve a ticket back to its admin, re-checking account state and that the
+  // ticket's stage still matches (an enroll ticket is useless once 2FA is on).
+  private async redeemTicket(ticket: string, stage: MfaStage) {
+    let payload: { sub?: string; stage?: string };
+    try {
+      payload = await this.jwt.verifyAsync(ticket, { secret: adminSecret(), issuer: JWT_ISSUER, audience: JWT_AUDIENCE_ADMIN_MFA });
+    } catch {
+      throw new UnauthorizedException('Your sign-in session expired. Please sign in again.');
+    }
+    if (payload.stage !== stage || !payload.sub) throw new UnauthorizedException('Please sign in again.');
+    const user = await this.prisma.adminUser.findUnique({ where: { id: payload.sub } });
+    if (!user || !user.active) throw new UnauthorizedException('Account is not active - contact support');
+    if (isLocked(user.lockedUntil)) throw new UnauthorizedException('Account temporarily locked - try again later');
+    if (user.mfaEnabled !== (stage === 'mfa')) throw new UnauthorizedException('Please sign in again.');
+    return user;
+  }
+
+  // Wrong codes count toward the same lockout as wrong passwords, so a ticket
+  // can't be used to brute-force the 6-digit space.
+  private async checkCode(user: { id: string; failedAttempts: number; mfaSecret: string | null }, code: string, ip?: string, ua?: string) {
+    if (verifyTotp(code, user.mfaSecret)) return;
+    await this.prisma.adminUser.update({ where: { id: user.id }, data: nextFailedAttempt(user.failedAttempts) });
+    await this.audit.log({ action: 'admin.login.mfa_failed', adminId: user.id, ip, userAgent: ua });
+    throw new UnauthorizedException('That code is not valid. Try again.');
+  }
+
+  private async completeLogin(user: Parameters<typeof publicUser>[0] & { id: string; email: string; role: string }, ip?: string, ua?: string) {
+    await this.prisma.adminUser.update({ where: { id: user.id }, data: { ...CLEAR_LOCKOUT, lastLoginAt: new Date() } });
+    await this.audit.log({ action: 'admin.login.success', adminId: user.id, ip, userAgent: ua });
+    return { ...(await this.issueTokens(user, ip, ua)), user: publicUser(user) };
+  }
+
+  async loginWithCode(ticket: string, code: string, ip?: string, ua?: string) {
+    const user = await this.redeemTicket(ticket, 'mfa');
+    await this.checkCode(user, code, ip, ua);
+    return this.completeLogin(user, ip, ua);
+  }
+
+  // Enrollment: issue a fresh secret (re-callable, e.g. if the QR was lost), then
+  // confirm a code from it to switch 2FA on and finish signing in.
+  async enrollSetup(ticket: string) {
+    const user = await this.redeemTicket(ticket, 'enroll');
     const secret = generateBase32Secret();
-    await this.prisma.adminUser.update({ where: { id: adminId }, data: { mfaSecret: secret } });
+    await this.prisma.adminUser.update({ where: { id: user.id }, data: { mfaSecret: secret } });
     return { secret, otpauthUrl: otpauthUrl(secret, user.email) };
   }
 
-  async enableMfa(adminId: string, code: string) {
-    const user = await this.prisma.adminUser.findUnique({ where: { id: adminId } });
-    if (!user) throw new UnauthorizedException('Not found');
-    if (user.mfaEnabled) return { ok: true };
+  async enrollConfirm(ticket: string, code: string, ip?: string, ua?: string) {
+    const user = await this.redeemTicket(ticket, 'enroll');
     if (!user.mfaSecret) throw new BadRequestException('Start setup first.');
-    if (!verifyTotp(code, user.mfaSecret)) throw new BadRequestException('That code is not valid. Try again.');
-    await this.prisma.adminUser.update({ where: { id: adminId }, data: { mfaEnabled: true } });
-    await this.audit.log({ action: 'admin.mfa.enable', adminId });
-    return { ok: true };
-  }
-
-  async disableMfa(adminId: string, code: string) {
-    const user = await this.prisma.adminUser.findUnique({ where: { id: adminId } });
-    if (!user) throw new UnauthorizedException('Not found');
-    if (!user.mfaEnabled) return { ok: true };
-    if (!verifyTotp(code, user.mfaSecret)) throw new BadRequestException('That code is not valid. Try again.');
-    await this.prisma.adminUser.update({ where: { id: adminId }, data: { mfaEnabled: false, mfaSecret: null } });
-    await this.audit.log({ action: 'admin.mfa.disable', adminId });
-    return { ok: true };
+    await this.checkCode(user, code, ip, ua);
+    await this.prisma.adminUser.update({ where: { id: user.id }, data: { mfaEnabled: true } });
+    await this.audit.log({ action: 'admin.mfa.enable', adminId: user.id, ip, userAgent: ua });
+    return this.completeLogin(user, ip, ua);
   }
 
   // ── Google sign-in ───────────────────────────────────────────────────────────
   // Identity proof only: authenticates an existing, active admin by verified
   // email. Never creates accounts. Disabled unless a Google client id is set.
-  async loginWithGoogle(credential: string, ip?: string, ua?: string) {
+  async loginWithGoogle(credential: string, ip?: string, ua?: string): Promise<MfaStepUp> {
     const clientId = googleClientId();
     if (!clientId) throw new BadRequestException('Google sign-in is not enabled');
     if (!credential) throw new BadRequestException('Missing Google credential');
@@ -164,9 +196,9 @@ export class AdminAuthService {
     if (isLocked(user.lockedUntil)) throw new UnauthorizedException('Account temporarily locked - try again later');
     if (!user.active) throw new UnauthorizedException('Account is not active - contact support');
 
-    await this.prisma.adminUser.update({ where: { id: user.id }, data: { ...CLEAR_LOCKOUT, lastLoginAt: new Date() } });
-    await this.audit.log({ action: 'admin.login.google.success', adminId: user.id, ip, userAgent: ua });
-    return { ...(await this.issueTokens(user, ip, ua)), user: publicUser(user) };
+    // Google replaces the password, not the second factor.
+    await this.audit.log({ action: 'admin.login.google.verified', adminId: user.id, ip, userAgent: ua });
+    return this.stepUp(user, ip, ua);
   }
 
   // ── Token issuance ──────────────────────────────────────────────────────────
@@ -302,11 +334,14 @@ export class AdminAuthService {
     });
   }
 
-  // Assign / move a user's regional office (and ensure role alignment).
-  async setUserRegion(targetId: string, regionalOfficeId: string | null, actorId: string) {
-    const user = await this.prisma.adminUser.update({ where: { id: targetId }, data: { regionalOfficeId } });
-    await this.audit.log({ action: 'admin.user.region.set', adminId: actorId, entityId: targetId, after: { regionalOfficeId } });
-    return { id: user.id, regionalOfficeId: user.regionalOfficeId };
+  // Recovery for a lost authenticator: clear the user's 2FA and sign them out
+  // everywhere. They still need their password, then re-enroll at next sign-in.
+  async resetUserMfa(targetId: string, actorId: string) {
+    if (targetId === actorId) throw new ForbiddenException('Ask another Super Admin to reset your own two-factor');
+    await this.prisma.adminUser.update({ where: { id: targetId }, data: { mfaEnabled: false, mfaSecret: null } });
+    await this.tokens.revokeAll(this.rtDelegate, OWNER_KEY, targetId);
+    await this.audit.log({ action: 'admin.user.mfa_reset', adminId: actorId, entity: 'AdminUser', entityId: targetId });
+    return { ok: true };
   }
 
   async setUserActive(targetId: string, active: boolean, actorId: string) {

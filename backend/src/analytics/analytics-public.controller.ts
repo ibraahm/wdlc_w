@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { Public } from '../auth/decorators/public.decorator';
@@ -57,5 +57,20 @@ export class AnalyticsPublicController {
       referrer: dto.referrer ? dto.referrer.slice(0, 512) : null,
       userAgent: (req.headers['user-agent'] as string | undefined)?.slice(0, 512) ?? null,
     });
+  }
+
+  // Visitor country for the public site (preselecting their corridor, ordering
+  // facts). Called server-side by the web app's /api/visitor-country route with
+  // the client IP; returns only the ISO country code, nothing is stored.
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 120 } })
+  @Get('geo')
+  async geoCountry(@Req() req: Request): Promise<{ country: string | null }> {
+    const expected = process.env.ANALYTICS_INGEST_KEY;
+    if (expected && req.headers['x-analytics-key'] !== expected) return { country: null };
+    const country = countryFromHeaders(req.headers);
+    if (country) return { country };
+    const ip = (req.headers['x-visitor-ip'] as string | undefined) || req.ip;
+    return { country: (await this.geo.lookup(ip)).country };
   }
 }

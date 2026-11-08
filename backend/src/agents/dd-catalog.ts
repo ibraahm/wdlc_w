@@ -106,9 +106,6 @@ export const DD_STAGES = [
 ] as const;
 export type DDStage = (typeof DD_STAGES)[number];
 
-// The onboarding "happy path" (a strictly-ordered pipeline) shown as a stepper.
-export const DD_PIPELINE: DDStage[] = ['APPLICATION', 'UNDER_REVIEW', 'DD_IN_PROGRESS', 'ACTIVE'];
-
 // Valid stage transitions. Drives both server validation and the guided
 // next-step actions in the UI. ACTIVE additionally requires activation blockers
 // to be cleared (enforced separately).

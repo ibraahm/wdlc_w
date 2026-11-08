@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { sanitizeLessonHtml, safeHttpUrl } from './sanitize';
+import { sanitizeRichHtml, safeHttpUrl } from './sanitize';
 import { RegionalService } from '../regional/regional.service';
 import { normalizeVideoUrl } from './video.util';
 import { buildCertificatePdf } from './certificate';
@@ -273,20 +273,6 @@ export class TrainingService {
       if (current) return current;
       throw new Error('Failed to create course version');
     }
-  }
-
-  async adminListVersions(courseId: string) {
-    const versions = await this.prisma.courseVersion.findMany({
-      where: { courseId },
-      orderBy: { version: 'desc' },
-      select: { id: true, version: true, effectiveAt: true, note: true, createdBy: true, createdAt: true },
-    });
-    // Mint v1 lazily so the admin always sees at least the current version.
-    if (versions.length === 0) {
-      const v = await this.ensureVersion(courseId);
-      return [{ id: v.id, version: v.version, effectiveAt: v.effectiveAt, note: v.note, createdBy: v.createdBy, createdAt: v.createdAt }];
-    }
-    return versions;
   }
 
   // ── ADMIN: assignments (Phase 3) ───────────────────────────────────────────
@@ -875,7 +861,7 @@ export class TrainingService {
         title: dto.title,
         category: dto.category || 'General',
         description: dto.description ?? null,
-        contentHtml: sanitizeLessonHtml(dto.contentHtml ?? ''),
+        contentHtml: sanitizeRichHtml(dto.contentHtml ?? ''),
         questions: typeof dto.questions === 'string' ? dto.questions : JSON.stringify(dto.questions ?? []),
         passingScore: dto.passingScore ?? 80,
         audience: dto.audience || 'ALL',
@@ -903,7 +889,7 @@ export class TrainingService {
     for (const k of ['title', 'category', 'description', 'passingScore', 'audience', 'targetStates', 'targetBranches', 'status', 'order', 'language', 'translationGroup'] as const) {
       if (dto[k] !== undefined) data[k] = dto[k];
     }
-    if (dto.contentHtml !== undefined) data.contentHtml = sanitizeLessonHtml(dto.contentHtml);
+    if (dto.contentHtml !== undefined) data.contentHtml = sanitizeRichHtml(dto.contentHtml);
     if (dto.requireLessons !== undefined) data.requireLessons = !!dto.requireLessons;
     if (dto.requireAck !== undefined) data.requireAck = !!dto.requireAck;
     if (dto.policyStatement !== undefined) data.policyStatement = dto.policyStatement?.trim() || null;
@@ -988,7 +974,7 @@ export class TrainingService {
         sectionId,
         title: dto.title.trim(),
         order: dto.order ?? 0,
-        contentHtml: sanitizeLessonHtml(dto.contentHtml ?? ''),
+        contentHtml: sanitizeRichHtml(dto.contentHtml ?? ''),
         videoUrl: normalizeVideoUrl(dto.videoUrl),
         durationMinutes: dto.durationMinutes ?? null,
       },
@@ -1003,7 +989,7 @@ export class TrainingService {
     const data: any = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.order !== undefined) data.order = dto.order;
-    if (dto.contentHtml !== undefined) data.contentHtml = sanitizeLessonHtml(dto.contentHtml);
+    if (dto.contentHtml !== undefined) data.contentHtml = sanitizeRichHtml(dto.contentHtml);
     if (dto.videoUrl !== undefined) data.videoUrl = normalizeVideoUrl(dto.videoUrl);
     if (dto.durationMinutes !== undefined) data.durationMinutes = dto.durationMinutes;
     const lesson = await this.prisma.lesson.update({ where: { id }, data });
@@ -1067,17 +1053,6 @@ export class TrainingService {
     await this.prisma.resource.delete({ where: { id } });
     await this.audit.log({ action: 'training.resource.delete', adminId, entity: 'Resource', entityId: id, before: { title: existing.title } });
     return { deleted: true };
-  }
-
-  async adminCategories() {
-    const [courseCats, resourceCats] = await Promise.all([
-      this.prisma.course.findMany({ select: { category: true }, distinct: ['category'] }),
-      this.prisma.resource.findMany({ select: { category: true }, distinct: ['category'] }),
-    ]);
-    const set = new Set<string>();
-    courseCats.forEach((c) => c.category && set.add(c.category));
-    resourceCats.forEach((c) => c.category && set.add(c.category));
-    return Array.from(set).sort();
   }
 
   // ── ADMIN: reporting / score tracking ────────────────────────────────────

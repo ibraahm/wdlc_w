@@ -1,15 +1,19 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonOnDark, ButtonPrimary, ButtonSecondary, Breadcrumb, Card, Checklist } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { PORTAL_URL } from '@/lib/site';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import {
   getCorridors,
   getCorridor,
   payoutMethods,
+  payoutMethodsWithPartners,
+  payoutPartner,
+  relatedCorridors,
   PAYOUT_BLURB,
+  RECIPIENT_NEEDS,
   corridorJsonLd,
   corridorFaqJsonLd,
   corridorFaqs,
@@ -18,8 +22,8 @@ import {
   toWidgetCountries,
 } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
+import { getFeatures } from '@/lib/site-features';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
-import { pageTitle } from '@/lib/cms';
 
 // Statically generate a page for every network-map country at build time.
 export async function generateStaticParams() {
@@ -29,15 +33,15 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: { country: string } }): Promise<Metadata> {
   const c = await getCorridor(params.country);
-  if (!c) return { title: pageTitle('Corridor not found | World Direct Link') };
-  const methods = payoutMethods(c);
+  if (!c) return { title: 'Corridor not found | World Direct Link' };
+  const methods = payoutMethodsWithPartners(c);
+  const facts = countryFacts(c.name);
   const title = `Send Money to ${c.name} from the USA | World Direct Link`;
-  // Kept within ~160 characters so it is not truncated in search results. The
-  // currency and region facts live in the page body and FAQ, not the snippet.
-  const description = `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter. Payout by ${methods.join(', ')}. Find an agent near you.`;
+  const currencyBit = facts ? ` ${c.name}'s currency is the ${facts.currency} (${facts.code}).` : '';
+  const description = `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Payout by ${methods.join(', ')}.${currencyBit} Find an agent near you.`;
   const url = `${SITE_URL}/us/send-money/${c.slug}`;
   return {
-    title: pageTitle(title),
+    title,
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: 'website' },
@@ -45,21 +49,20 @@ export async function generateMetadata({ params }: { params: { country: string }
 }
 
 export default async function CorridorPage({ params }: { params: { country: string } }) {
-  const [c, all, cfg] = await Promise.all([
+  const [c, all, cfg, features] = await Promise.all([
     getCorridor(params.country),
     getCorridors(),
     getSendMoneyConfig(),
+    getFeatures(),
   ]);
   if (!cfg.enabled || !c) notFound();
 
   const methods = payoutMethods(c);
-  const faqs = corridorFaqs(c);
+  const faqs = corridorFaqs(c, features['feature.requirementFaqs']);
   const facts = countryFacts(c.name);
   const overview = corridorOverview(c);
-  const mobilePartners = c.payoutDetails?.mobileMoney ?? [];
   const widgetCountries = toWidgetCountries(all);
-  // A small set of sibling corridors for internal linking (SEO + navigation).
-  const others = all.filter((x) => x.slug !== c.slug).slice(0, 12);
+  const others = relatedCorridors(c, all);
 
   return (
     <>
@@ -76,10 +79,10 @@ export default async function CorridorPage({ params }: { params: { country: stri
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
           <div>
             <div className="eyebrow"><span /><p>USA → {c.name}</p></div>
-            <h1 style={{ marginTop: '12px' }}>Send Money to {c.name} from the USA</h1>
+            <h1 className="page-title">Send Money to {c.name} from the USA</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
               Send money from the United States to {c.name}{facts ? `, in ${facts.region},` : ''} with World
-              Direct Link - a licensed U.S. money transmitter serving diaspora families since 1999. Your
+              Direct Link - a licensed U.S. money transmitter serving families since 1999. Your
               recipient in {c.name} can receive funds by {methods.join(', ')}
               {facts ? `, and ${c.name}'s national currency is the ${facts.currency} (${facts.code})` : ''}.
             </p>
@@ -89,28 +92,44 @@ export default async function CorridorPage({ params }: { params: { country: stri
             </div>
           </div>
           <div className="lg:justify-self-end">
-            <SendMoneyWidget countries={widgetCountries} presetSlug={c.slug} transferTime={cfg.transferTime} feeNote={cfg.feeNote} appComingSoon={cfg.appComingSoon} />
+            <SendMoneyWidget countries={widgetCountries} presetSlug={c.slug} transferTime={cfg.transferTime} feeNote={cfg.feeNote} />
           </div>
         </div>
       </Section>
 
+      <ProofBar />
       <Section muted>
         <SectionHeading
           title={`How your recipient receives money in ${c.name}`}
           subtitle="World Direct Link works with correspondent partners to deliver funds by the methods available in each market."
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {methods.map((m) => (
-            <Card key={m} title={m}>
-              {PAYOUT_BLURB[m] ?? `Funds are delivered to your recipient in ${c.name} by ${m.toLowerCase()}.`}
-            </Card>
-          ))}
+          {methods.map((m) => {
+            const partner = payoutPartner(c, m);
+            return (
+              <Card key={m} title={m}>
+                {PAYOUT_BLURB[m] ?? `Funds are delivered to your recipient in ${c.name} by ${m.toLowerCase()}.`}
+                {partner ? ` Payout partner in ${c.name}: ${partner}.` : null}
+              </Card>
+            );
+          })}
         </div>
-        {mobilePartners.length > 0 ? (
-          <p style={{ marginTop: '20px', color: 'var(--muted)', fontSize: '0.9rem' }}>
-            Mobile wallet partners in {c.name}: {mobilePartners.join(', ')}.
-          </p>
-        ) : null}
+        {features['feature.recipientNeeds'] && methods.some((m) => RECIPIENT_NEEDS[m]) && (
+          <div style={{ marginTop: '36px' }}>
+            <h3 style={{ fontFamily: 'var(--display)', fontSize: '1.5rem', color: 'var(--navy)', marginBottom: '6px' }}>What your recipient needs</h3>
+            <p style={{ color: 'var(--muted)', marginBottom: '18px', maxWidth: '62ch' }}>
+              Share this with your recipient before you send. A name that matches their ID or account is the most common reason a payout goes smoothly.
+            </p>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {methods.filter((m) => RECIPIENT_NEEDS[m]).map((m) => (
+                <div key={m} className="rounded-xl border border-[#e4e9ef] bg-white p-5">
+                  <p style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: '10px' }}>{m}</p>
+                  <Checklist items={RECIPIENT_NEEDS[m]} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </Section>
 
       {/* Distinctive, verifiable per-country facts (currency + region) and any
@@ -124,10 +143,9 @@ export default async function CorridorPage({ params }: { params: { country: stri
                 <p style={{ color: 'var(--muted)', fontSize: '1rem', lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{overview}</p>
               ) : (
                 <p style={{ color: 'var(--muted)', fontSize: '1rem', lineHeight: 1.8, maxWidth: '60ch' }}>
-                  For families across {facts?.region ?? c.name}, money sent by relatives working abroad is an
-                  important way to stay connected and support loved ones back home. World Direct Link helps the{' '}
-                  {c.name} community in the United States send money to family and friends through a network of
-                  authorized agents.
+                  Families in {c.name} count on money from loved ones for everyday needs - food, rent, school
+                  fees and healthcare. World Direct Link helps customers in the United States send that support
+                  through authorized agent locations near them.
                 </p>
               )}
             </div>
@@ -191,7 +209,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
         subtext="Find your nearest authorized World Direct Link agent, or partner with us to serve your community."
       >
         <ButtonOnDark href={`/us/find-an-agent?to=${encodeURIComponent(c.name)}`}>Find an agent</ButtonOnDark>
-        <ButtonOnDark href={PORTAL_URL} external>Agent login</ButtonOnDark>
+        <ButtonOnDark href="/us/agents/become-an-agent">Become an agent</ButtonOnDark>
       </CtaBand>
     </>
   );

@@ -8,14 +8,14 @@ import {
   apiForgotPassword,
   apiResetPassword,
   apiChangePassword,
-  apiSetupMfa,
-  apiEnableMfa,
-  apiDisableMfa,
+  apiLoginMfa,
+  apiEnrollSetup,
+  apiEnrollConfirm,
+  type MfaStepUp,
+  type AuthResult,
   apiSetSetting,
-  apiCreateUser,
   apiSetUserActive,
-  apiSetAgentStatus,
-  apiSetAgentVisibility,
+  apiResetUserMfa,
   apiToggleLocationActive,
   apiDeleteLocation,
   apiSetApplicationStatus,
@@ -27,7 +27,6 @@ import {
   apiUpdateApplicationDetails,
   apiUpdateApplicant,
   type ApplicantFields,
-  apiSendApplicationDocuSign,
   type ApplicationAddress,
   apiCreatePartner,
   apiUpdatePartner,
@@ -59,7 +58,6 @@ import {
   apiCreateNavItem,
   apiUpdateNavItem,
   apiDeleteNavItem,
-  apiReorderNav,
   apiCreateCourse,
   apiUpdateCourse,
   apiCreateAssignment,
@@ -94,61 +92,82 @@ import {
   apiCreateRiskAssessment,
 } from './api';
 import type { Partner, NetworkCountry, NavItemInput, CourseInput, ResourceInput, Completion, CourseWithCurriculum, SectionInput, LessonInput, SearchResult, RegionalOfficeInput, OfficeRequest, RiskAssessment, RiskFactor, AssignmentInput, ExceptionInput, CertLayout } from './api';
-import { getSession, setSessionCookies, clearSessionCookies, clearMustChangePassword } from './auth';
+import {
+  getSession,
+  setSessionCookies,
+  clearSessionCookies,
+  clearMustChangePassword,
+  setMfaTicket,
+  getMfaTicket,
+  clearMfaTicket,
+} from './auth';
 
 // ---------------------------------------------------------------------------
 // Auth actions
 // ---------------------------------------------------------------------------
 
-export async function loginAction(formData: FormData): Promise<{ error?: string; mfaRequired?: boolean }> {
-  const email = formData.get('email') as string;
-  const password = formData.get('password') as string;
-  const code = (formData.get('code') as string) || undefined;
-  const humanVerificationToken = (formData.get('humanVerificationToken') as string) || undefined;
-  const humanVerificationAnswer = (formData.get('humanVerificationAnswer') as string) || undefined;
+export type MfaStage = 'mfa' | 'enroll';
+type StepUpResult = { error?: string; stage?: MfaStage };
 
-  try {
-    const result = await apiLogin(email, password, { code, humanVerificationToken, humanVerificationAnswer });
-    if ('mfaRequired' in result) return { mfaRequired: true };
-    await setSessionCookies(result.accessToken, result.refreshToken, result.user);
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Login failed' };
-  }
+const errMsg = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
+async function beginStepUp(result: MfaStepUp): Promise<StepUpResult> {
+  await setMfaTicket(result.ticket);
+  return { stage: 'mfaRequired' in result ? 'mfa' : 'enroll' };
+}
+
+async function finishLogin(result: AuthResult): Promise<never> {
+  await clearMfaTicket();
+  await setSessionCookies(result.accessToken, result.refreshToken, result.user);
   redirect('/dashboard');
 }
 
-export async function setupMfaAction(): Promise<{ ok: boolean; secret?: string; otpauthUrl?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
+export async function loginAction(formData: FormData): Promise<StepUpResult> {
+  const email = formData.get('email') as string;
+  const password = formData.get('password') as string;
+  const humanVerificationToken = (formData.get('humanVerificationToken') as string) || undefined;
+  const humanVerificationAnswer = (formData.get('humanVerificationAnswer') as string) || undefined;
   try {
-    const { secret, otpauthUrl } = await apiSetupMfa(session.accessToken);
-    return { ok: true, secret, otpauthUrl };
+    return await beginStepUp(await apiLogin(email, password, { humanVerificationToken, humanVerificationAnswer }));
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Setup failed' };
+    return { error: errMsg(err, 'Login failed') };
   }
 }
 
-export async function enableMfaAction(code: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
+const SIGN_IN_AGAIN = 'Your sign-in session expired. Please sign in again.';
+
+export async function mfaLoginAction(code: string): Promise<{ error?: string }> {
+  const ticket = getMfaTicket();
+  if (!ticket) return { error: SIGN_IN_AGAIN };
+  let result: AuthResult;
   try {
-    await apiEnableMfa(session.accessToken, code);
-    return { ok: true };
+    result = await apiLoginMfa(ticket, code);
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Could not enable 2FA' };
+    return { error: errMsg(err, 'Verification failed') };
+  }
+  return finishLogin(result);
+}
+
+export async function enrollSetupAction(): Promise<{ secret?: string; otpauthUrl?: string; error?: string }> {
+  const ticket = getMfaTicket();
+  if (!ticket) return { error: SIGN_IN_AGAIN };
+  try {
+    return await apiEnrollSetup(ticket);
+  } catch (err) {
+    return { error: errMsg(err, 'Setup failed') };
   }
 }
 
-export async function disableMfaAction(code: string): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
+export async function enrollConfirmAction(code: string): Promise<{ error?: string }> {
+  const ticket = getMfaTicket();
+  if (!ticket) return { error: SIGN_IN_AGAIN };
+  let result: AuthResult;
   try {
-    await apiDisableMfa(session.accessToken, code);
-    return { ok: true };
+    result = await apiEnrollConfirm(ticket, code);
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Could not disable 2FA' };
+    return { error: errMsg(err, 'Verification failed') };
   }
+  return finishLogin(result);
 }
 
 export async function logoutAction(): Promise<void> {
@@ -256,7 +275,7 @@ export async function saveSettingsAction(
 
   try {
     await Promise.all(entries.map(({ key, value }) => apiSetSetting(session.accessToken, key, value)));
-    revalidatePath('/settings');
+    revalidatePath('/settings', 'layout');
     await revalidatePublicSite('cms-settings');
     return { ok: true };
   } catch (err) {
@@ -273,7 +292,7 @@ export async function addSettingAction(formData: FormData): Promise<{ ok: boolea
 
   try {
     await apiSetSetting(session.accessToken, key, value);
-    revalidatePath('/settings');
+    revalidatePath('/settings', 'layout');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Add failed' };
@@ -283,57 +302,6 @@ export async function addSettingAction(formData: FormData): Promise<{ ok: boolea
 // ---------------------------------------------------------------------------
 // User actions
 // ---------------------------------------------------------------------------
-
-export async function createUserAction(
-  formData: FormData,
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-
-  try {
-    await apiCreateUser(session.accessToken, {
-      email: formData.get('email') as string,
-      name: formData.get('name') as string,
-      password: formData.get('password') as string,
-      role: (formData.get('role') as string) || undefined,
-      regionalOfficeId: (formData.get('regionalOfficeId') as string) || undefined,
-    });
-    revalidatePath('/users');
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
-  }
-}
-
-export async function setAgentStatusAction(
-  id: string,
-  status: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetAgentStatus(session.accessToken, id, status);
-    revalidatePath('/agents');
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
-}
-
-export async function setAgentVisibilityAction(
-  id: string,
-  showOnMap: boolean,
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiSetAgentVisibility(session.accessToken, id, showOnMap);
-    revalidatePath('/agents');
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
-  }
-}
 
 export async function toggleLocationActiveAction(
   id: string,
@@ -429,20 +397,6 @@ export async function forceDeleteApplicationAction(id: string): Promise<{ ok: bo
   }
 }
 
-export async function sendApplicationDocuSignAction(
-  id: string,
-  form: FormData,
-): Promise<{ ok: boolean; envelopeId?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    const { envelopeId } = await apiSendApplicationDocuSign(session.accessToken, id, form);
-    return { ok: true, envelopeId };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Send failed' };
-  }
-}
-
 export async function updateApplicantAction(
   id: string,
   fields: ApplicantFields,
@@ -504,6 +458,17 @@ export async function setUserActiveAction(
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
+  }
+}
+
+export async function resetUserMfaAction(id: string): Promise<{ ok: boolean; error?: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: 'Not authenticated' };
+  try {
+    await apiResetUserMfa(session.accessToken, id);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: errMsg(err, 'Reset failed') };
   }
 }
 
@@ -806,20 +771,6 @@ export async function deleteNavItemAction(id: string): Promise<{ ok: boolean; er
   }
 }
 
-export async function reorderNavAction(
-  items: { id: string; order: number }[],
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: 'Not authenticated' };
-  try {
-    await apiReorderNav(session.accessToken, items);
-    revalidatePath('/navigation');
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Reorder failed' };
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Branch code + teller actions
 // ---------------------------------------------------------------------------
@@ -844,7 +795,7 @@ export async function updateTellerApplicationAction(
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiUpdateTellerApplication(session.accessToken, id, data);
-    revalidatePath('/tellers');
+    revalidatePath('/applications');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
@@ -1303,7 +1254,7 @@ export async function createRegionalOfficeAction(data: RegionalOfficeInput): Pro
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiCreateRegionalOffice(session.accessToken, data);
-    revalidatePath('/regional-offices');
+    revalidatePath('/branches');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Create failed' };
@@ -1315,7 +1266,7 @@ export async function updateRegionalOfficeAction(id: string, data: RegionalOffic
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiUpdateRegionalOffice(session.accessToken, id, data);
-    revalidatePath('/regional-offices');
+    revalidatePath('/branches');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Update failed' };
@@ -1327,7 +1278,7 @@ export async function deleteRegionalOfficeAction(id: string): Promise<{ ok: bool
   if (!session) return { ok: false, error: 'Not authenticated' };
   try {
     await apiDeleteRegionalOffice(session.accessToken, id);
-    revalidatePath('/regional-offices');
+    revalidatePath('/branches');
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Delete failed' };
@@ -1356,15 +1307,13 @@ export async function inviteUserAction(formData: FormData): Promise<{ ok: boolea
   }
 }
 
-export async function googleLoginAction(credential: string): Promise<{ error?: string }> {
+export async function googleLoginAction(credential: string): Promise<StepUpResult> {
   if (!credential) return { error: 'Missing Google credential.' };
   try {
-    const result = await apiGoogleLogin(credential);
-    await setSessionCookies(result.accessToken, result.refreshToken, result.user);
+    return await beginStepUp(await apiGoogleLogin(credential));
   } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Google sign-in failed.' };
+    return { error: errMsg(err, 'Google sign-in failed.') };
   }
-  redirect('/dashboard');
 }
 
 // ---------------------------------------------------------------------------

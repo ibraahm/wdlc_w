@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import sanitizeHtml from 'sanitize-html';
 import { PageHero, Section, Callout, CtaBand, ButtonOnDark, ButtonPrimary } from '@/components/ui';
 import NetworkMap from '@/components/NetworkMap';
@@ -40,7 +40,7 @@ const lines = (v: unknown): string[] => str(v).split('\n').map((l) => l.trim()).
 // Rendered once per page. Content is visible by default (no JS-gated reveal) so
 // the page is never blank, and there are no per-section font/script reloads.
 const HOME_CSS = `
-.wdl-blocks { --navy:#0B1F3A; --navy-deep:#081729; --gold:#C9A84C; --gold-light:#DFC278; --gold-dark:#A8872E; --ivory:#FAFAF7; --ivory-dark:#E8E6DF; --line:rgba(11,31,58,.10); --text-mid:#4a4a4a; --text-light:#888; --font-heading:'Cormorant Garamond',Georgia,serif; --font-body:'DM Sans',system-ui,-apple-system,sans-serif; --gutter:clamp(20px,5vw,48px); --section-y:clamp(64px,9vw,120px); --container-max:1320px; font-family:var(--font-body); width:100%; overflow-x:clip; }
+.wdl-blocks { --navy:#0B1F3A; --navy-deep:#081729; --gold:#C9A84C; --gold-light:#DFC278; --gold-dark:#A8872E; --ivory:#FAFAF7; --ivory-dark:#E8E6DF; --line:rgba(11,31,58,.10); --text-mid:#4a4a4a; --text-light:#888; --font-heading:var(--display); --font-body:var(--body); --gutter:clamp(20px,5vw,48px); --section-y:clamp(64px,9vw,120px); --container-max:1320px; font-family:var(--font-body); width:100%; overflow-x:clip; }
 .wdl-blocks * { box-sizing:border-box; }
 .wdl-blocks a { text-decoration:none; }
 .wdl-blocks img { max-width:100%; }
@@ -315,15 +315,17 @@ function HomeHeroBlock({ props, aside }: { props: Record<string, unknown>; aside
   );
 }
 
-function HomeAboutBlock({ props }: { props: Record<string, unknown> }) {
+function HomeAboutBlock({ props, facts = true }: { props: Record<string, unknown>; facts?: boolean }) {
   const stats = arr<{ title: string; desc: string }>(props.stats);
   const image = str(props.image);
+  // With no image and the facts box switched off, the text takes the full width.
+  const aside = image || facts;
   return (
     <section className="wdl-about" aria-label="About">
-      <div className="wdl-container wdl-about-grid">
+      <div className="wdl-container wdl-about-grid" style={aside ? undefined : { gridTemplateColumns: '1fr' }}>
         <div>
           {!!str(props.label) && <p className="wdl-label">{str(props.label)}</p>}
-          <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Trusted by Families <em>Across the Globe</em>'), HEADING_ALLOW) }} />
+          <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Serving Families <em>Across Borders</em>'), HEADING_ALLOW) }} />
           {lines(props.body).map((p, i) => <p className="wdl-body-text" key={i}>{p}</p>)}
           {stats.length > 0 && (
             <div className="wdl-about-stats">
@@ -334,9 +336,11 @@ function HomeAboutBlock({ props }: { props: Record<string, unknown> }) {
           )}
           {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-outline" href={str(props.buttonHref, '#')}>{str(props.buttonText)} &rarr;</a>}
         </div>
-        <div className="wdl-about-image">
-          {image ? <img src={image} alt={str(props.label, 'About')} /> : <RemittanceFact />}
-        </div>
+        {aside && (
+          <div className="wdl-about-image">
+            {image ? <img src={image} alt={str(props.label, 'About')} /> : <RemittanceFact />}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -349,7 +353,7 @@ function HomeWhyBlock({ props }: { props: Record<string, unknown> }) {
       <div className="wdl-container">
         <div style={{ marginBottom: 48 }}>
           {!!str(props.label) && <p className="wdl-label">{str(props.label)}</p>}
-          <h2 className="wdl-headline wdl-em" style={{ margin: 0 }} dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Built on Trust, <em>Driven by Purpose</em>'), HEADING_ALLOW) }} />
+          <h2 className="wdl-headline wdl-em" style={{ margin: 0 }} dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'What to Expect <em>From Us</em>'), HEADING_ALLOW) }} />
         </div>
         <div className="wdl-why-grid">
           {items.map((item, i) => (
@@ -446,7 +450,7 @@ function LayoutWrap({ props, children }: { props: Record<string, unknown>; child
 
 // ── Main renderer ────────────────────────────────────────────────────────────
 
-function renderBlock(type: string, props: Record<string, unknown>, key: number, heroAside?: ReactNode) {
+function renderBlock(type: string, props: Record<string, unknown>, key: number, heroAside?: ReactNode, facts = true) {
   switch (type) {
     case 'Hero':
     case 'hero':         return <HeroBlock props={props} />;
@@ -463,7 +467,7 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number, 
     case 'cta':          return <CtaBandBlock props={props} />;
     case 'Spacer':       return <SpacerBlock props={props} />;
     case 'HomeHero':     return <HomeHeroBlock props={props} aside={heroAside} />;
-    case 'HomeAbout':    return <HomeAboutBlock props={props} />;
+    case 'HomeAbout':    return <HomeAboutBlock props={props} facts={facts} />;
     case 'HomeWhy':      return <HomeWhyBlock props={props} />;
     case 'HomeStats':    return <HomeStatsBlock props={props} />;
     case 'HomeAgentCta': return <HomeAgentCtaBlock props={props} />;
@@ -473,7 +477,9 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number, 
   }
 }
 
-export default function BlockRenderer({ blocks, heroAside }: { blocks: unknown; heroAside?: ReactNode }) {
+// `afterHero` is rendered directly below the HomeHero block (the key-market strip).
+// `facts` switches the "Did you know?" box in the About block (admin setting).
+export default function BlockRenderer({ blocks, heroAside, afterHero, facts = true }: { blocks: unknown; heroAside?: ReactNode; afterHero?: ReactNode; facts?: boolean }) {
   const normalised = normalise(blocks);
   if (normalised.length === 0) return null;
 
@@ -481,14 +487,15 @@ export default function BlockRenderer({ blocks, heroAside }: { blocks: unknown; 
     <div className="wdl-blocks">
       <style dangerouslySetInnerHTML={{ __html: HOME_CSS }} />
       {normalised.map((block, i) => {
-        const inner = renderBlock(block.type, block.props, i, heroAside);
+        const inner = renderBlock(block.type, block.props, i, heroAside, facts);
         if (inner === null) return null;
         // Spacer has no design options - render bare.
         if (block.type === 'Spacer') return <div key={i}>{inner}</div>;
         return (
-          <LayoutWrap key={i} props={block.props}>
-            {inner}
-          </LayoutWrap>
+          <Fragment key={i}>
+            <LayoutWrap props={block.props}>{inner}</LayoutWrap>
+            {block.type === 'HomeHero' && afterHero}
+          </Fragment>
         );
       })}
     </div>

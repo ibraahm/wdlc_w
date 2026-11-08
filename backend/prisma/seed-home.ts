@@ -18,6 +18,7 @@ export const homeBlocks = {
           { value: '1999', label: 'Founded' },
           { value: '25+', label: 'Years of Service' },
           { value: 'Licensed', label: 'Money Transmitter' },
+          { value: 'FinCEN', label: 'Registered MSB' },
         ],
       },
     },
@@ -25,13 +26,13 @@ export const homeBlocks = {
       type: 'HomeAbout',
       props: {
         label: 'Our Story',
-        headingHtml: 'Trusted by Families <em>Across the Globe</em>',
-        body: 'World Direct Link, Corp. has been connecting people with their loved ones since 1999. From our headquarters in Stone Mountain, Georgia, we operate from the United States in the states where we are licensed.\nFor international payouts, we work through trusted payout partners in receiving countries and continue to seek additional partners to expand reliable service for customers and families.',
+        headingHtml: 'Serving Families <em>Across Borders</em>',
+        body: 'Since 1999, World Direct Link has helped customers in the United States support their families abroad. Nearly all of the transfers we handle are family support - money for everyday needs back home - and most are $500 or less.\nCustomers send in person at authorized agent locations in the states where we are licensed, and their families are paid through established partners in each destination country.',
         image: '',
         stats: [
-          { title: 'Fast Transfers', desc: 'Most transfers are ready for payout within minutes.' },
-          { title: 'Trusted Service', desc: "The reliability you've known for decades." },
-          { title: 'Global Network', desc: 'Our established worldwide payout network.' },
+          { title: 'Fast Transfers', desc: 'Typically ready for pickup or deposit within minutes, subject to compliance review.' },
+          { title: 'Since 1999', desc: "Serving families for over 25 years." },
+          { title: 'Payout Network', desc: 'Cash pickup, bank deposit, and mobile wallet payout in the countries we serve.' },
         ],
         buttonText: 'Learn More',
         buttonHref: '/company/about',
@@ -48,9 +49,9 @@ export const homeBlocks = {
       type: 'HomeWhy',
       props: {
         label: 'Why World Direct Link',
-        headingHtml: 'Built on Trust, <em>Driven by Purpose</em>',
+        headingHtml: 'What to Expect <em>From Us</em>',
         items: [
-          { title: 'Speed', desc: 'Most transfers complete within minutes. Real-time tracking keeps senders and recipients informed every step of the way.' },
+          { title: 'Speed', desc: 'Transfers are typically ready for pickup or deposit within minutes, subject to compliance review. Your receipt shows the date the money will be available.' },
           { title: 'Security', desc: 'Every transfer is screened against OFAC sanctions lists regardless of amount, and monitored under our BSA/AML compliance program.' },
           { title: 'Compliance', desc: 'World Direct Link is a FinCEN-registered MSB and state-licensed money transmitter in the states where we operate. Authorized delegates in our network are vetted, trained, and monitored under our compliance program.' },
           { title: 'Transparency', desc: 'Your exchange rate and all fees are disclosed to you up front at your authorized agent, before you pay - and again on your receipt.' },
@@ -60,27 +61,16 @@ export const homeBlocks = {
       },
     },
     {
-      type: 'HomeStats',
-      props: {
-        items: [
-          { value: '1999', label: 'Serving Families Since' },
-          { value: '25+', label: 'Years of Trusted Service' },
-          { value: 'FinCEN', label: 'Registered MSB' },
-          { value: 'OFAC', label: 'Screened Transfers' },
-        ],
-      },
-    },
-    {
       type: 'HomeAgentCta',
       props: {
         label: 'Agent Opportunity',
         headingHtml: 'Grow Your Business <em>With Our Network</em>',
-        body: 'Build your business as an authorized World Direct Link agent. We provide training, compliance support, technology, and a trusted brand.',
+        body: 'Build your business as an authorized World Direct Link agent. We provide training, compliance support, technology, and the backing of a licensed money transmitter.',
         features: [
           { title: 'Training', desc: 'Full onboarding, compliance training, and ongoing support from our regional team.' },
           { title: 'Technology', desc: 'Access to our platform, agent tools, and reporting dashboard.' },
           { title: 'Revenue', desc: 'Earn commission on the money-transfer services you offer your community.' },
-          { title: 'Brand Trust', desc: 'Serve your community under a licensed money transmitter operating since 1999.' },
+          { title: 'Licensed Backing', desc: 'Serve your community under a licensed money transmitter operating since 1999.' },
         ],
         buttonText: 'Apply Now',
         buttonHref: '/us/agents/become-an-agent',

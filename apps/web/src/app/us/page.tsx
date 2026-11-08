@@ -12,7 +12,7 @@ import {
   ButtonOnDark,
 } from '@/components/ui';
 import { getCorridors } from '@/lib/corridors';
-import { company, licenses, activeJurisdictionCount, PORTAL_URL } from '@/lib/site';
+import { company, licenses, activeJurisdictionCount } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
 import { jsonLdScript } from '@/lib/locations-seo';
@@ -180,7 +180,7 @@ export default async function UsHomePage() {
           <div style={{ background: 'white', border: '1px solid var(--smoke)', padding: 'clamp(28px, 5vw, 48px)' }}>
             <div className="eyebrow" style={{ marginBottom: '12px' }}><span /><p>For businesses</p></div>
             <h3 style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: '2rem', lineHeight: 1.05, color: 'var(--navy)' }}>Become the agent your community sends from.</h3>
-            <p style={{ color: 'var(--muted)', margin: '16px 0 24px', lineHeight: 1.85 }}>Grocery stores, phone shops and community businesses in a licensed jurisdiction can apply. We provide compliance training, a secure portal and settlement support.</p>
+            <p style={{ color: 'var(--muted)', margin: '16px 0 24px', lineHeight: 1.85 }}>Grocery stores, phone shops and community businesses in a licensed jurisdiction can apply. We provide compliance training, onboarding and settlement support.</p>
             <Link className="button button-outline" href="/us/agents/become-an-agent">Apply to become an agent</Link>
           </div>
         </div>
@@ -201,9 +201,9 @@ export default async function UsHomePage() {
         </div>
       </Section>
 
-      <CtaBand heading="Become a World Direct Link agent" subtext="Offer money transfers in your store with our compliance training, secure transaction portal and settlement support.">
+      <CtaBand heading="Become a World Direct Link agent" subtext="Offer money transfers in your store with our compliance training, onboarding and settlement support.">
         <ButtonOnDark href="/us/agents/become-an-agent">Apply now</ButtonOnDark>
-        <ButtonOnDark href={PORTAL_URL} external>Agent login</ButtonOnDark>
+        <ButtonOnDark href="/us/agents/resources">Agent resources</ButtonOnDark>
       </CtaBand>
     </>
   );

@@ -10,10 +10,10 @@ import {
   AdminResetPasswordDto,
   AdminChangePasswordDto,
   AdminSetActiveDto,
-  SetUserRegionDto,
   AdminInviteUserDto,
   AdminGoogleLoginDto,
-  TwoFactorCodeDto,
+  MfaTicketDto,
+  MfaTicketCodeDto,
 } from './dto/admin-auth.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -43,7 +43,30 @@ export class AdminAuthController {
     // + a server-signed human-verification challenge.
     if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'admin_login'))
       throw new ForbiddenException('Security check failed. Please answer the verification question.');
-    return this.auth.login(dto.email, dto.password, dto.code, req.ip, req.headers['user-agent']);
+    return this.auth.login(dto.email, dto.password, req.ip, req.headers['user-agent']);
+  }
+
+  // Second leg of sign-in. The ticket from /login (or /google) already proves the
+  // password and human check passed, so no second challenge is asked for here.
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Post('login/mfa')
+  loginMfa(@Body() dto: MfaTicketCodeDto, @Req() req: Request) {
+    return this.auth.loginWithCode(dto.ticket, dto.code, req.ip, req.headers['user-agent']);
+  }
+
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Post('login/enroll/setup')
+  enrollSetup(@Body() dto: MfaTicketDto) {
+    return this.auth.enrollSetup(dto.ticket);
+  }
+
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Post('login/enroll/confirm')
+  enrollConfirm(@Body() dto: MfaTicketCodeDto, @Req() req: Request) {
+    return this.auth.enrollConfirm(dto.ticket, dto.code, req.ip, req.headers['user-agent']);
   }
 
   @Public()
@@ -93,24 +116,11 @@ export class AdminAuthController {
   }
 
   // ── Two-factor (authenticator app) ────────────────────────────────────────
+  // Enrollment happens during sign-in and 2FA can't be turned off, so only the
+  // status is exposed here.
   @Get('2fa/status')
   mfaStatus(@CurrentUser('id') id: string) {
     return this.auth.mfaStatus(id);
-  }
-
-  @Post('2fa/setup')
-  mfaSetup(@CurrentUser('id') id: string) {
-    return this.auth.setupMfa(id);
-  }
-
-  @Post('2fa/enable')
-  mfaEnable(@CurrentUser('id') id: string, @Body() dto: TwoFactorCodeDto) {
-    return this.auth.enableMfa(id, dto.code);
-  }
-
-  @Post('2fa/disable')
-  mfaDisable(@CurrentUser('id') id: string, @Body() dto: TwoFactorCodeDto) {
-    return this.auth.disableMfa(id, dto.code);
   }
 
   // ── SUPER_ADMIN only ──────────────────────────────────────────────────────
@@ -144,12 +154,8 @@ export class AdminAuthController {
   }
 
   @Roles('SUPER_ADMIN')
-  @Patch('users/:id/region')
-  setRegion(
-    @Param('id') targetId: string,
-    @Body() dto: SetUserRegionDto,
-    @CurrentUser('id') id: string,
-  ) {
-    return this.auth.setUserRegion(targetId, dto.regionalOfficeId ?? null, id);
+  @Post('users/:id/reset-2fa')
+  resetMfa(@Param('id') targetId: string, @CurrentUser('id') id: string) {
+    return this.auth.resetUserMfa(targetId, id);
   }
 }

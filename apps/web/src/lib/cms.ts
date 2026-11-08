@@ -2,6 +2,15 @@ import { cache } from 'react';
 import { defaultNetworkCountries } from './networkDefaults';
 
 const API = process.env.API_URL || 'http://localhost:4000/api';
+const BRAND = 'World Direct Link';
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
+
+// Titles carry the brand exactly once: the root layout sets no title template,
+// so a title that already includes the brand is used as-is and one that
+// doesn't gets the suffix. Kept as a helper for pages with static metadata.
+export function pageTitle(raw: string): string {
+  return raw.includes(BRAND) ? raw : `${raw} | ${BRAND}`;
+}
 
 export type CmsNavItem = {
   id: string;
@@ -150,9 +159,12 @@ export type CmsNetworkCountry = {
     mobileMoney?: string[];
     cashPartner?: string;
     bankName?: string;
+    overview?: string;
+    payoutCurrency?: string;
   };
   flagUrl?: string;
   active: boolean;
+  updatedAt?: string;
 };
 
 export const getCmsNetworkCountries = cache(async (): Promise<CmsNetworkCountry[]> => {
@@ -219,34 +231,21 @@ export const getCmsSetting = cache(async <T,>(key: string, fallback: T): Promise
   }
 });
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
-
-// The root layout applies a title template ("%s | World Direct Link") to every
-// page title. Many page titles (and admin-authored CMS seoTitles) already end
-// in the brand, which rendered as "Page | World Direct Link | World Direct Link"
-// on every page. If the brand is already present, opt out of the template so
-// it appears exactly once; otherwise let the template add it.
-export function pageTitle(raw: string): string | { absolute: string } {
-  return /\|\s*World Direct Link/i.test(raw) ? { absolute: raw } : raw;
-}
-
 // Build Next.js Metadata from a CMS page, with static fallbacks.
 //
 // Pass `path` (the page's route, e.g. '/us/privacy') to emit a self-referencing
-// canonical URL. Without one, crawlers must guess which of /privacy,
-// /privacy/, /privacy?utm=... is the real page; with it, every variant
-// consolidates onto the clean URL.
+// canonical URL, so /us/privacy, /us/privacy/ and /us/privacy?utm=... all
+// consolidate onto the clean URL. Only `alternates` is set: Next replaces (not
+// deep-merges) a page's `openGraph`, so emitting one would drop the layout's.
 export function cmsMetadata(
   page: CmsPage | null,
   fallback: { title: string; description?: string; path?: string },
 ) {
   const title = page?.seoTitle ?? page?.title ?? fallback.title;
-  const description = page?.seoDescription ?? page?.description ?? fallback.description;
-  // Only `alternates` is set here: Next replaces (not deep-merges) a page's
-  // `openGraph` object, so emitting one would drop the layout's siteName/type.
   return {
+    // Admin-authored titles may omit the brand; every page title carries it.
     title: pageTitle(title),
-    description,
+    description: page?.seoDescription ?? page?.description ?? fallback.description,
     ...(fallback.path ? { alternates: { canonical: `${SITE_URL}${fallback.path}` } } : {}),
   };
 }

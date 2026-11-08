@@ -37,7 +37,7 @@ export default function ContactForm({
 
     if (formSlug) {
       if (!humanVerification.challenge || !humanVerification.answer.trim()) {
-        setError('Please answer the verification question.');
+        setError('Please answer the quick check (the small sum above the submit button).');
         setPending(false);
         return;
       }
@@ -64,9 +64,10 @@ export default function ContactForm({
           throw new Error(j?.message || 'Submission failed. Please try again.');
         }
       } catch (err) {
-        if ((err instanceof Error ? err.message : '').toLowerCase().includes('security')) {
+        const message = err instanceof Error ? err.message : '';
+        if (/security|quick check/i.test(message)) {
           void humanVerification.refresh(); // challenge is single-use - get a fresh one
-          setError('Please answer the refreshed verification question and submit again.');
+          setError(/quick check/i.test(message) ? message : "The quick check answer wasn't right. We've loaded a new question - please try again.");
           setPending(false);
           return;
         }

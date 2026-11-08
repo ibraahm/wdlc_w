@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { clientIp } from '@/lib/client-ip';
 
 const API = process.env.API_URL || 'http://localhost:4000/api';
 
@@ -10,8 +11,12 @@ export async function GET(req: NextRequest) {
       console.info('[human-verification api] challenge request', { apiBase: API, context });
     }
 
+    // Forward the visitor's IP: without it every visitor shares one rate-limit
+    // bucket on the backend, and busy periods lock everyone out.
+    const ip = clientIp(req);
     const res = await fetch(`${API}/human-verification/challenge?context=${encodeURIComponent(context)}`, {
       cache: 'no-store',
+      headers: ip ? { 'x-forwarded-for': ip, 'x-real-ip': ip } : undefined,
     });
     const text = await res.text();
     let data: Record<string, unknown> = {};

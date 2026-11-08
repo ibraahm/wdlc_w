@@ -3,51 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentLocation } from '@/lib/agents';
 
-// Leaflet is loaded from the unpkg CDN at runtime so we avoid adding a build
-// dependency and any Next.js SSR/window issues. OpenStreetMap tiles are free.
-const LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-const LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+// Leaflet comes from the installed package (imported on the client only, so
+// it stays out of the server render). OpenStreetMap tiles are free.
+import 'leaflet/dist/leaflet.css';
+import type { Map as LeafletMap, CircleMarker } from 'leaflet';
 
-// Minimal shape of the Leaflet global we use.
-type LeafletMap = {
-  setView: (latlng: [number, number], zoom: number) => LeafletMap;
-  remove: () => void;
-  fitBounds: (bounds: [number, number][], opts?: Record<string, unknown>) => void;
-};
-declare global {
-  interface Window {
-    L?: any;
-  }
-}
+type Leaflet = typeof import('leaflet');
 
-function loadLeaflet(): Promise<any> {
-  return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined') return reject(new Error('no window'));
-    if (window.L) return resolve(window.L);
-
-    if (!document.querySelector(`link[href="${LEAFLET_CSS}"]`)) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = LEAFLET_CSS;
-      document.head.appendChild(link);
-    }
-
-    const existing = document.querySelector(`script[src="${LEAFLET_JS}"]`) as HTMLScriptElement | null;
-    if (existing) {
-      existing.addEventListener('load', () => resolve(window.L));
-      existing.addEventListener('error', () => reject(new Error('leaflet failed')));
-      if (window.L) resolve(window.L);
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = LEAFLET_JS;
-    script.async = true;
-    script.onload = () => resolve(window.L);
-    script.onerror = () => reject(new Error('leaflet failed'));
-    document.head.appendChild(script);
-  });
-}
+// Business names and addresses come from admin data; escape them for the popup HTML.
+const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function fullAddress(a: AgentLocation): string {
   return [a.addressLine, a.city, a.state, a.zip].filter(Boolean).join(', ');
@@ -59,7 +23,8 @@ function fullAddress(a: AgentLocation): string {
 export default function AgentLocator({ agents, initialQuery = '' }: { agents: AgentLocation[]; initialQuery?: string }) {
   const mapEl = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
-  const markersRef = useRef<Record<string, any>>({});
+  const leafletRef = useRef<Leaflet | null>(null);
+  const markersRef = useRef<Record<string, CircleMarker>>({});
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState(initialQuery);
@@ -78,9 +43,10 @@ export default function AgentLocator({ agents, initialQuery = '' }: { agents: Ag
   // Initialise the map once.
   useEffect(() => {
     let cancelled = false;
-    loadLeaflet()
+    import('leaflet')
       .then((L) => {
         if (cancelled || !mapEl.current || mapRef.current) return;
+        leafletRef.current = L;
         const map = L.map(mapEl.current, { scrollWheelZoom: false }).setView([39.5, -98.35], 4);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap contributors',
@@ -101,20 +67,23 @@ export default function AgentLocator({ agents, initialQuery = '' }: { agents: Ag
 
   // (Re)draw markers when the filtered set changes.
   useEffect(() => {
-    if (!ready || !mapRef.current || !window.L) return;
-    const L = window.L;
-    const map = mapRef.current as any;
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    if (!ready || !map || !L) return;
 
     Object.values(markersRef.current).forEach((m) => map.removeLayer(m));
     markersRef.current = {};
 
     const points: [number, number][] = [];
     filtered.forEach((a) => {
-      const marker = L.marker([a.latitude, a.longitude]).addTo(map);
+      // Circle markers need no image files (the default pin's PNGs don't bundle).
+      const marker = L.circleMarker([a.latitude, a.longitude], {
+        radius: 8, color: '#0b1f3a', weight: 2, fillColor: '#c9a84c', fillOpacity: 0.95,
+      }).addTo(map);
       const addr = fullAddress(a);
       marker.bindPopup(
-        `<strong>${a.businessName ?? 'World Direct Link Agent'}</strong><br/>${addr}` +
-          (a.publicPhone ? `<br/><a href="tel:${a.publicPhone}">${a.publicPhone}</a>` : ''),
+        `<strong>${esc(a.businessName ?? 'World Direct Link Agent')}</strong><br/>${esc(addr)}` +
+          (a.publicPhone ? `<br/><a href="tel:${esc(a.publicPhone)}">${esc(a.publicPhone)}</a>` : ''),
       );
       marker.on('click', () => setSelected(a.id));
       markersRef.current[a.id] = marker;
@@ -131,7 +100,7 @@ export default function AgentLocator({ agents, initialQuery = '' }: { agents: Ag
   // Pan to a selected agent (from the list).
   function focusAgent(a: AgentLocation) {
     setSelected(a.id);
-    const map = mapRef.current as any;
+    const map = mapRef.current;
     if (map) {
       map.setView([a.latitude, a.longitude], 14);
       const marker = markersRef.current[a.id];

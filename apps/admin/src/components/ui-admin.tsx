@@ -1,4 +1,91 @@
 import Link from 'next/link';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+
+// ── Shared primitives ─────────────────────────────────────────────────────────
+// One definition per control so every screen gets the same navy/gold styling,
+// instead of each component re-typing its own Tailwind strings.
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonSize = 'sm' | 'md';
+
+const BUTTON_BASE =
+  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
+  primary: 'bg-navy text-ivory hover:bg-navy-mid',
+  secondary: 'border border-smoke bg-white text-navy hover:border-gold hover:text-navy',
+  ghost: 'text-gray-600 hover:bg-gray-100 hover:text-navy',
+  danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
+};
+const BUTTON_SIZES: Record<ButtonSize, string> = {
+  sm: 'px-3 py-1.5 text-xs',
+  md: 'px-4 py-2 text-sm',
+};
+
+export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', extra = '') {
+  return `${BUTTON_BASE} ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${extra}`.trim();
+}
+
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  className = '',
+  type = 'button',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
+  return <button type={type} className={buttonClass(variant, size, className)} {...props} />;
+}
+
+export function ButtonLink({
+  href,
+  variant = 'primary',
+  size = 'md',
+  className = '',
+  children,
+}: { href: string; variant?: ButtonVariant; size?: ButtonSize; className?: string; children: ReactNode }) {
+  return <Link href={href} className={buttonClass(variant, size, className)}>{children}</Link>;
+}
+
+type BadgeTone = 'neutral' | 'navy' | 'gold' | 'success' | 'warning' | 'danger';
+const BADGE_TONES: Record<BadgeTone, string> = {
+  neutral: 'bg-gray-100 text-gray-600',
+  navy: 'bg-blue-50 text-navy',
+  gold: 'bg-gold/10 text-[#8a6508]',
+  success: 'bg-green-50 text-green-800',
+  warning: 'bg-amber-50 text-amber-800',
+  danger: 'bg-red-50 text-red-700',
+};
+
+export function Badge({ tone = 'neutral', children, className = '' }: { tone?: BadgeTone; children: ReactNode; className?: string }) {
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE_TONES[tone]} ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+/** Card-framed table with the standard header row. Pass rows as children. */
+export function Table({ columns, children }: { columns: { label: string; align?: 'left' | 'right' }[]; children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full divide-y divide-smoke">
+        <thead>
+          <tr className="bg-ivory">
+            {columns.map((c) => (
+              <th
+                key={c.label}
+                scope="col"
+                className={`px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 ${c.align === 'right' ? 'text-right' : 'text-left'}`}
+              >
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-smoke/70">{children}</tbody>
+      </table>
+    </div>
+  );
+}
 
 export function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded-lg bg-gray-200/70 ${className}`} aria-hidden="true" />;

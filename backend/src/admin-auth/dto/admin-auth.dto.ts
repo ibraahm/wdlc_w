@@ -2,7 +2,13 @@ import { IsEmail, IsString, MinLength, MaxLength, IsOptional, IsIn, IsBoolean, M
 
 export const ADMIN_ROLES = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'REGIONAL_OFFICER', 'AUDITOR'] as const;
 
-export class TwoFactorCodeDto {
+export class MfaTicketDto {
+  @IsString()
+  @MaxLength(2048)
+  ticket: string;
+}
+
+export class MfaTicketCodeDto extends MfaTicketDto {
   @IsString()
   @Matches(/^\d{6}$/, { message: 'Enter the 6-digit code from your authenticator app.' })
   code: string;
@@ -15,12 +21,6 @@ export class AdminLoginDto {
   @IsString()
   @MinLength(8)
   password: string;
-
-  // Authenticator code; only needed when the account has 2FA enabled.
-  @IsOptional()
-  @IsString()
-  @MaxLength(6)
-  code?: string;
 
   @IsOptional()
   @IsString()
@@ -55,12 +55,6 @@ export class AdminCreateUserDto {
   @IsOptional()
   @IsString()
   accessExpiresAt?: string;
-}
-
-export class SetUserRegionDto {
-  @IsOptional()
-  @IsString()
-  regionalOfficeId?: string | null;
 }
 
 export class AdminInviteUserDto {

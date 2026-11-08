@@ -275,7 +275,7 @@ export class DashboardService {
         title: `${t.firstName} ${t.lastName}`,
         subtitle: `${t.email} · Branch ${t.branchCode}`,
         badge: t.status,
-        href: '/tellers',
+        href: '/applications?type=teller',
       })),
     ];
 

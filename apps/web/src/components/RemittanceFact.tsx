@@ -1,62 +1,109 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { marketFor, useVisitorCountry, type Market } from '@/lib/visitor-country';
 
-// Widely-reported facts about the impact of remittances (World Bank / UN IFAD /
-// World Bank "Migration & Development Brief"). Phrased as general, well-known
-// context - not World Direct Link figures.
-const FACTS: { stat: string; text: string }[] = [
+// Published figures on remittances, each shown with its source and year.
+// Phrased as general context - not World Direct Link figures. When updating,
+// use the latest edition of the named source and change the year with it.
+// `markets` puts a fact first for visitors from that market (see marketFor);
+// facts without it are general and shown to everyone after those.
+type Fact = { stat: string; text: string; source: string; markets?: Market[] };
+const FACTS: Fact[] = [
   {
-    stat: '$650B+',
-    text: 'Migrants send more than $650 billion home to family in low- and middle-income countries each year - more than these countries receive in foreign direct investment.',
+    stat: '1999',
+    text: 'World Direct Link has been a licensed money transmitter helping families send money from the United States since 1999.',
+    source: 'NMLS #1119263',
+    markets: ['US'],
+  },
+  {
+    stat: 'No. 1',
+    text: 'The United States is the largest source of remittances in the world - more money is sent to families from here than from any other country.',
+    source: 'World Bank, 2023',
+    markets: ['US'],
+  },
+  {
+    stat: '$685B',
+    text: 'About $685 billion was sent to families in low- and middle-income countries in 2024 - more than those countries received in foreign direct investment and development aid combined.',
+    source: 'World Bank, 2024',
   },
   {
     stat: '~800M',
-    text: 'About one in nine people worldwide - roughly 800 million - are supported by money sent home by a family member working abroad.',
+    text: 'Money sent home supports an estimated 800 million family members around the world.',
+    source: 'IFAD (UN), 2024',
   },
   {
-    stat: '50%+',
-    text: 'Most remittances are spent on essentials: food, housing, school fees, and healthcare - often more than half goes directly to a family’s basic needs.',
+    stat: '~75%',
+    text: 'About three-quarters of the money families receive is spent on essentials: food, housing, school fees, and healthcare.',
+    source: 'IFAD (UN), 2024',
   },
   {
     stat: 'June 16',
-    text: 'The United Nations marks June 16 as the International Day of Family Remittances, recognizing the contribution migrants make to their families and communities.',
+    text: 'The United Nations marks June 16 as the International Day of Family Remittances, recognizing what these transfers mean to families and communities.',
+    source: 'UN General Assembly, 2018',
   },
   {
     stat: 'Half',
-    text: 'About half of all remittances go to rural areas, where these funds are a vital lifeline for households with the fewest financial options.',
+    text: 'Close to half of all remittances go to rural areas, where these funds are a vital lifeline for households with the fewest financial options.',
+    source: 'IFAD (UN), 2024',
   },
   {
-    stat: '$4B+',
-    text: 'Diaspora remittances are Kenya’s largest single source of foreign exchange - sending home more than the country earns from tea, coffee, or tourism.',
+    stat: '$5B',
+    text: 'About $5 billion was sent to families in Kenya in 2025, making remittances one of the country’s largest sources of foreign currency.',
+    source: 'Central Bank of Kenya, 2025',
+    markets: ['KE'],
   },
   {
-    stat: '~35%',
-    text: 'In Somalia, money sent home by the diaspora is estimated to make up roughly a third of the entire economy - among the highest reliance on remittances anywhere in the world.',
+    stat: '~50%',
+    text: 'About half of all the money sent to families in Kenya from abroad comes from the United States.',
+    source: 'Central Bank of Kenya, 2024',
+    markets: ['US', 'KE'],
+  },
+  {
+    stat: '~22%',
+    text: 'In Somalia, money sent to families - about $2.7 billion - equaled roughly a fifth of the entire economy in 2024.',
+    source: 'Central Bank of Somalia, 2024',
+    markets: ['SO'],
+  },
+  {
+    stat: '73%',
+    text: 'About 73% of Somalis aged 16 and over use mobile money - far more than the roughly 15% who have a bank account.',
+    source: 'World Bank, 2017',
+    markets: ['SO'],
   },
   {
     stat: '2007',
     text: 'East Africa leads the world in mobile money: since Kenya’s M-Pesa launched in 2007, sending and receiving funds by phone has become the everyday way families get support.',
+    source: 'Safaricom, 2007',
+    markets: ['KE'],
   },
   {
-    stat: '$1B+',
-    text: 'Remittances rank among Uganda’s top foreign-exchange earners, with the diaspora sending home over a billion dollars a year - rivaling the country’s coffee exports.',
-  },
-  {
-    stat: '~8%',
-    text: 'Sending money to sub-Saharan Africa is still the most expensive in the world - averaging close to 8% in fees - so every reduction in cost means more reaching families across East Africa.',
+    stat: '$2.5B',
+    text: 'About $2.5 billion was sent to families in Uganda in 2025 - rivaling the country’s coffee exports as a source of foreign exchange.',
+    source: 'Bank of Uganda, 2025',
   },
 ];
 
 export default function RemittanceFact() {
   const [i, setI] = useState(0);
+  const visitorCountry = useVisitorCountry();
+  // Facts for the visitor's market lead; other markets' facts follow the
+  // general ones. Order is fixed until the country is known (no hydration
+  // mismatch), then restarts from the first fact.
+  const facts = useMemo(() => {
+    if (visitorCountry === undefined) return FACTS;
+    const m = marketFor(visitorCountry);
+    const rank = (f: Fact) => (f.markets?.includes(m) ? 0 : f.markets ? 2 : 1);
+    return [...FACTS].sort((a, b) => rank(a) - rank(b));
+  }, [visitorCountry]);
+  useEffect(() => { setI(0); }, [facts]);
 
   useEffect(() => {
     const t = setInterval(() => setI((n) => (n + 1) % FACTS.length), 7000);
     return () => clearInterval(t);
   }, []);
 
-  const fact = FACTS[i];
+  const fact = facts[i];
 
   return (
     <div
@@ -103,7 +150,7 @@ export default function RemittanceFact() {
       </p>
 
       <div style={{ display: 'flex', gap: 6, marginTop: 'clamp(20px,3vw,32px)' }}>
-        {FACTS.map((_, n) => (
+        {facts.map((_, n) => (
           <button
             key={n}
             type="button"
@@ -121,7 +168,7 @@ export default function RemittanceFact() {
           />
         ))}
       </div>
-      <p style={{ marginTop: 14, fontSize: 11, color: 'rgba(255,255,255,.45)' }}>Sources: World Bank, UN IFAD</p>
+      <p key={`src-${i}`} style={{ marginTop: 14, fontSize: 11, color: 'rgba(255,255,255,.55)' }}>Source: {fact.source}</p>
 
       <style>{`@keyframes wdlFactFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}`}</style>
     </div>

@@ -82,13 +82,39 @@ const BUSINESS_TYPES = [
 // Admin correction of the applicant's identity/business fields. The signature
 // block, consent text, and submission metadata are deliberately NOT editable -
 // they are the attested record. Every edit is audited with before/after.
+// Choice lists mirrored from the public form (agent-application-utils.ts), so
+// admin corrections stay within the answers applicants could give.
+export const HOW_FOUND_OPTIONS = [
+  'Advertisement in newspaper / publication', 'Social media (eg Facebook)', 'Word of mouth',
+  'World Direct Link sales representative', 'World Direct Link website', 'Other',
+];
+export const PRODUCT_OPTIONS = ['Money Transmission'];
+export const LANGUAGE_OPTIONS = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
+
 export class UpdateApplicantDto {
+  @IsOptional() @IsIn(['INDIVIDUAL', 'BUSINESS']) applicantType?: string;
   @IsOptional() @IsString() @MaxLength(120) firstName?: string;
   @IsOptional() @IsString() @MaxLength(120) lastName?: string;
   @IsOptional() @IsString() @MaxLength(200) company?: string;
   @IsOptional() @IsEmail() @MaxLength(200) email?: string;
+  @IsOptional() @IsString() @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone?: string;
   @IsOptional() @IsIn(BUSINESS_TYPES) businessType?: string;
   @IsOptional() @IsString() @MaxLength(200) businessTypeOther?: string;
+
+  @IsOptional() @IsIn(HOW_FOUND_OPTIONS) howFound?: string;
+  @IsOptional() @IsString() @MaxLength(200) howFoundOther?: string;
+  @IsOptional() @IsIn(PRODUCT_OPTIONS) productsOffered?: string;
+  @IsOptional() @IsIn(LANGUAGE_OPTIONS) preferredLanguage?: string;
+  @IsOptional() @IsString() @MaxLength(120) preferredLanguageOther?: string;
+  @IsOptional() @IsString() @MaxLength(120) monthlyVolume?: string;
+
+  // Money-transfer history: each yes/no carries a follow-up that only applies on "yes".
+  @IsOptional() @IsBoolean() currentlyProvides?: boolean;
+  @IsOptional() @IsString() @MaxLength(120) currentProvider?: string;
+  @IsOptional() @IsBoolean() providedPast?: boolean;
+  @IsOptional() @IsString() @MaxLength(120) pastProvider?: string;
+  @IsOptional() @IsBoolean() declinedBefore?: boolean;
+  @IsOptional() @IsString() @MaxLength(1000) declinedExplain?: string;
 }
 
 // Selection lists mirrored from the public form (agent-application-utils.ts).
@@ -105,21 +131,4 @@ export class UpdateApplicationDetailsDto {
   @IsOptional() @IsIn(DOLLAR_VOLUME_OPTIONS) anticipatedDollarVolume?: string;
   @IsOptional() @IsIn(LOCATION_COUNT_OPTIONS) totalLocations?: string;
   @IsOptional() @IsString() @MaxLength(2000) comments?: string;
-}
-
-// Multipart fields accompanying the uploaded PDF when sending a document for
-// e-signature. The file itself is handled by the upload interceptor. Numeric
-// placement values arrive as strings and are parsed in the service.
-export class SendDocuSignDto {
-  @IsOptional() @IsString() @MaxLength(200) emailSubject?: string;
-  @IsOptional() @IsString() @MaxLength(200) signerName?: string;
-  @IsOptional() @IsString() @MaxLength(200) signerEmail?: string;
-  // Comma-separated CC email addresses.
-  @IsOptional() @IsString() @MaxLength(1000) cc?: string;
-  @IsOptional() @IsString() @MaxLength(120) anchorString?: string;
-  @IsOptional() @IsString() @MaxLength(10) anchorXOffset?: string;
-  @IsOptional() @IsString() @MaxLength(10) anchorYOffset?: string;
-  @IsOptional() @IsString() @MaxLength(4) page?: string;
-  @IsOptional() @IsString() @MaxLength(6) x?: string;
-  @IsOptional() @IsString() @MaxLength(6) y?: string;
 }

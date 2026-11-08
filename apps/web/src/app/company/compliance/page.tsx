@@ -5,7 +5,6 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('compliance');
   return cmsMetadata(page, {
-    path: '/company/compliance',
     title: 'Compliance & Anti-Money Laundering | World Direct Link',
     description: 'World Direct Link maintains a comprehensive, risk-based BSA/AML compliance program.',
   });
@@ -21,7 +20,7 @@ export default async function CompliancePage() {
       <PageHero
         eyebrow="Compliance"
         title="Compliance & Anti-Money Laundering"
-        subtitle="Compliance you can count on."
+        subtitle="How we meet our federal and state obligations."
       />
 
       <Section>
@@ -64,7 +63,7 @@ export default async function CompliancePage() {
           <Card title="Report or File a Complaint" href="/us/compliance/report">
             One intake for fraud, suspicious activity, transaction issues, refunds, and agent conduct.
           </Card>
-          <Card title="Agent Regulatory Notices" href="/company/compliance/notices">
+          <Card title="Agent Regulatory Notices" href="/us/agents/resources#notices">
             Posting requirements and compliance updates for authorized delegates.
           </Card>
           <Card title="Law Enforcement Requests" href="/company/compliance/law-enforcement">

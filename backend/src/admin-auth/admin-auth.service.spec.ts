@@ -6,6 +6,11 @@ jest.mock('bcrypt', () => ({
   compare: jest.fn(),
   hash: jest.fn().mockResolvedValue('new-hash'),
 }));
+jest.mock('./totp.util', () => ({
+  ...jest.requireActual('./totp.util'),
+  verifyTotp: jest.fn(),
+}));
+import { verifyTotp } from './totp.util';
 import { AdminAuthService } from './admin-auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -19,6 +24,7 @@ describe('AdminAuthService', () => {
   let tokens: { rotate: jest.Mock; issue: jest.Mock; revoke: jest.Mock; revokeAll: jest.Mock };
   let audit: { log: jest.Mock };
   let mail: { sendPasswordReset: jest.Mock };
+  let jwt: { signAsync: jest.Mock; verifyAsync: jest.Mock };
 
   const baseUser = {
     id: 'admin-1',
@@ -54,12 +60,13 @@ describe('AdminAuthService', () => {
     };
     audit = { log: jest.fn().mockResolvedValue(undefined) };
     mail = { sendPasswordReset: jest.fn().mockResolvedValue(undefined) };
+    jwt = { signAsync: jest.fn().mockResolvedValue('access-token'), verifyAsync: jest.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         AdminAuthService,
         { provide: PrismaService, useValue: prisma },
-        { provide: JwtService, useValue: { signAsync: jest.fn().mockResolvedValue('access-token') } },
+        { provide: JwtService, useValue: jwt },
         { provide: AuditService, useValue: audit },
         { provide: MailService, useValue: mail },
         { provide: RefreshTokenService, useValue: tokens },
@@ -74,21 +81,28 @@ describe('AdminAuthService', () => {
   });
 
   describe('login', () => {
-    it('issues tokens and clears lockout on valid credentials', async () => {
-      prisma.adminUser.findUnique.mockResolvedValue(baseUser);
+    it('requires 2FA enrollment (no session) for a valid password without 2FA', async () => {
+      prisma.adminUser.findUnique.mockResolvedValue({ ...baseUser, mfaEnabled: false });
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-      const result = await service.login('admin@wdlc.test', 'correct', undefined, '1.2.3.4', 'ua') as {
-        accessToken: string; refreshToken: string; user: Record<string, unknown>;
-      };
+      const result = await service.login('admin@wdlc.test', 'correct', '1.2.3.4', 'ua');
 
-      expect(result.accessToken).toBe('access-token');
-      expect(result.refreshToken).toBe('raw-refresh');
-      expect(result.user).toEqual({ id: 'admin-1', email: 'admin@wdlc.test', name: 'Admin', role: 'SUPER_ADMIN', mustChangePassword: false, regionalOfficeId: null });
-      expect(prisma.adminUser.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ failedAttempts: 0, lockedUntil: null }) }),
+      expect(result).toEqual({ mfaSetupRequired: true, ticket: 'access-token' });
+      expect(jwt.signAsync).toHaveBeenCalledWith(
+        { sub: 'admin-1', stage: 'enroll' },
+        expect.objectContaining({ audience: 'wdlc-admin-mfa' }),
       );
-      expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'admin.login.success' }));
+      expect(tokens.issue).not.toHaveBeenCalled();
+    });
+
+    it('asks for a code (no session) for a valid password with 2FA on', async () => {
+      prisma.adminUser.findUnique.mockResolvedValue({ ...baseUser, mfaEnabled: true });
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+
+      const result = await service.login('admin@wdlc.test', 'correct');
+
+      expect(result).toEqual({ mfaRequired: true, ticket: 'access-token' });
+      expect(tokens.issue).not.toHaveBeenCalled();
     });
 
     it('rejects and increments failed attempts on a bad password', async () => {
@@ -145,6 +159,61 @@ describe('AdminAuthService', () => {
       expect(prisma.adminUser.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ lockedUntil: expect.any(Date) }) }),
       );
+    });
+  });
+
+  describe('second factor', () => {
+    const enrolled = { ...baseUser, mfaEnabled: true, mfaSecret: 'SECRET' };
+
+    it('issues a session and clears lockout for a valid code', async () => {
+      jwt.verifyAsync.mockResolvedValue({ sub: 'admin-1', stage: 'mfa' });
+      prisma.adminUser.findUnique.mockResolvedValue(enrolled);
+      (verifyTotp as jest.Mock).mockReturnValue(true);
+
+      const result = await service.loginWithCode('ticket', '123456');
+
+      expect(result.refreshToken).toBe('raw-refresh');
+      expect(prisma.adminUser.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ failedAttempts: 0, lockedUntil: null }) }),
+      );
+      expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'admin.login.success' }));
+    });
+
+    it('counts a wrong code toward lockout', async () => {
+      jwt.verifyAsync.mockResolvedValue({ sub: 'admin-1', stage: 'mfa' });
+      prisma.adminUser.findUnique.mockResolvedValue({ ...enrolled, failedAttempts: MAX_FAILED_ATTEMPTS - 1 });
+      (verifyTotp as jest.Mock).mockReturnValue(false);
+
+      await expect(service.loginWithCode('ticket', '000000')).rejects.toThrow(UnauthorizedException);
+      expect(prisma.adminUser.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ lockedUntil: expect.any(Date) }) }),
+      );
+      expect(tokens.issue).not.toHaveBeenCalled();
+    });
+
+    it('rejects an expired or forged ticket', async () => {
+      jwt.verifyAsync.mockRejectedValue(new Error('jwt expired'));
+
+      await expect(service.loginWithCode('bad', '123456')).rejects.toThrow('sign in again');
+    });
+
+    it('rejects an enroll ticket once 2FA is already on', async () => {
+      jwt.verifyAsync.mockResolvedValue({ sub: 'admin-1', stage: 'enroll' });
+      prisma.adminUser.findUnique.mockResolvedValue(enrolled);
+
+      await expect(service.enrollSetup('ticket')).rejects.toThrow(UnauthorizedException);
+      expect(prisma.adminUser.update).not.toHaveBeenCalled();
+    });
+
+    it('turns 2FA on and signs in when enrollment is confirmed', async () => {
+      jwt.verifyAsync.mockResolvedValue({ sub: 'admin-1', stage: 'enroll' });
+      prisma.adminUser.findUnique.mockResolvedValue({ ...baseUser, mfaEnabled: false, mfaSecret: 'SECRET' });
+      (verifyTotp as jest.Mock).mockReturnValue(true);
+
+      const result = await service.enrollConfirm('ticket', '123456');
+
+      expect(prisma.adminUser.update).toHaveBeenCalledWith({ where: { id: 'admin-1' }, data: { mfaEnabled: true } });
+      expect(result.refreshToken).toBe('raw-refresh');
     });
   });
 

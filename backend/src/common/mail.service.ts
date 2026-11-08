@@ -117,24 +117,6 @@ export class MailService {
     }
   }
 
-  sendEmailVerification(to: string, token: string) {
-    const link = `${process.env.PORTAL_BASE_URL || 'http://localhost:3001'}/verify-email?token=${token}`;
-    return this.sendRaw(
-      to,
-      'Verify your World Direct Link account',
-      emailLayout('Verify your email address', `
-        <p>Thank you for registering with <strong>World Direct Link</strong>.</p>
-        <p>Click the button below to verify your email address. This link is valid for <strong>24 hours</strong>.</p>
-        <p style="text-align:center;margin:32px 0">
-          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Verify Email</a>
-        </p>
-        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>
-        <p style="font-size:13px;color:#6b7280">If you did not sign up, you can safely ignore this email.</p>
-      `),
-    );
-  }
-
-  /** Activation credential email - one-time setup link (48h) instead of a password. */
   /** A staff reply to a public form submission (contact / claim / support). */
   sendSubmissionReply(to: string, subject: string, message: string) {
     const safe = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
@@ -150,6 +132,12 @@ export class MailService {
   }
 
   sendPortalWelcome(to: string, token: string, firstName: string, branchCode: string) {
+    // The agent portal is retired (kept on the archive/portal branch). Don't
+    // email agents a link to a site that isn't running.
+    if (process.env.AGENT_PORTAL_ENABLED !== 'true') {
+      this.logger.log(`Agent portal disabled - skipped portal welcome email to ${to}`);
+      return Promise.resolve();
+    }
     const base = process.env.PORTAL_BASE_URL || 'http://localhost:3001';
     const link = `${base}/reset-password?token=${token}&welcome=1`;
     return this.sendRaw(

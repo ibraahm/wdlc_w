@@ -1,4 +1,4 @@
-import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 
 // Fields an agent can edit for their own public locator listing.
 export class UpdateAgentProfileDto {
@@ -40,16 +40,4 @@ export class UpdateAgentProfileDto {
   @IsOptional()
   @IsBoolean()
   showOnMap?: boolean;
-}
-
-// Admin override for an agent listing.
-export class AdminAgentVisibilityDto {
-  @IsOptional()
-  @IsBoolean()
-  showOnMap?: boolean;
-}
-
-export class AdminAgentStatusDto {
-  @IsIn(['PENDING', 'ACTIVE', 'SUSPENDED', 'REJECTED'])
-  status: string;
 }

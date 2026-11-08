@@ -28,14 +28,6 @@ module.exports = {
       autorestart: true,
     },
     {
-      name: 'wdlc-portal',
-      cwd: path.join(root, 'apps/portal'),
-      script: 'npm',
-      args: 'run start',
-      env: { NODE_ENV: 'production' },
-      autorestart: true,
-    },
-    {
       name: 'wdlc-admin',
       cwd: path.join(root, 'apps/admin'),
       script: 'npm',

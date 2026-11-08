@@ -20,6 +20,15 @@ export interface ChallengeResult {
   expiresAt: string;
 }
 
+/** Shown to the public when the quick check fails (forms then load a new question). */
+export const HUMAN_CHECK_FAILED = "The quick check answer wasn't right. We've loaded a new question - please try again.";
+
+// Answers may be typed as words ("eleven"); the sums never exceed 18.
+const NUMBER_WORDS = [
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+];
+
 /** Reject answers submitted faster than a human could read the question. */
 const MIN_SOLVE_MS = 2000;
 /** Wrong guesses allowed per challenge before it is burned. */
@@ -51,20 +60,11 @@ export class HumanVerificationService {
   }
 
   createChallenge(context = 'default'): ChallengeResult {
-    const pick = randomInt(0, 3);
-    const operator: Operator = pick === 0 ? '+' : pick === 1 ? '-' : '×';
-    let left: number;
-    let right: number;
-
-    if (operator === '×') {
-      // Keep multiplication in comfortable mental-math range.
-      left = randomInt(2, 10);
-      right = randomInt(2, 10);
-    } else {
-      left = randomInt(2, 21);
-      right = randomInt(1, 13);
-      if (operator === '-' && right > left) [left, right] = [right, left];
-    }
+    // Easy for anyone: adding two numbers from 1 to 9. Harder sums don't stop
+    // bots; the signed token, minimum solve time, single use and attempt limit do.
+    const operator: Operator = '+';
+    const left = randomInt(1, 10);
+    const right = randomInt(1, 10);
 
     const now = Date.now();
     const payload: ChallengePayload = {
@@ -141,7 +141,10 @@ export class HumanVerificationService {
       return false;
     }
 
-    const normalized = answer.trim();
+    // Forgiving input: "11", " 11.", "eleven".
+    const raw = answer.trim().toLowerCase().replace(/[.,!\s]+$/g, '');
+    const word = NUMBER_WORDS.indexOf(raw);
+    const normalized = word >= 0 ? String(word) : raw;
     if (!/^-?\d+$/.test(normalized)) {
       state.attempts += 1;
       this.seen.set(payload.nonce, state);

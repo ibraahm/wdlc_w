@@ -6,20 +6,25 @@ function apiOrigin() {
 }
 
 const isDev = process.env.NODE_ENV !== 'production';
-const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])].join(' ');
+// The Freshdesk widget loads its script and iframe from Freshworks and calls
+// the Freshdesk API, so those origins are allowed only when it's configured.
+const freshdesk = process.env.NEXT_PUBLIC_FRESHDESK_WIDGET_ID
+  ? ['https://*.freshworks.com', 'https://*.freshdesk.com']
+  : [];
+const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), ...freshdesk].join(' ');
 
+// Fonts (next/font/local) and Leaflet are bundled, so no third-party style or
+// font origins are needed.
 const CSP = [
   "default-src 'self'",
   `script-src ${scriptSrc}`,   // unsafe-inline needed for Next.js inline scripts; tighten with nonces in future
-  // Fonts are self-hosted via next/font (served from /_next/static), so the
-  // Google Fonts origins are no longer needed here.
-  "style-src 'self' 'unsafe-inline' https://unpkg.com",
-  "font-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  ["font-src 'self'", ...freshdesk].join(' '),
   "img-src 'self' data: blob: https:",
-  `connect-src 'self' ${apiOrigin()} https://nominatim.openstreetmap.org https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org`,
+  [`connect-src 'self' ${apiOrigin()} https://nominatim.openstreetmap.org https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org`, ...freshdesk].join(' '),
   // Allow the embedded Google Maps HQ map; without an explicit frame-src it
   // falls back to default-src 'self' and the browser blocks the iframe.
-  "frame-src 'self' https://www.google.com https://maps.google.com",
+  ["frame-src 'self' https://www.google.com https://maps.google.com", ...freshdesk].join(' '),
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -35,25 +40,56 @@ const config = {
   env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
   // The public site is split into a customer site (/us) and a corporate site
   // (/company). Every pre-split URL redirects permanently (301) to its new
-  // home so inbound links, search rankings and CMS-stored menu links carry
-  // over. Specific rules come before wildcard rules.
+  // home, in one hop, so inbound links, search rankings and CMS-stored menu
+  // links carry over. This also folds in the earlier consolidations (services
+  // sub-pages, about/company, news/press, compliance/notices) and the corridor
+  // rename (/send-money/djibouti -> /send-money/usa-to-djibouti). Specific
+  // rules come before wildcard rules.
   async redirects() {
-    const us = ['accessibility', 'agents', 'find-an-agent', 'forms', 'legal', 'privacy', 'send-money', 'services', 'support', 'terms'];
-    const companyRoots = ['about', 'news', 'compliance'];
+    const P = (source, destination) => ({ source, destination, permanent: true });
+    const us = ['accessibility', 'agents', 'find-an-agent', 'forms', 'legal', 'privacy', 'support', 'terms', 'trust'];
     return [
-      { source: '/', destination: '/us', permanent: true },
-      // Consumer-facing compliance pages live on the customer site.
-      { source: '/compliance/fraud', destination: '/us/compliance/fraud', permanent: true },
-      { source: '/compliance/report', destination: '/us/compliance/report', permanent: true },
-      { source: '/licenses', destination: '/company/licenses', permanent: true },
-      ...companyRoots.flatMap((s) => [
-        { source: `/${s}`, destination: `/company/${s}`, permanent: true },
-        { source: `/${s}/:path+`, destination: `/company/${s}/:path+`, permanent: true },
+      P('/', '/us'),
+
+      // Corridors: old single-country slugs normalise to usa-to-<country>,
+      // under /us; everything else under /send-money moves as-is.
+      P('/send-money/:country((?!usa-to-|east-africa$|africa$)[^/]+)', '/us/send-money/usa-to-:country'),
+      P('/us/send-money/:country((?!usa-to-|east-africa$|africa$)[^/]+)', '/us/send-money/usa-to-:country'),
+      P('/send-money', '/us/send-money'),
+      P('/send-money/:path+', '/us/send-money/:path+'),
+
+      // Services: the payout sub-pages were consolidated into /services.
+      P('/services/send-money', '/us/send-money'),
+      P('/us/services/send-money', '/us/send-money'),
+      ...['cash-pickup', 'bank-deposit', 'mobile-wallet'].flatMap((s) => [
+        P(`/services/${s}`, `/us/services#${s}`),
+        P(`/us/services/${s}`, `/us/services#${s}`),
       ]),
-      ...us.flatMap((s) => [
-        { source: `/${s}`, destination: `/us/${s}`, permanent: true },
-        { source: `/${s}/:path+`, destination: `/us/${s}/:path+`, permanent: true },
-      ]),
+      P('/services', '/us/services'),
+      P('/services/:path+', '/us/services/:path+'),
+
+      // Corporate pages, with the earlier consolidations.
+      P('/about/company', '/company/about'),
+      P('/company/about/company', '/company/about'),
+      P('/about', '/company/about'),
+      P('/about/:path+', '/company/about/:path+'),
+      // Must stay a redirect: without it /news/press would be read as an article slug.
+      P('/news/press', '/company/news?type=press'),
+      P('/company/news/press', '/company/news?type=press'),
+      P('/news', '/company/news'),
+      P('/news/:path+', '/company/news/:path+'),
+      P('/licenses', '/company/licenses'),
+      P('/compliance/notices', '/us/agents/resources#notices'),
+      P('/company/compliance/notices', '/us/agents/resources#notices'),
+      // Consumer-facing compliance pages live on the customer site; the
+      // program pages on the corporate site.
+      P('/compliance/fraud', '/us/compliance/fraud'),
+      P('/compliance/report', '/us/compliance/report'),
+      P('/compliance', '/company/compliance'),
+      P('/compliance/:path+', '/company/compliance/:path+'),
+
+      // Everything else a U.S. customer uses.
+      ...us.flatMap((s) => [P(`/${s}`, `/us/${s}`), P(`/${s}/:path+`, `/us/${s}/:path+`)]),
     ];
   },
   async headers() {

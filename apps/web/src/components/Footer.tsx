@@ -1,14 +1,27 @@
 import Link from 'next/link';
-import { footerNav, companyFooterNav, company } from '@/lib/site';
+import { footerNav, companyFooterNav, company, NMLS_RECORD_URL } from '@/lib/site';
 import { getCmsFooterNav } from '@/lib/cms';
+import { getCorridors } from '@/lib/corridors';
+import { getSendMoneyConfig } from '@/lib/send-money-config';
+import { regionCorridors } from '@/lib/regions';
+import { getSocialLinks } from '@/lib/social';
+import { getFeatures, hiddenHrefs } from '@/lib/site-features';
 import type { SiteVariant } from './SiteNav';
 
 export default async function Footer({ variant = 'us' }: { variant?: SiteVariant }) {
   const year = new Date().getFullYear();
   const isCompany = variant === 'company';
   // Customer site: CMS-managed footer columns when present, else the static
-  // defaults. Corporate site: always the static corporate columns.
-  const columns = isCompany ? companyFooterNav : ((await getCmsFooterNav()) ?? footerNav);
+  // defaults. Corporate site: always the static corporate columns. Links to
+  // pages switched off in admin are left out of both.
+  const hidden = hiddenHrefs(await getFeatures());
+  const columns = (isCompany ? companyFooterNav : ((await getCmsFooterNav()) ?? footerNav))
+    .map((col) => ({ ...col, links: col.links.filter((l) => !hidden.has(l.href)) }))
+    .filter((col) => col.links.length > 0);
+  // Links to our key corridors on every customer page (search engines weigh
+  // site-wide internal links). Only shown while the corridor pages are live.
+  const [cfg, corridors, social] = await Promise.all([getSendMoneyConfig(), getCorridors(), getSocialLinks()]);
+  const keyCorridors = !isCompany && cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
 
   return (
     <footer className="footer">
@@ -39,10 +52,31 @@ export default async function Footer({ variant = 'us' }: { variant?: SiteVariant
           ))}
         </div>
 
+        {keyCorridors.length > 0 && (
+          <nav aria-label="Send money to" className="footer-corridors">
+            <span className="footer-col-label">Send money to</span>
+            {keyCorridors.map((c) => (
+              <Link key={c.slug} href={`/us/send-money/${c.slug}`}>{c.name}</Link>
+            ))}
+            <Link href="/us/send-money/east-africa">East Africa</Link>
+            <Link href="/us/send-money/africa">Africa</Link>
+            <Link href="/us/send-money">All countries</Link>
+          </nav>
+        )}
+
+        {social.length > 0 && (
+          <nav aria-label="Follow World Direct Link" className="footer-corridors">
+            <span className="footer-col-label">Follow us</span>
+            {social.map((l) => (
+              <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer me">{l.label}</a>
+            ))}
+          </nav>
+        )}
+
         <div className="footer-bottom">
           <p style={{ margin: 0 }}>
             {company.legalName} · NMLS #{company.nmls} ·{' '}
-            <a href="https://www.nmlsconsumeraccess.org" target="_blank" rel="noopener noreferrer">
+            <a href={NMLS_RECORD_URL} target="_blank" rel="noopener noreferrer">
               Verify on NMLS
             </a>
           </p>

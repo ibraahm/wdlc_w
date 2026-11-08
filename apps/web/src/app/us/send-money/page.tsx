@@ -1,38 +1,67 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Callout, Checklist } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { PORTAL_URL } from '@/lib/site';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods, toWidgetCountries } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
-import { pageTitle } from '@/lib/cms';
+import { groupByRegion, type RegionKey } from '@/lib/regions';
 
 export const metadata: Metadata = {
-  title: pageTitle('Send Money Abroad from the USA | World Direct Link'),
+  title: 'Send Money to Somalia, Kenya, Africa & Worldwide from the USA | World Direct Link',
   description:
-    'Send money from the United States worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.',
+    'Send money from the United States to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.',
   alternates: { canonical: `${SITE_URL}/us/send-money` },
 };
 
-// Group countries by first letter for a scannable directory.
-function groupByLetter<T extends { name: string }>(items: T[]): [string, T[]][] {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const letter = item.name[0]?.toUpperCase() ?? '#';
-    if (!groups.has(letter)) groups.set(letter, []);
-    groups.get(letter)!.push(item);
-  }
-  return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+// Regions with their own landing page (linked from the group heading).
+const REGION_LINKS: Partial<Record<RegionKey, { href: string; label: string }>> = {
+  'east-africa': { href: '/us/send-money/east-africa', label: 'All of East Africa' },
+  africa: { href: '/us/send-money/africa', label: 'All of Africa' },
+};
+
+// How sending works - formerly its own page (/services/send-money, now
+// redirected here). Shown even when the widget/corridor pages are switched off
+// in admin, so the "Send Money" menu link never leads to a 404.
+function HowSendingWorks() {
+  return (
+    <Section muted>
+      <SectionHeading
+        title="How sending works"
+        subtitle="Send money in person at any authorized World Direct Link agent. Bring a valid government-issued photo ID and your recipient's details, and our agent will help you complete the transfer. We accept cash, cashier's check, or personal check (at the agent's discretion)."
+      />
+      <div className="grid gap-8 lg:grid-cols-2">
+        <div>
+          <h3 style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: '14px' }}>What you&apos;ll need</h3>
+          <Checklist
+            items={[
+              'Valid government-issued photo ID',
+              "Recipient's full name and location/contact details",
+              'The amount you wish to send',
+            ]}
+          />
+        </div>
+        <div className="space-y-4">
+          <Callout variant="info">
+            Before you pay, your agent will disclose all fees and the total your recipient will receive.
+          </Callout>
+          <Callout variant="info">
+            Recipients may receive less due to fees charged by the recipient&apos;s bank and foreign taxes, as
+            disclosed on your receipt.
+          </Callout>
+        </div>
+      </div>
+    </Section>
+  );
 }
 
 export default async function SendMoneyHub() {
   const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
-  if (!cfg.enabled) notFound();
+  const enabled = cfg.enabled;
   const widgetCountries = toWidgetCountries(corridors);
-  const groups = groupByLetter(corridors);
+  const groups = groupByRegion(corridors);
 
   const itemListJsonLd = {
     '@context': 'https://schema.org',
@@ -48,7 +77,7 @@ export default async function SendMoneyHub() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(itemListJsonLd) }} />
+      {enabled && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(itemListJsonLd) }} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
         { name: 'Home', path: '/us' },
         { name: 'Send Money', path: '/us/send-money' },
@@ -59,27 +88,42 @@ export default async function SendMoneyHub() {
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
           <div>
             <div className="eyebrow"><span /><p>Money transfer from the USA</p></div>
-            <h1 style={{ marginTop: '12px' }}>Send Money from the USA, Worldwide</h1>
+            <h1 className="page-title">Send Money from the USA, Worldwide</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
-              World Direct Link is a licensed U.S. money transmitter (NMLS 1119263) helping diaspora
-              families send money home since 1999. Choose a destination country to see how your recipient
-              can be paid - cash pickup, bank deposit, or mobile wallet.
+              World Direct Link is a licensed U.S. money transmitter (NMLS 1119263) helping
+              families send money home since 1999.{' '}
+              {enabled
+                ? 'Choose a destination country to see how your recipient can be paid - cash pickup, bank deposit, or mobile wallet.'
+                : 'Visit any authorized agent to start a transfer - cash pickup, bank deposit, or mobile wallet payout.'}
             </p>
           </div>
-          <div className="lg:justify-self-end">
-            <SendMoneyWidget countries={widgetCountries} transferTime={cfg.transferTime} feeNote={cfg.feeNote} appComingSoon={cfg.appComingSoon} />
-          </div>
+          {enabled && (
+            <div className="lg:justify-self-end">
+              <SendMoneyWidget countries={widgetCountries} transferTime={cfg.transferTime} feeNote={cfg.feeNote} />
+            </div>
+          )}
         </div>
       </Section>
 
-      <Section muted>
+      <ProofBar />
+      <HowSendingWorks />
+
+      {enabled && (
+      <Section>
         <SectionHeading title="Countries we send to" subtitle="Pick a country to see payout options and find an agent near you." />
         <div className="space-y-8">
-          {groups.map(([letter, list]) => (
-            <div key={letter}>
-              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--gold)', marginBottom: '12px' }}>{letter}</h2>
+          {groups.map(({ key, label, items }) => (
+            <div key={key}>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--gold)' }}>{label}</h2>
+                {REGION_LINKS[key] && (
+                  <Link href={REGION_LINKS[key]!.href} className="text-sm font-semibold text-primary hover:underline">
+                    {REGION_LINKS[key]!.label} →
+                  </Link>
+                )}
+              </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {list.map((c) => (
+                {items.map((c) => (
                   <Link
                     key={c.slug}
                     href={`/us/send-money/${c.slug}`}
@@ -94,6 +138,7 @@ export default async function SendMoneyHub() {
           ))}
         </div>
       </Section>
+      )}
 
       <CtaBand
         heading="Ready to send money home?"

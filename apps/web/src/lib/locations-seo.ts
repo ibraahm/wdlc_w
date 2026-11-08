@@ -98,7 +98,7 @@ export function locationJsonLd(loc: AgentLocation, canonicalUrl: string) {
     description:
       `World Direct Link, Corp. authorized money-transmission location` +
       `${loc.city ? ` in ${loc.city}${loc.state ? `, ${loc.state}` : ''}` : ''}. ` +
-      `Send money to Somalia, Ethiopia, the Horn of Africa, all of Africa and the Middle East - ` +
+      `Send money to Somalia, Ethiopia, the Horn of Africa, and other countries across Africa and the Middle East - ` +
       `international money transfer, remittance, cash pickup, bank deposit and mobile wallet payout.`,
     url: canonicalUrl,
     telephone: loc.publicPhone || company.tollFree,
@@ -127,7 +127,7 @@ export function networkJsonLd(locations: AgentLocation[], pageUrl: string) {
     description:
       'World Direct Link, Corp. is a licensed money transmitter and FinCEN-registered ' +
       'Money Services Business offering international money transfer and remittance to Somalia, ' +
-      'Ethiopia, the Horn of Africa, all of Africa and the Middle East through a network of ' +
+      'Kenya, East Africa and the Horn of Africa, and other countries across Africa and the Middle East through a network of ' +
       'authorized agent locations across the United States.',
     url: pageUrl,
     telephone: company.tollFree,

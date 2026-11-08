@@ -14,15 +14,17 @@
   --charcoal: #2c2c2c;
   --muted: rgba(44, 44, 44, 0.58);
   --muted-dark: rgba(250, 250, 247, 0.58);
-  --display: var(--font-display), "Cormorant Garamond", Georgia, serif;
-  --body: var(--font-body), "DM Sans", system-ui, sans-serif;
+  --display: var(--font-brand-serif), Georgia, serif;
+  --body: var(--font-brand-sans), system-ui, sans-serif;
   /* Height of the announcement bar when shown (set at runtime), so the fixed
      header and page content shift down instead of being covered. */
   --ann-h: 0px;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* overflow-x: decorative graphics (e.g. the network map arcs) must never make
+   phones scroll sideways; clip, unlike hidden, keeps the sticky header working. */
+html { scroll-behavior: smooth; overflow-x: clip; }
 
 body {
   margin: 0;
@@ -95,7 +97,7 @@ button { cursor: pointer; }
   background: var(--navy);
 }
 .brand {
-  display: flex; flex-direction: column; line-height: 1;
+  display: flex; flex-direction: column; line-height: 1; flex-shrink: 0;
 }
 .brand-main {
   font-family: var(--display);
@@ -108,16 +110,18 @@ button { cursor: pointer; }
   font-size: 0.52rem;
   letter-spacing: 0.28em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .nav-links {
   display: flex; align-items: center;
-  gap: clamp(20px, 3vw, 44px);
+  gap: clamp(16px, 2.4vw, 44px);
 }
 .nav-links a, .nav-cta, .button, .segments button {
   font-size: 0.62rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
+.nav-links a, .nav-cta { white-space: nowrap; }
 .nav-links a {
   color: rgba(250, 250, 247, 0.62);
   transition: color 240ms ease;
@@ -278,6 +282,16 @@ button { cursor: pointer; }
   font-size: clamp(4rem, 8vw, 7.6rem);
 }
 .hero-title span, .hero-title em { display: block; }
+/* Main heading on light-background pages (no dark page hero). */
+.page-title {
+  margin: 12px 0 0;
+  color: var(--navy);
+  font-family: var(--display);
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 1.05;
+}
 em { color: var(--gold); font-style: italic; }
 .hero-copy {
   max-width: 470px; margin: 30px 0 0;
@@ -300,6 +314,8 @@ em { color: var(--gold); font-style: italic; }
   color: rgba(250, 250, 247, 0.78);
 }
 .button-ghost:hover { border-color: rgba(250, 250, 247, 0.72); color: var(--ivory); }
+.button-outline { border-color: var(--navy); color: var(--navy); background: transparent; }
+.button-outline:hover { background: var(--navy); color: var(--ivory); }
 .button-navy {
   background: var(--navy);
   color: var(--ivory);
@@ -623,6 +639,13 @@ input::placeholder, textarea::placeholder { color: rgba(250, 250, 247, 0.4); }
 }
 .footer-links a { transition: color 220ms ease; }
 .footer-links a:hover { color: var(--ivory); }
+.footer-corridors {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px;
+  padding: 22px 0; border-top: 1px solid rgba(250, 250, 247, 0.07);
+}
+.footer-corridors .footer-col-label { margin: 0 6px 0 0; }
+.footer-corridors a { color: rgba(250, 250, 247, 0.5); font-size: 0.84rem; transition: color 220ms ease; }
+.footer-corridors a:hover { color: var(--ivory); }
 .footer-bottom {
   padding-top: 28px;
   display: flex; flex-wrap: wrap; align-items: center;
@@ -646,10 +669,13 @@ input::placeholder, textarea::placeholder { color: rgba(250, 250, 247, 0.4); }
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
-@media (max-width: 980px) {
+/* The full menu needs ~1200px on one line; below that use the menu button. */
+@media (max-width: 1200px) {
   .site-header { grid-template-columns: 1fr auto; }
   .nav-links, .nav-cta { display: none; }
   .menu-button { display: block; }
+}
+@media (max-width: 980px) {
   .split-section, .contact-layout { grid-template-columns: 1fr; }
   .section-head { align-items: start; flex-direction: column; }
   .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -951,6 +977,12 @@ input::placeholder, textarea::placeholder { color: rgba(250, 250, 247, 0.4); }
 @keyframes ann-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ann-pop { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 
+/* Proof bar - verifiable company facts repeated on key pages */
+.proof-bar { background: #fff; border-bottom: 1px solid #e4e9ef; }
+.proof-bar .shell { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 0; padding-top: 12px; padding-bottom: 12px; font-size: 0.8rem; font-weight: 600; color: var(--navy); }
+.proof-bar span::after { content: '·'; margin: 0 10px; color: var(--gold); }
+.proof-bar a { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
+.proof-bar a:hover { color: var(--gold); }
 /* ── Site homepages (/us and /company) ───────────────────────────────────── */
 /* Hero with a task card (customer locator) or a fact column (corporate). Reuses
    .page-hero for the navy band and header clearance; only the grid is new. */

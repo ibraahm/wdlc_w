@@ -31,6 +31,21 @@ const config: Config = {
           800: '#2c2c2c',
           900: '#0b1f3a',
         },
+        // Same idea for blue: Tailwind's bright default blue (buttons, links,
+        // info badges, tab underlines) read as off-brand next to navy/gold, so
+        // the scale is remapped to navy tints.
+        blue: {
+          50: '#eef2f8',
+          100: '#dbe3ef',
+          200: '#b9c7dc',
+          300: '#8ea3c2',
+          400: '#5f7aa0',
+          500: '#3a5781',
+          600: '#1e3a63',
+          700: '#152d50',
+          800: '#0f2442',
+          900: '#0b1f3a',
+        },
       },
       fontFamily: {
         display: ['"Cormorant Garamond"', 'Georgia', 'serif'],

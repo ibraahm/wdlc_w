@@ -1,4 +1,5 @@
 import { Section, PageHero, ButtonOnDark } from '@/components/ui';
+import ProofBar from '@/components/ProofBar';
 import AgentApplicationForm from '@/components/AgentApplicationForm';
 import { getCmsPage, cmsMetadata, getCmsForm, getCmsSetting } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -6,7 +7,6 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('agents/become-an-agent');
   return cmsMetadata(page, {
-    path: '/us/agents/become-an-agent',
     title: 'Become an Agent | World Direct Link',
     description: 'Partner with World Direct Link to offer money transfer services, earn commissions, and serve your community with ongoing support.',
   });
@@ -31,15 +31,7 @@ export default async function BecomeAnAgentPage() {
       >
         <ButtonOnDark href="#apply">Start Your Application</ButtonOnDark>
       </PageHero>
-
-      <div className="bg-[#f8fafc] border-b border-[#e6ebf1]">
-        <div className="mx-auto max-w-6xl px-4 py-3 text-sm text-ink/70">
-          Work at an existing World Direct Link branch?{' '}
-          <a href="/us/agents/teller-application" className="font-semibold text-primary hover:underline">
-            Apply as a teller instead →
-          </a>
-        </div>
-      </div>
+      <ProofBar />
 
       <Section>
         <div className="grid lg:grid-cols-5 gap-10 items-start">
@@ -65,7 +57,7 @@ export default async function BecomeAnAgentPage() {
               <ul className="space-y-3 text-sm text-gray-700">
                 {[
                   { icon: '💰', text: 'Earn commissions on every transfer - no upfront fees' },
-                  { icon: '🏘️', text: 'Serve your community with a trusted brand since 1999' },
+                  { icon: '🏘️', text: 'Serve your community with a licensed money transmitter operating since 1999' },
                   { icon: '🎓', text: 'Setup, marketing, training, and ongoing support included' },
                   { icon: '⚙️', text: 'Simple system - no complex hardware required' },
                   { icon: '📞', text: 'Dedicated onboarding team and ongoing support' },
@@ -82,7 +74,7 @@ export default async function BecomeAnAgentPage() {
               <h3 className="font-bold text-gray-900">Built for local growth</h3>
               <ul className="space-y-2 text-sm text-gray-600">
                 {[
-                  'Your trusted partner since 1999',
+                  'A licensed money transmitter since 1999',
                   'Local service with global payout reach',
                   'Ongoing setup, marketing, and training support',
                   'No upfront investment or fees',
@@ -106,6 +98,12 @@ export default async function BecomeAnAgentPage() {
                 ))}
               </ol>
             </div>
+
+            {/* Kept low-key: business owners were picking this by mistake. */}
+            <p className="text-xs text-gray-500">
+              Already employed at a World Direct Link location? Staff use the{' '}
+              <a href="/us/agents/teller-application" className="underline">teller application</a> (branch code required).
+            </p>
           </div>
 
         </div>

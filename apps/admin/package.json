@@ -10,7 +10,6 @@
     "format": "prettier --write \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
-    "@measured/puck": "^0.20.2",
     "next": "^14.2.35",
     "qrcode": "^1.5.4",
     "react": "^18",

@@ -38,11 +38,9 @@ a deployed, attacker-reachable code path.
 - **next (high)** - already on the latest 14.2.x with security backports.
   `npm audit` only offers `next@16`, a major/breaking upgrade (React 19, App
   Router changes) not justified by these advisories.
-- **postcss (<8.5.10), uuid (<11.1.1 via `@measured/puck`)** - transitive
-  inside `next` and the admin-only Puck editor; fixable only by the same major
-  bumps. The postcss stringify XSS needs attacker-controlled CSS through the
-  build (we don't), and the uuid bounds check only triggers when a `buf` arg
-  is passed (Puck doesn't).
+- **postcss (<8.5.10)** - transitive inside `next`; fixable only by the same
+  major bump. The postcss stringify XSS needs attacker-controlled CSS through
+  the build (we don't).
 
 ## How to re-check
 

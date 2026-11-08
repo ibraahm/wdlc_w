@@ -1,5 +1,5 @@
-import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary } from '@/components/ui';
-import { company, PORTAL_URL } from '@/lib/site';
+import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary, Checklist } from '@/components/ui';
+import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
 
@@ -30,14 +30,14 @@ export default async function AgentResourcesPage() {
 
       <Section muted>
         <div className="rounded-xl border border-gray-200 bg-white p-8 max-w-3xl">
-          <h2 className="text-xl font-semibold text-gray-900">Authenticated resources</h2>
+          <h2 className="text-xl font-semibold text-gray-900">Getting your documents</h2>
           <p className="mt-2 text-gray-600 leading-relaxed">
-            Compliance documents, training materials, and operational forms require an active agent
-            account. Sign in to the Agent Training Portal to access your authenticated resources.
+            Compliance documents, training materials, and operational forms are provided to authorized
+            agents by our compliance team. To request a document, contact compliance.
           </p>
           <div className="mt-6">
-            <ButtonPrimary href={`${PORTAL_URL}/login`} external>
-              Agent Training Portal
+            <ButtonPrimary href={`mailto:${company.emails.compliance}`}>
+              Email Compliance
             </ButtonPrimary>
           </div>
         </div>
@@ -52,6 +52,11 @@ export default async function AgentResourcesPage() {
           <Card title="Recordkeeping and ID requirements quick guide" />
           <Card title="Consumer notice and signage (Agent Certificate)" />
           <Card title="Pre-payment disclosure guidance" />
+          <Card title="Hiring a teller">
+            New staff at your location apply through the{' '}
+            <a href="/us/agents/teller-application" className="text-primary hover:underline">teller application</a>.
+            Give them your branch code.
+          </Card>
           <Card title="Returned check reporting">
             Report returned checks to{' '}
             <a href={`mailto:${company.emails.returns}`} className="text-primary hover:underline">
@@ -62,7 +67,27 @@ export default async function AgentResourcesPage() {
         </div>
       </Section>
 
+      {/* Formerly /compliance/notices (now redirected here, to #notices). */}
       <Section muted>
+        <div id="notices" className="scroll-mt-28" />
+        <SectionHeading
+          title="Regulatory notices for agents"
+          subtitle="Posting requirements and updates for authorized World Direct Link agents. Full documents are available from our compliance team."
+        />
+        <div className="max-w-2xl">
+          <Checklist
+            items={[
+              'Required consumer notice and Agent Certificate posting guidance',
+              'State-specific recordkeeping and reporting notices (e.g., Arizona thresholds)',
+              'Pre-payment disclosure requirements (Dodd-Frank §1073 / EFTA)',
+              'Updates to OFAC screening and reporting procedures',
+              'Annual training and independent review reminders',
+            ]}
+          />
+        </div>
+      </Section>
+
+      <Section>
         <Callout variant="info">
           Compliance questions?{' '}
           <a href={`mailto:${company.emails.compliance}`} className="font-medium hover:underline">

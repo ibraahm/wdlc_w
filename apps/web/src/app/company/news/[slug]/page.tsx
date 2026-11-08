@@ -38,7 +38,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
   if (!post) notFound();
 
   const isPress = post.category === 'PRESS';
-  const backHref = isPress ? '/company/news/press' : '/company/news';
+  const backHref = isPress ? '/company/news?type=press' : '/company/news';
   const backLabel = isPress ? 'Press Releases' : 'Newsroom';
   const url = `${SITE_URL}/company/news/${post.slug}`;
 

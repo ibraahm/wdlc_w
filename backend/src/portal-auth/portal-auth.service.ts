@@ -1,14 +1,13 @@
 import {
   Injectable,
   UnauthorizedException,
-  ConflictException,
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { OAuth2Client } from 'google-auth-library';
-import { addHours, addMinutes } from 'date-fns';
+import { addMinutes } from 'date-fns';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
@@ -20,12 +19,11 @@ import {
   BCRYPT_ROUNDS,
   AGENT_AT_EXPIRES,
   AGENT_RT_DAYS,
-  EMAIL_VERIFY_HOURS,
   PASSWORD_RESET_MINUTES,
   JWT_ISSUER,
   JWT_AUDIENCE_AGENT,
 } from '../common/security.constants';
-import { AgentSignupDto, AgentChangePasswordDto } from './dto/portal-auth.dto';
+import { AgentChangePasswordDto } from './dto/portal-auth.dto';
 
 const OWNER_KEY = 'agentId';
 const agentSecret = () => process.env.AGENT_JWT_SECRET || process.env.JWT_SECRET;
@@ -55,38 +53,6 @@ export class PortalAuthService {
     return this.prisma.agentRefreshToken;
   }
 
-  // ── Signup ──────────────────────────────────────────────────────────────────
-  async signup(dto: AgentSignupDto, ip?: string, ua?: string) {
-    const existing = await this.prisma.agentUser.findUnique({ where: { email: dto.email } });
-    if (existing) throw new ConflictException('An account with this email already exists');
-
-    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
-    const verifyRaw = generateToken(32);
-
-    const agent = await this.prisma.agentUser.create({
-      data: {
-        email: dto.email,
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        phone: dto.phone,
-        passwordHash,
-        emailVerifyToken: hashToken(verifyRaw),
-        emailVerifyExpiry: addHours(new Date(), EMAIL_VERIFY_HOURS),
-        active: false,
-        emailVerified: false,
-        status: 'PENDING',
-      },
-    });
-
-    void this.mail.sendEmailVerification(dto.email, verifyRaw);
-    await this.audit.log({ action: 'agent.signup', agentId: agent.id, ip, userAgent: ua });
-    return {
-      ok: true,
-      message: 'Account created. Check your email to verify before signing in.',
-      agent: safeAgent(agent),
-    };
-  }
-
   // ── Email verification ────────────────────────────────────────────────────────
   async verifyEmail(token: string) {
     const agent = await this.prisma.agentUser.findUnique({ where: { emailVerifyToken: hashToken(token) } });
@@ -100,20 +66,6 @@ export class PortalAuthService {
     });
     await this.audit.log({ action: 'agent.email_verified', agentId: agent.id });
     return { ok: true, message: 'Email verified - you can now sign in.' };
-  }
-
-  async resendVerification(email: string) {
-    const agent = await this.prisma.agentUser.findUnique({ where: { email } });
-    if (!agent || agent.emailVerified) return { ok: true }; // don't reveal account existence
-
-    const verifyRaw = generateToken(32);
-    await this.prisma.agentUser.update({
-      where: { id: agent.id },
-      data: { emailVerifyToken: hashToken(verifyRaw), emailVerifyExpiry: addHours(new Date(), EMAIL_VERIFY_HOURS) },
-    });
-    void this.mail.sendEmailVerification(email, verifyRaw);
-    await this.audit.log({ action: 'agent.verify_resent', agentId: agent.id });
-    return { ok: true };
   }
 
   // ── Login ──────────────────────────────────────────────────────────────────
@@ -304,9 +256,5 @@ export class PortalAuthService {
   // ── Login history ─────────────────────────────────────────────────────────────
   private logHistory(agentId: string, ip?: string, ua?: string, success = true, failReason?: string) {
     return this.prisma.agentLoginHistory.create({ data: { agentId, ip, userAgent: ua, success, failReason } });
-  }
-
-  getLoginHistory(agentId: string) {
-    return this.prisma.agentLoginHistory.findMany({ where: { agentId }, orderBy: { createdAt: 'desc' }, take: 50 });
   }
 }

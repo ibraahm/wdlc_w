@@ -16,8 +16,8 @@ import type { Request } from 'express';
 import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { FormService } from './form.service';
-import { CreateFormDto, UpdateFormDto, SubmitFormDto, SetSubmissionStatusDto, SubmissionNoteDto, SubmissionReplyDto } from './dto/form.dto';
-import { HumanVerificationService } from '../common/human-verification.service';
+import { SubmitFormDto, SetSubmissionStatusDto, SubmissionNoteDto, SubmissionReplyDto } from './dto/form.dto';
+import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
@@ -32,47 +32,11 @@ export class FormController {
     private humanVerification: HumanVerificationService,
   ) {}
 
-  // ── Admin: list / read ────────────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
-  @Get()
-  list() {
-    return this.forms.listAll();
-  }
-
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
-  @Get('id/:id')
-  getById(@Param('id') id: string) {
-    return this.forms.getById(id);
-  }
-
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
-  @Get('id/:id/submissions')
-  submissions(@Param('id') id: string, @Query('archived') archived?: string) {
-    return this.forms.listSubmissions(id, archived === 'true');
-  }
-
+  // ── Admin: submissions inbox ───────────────────────────────────────────────
   @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
   @Get('all-submissions')
   allSubmissions(@Query('archived') archived?: string) {
     return this.forms.listAllSubmissions(archived === 'true');
-  }
-
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
-  @Post()
-  create(@Body() dto: CreateFormDto, @CurrentUser() user: AuthUser) {
-    return this.forms.create(dto, user.id);
-  }
-
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
-  @Patch('id/:id')
-  update(@Param('id') id: string, @Body() dto: UpdateFormDto, @CurrentUser() user: AuthUser) {
-    return this.forms.update(id, dto, user.id);
-  }
-
-  @Roles('SUPER_ADMIN', 'MANAGER')
-  @Delete('id/:id')
-  remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    return this.forms.remove(id, user.id);
   }
 
   @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
@@ -134,7 +98,7 @@ export class FormController {
     if (form.recaptcha !== false) {
       const ok = this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, action);
       if (!ok) {
-        throw new BadRequestException('Security check failed. Please try again.');
+        throw new BadRequestException(HUMAN_CHECK_FAILED);
       }
     }
 

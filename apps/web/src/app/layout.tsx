@@ -1,53 +1,55 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { Cormorant_Garamond, DM_Sans } from 'next/font/google';
 import Script from 'next/script';
-import MaintenanceScreen from '@/components/MaintenanceScreen';
 import VisitBeacon from '@/components/VisitBeacon';
+import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
 import { company } from '@/lib/site';
 import { getCmsSetting } from '@/lib/cms';
+import localFont from 'next/font/local';
 
-// Self-hosted via next/font: fonts are fetched and inlined at build time, so
-// there are no render-blocking round-trips to fonts.googleapis.com on first
-// paint and no font-swap layout shift. The CSS variables feed --display/--body
-// in globals.css (which keep the literal family names as a fallback).
-const displayFont = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['300', '400'],
-  style: ['normal', 'italic'],
-  variable: '--font-display',
+// Self-hosted brand fonts (latin subset, OFL - licenses in src/fonts): no
+// request to Google, preloaded, and size-adjusted fallbacks so text doesn't
+// shift when they load. Exposed as --font-brand-serif/-sans for --display / --body.
+const display = localFont({
+  src: [
+    { path: '../fonts/cormorant-garamond-latin-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: '../fonts/cormorant-garamond-latin-300-italic.woff2', weight: '300', style: 'italic' },
+    { path: '../fonts/cormorant-garamond-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/cormorant-garamond-latin-400-italic.woff2', weight: '400', style: 'italic' },
+  ],
+  variable: '--font-brand-serif',
   display: 'swap',
+  fallback: ['Georgia', 'serif'],
 });
-const bodyFont = DM_Sans({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
-  variable: '--font-body',
+const body = localFont({
+  src: [
+    { path: '../fonts/dm-sans-latin-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: '../fonts/dm-sans-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/dm-sans-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: '../fonts/dm-sans-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
+  variable: '--font-brand-sans',
   display: 'swap',
+  fallback: ['system-ui', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: `${company.legalName} - ${company.tagline}`,
-    template: `%s | ${company.shortName}`,
-  },
+  // No title template: every page title already ends with the brand.
+  title: `${company.legalName} - ${company.tagline}`,
   description:
-    'World Direct Link, Corp. is a licensed money transmitter serving immigrant, refugee, and diaspora families with fast, affordable, and reliable money transfers since 1999.',
+    'World Direct Link, Corp. is a licensed U.S. money transmitter (NMLS 1119263) helping customers support their families abroad since 1999.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com'),
   openGraph: { siteName: company.legalName, type: 'website' },
   // The file-based opengraph-image is auto-used for both og:image and
   // twitter:image; this sets the large-image card type for X/Twitter shares.
-  // Deliberately no title/description here: Next merges this object down into
-  // every page, so a fixed title would make every page's card read as the
-  // generic company name instead of the page's own title.
+  // No title/description here: Next merges this object down into every page,
+  // so a fixed title would make every page's card read as the company name.
   twitter: { card: 'summary_large_image' },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // When maintenance mode is on, replace the whole site with the notice.
-  const maintenance = await getCmsSetting<unknown>('maintenanceMode', false);
-  const maintenanceOn = maintenance === true || maintenance === 'true';
-
+  // Maintenance mode is handled by middleware.ts (with a team unlock).
   // Admin-controlled site notices (up to 3). Prefer the new `announcements`
   // array; fall back to the legacy single `announcement` object.
   const parse = (raw: unknown): unknown => {
@@ -64,12 +66,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
 
+  const freshdeskWidgetId = process.env.NEXT_PUBLIC_FRESHDESK_WIDGET_ID;
+
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        {maintenanceOn ? (
-          <MaintenanceScreen />
-        ) : (
         <>
         {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
@@ -77,6 +78,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               /company), each with its own navigation. */}
           {children}
           <VisitBeacon />
+          {freshdeskWidgetId && (
+            <>
+              <Script id="freshdesk-widget-settings" strategy="afterInteractive">{`
+window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
+!function(){if("function"!=typeof window.FreshworksWidget){var n=function(){n.q.push(arguments)};n.q=[],window.FreshworksWidget=n}}()
+              `}</Script>
+              <Script
+                id="freshdesk-widget"
+                src={`https://widget.freshworks.com/widgets/${freshdeskWidgetId}.js`}
+                strategy="lazyOnload"
+              />
+            </>
+          )}
         <Script id="design-effects" strategy="afterInteractive">{`
 (function () {
   var header = document.querySelector('[data-header]');
@@ -168,7 +182,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 })();
         `}</Script>
         </>
-        )}
+        <MaintenanceViewingBar />
       </body>
     </html>
   );

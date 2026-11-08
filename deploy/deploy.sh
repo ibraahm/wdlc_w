@@ -82,7 +82,7 @@ npm install
 #
 # Set KEEP_APPS_RUNNING=1 to skip this (e.g. if the server has ample RAM/swap
 # and you want a zero-downtime build).
-BUILD_APPS="wdlc-web wdlc-portal wdlc-admin"
+BUILD_APPS="wdlc-web wdlc-admin"
 BUILD_OK=0
 if [ "${KEEP_APPS_RUNNING:-0}" != "1" ]; then
   echo "==> Freeing memory for the build: stopping $BUILD_APPS (API stays up)"
@@ -106,7 +106,6 @@ fi
 # Build one app at a time so only one Next build holds memory at once.
 npm run build --prefix backend
 npm run build --workspace apps/web
-npm run build --workspace apps/portal
 npm run build --workspace apps/admin
 BUILD_OK=1
 
@@ -116,10 +115,21 @@ BUILD_OK=1
 # the nightly cron. Only rows whose status changed are written.
 npm run backfill:dd --prefix backend \
   || echo "WARNING: DD status backfill failed - the nightly cron will recompute. Continuing."
+# One-time menu cleanup after the Oct 2026 page consolidation (no-op once applied).
+npm run nav:consolidate --prefix backend \
+  || echo "WARNING: menu consolidation failed - menus still work via redirects. Continuing."
+npm run content:cleanup --prefix backend \
+  || echo "WARNING: content cleanup failed - only page descriptions are affected. Continuing."
+# One-time: ten News & Press drafts for review (never published automatically).
+npm run news:drafts --prefix backend \
+  || echo "WARNING: adding news drafts failed. Continuing."
 
 # ── 4. Restart (only reached when every build above succeeded) ───────────────
 # Restarts the API and brings the frontends (stopped for the build) back up.
-pm2 restart wdlc-api wdlc-web wdlc-portal wdlc-admin
+pm2 restart wdlc-api wdlc-web wdlc-admin
+# The agent portal was retired (kept on the archive/portal branch); remove its
+# process from servers that still have it so it stops holding memory.
+pm2 delete wdlc-portal >/dev/null 2>&1 || true
 pm2 save
 trap - EXIT   # builds + restart succeeded; drop the failure-recovery trap
 

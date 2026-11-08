@@ -8,7 +8,7 @@ import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TellersService } from './tellers.service';
-import { HumanVerificationService } from '../common/human-verification.service';
+import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
 
 class SubmitTellerDto {
   @Matches(/^[a-z0-9]{6}$/, { message: 'Branch code must be 6 lowercase letters/digits (ask your agent)' })
@@ -44,7 +44,7 @@ export class TellersPublicController {
   @Post('apply')
   async apply(@Body() dto: SubmitTellerDto, @Req() req: Request) {
     if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'teller_application'))
-      throw new ForbiddenException('Security check failed. Please answer the verification question.');
+      throw new ForbiddenException(HUMAN_CHECK_FAILED);
     if (!dto.signatureConsent) throw new ForbiddenException('Consent to the background check is required.');
     const { humanVerificationToken: _t, humanVerificationAnswer: _a, ...data } = dto;
     // TEMP DIAGNOSTIC (SIGNER_METADATA_DEBUG): confirm what IP/UA actually get

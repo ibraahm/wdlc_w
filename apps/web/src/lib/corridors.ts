@@ -1,6 +1,6 @@
 import { getCmsNetworkCountries, type CmsNetworkCountry } from './cms';
 import { SITE_URL } from './locations-seo';
-import { countryFacts, isOriginCountry } from './country-facts';
+import { countryFacts, displayCountryName, isOriginCountry } from './country-facts';
 
 // ── Corridor SEO model ───────────────────────────────────────────────────────
 // "Corridor" = USA → destination country. One indexable page per country,
@@ -11,6 +11,10 @@ import { countryFacts, isOriginCountry } from './country-facts';
 // methods, not quotes.
 
 export type Corridor = CmsNetworkCountry & { slug: string };
+
+// Every corridor URL names both ends: /send-money/usa-to-djibouti.
+export const ORIGIN_SLUG = 'usa';
+const SLUG_PREFIX = `${ORIGIN_SLUG}-to-`;
 
 /** URL-safe slug for a country name, e.g. "Côte d'Ivoire" → "cote-divoire". */
 export function countrySlug(name: string): string {
@@ -38,6 +42,24 @@ export const PAYOUT_BLURB: Record<string, string> = {
   'Bank Deposit': 'Funds are deposited directly into your recipient’s bank account.',
 };
 
+// What the recipient should have ready for each payout method. Kept general -
+// the payout partner may ask for more, and the agent confirms the details.
+export const RECIPIENT_NEEDS: Record<string, string[]> = {
+  'Cash Pickup': [
+    'A valid government-issued photo ID',
+    'The transfer reference number you were given',
+    'The sender’s full name and the expected amount',
+  ],
+  'Mobile Wallet': [
+    'An active mobile money account in their own name',
+    'The phone number linked to that account - give it to the agent exactly',
+  ],
+  'Bank Deposit': [
+    'The account holder’s full name, exactly as the bank has it',
+    'The bank name and account number (and branch, where the bank requires it)',
+  ],
+};
+
 export function payoutLabel(type: string): string {
   return PAYOUT_LABELS[type] ?? type;
 }
@@ -45,6 +67,39 @@ export function payoutLabel(type: string): string {
 /** De-duplicated, friendly payout labels available for a country. */
 export function payoutMethods(country: Pick<CmsNetworkCountry, 'payoutTypes'>): string[] {
   return Array.from(new Set((country.payoutTypes ?? []).map(payoutLabel)));
+}
+
+/** The admin-entered payout partner(s) behind one payout method, if any. */
+export function payoutPartner(c: Pick<CmsNetworkCountry, 'payoutDetails'>, method: string): string | null {
+  const d = c.payoutDetails ?? {};
+  const value =
+    method === 'Cash Pickup' ? d.cashPartner
+    : method === 'Bank Deposit' ? d.bankName
+    : method === 'Mobile Wallet' ? (d.mobileMoney ?? []).join(', ')
+    : undefined;
+  return value && value.trim() ? value.trim() : null;
+}
+
+/** Payout methods with their partner when known, e.g. "Cash Pickup (Dahabshiil)". */
+export function payoutMethodsWithPartners(c: Corridor): string[] {
+  return payoutMethods(c).map((m) => {
+    const partner = payoutPartner(c, m);
+    return partner ? `${m} (${partner})` : m;
+  });
+}
+
+/**
+ * Sibling corridors for internal linking: same region first, then the
+ * countries that follow this one alphabetically (wrapping), so every
+ * corridor gets inbound links instead of only the first few of the alphabet.
+ */
+export function relatedCorridors(c: Corridor, all: Corridor[], limit = 12): Corridor[] {
+  const region = countryFacts(c.name)?.region;
+  const idx = all.findIndex((x) => x.slug === c.slug);
+  const rotated = [...all.slice(idx + 1), ...all.slice(0, Math.max(idx, 0))];
+  const sameRegion = region ? rotated.filter((x) => countryFacts(x.name)?.region === region) : [];
+  const rest = rotated.filter((x) => !sameRegion.includes(x));
+  return [...sameRegion, ...rest].slice(0, limit);
 }
 
 /** All active corridors, alphabetized, each with a slug. */
@@ -55,18 +110,21 @@ export async function getCorridors(): Promise<Corridor[]> {
     if (c.active === false) continue;
     // The USA is the origin, not a destination - never a corridor.
     if (isOriginCountry(c.name)) continue;
-    const slug = countrySlug(c.name);
+    const country = countrySlug(c.name);
     // The network map is admin-editable, so two country names could slugify
     // to the same string (e.g. "Congo" and "Congo."). Keep the first so a
     // collision can never emit a duplicate static param or shadow a route.
-    if (slug && !bySlug.has(slug)) bySlug.set(slug, { ...c, slug });
+    const slug = `${SLUG_PREFIX}${country}`;
+    // The slug comes from the name as stored (so existing URLs never change);
+    // pages show the everyday name ("DR Congo", not "Congo, the Democratic…").
+    if (country && !bySlug.has(slug)) bySlug.set(slug, { ...c, name: displayCountryName(c.name), slug });
   }
   return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Admin-authored free-text overview for a corridor, if set on the network map. */
 export function corridorOverview(c: Corridor): string | null {
-  const raw = (c.payoutDetails as { overview?: string } | undefined)?.overview;
+  const raw = c.payoutDetails?.overview;
   return raw && raw.trim() ? raw.trim() : null;
 }
 
@@ -75,7 +133,7 @@ export function toWidgetCountries(corridors: Corridor[]) {
   return corridors.map((c) => {
     const f = countryFacts(c.name);
     // Payout is USD unless the network map sets a per-corridor override.
-    const payoutCurrency = (c.payoutDetails as { payoutCurrency?: string } | undefined)?.payoutCurrency;
+    const payoutCurrency = c.payoutDetails?.payoutCurrency;
     return {
       name: c.name,
       slug: c.slug,
@@ -117,7 +175,7 @@ export function corridorJsonLd(c: Corridor) {
       '@type': 'ServiceChannel',
       serviceUrl: `${SITE_URL}/us/send-money/${c.slug}`,
     },
-    description: `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter. Payout by ${methods.join(', ')}.`,
+    description: `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter. Payout by ${payoutMethodsWithPartners(c).join(', ')}.`,
   };
 }
 
@@ -134,18 +192,27 @@ export function corridorFaqJsonLd(c: Corridor, faqs: { q: string; a: string }[])
   };
 }
 
-export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
-  const methods = payoutMethods(c);
+// `requirements` adds the what-to-bring FAQs (switchable in admin).
+export function corridorFaqs(c: Corridor, requirements = true): { q: string; a: string }[] {
+  const methods = payoutMethodsWithPartners(c);
   const facts = countryFacts(c.name);
   return [
     {
       q: `How can I send money from the USA to ${c.name}?`,
-      a: `Visit an authorized World Direct Link agent location in the United States to send money to ${c.name}. World Direct Link is a licensed U.S. money transmitter (NMLS ID 1119263) serving diaspora communities since 1999.`,
+      a: `Visit an authorized World Direct Link agent location in the United States to send money to ${c.name}. World Direct Link is a licensed U.S. money transmitter (NMLS ID 1119263) serving families since 1999.`,
     },
     {
       q: `How is money received in ${c.name}?`,
       a: `Recipients in ${c.name} can receive funds by ${methods.join(', ')}, depending on the payout partner in that market.`,
     },
+    ...(requirements ? [{
+      q: `What do I need to send money to ${c.name}?`,
+      a: `Bring a valid government-issued photo ID, your recipient's full name as it appears on their ID, and their phone number or bank details depending on how they will be paid. Your agent will confirm anything else that is needed.`,
+    },
+    {
+      q: `What does my recipient in ${c.name} need to collect the money?`,
+      a: `For cash pickup, a valid photo ID and the transfer reference number. For mobile wallet payout, an active mobile money account in their name. For bank deposit, the account details must match the account holder's name. The payout partner may ask for more in some cases.`,
+    }] : []),
     ...(facts
       ? [{
           q: `What currency is used in ${c.name}?`,
@@ -158,7 +225,7 @@ export function corridorFaqs(c: Corridor): { q: string; a: string }[] {
     },
     {
       q: `Can I become a World Direct Link agent for the ${c.name} corridor?`,
-      a: `Yes. Businesses serving the ${c.name} diaspora can apply to become an authorized World Direct Link agent and offer money transfer services to their community.`,
+      a: `Yes. Businesses can apply to become an authorized World Direct Link agent and offer money transfers to ${c.name} and our other destinations to their customers.`,
     },
   ];
 }

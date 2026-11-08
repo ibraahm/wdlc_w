@@ -36,41 +36,41 @@ export type Setting = {
 // Auth
 // ---------------------------------------------------------------------------
 
-export type LoginOutcome = AuthResult | { mfaRequired: true };
+// A correct password (or Google sign-in) never yields a session directly: 2FA is
+// mandatory, so the backend returns a short-lived ticket for the code step, or
+// for enrollment if the admin hasn't set up an authenticator yet.
+export type MfaStepUp = { mfaRequired: true; ticket: string } | { mfaSetupRequired: true; ticket: string };
 
-export async function apiLogin(
-  email: string,
-  password: string,
-  opts?: HumanVerification & { code?: string },
-): Promise<LoginOutcome> {
-  const res = await fetch(`${API}/admin/auth/login`, {
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, ...opts }),
+    body: JSON.stringify(body),
   });
-  return handleResponse<LoginOutcome>(res);
+  return handleResponse<T>(res);
+}
+
+export function apiLogin(email: string, password: string, opts?: HumanVerification): Promise<MfaStepUp> {
+  return postJson('/admin/auth/login', { email, password, ...opts });
+}
+
+export function apiLoginMfa(ticket: string, code: string): Promise<AuthResult> {
+  return postJson('/admin/auth/login/mfa', { ticket, code });
 }
 
 export type MfaSetup = { secret: string; otpauthUrl: string };
 
+export function apiEnrollSetup(ticket: string): Promise<MfaSetup> {
+  return postJson('/admin/auth/login/enroll/setup', { ticket });
+}
+
+export function apiEnrollConfirm(ticket: string, code: string): Promise<AuthResult> {
+  return postJson('/admin/auth/login/enroll/confirm', { ticket, code });
+}
+
 export async function apiGetMfaStatus(accessToken: string): Promise<{ enabled: boolean }> {
   const res = await authFetch('/admin/auth/2fa/status', accessToken);
   return handleResponse<{ enabled: boolean }>(res);
-}
-
-export async function apiSetupMfa(accessToken: string): Promise<MfaSetup> {
-  const res = await authFetch('/admin/auth/2fa/setup', accessToken, { method: 'POST' });
-  return handleResponse<MfaSetup>(res);
-}
-
-export async function apiEnableMfa(accessToken: string, code: string): Promise<{ ok: boolean }> {
-  const res = await authFetch('/admin/auth/2fa/enable', accessToken, { method: 'POST', body: JSON.stringify({ code }) });
-  return handleResponse<{ ok: boolean }>(res);
-}
-
-export async function apiDisableMfa(accessToken: string, code: string): Promise<{ ok: boolean }> {
-  const res = await authFetch('/admin/auth/2fa/disable', accessToken, { method: 'POST', body: JSON.stringify({ code }) });
-  return handleResponse<{ ok: boolean }>(res);
 }
 
 export async function apiRefresh(refreshToken: string): Promise<AuthResult> {
@@ -132,27 +132,9 @@ export async function apiListUsers(accessToken: string): Promise<AdminUser[]> {
   return handleResponse<AdminUser[]>(res);
 }
 
-export async function apiCreateUser(
-  accessToken: string,
-  data: { email: string; name: string; password: string; role?: string; regionalOfficeId?: string },
-): Promise<AdminUser> {
-  const res = await authFetch('/admin/auth/users', accessToken, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-  return handleResponse<AdminUser>(res);
-}
-
-export async function apiSetUserRegion(
-  accessToken: string,
-  id: string,
-  regionalOfficeId: string | null,
-): Promise<{ id: string; regionalOfficeId: string | null }> {
-  const res = await authFetch(`/admin/auth/users/${id}/region`, accessToken, {
-    method: 'PATCH',
-    body: JSON.stringify({ regionalOfficeId }),
-  });
-  return handleResponse(res);
+export async function apiResetUserMfa(accessToken: string, id: string): Promise<{ ok: boolean }> {
+  const res = await authFetch(`/admin/auth/users/${id}/reset-2fa`, accessToken, { method: 'POST' });
+  return handleResponse<{ ok: boolean }>(res);
 }
 
 export async function apiSetUserActive(
@@ -193,30 +175,6 @@ export async function apiListAgents(accessToken: string): Promise<AdminAgent[]> 
   return handleResponse<AdminAgent[]>(res);
 }
 
-export async function apiSetAgentStatus(
-  accessToken: string,
-  id: string,
-  status: string,
-): Promise<{ id: string; status: string; showOnMap: boolean }> {
-  const res = await authFetch(`/admin/agents/${id}/status`, accessToken, {
-    method: 'PATCH',
-    body: JSON.stringify({ status }),
-  });
-  return handleResponse(res);
-}
-
-export async function apiSetAgentVisibility(
-  accessToken: string,
-  id: string,
-  showOnMap: boolean,
-): Promise<{ id: string; status: string; showOnMap: boolean }> {
-  const res = await authFetch(`/admin/agents/${id}/visibility`, accessToken, {
-    method: 'PATCH',
-    body: JSON.stringify({ showOnMap }),
-  });
-  return handleResponse(res);
-}
-
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -235,11 +193,6 @@ export async function apiSetSetting(
     method: 'PUT',
     body: JSON.stringify({ value }),
   });
-  await handleResponse<void>(res);
-}
-
-export async function apiDeleteSetting(accessToken: string, key: string): Promise<void> {
-  const res = await authFetch(`/cms/settings/${key}`, accessToken, { method: 'DELETE' });
   await handleResponse<void>(res);
 }
 
@@ -467,8 +420,14 @@ export async function apiForceDeleteApplication(accessToken: string, id: string)
 }
 
 export type ApplicantFields = {
+  applicantType?: string;
   firstName?: string; lastName?: string; company?: string;
-  email?: string; businessType?: string; businessTypeOther?: string;
+  email?: string; businessPhone?: string; businessType?: string; businessTypeOther?: string;
+  howFound?: string; howFoundOther?: string; productsOffered?: string;
+  preferredLanguage?: string; preferredLanguageOther?: string; monthlyVolume?: string;
+  currentlyProvides?: boolean; currentProvider?: string;
+  providedPast?: boolean; pastProvider?: string;
+  declinedBefore?: boolean; declinedExplain?: string;
 };
 
 export async function apiUpdateApplicant(
@@ -527,20 +486,6 @@ export type SystemStatus = {
 export async function apiGetSystemStatus(accessToken: string): Promise<SystemStatus> {
   const res = await authFetch('/admin/system/status', accessToken);
   return handleResponse<SystemStatus>(res);
-}
-
-// Multipart send - do NOT set Content-Type; the runtime adds the boundary.
-export async function apiSendApplicationDocuSign(
-  accessToken: string,
-  id: string,
-  form: FormData,
-): Promise<{ envelopeId: string }> {
-  const res = await fetch(`${API}/admin/agent-applications/${id}/docusign`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-    body: form,
-  });
-  return handleResponse<{ envelopeId: string }>(res);
 }
 
 export async function apiSetApplicationStatus(
@@ -655,6 +600,7 @@ export type PayoutDetails = {
   mobileMoney?: string[];
   cashPartner?: string;
   bankName?: string;
+  overview?: string;
 };
 
 export type NetworkCountry = {
@@ -815,13 +761,6 @@ export async function apiUpdateDDSignature(
 export async function apiDeleteDDSignature(accessToken: string, sigId: string): Promise<void> {
   const res = await authFetch(`/admin/agent-dd/signatures/${sigId}`, accessToken, { method: 'DELETE' });
   await handleResponse<void>(res);
-}
-
-export async function apiGetDocuSignConfig(
-  accessToken: string,
-): Promise<{ enabled: boolean; configured: boolean; available: boolean }> {
-  const res = await authFetch('/admin/agent-applications/docusign/config', accessToken);
-  return handleResponse(res);
 }
 
 export interface DDDashboard {
@@ -994,11 +933,6 @@ export async function apiUpdateNavItem(accessToken: string, id: string, data: Pa
 
 export async function apiDeleteNavItem(accessToken: string, id: string): Promise<void> {
   const res = await authFetch(`/cms/nav/${id}`, accessToken, { method: 'DELETE' });
-  await handleResponse<void>(res);
-}
-
-export async function apiReorderNav(accessToken: string, items: { id: string; order: number }[]): Promise<void> {
-  const res = await authFetch('/cms/nav/reorder', accessToken, { method: 'PATCH', body: JSON.stringify({ items }) });
   await handleResponse<void>(res);
 }
 
@@ -1221,13 +1155,8 @@ export async function apiInviteUser(
   return handleResponse<AdminUser>(res);
 }
 
-export async function apiGoogleLogin(credential: string): Promise<AuthResult> {
-  const res = await fetch(`${API}/admin/auth/google`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ credential }),
-  });
-  return handleResponse<AuthResult>(res);
+export function apiGoogleLogin(credential: string): Promise<MfaStepUp> {
+  return postJson('/admin/auth/google', { credential });
 }
 
 // ---------------------------------------------------------------------------

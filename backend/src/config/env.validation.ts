@@ -42,9 +42,10 @@ export const envValidationSchema = Joi.object({
   // Public base URLs used to build links in emails (verify, reset, invites).
   // In production these MUST be real https URLs - a localhost fallback would
   // silently send users broken/insecure links.
-  PORTAL_BASE_URL: isProd
-    ? Joi.string().uri({ scheme: ['https'] }).required()
-    : Joi.string().uri().optional(),
+  // The agent portal is retired (archive/portal branch); only needed if it's
+  // brought back with AGENT_PORTAL_ENABLED=true.
+  PORTAL_BASE_URL: Joi.string().uri().optional(),
+  AGENT_PORTAL_ENABLED: Joi.string().valid('true', 'false').optional(),
   ADMIN_BASE_URL: isProd
     ? Joi.string().uri({ scheme: ['https'] }).required()
     : Joi.string().uri().optional(),

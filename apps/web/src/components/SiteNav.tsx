@@ -8,6 +8,7 @@ import {
   type NavNode,
 } from '@/lib/site';
 import { getCmsNav, getCmsUtilityNav, type CmsNavItem } from '@/lib/cms';
+import { getFeatures, hiddenHrefs } from '@/lib/site-features';
 
 export type SiteVariant = 'us' | 'company';
 
@@ -22,6 +23,7 @@ function toNavNodes(items: CmsNavItem[]): NavNode[] {
 // Two sites, one header component. The customer site (/us) takes its menus from
 // the CMS when the admin has configured them; the corporate site (/company) uses
 // the static corporate set so a CMS edit to the customer menu never changes it.
+// Links to pages switched off in admin (site-features) are left out of both.
 export default async function SiteNav({ variant = 'us' }: { variant?: SiteVariant }) {
   const isCompany = variant === 'company';
   let nav: NavNode[] = isCompany ? companyHeaderNav : headerNav;
@@ -32,6 +34,12 @@ export default async function SiteNav({ variant = 'us' }: { variant?: SiteVarian
     if (cmsItems && cmsItems.length > 0) nav = toNavNodes(cmsItems);
     if (cmsUtility && cmsUtility.length > 0) utility = cmsUtility.map((i) => ({ label: i.label, href: i.href }));
   }
+
+  const hidden = hiddenHrefs(await getFeatures());
+  nav = nav
+    .filter((n) => !hidden.has(n.href))
+    .map((n) => (n.children ? { ...n, children: n.children.filter((c) => !hidden.has(c.href)) } : n));
+  utility = utility.filter((u) => !hidden.has(u.href));
 
   const home = isCompany ? '/company' : '/us';
 

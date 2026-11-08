@@ -23,6 +23,14 @@ export class TellersService {
     addressLine?: string; city?: string; state?: string; zip?: string;
     signatureName?: string; signatureConsent: boolean;
   }, meta: { ip?: string; userAgent?: string }) {
+    // Only staff of a live branch can apply. Business owners often land here by
+    // mistake, so point them to the agent application instead.
+    const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode: data.branchCode.trim().toLowerCase() } });
+    if (!branch || branch.stage !== 'ACTIVE') {
+      throw new BadRequestException(
+        "That branch code doesn't match an active World Direct Link location. This form is only for employees of an existing location - if you want to offer World Direct Link at your business, apply to become an agent instead.",
+      );
+    }
     return this.prisma.tellerApplication.create({
       data: { ...data, signatureIp: meta.ip, signatureUserAgent: meta.userAgent },
     });

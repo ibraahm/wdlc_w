@@ -18,6 +18,7 @@ const FACTS: Record<string, CountryFacts> = {
   austria: { currency: 'Euro', code: 'EUR', iso2: 'AT', region: 'Europe' },
   belgium: { currency: 'Euro', code: 'EUR', iso2: 'BE', region: 'Europe' },
   benin: { currency: 'West African CFA Franc', code: 'XOF', iso2: 'BJ', region: 'West Africa' },
+  burundi: { currency: 'Burundian Franc', code: 'BIF', iso2: 'BI', region: 'East Africa' },
   canada: { currency: 'Canadian Dollar', code: 'CAD', iso2: 'CA', region: 'North America' },
   chad: { currency: 'Central African CFA Franc', code: 'XAF', iso2: 'TD', region: 'Central Africa' },
   china: { currency: 'Chinese Yuan (Renminbi)', code: 'CNY', iso2: 'CN', region: 'East Asia' },
@@ -26,6 +27,8 @@ const FACTS: Record<string, CountryFacts> = {
   denmark: { currency: 'Danish Krone', code: 'DKK', iso2: 'DK', region: 'Europe' },
   djibouti: { currency: 'Djiboutian Franc', code: 'DJF', iso2: 'DJ', region: 'the Horn of Africa' },
   egypt: { currency: 'Egyptian Pound', code: 'EGP', iso2: 'EG', region: 'North Africa' },
+  ethiopia: { currency: 'Ethiopian Birr', code: 'ETB', iso2: 'ET', region: 'the Horn of Africa' },
+  eritrea: { currency: 'Eritrean Nakfa', code: 'ERN', iso2: 'ER', region: 'the Horn of Africa' },
   finland: { currency: 'Euro', code: 'EUR', iso2: 'FI', region: 'Europe' },
   france: { currency: 'Euro', code: 'EUR', iso2: 'FR', region: 'Europe' },
   germany: { currency: 'Euro', code: 'EUR', iso2: 'DE', region: 'Europe' },
@@ -45,6 +48,7 @@ const FACTS: Record<string, CountryFacts> = {
   norway: { currency: 'Norwegian Krone', code: 'NOK', iso2: 'NO', region: 'Europe' },
   oman: { currency: 'Omani Rial', code: 'OMR', iso2: 'OM', region: 'the Middle East' },
   'saudi arabia': { currency: 'Saudi Riyal', code: 'SAR', iso2: 'SA', region: 'the Middle East' },
+  rwanda: { currency: 'Rwandan Franc', code: 'RWF', iso2: 'RW', region: 'East Africa' },
   senegal: { currency: 'West African CFA Franc', code: 'XOF', iso2: 'SN', region: 'West Africa' },
   somalia: { currency: 'Somali Shilling', code: 'SOS', iso2: 'SO', region: 'the Horn of Africa' },
   'south africa': { currency: 'South African Rand', code: 'ZAR', iso2: 'ZA', region: 'Southern Africa' },
@@ -84,6 +88,34 @@ export function isOriginCountry(name: string): boolean {
 }
 
 /** Verifiable currency + ISO + region facts for a country, or null if unknown. */
+// ISO-3166-style list names ("Congo, the Democratic Republic of the") read
+// awkwardly on a page, so they are shown by their everyday name instead.
+// Keyed by normalizeKey of the source name.
+const DISPLAY_NAMES: Record<string, string> = {
+  'congo the democratic republic of the': 'DR Congo',
+  'tanzania united republic of': 'Tanzania',
+  'iran islamic republic of': 'Iran',
+  'korea republic of': 'South Korea',
+  'syrian arab republic': 'Syria',
+  'viet nam': 'Vietnam',
+  'lao people s democratic republic': 'Laos',
+  'bolivia plurinational state of': 'Bolivia',
+  'venezuela bolivarian republic of': 'Venezuela',
+  'moldova republic of': 'Moldova',
+  'russian federation': 'Russia',
+  'palestine state of': 'Palestine',
+};
+const SOURCE_KEY_BY_DISPLAY = new Map(Object.entries(DISPLAY_NAMES).map(([src, shown]) => [normalizeKey(shown), src]));
+
+/** Everyday name for a country as it appears in the admin network list. */
+export function displayCountryName(name: string): string {
+  const mapped = DISPLAY_NAMES[normalizeKey(name)];
+  if (mapped) return mapped;
+  // Any other "Name, qualifier" form: show the name part only.
+  return name.includes(',') ? name.split(',')[0]!.trim() : name;
+}
+
 export function countryFacts(name: string): CountryFacts | null {
-  return FACTS[normalizeKey(name)] ?? null;
+  const key = normalizeKey(name);
+  return FACTS[key] ?? FACTS[SOURCE_KEY_BY_DISPLAY.get(key) ?? ''] ?? null;
 }

@@ -9,7 +9,7 @@ import {
   CtaBand,
   ButtonOnDark,
 } from '@/components/ui';
-import { company, activeJurisdictionCount, PORTAL_URL } from '@/lib/site';
+import { company, activeJurisdictionCount } from '@/lib/site';
 import { SITE_URL, pageTitle } from '@/lib/cms';
 import { organizationJsonLd } from '@/lib/seo-schema';
 import { jsonLdScript } from '@/lib/locations-seo';
@@ -96,21 +96,16 @@ export default function CompanyHomePage() {
         <SectionHeading eyebrow="Mission, vision and values" title="What we are here to do, and how" />
         <div className="grid gap-5 lg:grid-cols-2">
           <div>
+            {/* Mission and vision are the company's published statements (About page). */}
             <div className="callout-gold statement">
-              We are dedicated to providing fast, affordable, and reliable money transfer services to immigrants,
-              refugees, and diaspora communities who support their families and loved ones. Through our correspondent
-              network, we reach regions where traditional financial institutions do not operate. Our success is
-              measured by clients choosing us for our price, service, and expertise.
+              To make supporting family abroad simple and dependable, one everyday transfer at a time.
             </div>
             <span className="statement-label">Our mission</span>
           </div>
           <div>
-            {/* Vision wording drafted from the mission and the company's published
-                "privately held" copy; pending leadership approval. */}
             <div className="callout-info statement">
-              To be the most trusted way for diaspora families in the United States to support loved ones at home: a
-              licensed company whose agents are part of the communities they serve, and whose standards of compliance
-              and care are chosen freely by customers who could go anywhere else.
+              To be the money transmitter families choose for the money that matters most at home, through a regulated
+              network that our partners and regulators can rely on.
             </div>
             <span className="statement-label">Our vision</span>
           </div>
@@ -128,7 +123,7 @@ export default function CompanyHomePage() {
         <div className="grid gap-5 lg:grid-cols-3">
           <Card title="1999 · Organized in Georgia">Incorporated on {company.foundedDisplay}, as North American Money Transfer, Inc., and licensed in Georgia as a seller of payment instruments and money transmitter in the same year. Georgia remains our home state and regulator of record.</Card>
           <Card title="2018 · Became World Direct Link, Corp.">The company adopted its current name effective February 14, 2018, reflecting a network that reaches well beyond North America to Africa, the Middle East, the Caribbean and beyond.</Card>
-          <Card title={`Today · ${activeJurisdictionCount} licensed jurisdictions`}>Active money transmitter licenses across the United States, a vetted correspondent network for payout, and an agent network supported by a secure portal and a compliance training program.</Card>
+          <Card title={`Today · ${activeJurisdictionCount} licensed jurisdictions`}>Active money transmitter licenses across the United States, a vetted correspondent network for payout, and an agent network supported by onboarding, training and a compliance program.</Card>
         </div>
       </Section>
 
@@ -137,9 +132,9 @@ export default function CompanyHomePage() {
         <div className="grid gap-10 lg:grid-cols-2">
           {[
             ['I', 'Licensing footprint', 'We enter a state when we are licensed there, and not before. Expansion follows the regulatory map: new jurisdictions are added through the NMLS licensing process, with each regulator’s requirements built into our program before the first agent opens.'],
-            ['II', 'Agent network', 'Community businesses become authorized agents after due diligence, and stay authorized through risk-based re-review, training and certification. The agent portal gives every location a secure transaction system and a record for us and for regulators.'],
+            ['II', 'Agent network', 'Community businesses become authorized agents after due diligence, and stay authorized through risk-based re-review, training and certification, with a record of every location for us and for regulators.'],
             ['III', 'Corridors and correspondents', 'New destinations open when a payout partner passes our correspondent due diligence. Correspondents undergo annual review and ongoing risk-based monitoring, which is how we reach regions where traditional financial institutions do not operate.'],
-            ['IV', 'Technology in service of agents', 'We build for the people who complete transfers: a transaction portal, a training and certification platform with versioned courses, document and due-diligence tracking, and a public locator that brings customers to the nearest authorized location.'],
+            ['IV', 'Technology in service of agents', 'We build for the people who complete transfers: agent onboarding and due-diligence tracking, compliance training and certification, and a public locator that brings customers to the nearest authorized location.'],
             ['V', 'Independence', 'No outside capital means no pressure to grow faster than our controls. We reinvest in service, pricing and compliance, and we measure success by families choosing us for price, service and expertise.'],
           ].map(([num, title, body]) => (
             <div key={num} style={{ display: 'grid', gridTemplateColumns: '48px 1fr', gap: '20px', paddingBottom: '28px', borderBottom: '1px solid var(--smoke)' }}>
@@ -167,16 +162,16 @@ export default function CompanyHomePage() {
         <SectionHeading eyebrow="Partners" title="Work with World Direct Link" subtitle="We grow through relationships: businesses that serve their communities as agents, and institutions that deliver funds in destination markets." />
         <div className="grid gap-5 lg:grid-cols-3">
           <Card title="Become an authorized agent">
-            <p>For retailers and community businesses in a licensed jurisdiction. Compliance training, a secure portal and settlement support are provided.</p>
+            <p>For retailers and community businesses in a licensed jurisdiction. Compliance training, onboarding and settlement support are provided.</p>
             <div style={{ marginTop: '20px' }}><Link className="button button-navy" href="/us/agents/become-an-agent">Apply as an agent</Link></div>
           </Card>
           <Card title="Payout and correspondent partners">
             <p>Banks, mobile money operators and cash-payout networks in destination markets. Inquiries go to our operations team.</p>
             <div style={{ marginTop: '20px' }}><Link className="button button-outline" href="/us/agents/partners">Partnership inquiries</Link></div>
           </Card>
-          <Card title="Agent portal">
-            <p>Existing agents sign in for transactions, training courses, certificates, regulatory notices and support.</p>
-            <div style={{ marginTop: '20px' }}><a className="button button-outline" href={PORTAL_URL} target="_blank" rel="noopener noreferrer">Agent login</a></div>
+          <Card title="Agent resources">
+            <p>Regulatory notices, training material and support for authorized agents.</p>
+            <div style={{ marginTop: '20px' }}><Link className="button button-outline" href="/us/agents/resources">Agent resources</Link></div>
           </Card>
         </div>
       </Section>

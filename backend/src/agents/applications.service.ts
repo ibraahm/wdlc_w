@@ -1,12 +1,11 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DDService } from './dd.service';
-import { CreateApplicationDto, SendDocuSignDto } from './dto/application.dto';
+import { CreateApplicationDto, UpdateApplicantDto } from './dto/application.dto';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
-import { DocuSignService } from '../docusign/docusign.service';
 import { buildAgentApplicationPdf } from './application-pdf';
 
 const APPLICATION_STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
@@ -21,7 +20,6 @@ export class ApplicationsService {
     private dd: DDService,
     private mail: MailService,
     private regional: RegionalService,
-    private docusign: DocuSignService,
   ) {}
 
   async create(dto: CreateApplicationDto, ctx?: { ip?: string; userAgent?: string }) {
@@ -190,84 +188,6 @@ export class ApplicationsService {
   // Hard delete, including a linked DD file - but ONLY when no evidence has been
   // collected, so compliance records are never destroyed. SUPER_ADMIN only
   // (enforced at the controller). Use archive for everything else.
-  // DocuSign can be turned off at runtime via the 'docusign.enabled' setting
-  // (default on), independent of whether the server env is configured.
-  private async docuSignEnabled(): Promise<boolean> {
-    const row = await this.prisma.siteSetting.findUnique({ where: { key: 'docusign.enabled' } });
-    if (!row) return true;
-    try {
-      return JSON.parse(row.value) !== false;
-    } catch {
-      return true;
-    }
-  }
-
-  async docuSignConfig() {
-    const enabled = await this.docuSignEnabled();
-    const configured = this.docusign.isConfigured();
-    return { enabled, configured, available: enabled && configured };
-  }
-
-  // Send a (prefilled) PDF out for e-signature to the agent via DocuSign. The
-  // file is streamed straight to DocuSign - nothing is stored; only the send is
-  // audited (metadata, never the document bytes).
-  async sendDocuSign(
-    id: string,
-    file: { buffer: Buffer; originalname?: string; mimetype?: string; size?: number } | undefined,
-    dto: SendDocuSignDto,
-    adminId?: string,
-  ) {
-    if (!file || !file.buffer?.length) throw new BadRequestException('A PDF file is required.');
-    const isPdf = (file.mimetype || '').includes('pdf') || (file.originalname || '').toLowerCase().endsWith('.pdf');
-    if (!isPdf) throw new BadRequestException('The uploaded file must be a PDF.');
-
-    const app = await this.prisma.agentApplication.findUnique({ where: { id } });
-    if (!app) throw new NotFoundException('Application not found');
-    if (!(await this.docuSignEnabled())) {
-      throw new ServiceUnavailableException('DocuSign sending is turned off.');
-    }
-    if (!this.docusign.isConfigured()) {
-      throw new ServiceUnavailableException('DocuSign is not configured on the server.');
-    }
-
-    const signerName = (dto.signerName || '').trim() || `${app.firstName} ${app.lastName}`.trim();
-    const signerEmail = (dto.signerEmail || '').trim() || app.email;
-    if (!signerEmail) throw new BadRequestException('A signer email is required.');
-
-    const cc = (dto.cc || '')
-      .split(',')
-      .map((e) => e.trim())
-      .filter(Boolean)
-      .map((email) => ({ name: email, email }));
-
-    const num = (v?: string) =>
-      v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined;
-    const fileName = file.originalname || 'document.pdf';
-
-    const { envelopeId } = await this.docusign.sendDocumentForSignature({
-      pdfBase64: file.buffer.toString('base64'),
-      fileName,
-      emailSubject: (dto.emailSubject || '').trim() || 'World Direct Link - documents for your signature',
-      signer: { name: signerName, email: signerEmail },
-      cc,
-      anchorString: dto.anchorString?.trim() || undefined,
-      anchorXOffset: num(dto.anchorXOffset),
-      anchorYOffset: num(dto.anchorYOffset),
-      page: num(dto.page),
-      x: num(dto.x),
-      y: num(dto.y),
-    });
-
-    await this.audit.log({
-      action: 'agent.application.docusign.send',
-      adminId,
-      entity: 'AgentApplication',
-      entityId: id,
-      after: { envelopeId, signerEmail, fileName, ccCount: cc.length },
-    });
-    return { envelopeId };
-  }
-
   async forceRemove(id: string, adminId?: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
@@ -364,18 +284,14 @@ export class ApplicationsService {
   // changes, wrong email). Signature/consent/submission metadata stay
   // immutable. If the linked DD file's agentName was derived from the old
   // name it is kept in sync, so the register doesn't drift.
-  async updateApplicant(
-    id: string,
-    dto: { firstName?: string; lastName?: string; company?: string; email?: string; businessType?: string; businessTypeOther?: string },
-    adminId?: string,
-  ) {
+  async updateApplicant(id: string, dto: UpdateApplicantDto, adminId?: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true, agentName: true } } },
     });
     if (!existing) throw new NotFoundException('Application not found');
 
-    const data: Record<string, string | null> = {};
+    const data: Record<string, string | boolean | null> = {};
     if (dto.firstName !== undefined) {
       if (!dto.firstName.trim()) throw new BadRequestException('First name cannot be empty');
       data.firstName = dto.firstName.trim();
@@ -394,6 +310,38 @@ export class ApplicationsService {
       // "Other" detail only makes sense alongside the Other type.
       data.businessTypeOther = dto.businessType === 'Other' ? (dto.businessTypeOther?.trim() || null) : null;
     }
+    if (dto.applicantType !== undefined) data.applicantType = dto.applicantType;
+    if (dto.businessPhone !== undefined) data.businessPhone = dto.businessPhone;
+    if (dto.howFound !== undefined) {
+      data.howFound = dto.howFound;
+      data.howFoundOther = dto.howFound === 'Other' ? (dto.howFoundOther?.trim() || null) : null;
+    }
+    if (dto.productsOffered !== undefined) data.productsOffered = dto.productsOffered;
+    if (dto.preferredLanguage !== undefined) {
+      const other = dto.preferredLanguageOther?.trim() || null;
+      // Same rule as the public form: "Other" must name the language.
+      if (dto.preferredLanguage === 'Other' && !other) throw new BadRequestException('Name the preferred language');
+      data.preferredLanguage = dto.preferredLanguage;
+      data.preferredLanguageOther = dto.preferredLanguage === 'Other' ? other : null;
+    }
+    if (dto.monthlyVolume !== undefined) data.monthlyVolume = dto.monthlyVolume.trim() || null;
+
+    // Yes/no answers and their follow-ups, kept consistent the way the public
+    // form requires: "yes" needs the follow-up, "no" clears it. A follow-up sent
+    // alone applies to the stored answer.
+    const yesNo = (flag: 'currentlyProvides' | 'providedPast' | 'declinedBefore', text: 'currentProvider' | 'pastProvider' | 'declinedExplain', message: string, otherKey?: 'currentProviderOther' | 'pastProviderOther') => {
+      if (dto[flag] === undefined && dto[text] === undefined) return;
+      const answer = dto[flag] ?? existing[flag];
+      const detail = (dto[text] ?? existing[text] ?? '').trim();
+      if (answer && !detail) throw new BadRequestException(message);
+      if (dto[flag] !== undefined) data[flag] = answer;
+      data[text] = answer ? detail : null;
+      if (otherKey && !answer) data[otherKey] = null;
+    };
+    yesNo('currentlyProvides', 'currentProvider', 'Enter the current money transfer provider', 'currentProviderOther');
+    yesNo('providedPast', 'pastProvider', 'Enter the past money transfer provider', 'pastProviderOther');
+    yesNo('declinedBefore', 'declinedExplain', 'Briefly explain the decline or cancellation');
+
     if (Object.keys(data).length === 0) return existing;
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data });
@@ -413,10 +361,8 @@ export class ApplicationsService {
       adminId,
       entity: 'AgentApplication',
       entityId: id,
-      before: {
-        firstName: existing.firstName, lastName: existing.lastName, company: existing.company,
-        email: existing.email, businessType: existing.businessType, businessTypeOther: existing.businessTypeOther,
-      },
+      // Prior value of exactly the fields this edit touched.
+      before: Object.fromEntries(Object.keys(data).map((k) => [k, (existing as Record<string, unknown>)[k] ?? null])),
       after: { ...data, ...(ddRenamed ? { ddFileAgentName: newDerived } : {}) },
     });
     return updated;

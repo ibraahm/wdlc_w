@@ -1,23 +1,22 @@
+import { getFeatures, hiddenHrefs } from '@/lib/site-features';
 import type { MetadataRoute } from 'next';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import { getCorridors } from '@/lib/corridors';
 import { getCmsNewsPosts } from '@/lib/cms';
+import { getSendMoneyConfig } from '@/lib/send-money-config';
+import { REGION_PAGES, regionCorridors, type RegionPageSlug } from '@/lib/regions';
+import { usState } from '@/lib/us-states';
 import { policyDates } from '@/lib/site';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
-// Static public routes. CMS forms are intentionally omitted (they are
-// transactional, not content). News and press articles are added below.
+// Static public routes across the customer site (/us) and the corporate site
+// (/company). CMS forms are intentionally omitted (transactional, not content).
 const ROUTES = [
   '/us',
   '/company',
   '/company/about',
-  '/company/about/company',
   '/us/services',
-  '/us/services/send-money',
-  '/us/services/cash-pickup',
-  '/us/services/bank-deposit',
-  '/us/services/mobile-wallet',
   '/us/services/track',
   '/us/send-money',
   '/us/find-an-agent',
@@ -27,12 +26,11 @@ const ROUTES = [
   '/company/compliance',
   '/us/compliance/fraud',
   '/us/compliance/report',
-  '/company/compliance/notices',
   '/company/compliance/law-enforcement',
   '/company/compliance/resources',
   '/company/news',
-  '/company/news/press',
   '/company/licenses',
+  '/us/trust',
   '/us/support/help',
   '/us/support/contact',
   '/us/privacy',
@@ -42,23 +40,46 @@ const ROUTES = [
   '/us/legal/electronic-communications',
 ];
 
-// lastModified policy: only report a date we actually know. Stamping every URL
-// with "now" on each crawl (the previous behaviour) tells search engines the
-// whole site changed every time they look, so they learn to ignore the field
-// entirely. Policy pages carry their real effective date; articles their
-// publish date; everything else omits it, which engines treat as "unknown".
+// lastModified is only set where a real date exists (a policy's effective date,
+// a corridor's last edit, an article's publish date). Stamping every URL with
+// "now" on each request teaches search engines to ignore the field.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [locations, corridors, posts] = await Promise.all([
+  const [hidden, locations, corridors, posts, { enabled }] = await Promise.all([
+    getFeatures().then(hiddenHrefs),
     getAgentLocations(),
     getCorridors(),
     getCmsNewsPosts(),
+    getSendMoneyConfig(),
   ]);
 
-  const staticEntries: MetadataRoute.Sitemap = ROUTES.map((path) => ({
+  const staticEntries: MetadataRoute.Sitemap = ROUTES.filter((path) => !hidden.has(path)).map((path) => ({
     url: `${SITE}${path}`,
     ...(policyDates[path] ? { lastModified: policyDates[path] } : {}),
     changeFrequency: path === '/us' ? ('weekly' as const) : ('monthly' as const),
     priority: path === '/us' ? 1 : path === '/company' ? 0.9 : 0.7,
+  }));
+
+  // Regional landing pages (East Africa, Africa) - only while corridor pages are live.
+  const regionEntries: MetadataRoute.Sitemap = enabled
+    ? (Object.keys(REGION_PAGES) as RegionPageSlug[])
+        .filter((slug) => regionCorridors(slug, corridors).length > 0)
+        .map((slug) => ({ url: `${SITE}/us/send-money/${slug}`, changeFrequency: 'weekly' as const, priority: 0.9 }))
+    : [];
+
+  // Corridor pages (USA → country) - the programmatic money-transfer SEO set.
+  const corridorEntries: MetadataRoute.Sitemap = corridors.map((c) => ({
+    url: `${SITE}/us/send-money/${c.slug}`,
+    ...(c.updatedAt ? { lastModified: new Date(c.updatedAt) } : {}),
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }));
+
+  // Per-state agent pages.
+  const stateSlugs = new Set(locations.map((l) => usState(l.state)?.slug).filter(Boolean) as string[]);
+  const stateEntries: MetadataRoute.Sitemap = Array.from(stateSlugs).map((slug) => ({
+    url: `${SITE}/us/find-an-agent/state/${slug}`,
+    changeFrequency: 'monthly' as const,
+    priority: 0.7,
   }));
 
   // Per-location pages for the agent network (drives local map/search SEO).
@@ -68,21 +89,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  // Corridor pages (USA → country) - the programmatic money-transfer SEO set.
-  const corridorEntries: MetadataRoute.Sitemap = corridors.map((c) => ({
-    url: `${SITE}/us/send-money/${c.slug}`,
-    changeFrequency: 'weekly' as const,
-    priority: 0.8,
-  }));
-
-  // News + press articles - the site's regularly fresh content, dated by
-  // their actual publish time so crawlers can prioritise new ones.
-  const articleEntries: MetadataRoute.Sitemap = posts.map((p) => ({
+  // News and press posts, dated by their real publish time.
+  const newsEntries: MetadataRoute.Sitemap = posts.map((p) => ({
     url: `${SITE}/company/news/${p.slug}`,
-    lastModified: p.publishedAt ?? p.createdAt,
+    lastModified: new Date(p.publishedAt ?? p.createdAt),
     changeFrequency: 'yearly' as const,
     priority: 0.5,
   }));
 
-  return [...staticEntries, ...locationEntries, ...corridorEntries, ...articleEntries];
+  return [...staticEntries, ...regionEntries, ...corridorEntries, ...stateEntries, ...locationEntries, ...newsEntries];
 }

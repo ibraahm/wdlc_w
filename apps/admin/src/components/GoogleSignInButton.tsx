@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { googleLoginAction } from '@/lib/actions';
+import { googleLoginAction, type MfaStage } from '@/lib/actions';
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_ADMIN_GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
@@ -13,10 +13,13 @@ declare global {
 }
 
 // Google sign-in for the admin console. Renders only when a client id is set.
-export default function GoogleSignInButton() {
+// Google stands in for the password only; onStepUp hands off to the 2FA step.
+export default function GoogleSignInButton({ onStepUp }: { onStepUp: (stage: MfaStage) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const onStepUpRef = useRef(onStepUp);
+  onStepUpRef.current = onStepUp;
 
   useEffect(() => {
     if (!CLIENT_ID) return;
@@ -26,7 +29,10 @@ export default function GoogleSignInButton() {
       setBusy(true);
       setError('');
       googleLoginAction(response.credential)
-        .then((res) => { if (res?.error) setError(res.error); })
+        .then((res) => {
+          if (res.stage) onStepUpRef.current(res.stage);
+          else if (res.error) setError(res.error);
+        })
         .catch(() => setError('Google sign-in failed.'))
         .finally(() => setBusy(false));
     }

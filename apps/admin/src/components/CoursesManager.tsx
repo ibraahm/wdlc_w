@@ -7,6 +7,8 @@ import { createCourseAction, updateCourseAction, deleteCourseAction } from '@/li
 import { useConfirm } from '@/components/ui/Feedback';
 import RichTextEditor from './RichTextEditor';
 import CurriculumEditor from './CurriculumEditor';
+import { Badge, Button } from './ui-admin';
+import RowMenu from './RowMenu';
 
 const LANGUAGES = [
   { code: 'en', name: 'English' }, { code: 'es', name: 'Español' }, { code: 'fr', name: 'Français' },
@@ -365,7 +367,7 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
 
       {!creating && (
         <div className="flex justify-end">
-          <button onClick={() => setCreating(true)} className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">+ New Course</button>
+          <Button onClick={() => setCreating(true)}>+ New course</Button>
         </div>
       )}
 
@@ -387,10 +389,10 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium text-gray-900 truncate">{c.title}</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${c.status === 'PUBLISHED' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>{c.status}</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">{c.category}</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium">{AUDIENCE_LABEL[c.audience] ?? c.audience}</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium uppercase">{c.language || 'en'}</span>
+                    <Badge tone={c.status === 'PUBLISHED' ? 'success' : 'neutral'}>{c.status === 'PUBLISHED' ? 'Published' : 'Draft'}</Badge>
+                    <Badge tone="navy">{c.category}</Badge>
+                    <Badge tone="gold">{AUDIENCE_LABEL[c.audience] ?? c.audience}</Badge>
+                    <Badge className="uppercase">{c.language || 'en'}</Badge>
                   </div>
                   <div className="text-xs text-gray-500 mt-0.5 space-x-2">
                     <span>/{c.slug}</span>
@@ -403,13 +405,16 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
                   </div>
                   {c.description && <p className="text-sm text-gray-500 mt-1 line-clamp-1">{c.description}</p>}
                 </div>
-                <div className="flex gap-1 shrink-0">
-                  <a href={`/api/training/course-certificate/${c.id}`} target="_blank" rel="noopener noreferrer" className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50" title="Preview the completion certificate for this course">Preview cert</a>
-                  {canEditCert && (
-                    <a href={`/training/certificate/course/${c.id}`} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50" title="Set a certificate specific to this course">Cert template</a>
-                  )}
-                  <button onClick={() => setEditingId(c.id)} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50">Edit</button>
-                  <button onClick={() => handleDelete(c.id, c.title)} disabled={isPending} className="px-3 py-1 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 disabled:opacity-50">Delete</button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button variant="secondary" size="sm" onClick={() => setEditingId(c.id)}>Edit</Button>
+                  <RowMenu
+                    label={`More actions for ${c.title}`}
+                    items={[
+                      { label: 'Preview certificate', href: `/api/training/course-certificate/${c.id}`, external: true },
+                      ...(canEditCert ? [{ label: 'Certificate template', href: `/training/certificate/course/${c.id}` }] : []),
+                      { label: 'Delete course', onClick: () => handleDelete(c.id, c.title), danger: true, disabled: isPending },
+                    ]}
+                  />
                 </div>
               </div>
             )

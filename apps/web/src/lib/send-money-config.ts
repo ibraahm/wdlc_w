@@ -5,28 +5,24 @@ import { getCmsSetting } from './cms';
 // so the "fee" line is a call to action, not a dollar figure - set in admin.
 export type SendMoneyConfig = {
   enabled: boolean;
-  transferTime: string; // e.g. "Within minutes"
+  transferTime: string; // e.g. "Typically within minutes"
   feeNote: string; // e.g. "Confirmed at your agent"
-  appComingSoon: boolean; // show the "Get the app - coming soon" button
 };
 
 export const SEND_MONEY_DEFAULTS: Omit<SendMoneyConfig, 'enabled'> = {
-  transferTime: 'Within minutes',
+  transferTime: 'Typically within minutes',
   feeNote: 'Confirmed at your agent',
-  appComingSoon: true,
 };
 
 export async function getSendMoneyConfig(): Promise<SendMoneyConfig> {
-  const [enabled, transferTime, feeNote, appComingSoon] = await Promise.all([
+  const [enabled, transferTime, feeNote] = await Promise.all([
     getCmsSetting<boolean>('sendMoney.enabled', true),
     getCmsSetting<string>('sendMoney.transferTime', SEND_MONEY_DEFAULTS.transferTime),
     getCmsSetting<string>('sendMoney.feeNote', SEND_MONEY_DEFAULTS.feeNote),
-    getCmsSetting<boolean>('sendMoney.appComingSoon', SEND_MONEY_DEFAULTS.appComingSoon),
   ]);
   return {
     enabled: enabled !== false,
     transferTime: (transferTime || SEND_MONEY_DEFAULTS.transferTime).toString().slice(0, 60),
     feeNote: (feeNote || SEND_MONEY_DEFAULTS.feeNote).toString().slice(0, 80),
-    appComingSoon: appComingSoon !== false,
   };
 }

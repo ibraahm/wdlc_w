@@ -10,7 +10,7 @@ import {
   ButtonPrimary,
   ButtonSecondary,
 } from '@/components/ui';
-import { company, PORTAL_URL } from '@/lib/site';
+import { company } from '@/lib/site';
 import { getAgentLocations, getAgentLocationBySlug, locationSlug, type AgentLocation } from '@/lib/agents';
 import {
   SITE_URL,
@@ -21,7 +21,6 @@ import {
   locationJsonLd,
   jsonLdScript,
 } from '@/lib/locations-seo';
-import { pageTitle } from '@/lib/cms';
 
 // New locations appear without a redeploy; pages are revalidated periodically.
 export const revalidate = 300;
@@ -39,18 +38,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const loc = await getAgentLocationBySlug(slug);
-  if (!loc) return { title: pageTitle('Location not found | World Direct Link') };
+  if (!loc) return { title: 'Location not found | World Direct Link' };
 
   const place = [loc.city, loc.state].filter(Boolean).join(', ');
   const title = `${locationDisplayName(loc)} | World Direct Link, Corp. Money Transfer`;
-  // Kept within ~160 characters so it is not truncated in search results.
   const description =
-    `World Direct Link, Corp. authorized money transfer agent in ${place || 'the USA'}. ` +
-    `Send money to Somalia, Ethiopia, Africa and the Middle East - cash pickup, bank deposit, mobile wallet.`;
+    `Send money to Somalia, Ethiopia, Africa and the Middle East from ${place || 'this location'}. ` +
+    `World Direct Link, Corp. authorized money-transmission agent - international money transfer, ` +
+    `remittance, cash pickup, bank deposit and mobile wallet payout.`;
   const url = `${SITE_URL}/us/find-an-agent/${slug}`;
 
   return {
-    title: pageTitle(title),
+    title,
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: 'website' },
@@ -101,14 +100,14 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
         <p>
           This is an authorized <strong>{company.legalName}</strong> agent location offering licensed
           money-transmission services{place ? ` in ${place}` : ''}. Visit us to send money to Somalia,
-          Ethiopia, the Horn of Africa, all of Africa and the Middle East - with cash pickup, bank
+          Ethiopia, the Horn of Africa, and other countries across Africa and the Middle East - with cash pickup, bank
           deposit and mobile wallet payout options.
         </p>
 
         <FactTable
           rows={[
             { label: 'Location', value: locationDisplayName(loc) },
-            { label: 'Address', value: fullAddress(loc) || '-' },
+            { label: 'Address', value: fullAddress(loc) || 'Not listed' },
             {
               label: 'Phone',
               value: loc.publicPhone ? (
@@ -150,7 +149,6 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
 
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
           <ButtonSecondary href="/us/find-an-agent">← All locations</ButtonSecondary>
-          <ButtonSecondary href={`${PORTAL_URL}/login`} external>Agent Portal</ButtonSecondary>
         </div>
       </Section>
     </>

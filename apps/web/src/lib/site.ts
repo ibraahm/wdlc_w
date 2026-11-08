@@ -4,7 +4,7 @@
 export const company = {
   legalName: 'World Direct Link, Corp.',
   shortName: 'World Direct Link',
-  tagline: 'A Quarter Century of Financial Excellence',
+  tagline: 'Sending Money Home Since 1999',
   nmls: '1119263',
   foundedDisplay: 'November 2, 1999',
   foundedState: 'Georgia',
@@ -57,10 +57,6 @@ export function policyEffectiveDate(path: string): string | null {
   return iso ? formatPolicyDate(iso) : null;
 }
 
-// Agent portal lives at portal.worlddirectlink.com in production. The env var
-// overrides this (e.g. http://localhost:3001 in dev), but the default is the
-// production URL so links never fall back to localhost on the live site.
-export const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://portal.worlddirectlink.com';
 
 export type NavNode = { label: string; href: string; children?: { label: string; href: string }[] };
 
@@ -73,25 +69,30 @@ export const utilityNav: { label: string; href: string }[] = [
 ];
 
 // Primary header navigation
+// Send Money leads (our main customer action); Licenses lives in the utility bar.
 export const headerNav: NavNode[] = [
+  {
+    label: 'Send Money',
+    href: '/us/send-money',
+    children: [
+      { label: 'Somalia', href: '/us/send-money/usa-to-somalia' },
+      { label: 'Kenya', href: '/us/send-money/usa-to-kenya' },
+      { label: 'East Africa', href: '/us/send-money/east-africa' },
+      { label: 'Africa', href: '/us/send-money/africa' },
+      { label: 'All Countries', href: '/us/send-money' },
+    ],
+  },
   {
     label: 'About Us',
     href: '/company/about',
-  },
-  {
-    label: 'Licenses',
-    href: '/company/licenses',
   },
   {
     label: 'Services',
     href: '/us/services',
     children: [
       { label: 'Services Overview', href: '/us/services' },
-      { label: 'Send Money', href: '/us/services/send-money' },
-      { label: 'Cash Pickup', href: '/us/services/cash-pickup' },
-      { label: 'Bank Deposit', href: '/us/services/bank-deposit' },
-      { label: 'Mobile Wallet Payout', href: '/us/services/mobile-wallet' },
-      { label: 'Track Transfer', href: '/us/services/track' },
+      { label: 'Payout Methods', href: '/us/services#payout-methods' },
+      { label: 'Check on a Transfer', href: '/us/services/track' },
     ],
   },
   {
@@ -108,10 +109,10 @@ export const headerNav: NavNode[] = [
     label: 'Compliance',
     href: '/company/compliance',
     children: [
+      { label: 'Trust & Safety', href: '/us/trust' },
       { label: 'Compliance Overview', href: '/company/compliance' },
       { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud' },
       { label: 'Report or File a Complaint', href: '/us/compliance/report' },
-      { label: 'Agent Regulatory Notices', href: '/company/compliance/notices' },
       { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
       { label: 'Compliance Resources', href: '/company/compliance/resources' },
     ],
@@ -121,7 +122,6 @@ export const headerNav: NavNode[] = [
     href: '/us/support/help',
     children: [
       { label: 'Newsroom', href: '/company/news' },
-      { label: 'Press Releases', href: '/company/news/press' },
       { label: 'Help Center', href: '/us/support/help' },
       { label: 'Contact Us', href: '/us/support/contact' },
       { label: 'Report or File a Complaint', href: '/us/compliance/report' },
@@ -136,6 +136,7 @@ export const footerNav: { title: string; links: { label: string; href: string }[
     links: [
       { label: 'About Us', href: '/company/about' },
       { label: 'Licenses & Regulatory Disclosures', href: '/company/licenses' },
+      { label: 'Trust & Safety', href: '/us/trust' },
       { label: 'Contact Us', href: '/us/support/contact' },
     ],
   },
@@ -143,18 +144,15 @@ export const footerNav: { title: string; links: { label: string; href: string }[
     title: 'Services',
     links: [
       { label: 'Services Overview', href: '/us/services' },
-      { label: 'Send Money', href: '/us/services/send-money' },
-      { label: 'Cash Pickup', href: '/us/services/cash-pickup' },
-      { label: 'Bank Deposit', href: '/us/services/bank-deposit' },
-      { label: 'Mobile Wallet Payout', href: '/us/services/mobile-wallet' },
-      { label: 'Track Transfer', href: '/us/services/track' },
+      { label: 'Send Money', href: '/us/send-money' },
+      { label: 'Payout Methods', href: '/us/services#payout-methods' },
+      { label: 'Check on a Transfer', href: '/us/services/track' },
     ],
   },
   {
     title: 'Agents & Partners',
     links: [
       { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
-      { label: 'Teller Application', href: '/us/agents/teller-application' },
       { label: 'Agent Resources', href: '/us/agents/resources' },
       { label: 'Partners', href: '/us/agents/partners' },
     ],
@@ -165,7 +163,6 @@ export const footerNav: { title: string; links: { label: string; href: string }[
       { label: 'Compliance Overview', href: '/company/compliance' },
       { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud' },
       { label: 'Report or File a Complaint', href: '/us/compliance/report' },
-      { label: 'Agent Regulatory Notices', href: '/company/compliance/notices' },
       { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
       { label: 'Compliance Resources', href: '/company/compliance/resources' },
     ],
@@ -186,7 +183,6 @@ export const footerNav: { title: string; links: { label: string; href: string }[
 export const companyUtilityNav: { label: string; href: string }[] = [
   { label: 'Customer Site', href: '/us' },
   { label: 'Find an Agent', href: '/us/find-an-agent' },
-  { label: 'Agent Login', href: PORTAL_URL },
   { label: 'Contact', href: '/us/support/contact' },
 ];
 
@@ -196,7 +192,6 @@ export const companyHeaderNav: NavNode[] = [
     href: '/company/about',
     children: [
       { label: 'About World Direct Link', href: '/company/about' },
-      { label: 'Our Company', href: '/company/about/company' },
       { label: 'Mission & Vision', href: '/company#mission' },
       { label: 'Growth', href: '/company#growth' },
     ],
@@ -206,20 +201,13 @@ export const companyHeaderNav: NavNode[] = [
     href: '/company/compliance',
     children: [
       { label: 'Compliance Program', href: '/company/compliance' },
-      { label: 'Agent Regulatory Notices', href: '/company/compliance/notices' },
+      { label: 'Trust & Safety', href: '/us/trust' },
       { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
       { label: 'Compliance Resources', href: '/company/compliance/resources' },
     ],
   },
   { label: 'Licenses', href: '/company/licenses' },
-  {
-    label: 'Newsroom',
-    href: '/company/news',
-    children: [
-      { label: 'Newsroom', href: '/company/news' },
-      { label: 'Press Releases', href: '/company/news/press' },
-    ],
-  },
+  { label: 'Newsroom', href: '/company/news' },
   { label: 'Partners', href: '/us/agents/partners' },
 ];
 
@@ -228,9 +216,8 @@ export const companyFooterNav: { title: string; links: { label: string; href: st
     title: 'Company',
     links: [
       { label: 'About World Direct Link', href: '/company/about' },
-      { label: 'Our Company', href: '/company/about/company' },
       { label: 'Newsroom', href: '/company/news' },
-      { label: 'Press Releases', href: '/company/news/press' },
+      { label: 'Press Releases', href: '/company/news?type=press' },
     ],
   },
   {
@@ -238,7 +225,7 @@ export const companyFooterNav: { title: string; links: { label: string; href: st
     links: [
       { label: 'Compliance Program', href: '/company/compliance' },
       { label: 'Licenses & Regulatory Disclosures', href: '/company/licenses' },
-      { label: 'Agent Regulatory Notices', href: '/company/compliance/notices' },
+      { label: 'Trust & Safety', href: '/us/trust' },
       { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
     ],
   },
@@ -257,7 +244,6 @@ export const companyFooterNav: { title: string; links: { label: string; href: st
       { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
       { label: 'Partners', href: '/us/agents/partners' },
       { label: 'Agent Resources', href: '/us/agents/resources' },
-      { label: 'Agent Login', href: PORTAL_URL },
     ],
   },
 ];
@@ -303,6 +289,9 @@ export const licenses: StateLicense[] = [
 export const activeJurisdictionCount = new Set(
   licenses.filter((l) => (l.status ?? 'Active') === 'Active').map((l) => l.state),
 ).size;
+
+// Public NMLS Consumer Access record - the one place anyone can verify our license.
+export const NMLS_RECORD_URL = `https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/${company.nmls}`;
 
 // State-specific consumer complaint disclosures. Several states require a money
 // transmitter to publish a specific notice telling consumers how to escalate a

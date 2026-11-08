@@ -22,7 +22,7 @@ export default function TrainingTabs({ tabs }: { tabs: Tab[] }) {
               href={t.href}
               aria-current={active ? 'page' : undefined}
               className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-                active ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-800'
+                active ? 'border-gold text-navy' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-navy'
               }`}
             >
               {t.label}

@@ -41,10 +41,9 @@ export default async function DashboardPage() {
 
   const kpis = [
     { label: 'Applications to review', value: s.applications.pending, href: '/applications', tone: 'blue' as const, sub: `${s.applications.total} total` },
-    { label: 'Active branches', value: s.branches.active, href: '/branches', tone: 'green' as const, sub: `${s.branches.portalUsers} portal users` },
-    { label: 'Teller applications', value: s.tellerApplicationsPending, href: '/tellers', tone: 'amber' as const, sub: 'pending review' },
+    { label: 'Active branches', value: s.branches.active, href: '/branches', tone: 'green' as const, sub: 'live' },
+    { label: 'Teller applications', value: s.tellerApplicationsPending, href: '/applications?type=teller', tone: 'amber' as const, sub: 'pending review' },
     { label: 'Open submissions', value: s.submissionsOpen, href: '/submissions', tone: 'purple' as const, sub: 'awaiting reply' },
-    { label: 'Courses past due', value: s.training.coursesPastDue, href: '/training/reports', tone: s.training.coursesPastDue > 0 ? 'red' : 'gray', sub: `${s.training.completionsPassed} passes` },
   ] as { label: string; value: number; href: string; tone: string; sub: string }[];
   const kpiTone: Record<string, string> = {
     blue: 'border-blue-200 bg-blue-50 text-blue-900',
@@ -67,21 +66,12 @@ export default async function DashboardPage() {
     { label: 'DD reviews due', value: s.dd.reviewsDue, href: '/agent-dd', tone: 'amber' as const },
     { label: 'DD documents expiring', value: s.dd.expiring, href: '/agent-dd', tone: 'amber' as const },
     { label: 'DD documents missing', value: s.dd.missing, href: '/agent-dd', tone: 'gray' as const },
-    { label: 'Unverified portal users', value: s.branches.unverifiedUsers, href: '/branches', tone: 'amber' as const },
   ].filter((a) => a.value > 0);
   const attnTone: Record<string, string> = {
     red: 'bg-red-50 border-red-200 text-red-800',
     amber: 'bg-amber-50 border-amber-200 text-amber-800',
     gray: 'bg-gray-50 border-gray-200 text-gray-700',
   };
-
-  const quickLinks = [
-    { href: '/applications', label: 'Applications', desc: 'Review agent leads' },
-    { href: '/agent-dd', label: 'Due Diligence', desc: 'Onboarding and ongoing DD' },
-    { href: '/branches', label: 'Active Agents', desc: 'Branches and portal users' },
-    { href: '/training/courses', label: 'Training', desc: 'Courses and quizzes' },
-    { href: '/submissions', label: 'Submissions', desc: 'Website messages' },
-  ];
 
   return (
     <div className="space-y-8">
@@ -94,7 +84,7 @@ export default async function DashboardPage() {
 
       <section aria-labelledby="kpi-heading">
         <h2 id="kpi-heading" className="admin-section-title">Key metrics</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {kpis.map((k) => (
             <Link key={k.label} href={k.href} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${kpiTone[k.tone]}`}>
               <div className="text-3xl font-bold">{k.value}</div>
@@ -142,18 +132,6 @@ export default async function DashboardPage() {
             All clear. No expiring documents, reviews due, or unverified users.
           </div>
         )}
-      </section>
-
-      <section aria-labelledby="quick-actions-heading">
-        <h2 id="quick-actions-heading" className="admin-section-title">Quick actions</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {quickLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="group block rounded-xl border border-smoke bg-white p-5 transition-all hover:border-gold hover:shadow-sm">
-              <div className="mb-1 text-sm font-semibold text-navy group-hover:text-gold">{link.label}</div>
-              <div className="text-xs text-charcoal/60">{link.desc}</div>
-            </Link>
-          ))}
-        </div>
       </section>
 
       <section aria-labelledby="recent-activity-heading">
