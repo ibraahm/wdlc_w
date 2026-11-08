@@ -17,18 +17,18 @@ const MARKER = '__seed__:nav.consolidate.2026-10';
 
 // Retired URL -> new URL (entry kept, link updated).
 const REWRITE: Record<string, string> = {
-  '/services/send-money': '/send-money',
+  '/us/services/send-money': '/us/send-money',
 };
 
 // Retired URLs whose content now lives on a page the menus already link to
 // (Services, Newsroom, Agent Resources, About), so the entry is removed.
 const REMOVE = [
-  '/services/cash-pickup',
-  '/services/bank-deposit',
-  '/services/mobile-wallet',
-  '/news/press',
-  '/compliance/notices',
-  '/about/company',
+  '/us/services/cash-pickup',
+  '/us/services/bank-deposit',
+  '/us/services/mobile-wallet',
+  '/company/news/press',
+  '/company/compliance/notices',
+  '/company/about/company',
 ];
 
 const MARKER_SEND_MONEY = '__seed__:nav.send-money.2026-10';
@@ -78,27 +78,27 @@ async function sendMoneyFirst() {
     console.log('No stored header menu - nothing to change.');
   } else {
     // Licenses: keep it in the top bar only.
-    const inUtility = await prisma.navItem.count({ where: { location: 'UTILITY', href: '/licenses' } });
-    for (const n of top.filter((t) => t.href === '/licenses')) {
+    const inUtility = await prisma.navItem.count({ where: { location: 'UTILITY', href: '/company/licenses' } });
+    for (const n of top.filter((t) => t.href === '/company/licenses')) {
       if (!inUtility || header.some((c) => c.parentId === n.id)) continue;
       await prisma.navItem.delete({ where: { id: n.id } });
       console.log('Removed the header Licenses link (still in the top bar)');
     }
 
-    if (!top.some((t) => t.href === '/send-money')) {
+    if (!top.some((t) => t.href === '/us/send-money')) {
       // The old Services > Send Money sub-item becomes redundant.
-      const sub = await prisma.navItem.deleteMany({ where: { location: 'HEADER', href: '/send-money', parentId: { not: null } } });
+      const sub = await prisma.navItem.deleteMany({ where: { location: 'HEADER', href: '/us/send-money', parentId: { not: null } } });
       if (sub.count) console.log('Removed Services > Send Money (now top-level)');
 
       const first = Math.min(...top.map((t) => t.order)) - 1;
-      const parent = await prisma.navItem.create({ data: { label: 'Send Money', href: '/send-money', location: 'HEADER', order: first } });
+      const parent = await prisma.navItem.create({ data: { label: 'Send Money', href: '/us/send-money', location: 'HEADER', order: first } });
       const live = new Set((await prisma.networkCountry.findMany({ where: { active: true }, select: { name: true } })).map((c) => c.name));
       const children = [
-        ...(live.has('Somalia') ? [{ label: 'Somalia', href: '/send-money/usa-to-somalia' }] : []),
-        ...(live.has('Kenya') ? [{ label: 'Kenya', href: '/send-money/usa-to-kenya' }] : []),
-        { label: 'East Africa', href: '/send-money/east-africa' },
-        { label: 'Africa', href: '/send-money/africa' },
-        { label: 'All Countries', href: '/send-money' },
+        ...(live.has('Somalia') ? [{ label: 'Somalia', href: '/us/send-money/usa-to-somalia' }] : []),
+        ...(live.has('Kenya') ? [{ label: 'Kenya', href: '/us/send-money/usa-to-kenya' }] : []),
+        { label: 'East Africa', href: '/us/send-money/east-africa' },
+        { label: 'Africa', href: '/us/send-money/africa' },
+        { label: 'All Countries', href: '/us/send-money' },
       ];
       await prisma.navItem.createMany({
         data: children.map((c, i) => ({ ...c, location: 'HEADER', order: i, parentId: parent.id })),
@@ -132,8 +132,8 @@ async function trustAndSafety() {
     console.log('Trust & Safety menu links already applied - nothing to do.');
     return;
   }
-  await addAfter('HEADER', '/compliance', 'Trust & Safety', '/trust');
-  await addAfter('FOOTER', '/licenses', 'Trust & Safety', '/trust');
+  await addAfter('HEADER', '/company/compliance', 'Trust & Safety', '/us/trust');
+  await addAfter('FOOTER', '/company/licenses', 'Trust & Safety', '/us/trust');
   await prisma.siteSetting.create({ data: { key: MARKER_TRUST_PRESS, value: JSON.stringify(new Date().toISOString()) } });
 }
 

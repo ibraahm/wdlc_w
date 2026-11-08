@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 
 /**
  * Derive the real client IP at the web-app proxy boundary, trusting only
- * headers our own edge sets — NOT arbitrary headers a remote client can spoof.
+ * headers our own edge sets - NOT arbitrary headers a remote client can spoof.
  *
  * Threat model: the browser talks to nginx, which proxies to this Next.js app.
  * A client can send any header it likes (cf-connecting-ip, true-client-ip,

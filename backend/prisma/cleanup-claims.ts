@@ -67,7 +67,7 @@ const NAV_LABEL_FIXES: [string, string][] = [['Track Transfer', 'Check on a Tran
 // Menu links to the retired agent portal, and to the teller form (business
 // owners kept choosing it over the agent application; staff get it from their
 // location owner or Agent Resources).
-const RETIRED_LINKS = ['portal.worlddirectlink.com', '/agents/teller-application'];
+const RETIRED_LINKS = ['portal.worlddirectlink.com', '/us/agents/teller-application'];
 
 function apply(text: string | null, fixes: [RegExp | string, string][]): string | null {
   if (!text) return text;

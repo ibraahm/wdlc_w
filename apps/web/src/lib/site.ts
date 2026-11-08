@@ -35,12 +35,12 @@ export const company = {
 // real revision, never an auto-generated "current year". Keyed by route path.
 // Dates are ISO (YYYY-MM-DD) and rendered human-readable at display time.
 export const policyDates: Record<string, string> = {
-  '/terms': '2026-06-20',
-  '/privacy': '2026-06-20',
-  '/licenses': '2026-06-20',
-  '/compliance': '2026-06-20',
-  '/legal/cookies': '2026-06-20',
-  '/legal/electronic-communications': '2026-06-20',
+  '/us/terms': '2026-06-20',
+  '/us/privacy': '2026-06-20',
+  '/company/licenses': '2026-06-20',
+  '/company/compliance': '2026-06-20',
+  '/us/legal/cookies': '2026-06-20',
+  '/us/legal/electronic-communications': '2026-06-20',
 };
 
 /** Format an ISO date (YYYY-MM-DD) as "Month D, YYYY" without timezone drift. */
@@ -62,10 +62,10 @@ export type NavNode = { label: string; href: string; children?: { label: string;
 
 // Top utility bar (always visible, above the primary nav)
 export const utilityNav: { label: string; href: string }[] = [
-  { label: 'Licenses', href: '/licenses' },
-  { label: 'Report / Complaint', href: '/compliance/report' },
-  { label: 'Agent Application', href: '/agents/become-an-agent' },
-  { label: 'Contact Us', href: '/support/contact' },
+  { label: 'Licenses', href: '/company/licenses' },
+  { label: 'Report / Complaint', href: '/us/compliance/report' },
+  { label: 'Agent Application', href: '/us/agents/become-an-agent' },
+  { label: 'Contact Us', href: '/us/support/contact' },
 ];
 
 // Primary header navigation
@@ -73,58 +73,58 @@ export const utilityNav: { label: string; href: string }[] = [
 export const headerNav: NavNode[] = [
   {
     label: 'Send Money',
-    href: '/send-money',
+    href: '/us/send-money',
     children: [
-      { label: 'Somalia', href: '/send-money/usa-to-somalia' },
-      { label: 'Kenya', href: '/send-money/usa-to-kenya' },
-      { label: 'East Africa', href: '/send-money/east-africa' },
-      { label: 'Africa', href: '/send-money/africa' },
-      { label: 'All Countries', href: '/send-money' },
+      { label: 'Somalia', href: '/us/send-money/usa-to-somalia' },
+      { label: 'Kenya', href: '/us/send-money/usa-to-kenya' },
+      { label: 'East Africa', href: '/us/send-money/east-africa' },
+      { label: 'Africa', href: '/us/send-money/africa' },
+      { label: 'All Countries', href: '/us/send-money' },
     ],
   },
   {
     label: 'About Us',
-    href: '/about',
+    href: '/company/about',
   },
   {
     label: 'Services',
-    href: '/services',
+    href: '/us/services',
     children: [
-      { label: 'Services Overview', href: '/services' },
-      { label: 'Payout Methods', href: '/services#payout-methods' },
-      { label: 'Check on a Transfer', href: '/services/track' },
+      { label: 'Services Overview', href: '/us/services' },
+      { label: 'Payout Methods', href: '/us/services#payout-methods' },
+      { label: 'Check on a Transfer', href: '/us/services/track' },
     ],
   },
   {
     label: 'Agents & Partners',
-    href: '/agents/become-an-agent',
+    href: '/us/agents/become-an-agent',
     children: [
-      { label: 'Find an Agent', href: '/find-an-agent' },
-      { label: 'Become an Agent', href: '/agents/become-an-agent' },
-      { label: 'Agent Resources', href: '/agents/resources' },
-      { label: 'Partners', href: '/agents/partners' },
+      { label: 'Find an Agent', href: '/us/find-an-agent' },
+      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
+      { label: 'Agent Resources', href: '/us/agents/resources' },
+      { label: 'Partners', href: '/us/agents/partners' },
     ],
   },
   {
     label: 'Compliance',
-    href: '/compliance',
+    href: '/company/compliance',
     children: [
-      { label: 'Trust & Safety', href: '/trust' },
-      { label: 'Compliance Overview', href: '/compliance' },
-      { label: 'Fraud & Consumer Scams', href: '/compliance/fraud' },
-      { label: 'Report or File a Complaint', href: '/compliance/report' },
-      { label: 'Law Enforcement Requests', href: '/compliance/law-enforcement' },
-      { label: 'Compliance Resources', href: '/compliance/resources' },
+      { label: 'Trust & Safety', href: '/us/trust' },
+      { label: 'Compliance Overview', href: '/company/compliance' },
+      { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud' },
+      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
+      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
+      { label: 'Compliance Resources', href: '/company/compliance/resources' },
     ],
   },
   {
     label: 'News & Support',
-    href: '/support/help',
+    href: '/us/support/help',
     children: [
-      { label: 'Newsroom', href: '/news' },
-      { label: 'Help Center', href: '/support/help' },
-      { label: 'Contact Us', href: '/support/contact' },
-      { label: 'Report or File a Complaint', href: '/compliance/report' },
+      { label: 'Newsroom', href: '/company/news' },
+      { label: 'Help Center', href: '/us/support/help' },
+      { label: 'Contact Us', href: '/us/support/contact' },
+      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
     ],
   },
 ];
@@ -134,45 +134,116 @@ export const footerNav: { title: string; links: { label: string; href: string }[
   {
     title: 'World Direct Link',
     links: [
-      { label: 'About Us', href: '/about' },
-      { label: 'Licenses & Regulatory Disclosures', href: '/licenses' },
-      { label: 'Trust & Safety', href: '/trust' },
-      { label: 'Contact Us', href: '/support/contact' },
+      { label: 'About Us', href: '/company/about' },
+      { label: 'Licenses & Regulatory Disclosures', href: '/company/licenses' },
+      { label: 'Trust & Safety', href: '/us/trust' },
+      { label: 'Contact Us', href: '/us/support/contact' },
     ],
   },
   {
     title: 'Services',
     links: [
-      { label: 'Services Overview', href: '/services' },
-      { label: 'Send Money', href: '/send-money' },
-      { label: 'Payout Methods', href: '/services#payout-methods' },
-      { label: 'Check on a Transfer', href: '/services/track' },
+      { label: 'Services Overview', href: '/us/services' },
+      { label: 'Send Money', href: '/us/send-money' },
+      { label: 'Payout Methods', href: '/us/services#payout-methods' },
+      { label: 'Check on a Transfer', href: '/us/services/track' },
     ],
   },
   {
     title: 'Agents & Partners',
     links: [
-      { label: 'Become an Agent', href: '/agents/become-an-agent' },
-      { label: 'Agent Resources', href: '/agents/resources' },
-      { label: 'Partners', href: '/agents/partners' },
+      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
+      { label: 'Agent Resources', href: '/us/agents/resources' },
+      { label: 'Partners', href: '/us/agents/partners' },
     ],
   },
   {
     title: 'Compliance',
     links: [
-      { label: 'Compliance Overview', href: '/compliance' },
-      { label: 'Fraud & Consumer Scams', href: '/compliance/fraud' },
-      { label: 'Report or File a Complaint', href: '/compliance/report' },
-      { label: 'Law Enforcement Requests', href: '/compliance/law-enforcement' },
-      { label: 'Compliance Resources', href: '/compliance/resources' },
+      { label: 'Compliance Overview', href: '/company/compliance' },
+      { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud' },
+      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
+      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
+      { label: 'Compliance Resources', href: '/company/compliance/resources' },
     ],
   },
   {
     title: 'Support',
     links: [
-      { label: 'Help Center', href: '/support/help' },
-      { label: 'Contact Us', href: '/support/contact' },
-      { label: 'Report or File a Complaint', href: '/compliance/report' },
+      { label: 'Help Center', href: '/us/support/help' },
+      { label: 'Contact Us', href: '/us/support/contact' },
+      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
+    ],
+  },
+];
+
+// ── Corporate site (/company) navigation ─────────────────────────────────────
+// Static: the corporate menus are not CMS-managed, so an admin edit to the
+// customer menus never changes them.
+export const companyUtilityNav: { label: string; href: string }[] = [
+  { label: 'Customer Site', href: '/us' },
+  { label: 'Find an Agent', href: '/us/find-an-agent' },
+  { label: 'Contact', href: '/us/support/contact' },
+];
+
+export const companyHeaderNav: NavNode[] = [
+  {
+    label: 'About',
+    href: '/company/about',
+    children: [
+      { label: 'About World Direct Link', href: '/company/about' },
+      { label: 'Mission & Vision', href: '/company#mission' },
+      { label: 'Growth', href: '/company#growth' },
+    ],
+  },
+  {
+    label: 'Compliance',
+    href: '/company/compliance',
+    children: [
+      { label: 'Compliance Program', href: '/company/compliance' },
+      { label: 'Trust & Safety', href: '/us/trust' },
+      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
+      { label: 'Compliance Resources', href: '/company/compliance/resources' },
+    ],
+  },
+  { label: 'Licenses', href: '/company/licenses' },
+  { label: 'Newsroom', href: '/company/news' },
+  { label: 'Partners', href: '/us/agents/partners' },
+];
+
+export const companyFooterNav: { title: string; links: { label: string; href: string }[] }[] = [
+  {
+    title: 'Company',
+    links: [
+      { label: 'About World Direct Link', href: '/company/about' },
+      { label: 'Newsroom', href: '/company/news' },
+      { label: 'Press Releases', href: '/company/news?type=press' },
+    ],
+  },
+  {
+    title: 'Compliance',
+    links: [
+      { label: 'Compliance Program', href: '/company/compliance' },
+      { label: 'Licenses & Regulatory Disclosures', href: '/company/licenses' },
+      { label: 'Trust & Safety', href: '/us/trust' },
+      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
+    ],
+  },
+  {
+    title: 'Customers',
+    links: [
+      { label: 'Find an Agent', href: '/us/find-an-agent' },
+      { label: 'Destinations', href: '/us/send-money' },
+      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
+      { label: 'Help Center', href: '/us/support/help' },
+    ],
+  },
+  {
+    title: 'Agents & Partners',
+    links: [
+      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
+      { label: 'Partners', href: '/us/agents/partners' },
+      { label: 'Agent Resources', href: '/us/agents/resources' },
     ],
   },
 ];
@@ -213,7 +284,7 @@ export const licenses: StateLicense[] = [
 
 // Number of active money-transmission jurisdictions, computed from `licenses`
 // so copy never drifts from the source of truth. Counted unique by jurisdiction
-// (guards against two license rows for one state) and includes DC — hence
+// (guards against two license rows for one state) and includes DC - hence
 // "jurisdictions" is more accurate than "states".
 export const activeJurisdictionCount = new Set(
   licenses.filter((l) => (l.status ?? 'Active') === 'Active').map((l) => l.state),

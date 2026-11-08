@@ -114,7 +114,7 @@ export default function TellerApplicationForm() {
         <p className="text-sm text-[#a73535] font-medium">
           {error}
           {/become an agent/i.test(error) && (
-            <> <a href="/agents/become-an-agent#apply" className="underline">Go to the agent application</a></>
+            <> <a href="/us/agents/become-an-agent#apply" className="underline">Go to the agent application</a></>
           )}
         </p>
       )}

@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Script from 'next/script';
-import SiteNav from '@/components/SiteNav';
-import Footer from '@/components/Footer';
 import VisitBeacon from '@/components/VisitBeacon';
 import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
@@ -45,7 +43,9 @@ export const metadata: Metadata = {
   openGraph: { siteName: company.legalName, type: 'website' },
   // The file-based opengraph-image is auto-used for both og:image and
   // twitter:image; this sets the large-image card type for X/Twitter shares.
-  twitter: { card: 'summary_large_image', title: company.legalName, description: company.tagline },
+  // No title/description here: Next merges this object down into every page,
+  // so a fixed title would make every page's card read as the company name.
+  twitter: { card: 'summary_large_image' },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -74,9 +74,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <>
         {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
-          <SiteNav />
+          {/* Header and footer are rendered by the section layouts (/us and
+              /company), each with its own navigation. */}
           {children}
-          <Footer />
           <VisitBeacon />
           {freshdeskWidgetId && (
             <>

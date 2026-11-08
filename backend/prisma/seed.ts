@@ -68,10 +68,10 @@ async function main() {
   await seedOnce('nav.utility.v1', async () => {
     await prisma.navItem.deleteMany({ where: { location: 'UTILITY' } });
     await prisma.navItem.createMany({ data: [
-      { label: 'Licenses', href: '/licenses', location: 'UTILITY', order: 1 },
-      { label: 'Report / Complaint', href: '/compliance/report', location: 'UTILITY', order: 2 },
-      { label: 'Agent Application', href: '/agents/become-an-agent', location: 'UTILITY', order: 3 },
-      { label: 'Contact Us', href: '/support/contact', location: 'UTILITY', order: 4 },
+      { label: 'Licenses', href: '/company/licenses', location: 'UTILITY', order: 1 },
+      { label: 'Report / Complaint', href: '/us/compliance/report', location: 'UTILITY', order: 2 },
+      { label: 'Agent Application', href: '/us/agents/become-an-agent', location: 'UTILITY', order: 3 },
+      { label: 'Contact Us', href: '/us/support/contact', location: 'UTILITY', order: 4 },
     ]});
   });
 
@@ -81,28 +81,28 @@ async function main() {
     await prisma.navItem.deleteMany({ where: { location: 'HEADER' } });
 
     // About Us is a plain top-level link (no dropdown). Licenses is its own top-level item.
-    await prisma.navItem.create({ data: { label: 'About Us', href: '/about', location: 'HEADER', order: 1 } });
-    await prisma.navItem.create({ data: { label: 'Licenses', href: '/licenses', location: 'HEADER', order: 2 } });
+    await prisma.navItem.create({ data: { label: 'About Us', href: '/company/about', location: 'HEADER', order: 1 } });
+    await prisma.navItem.create({ data: { label: 'Licenses', href: '/company/licenses', location: 'HEADER', order: 2 } });
 
-    await prisma.navItem.create({ data: { label: 'Services', href: '/services', location: 'HEADER', order: 3 } });
+    await prisma.navItem.create({ data: { label: 'Services', href: '/us/services', location: 'HEADER', order: 3 } });
     // Services children omitted from header dropdown to keep it clean - accessible via /services page
 
-    const agents = await prisma.navItem.create({ data: { label: 'Agents & Partners', href: '/agents/become-an-agent', location: 'HEADER', order: 4 } });
+    const agents = await prisma.navItem.create({ data: { label: 'Agents & Partners', href: '/us/agents/become-an-agent', location: 'HEADER', order: 4 } });
     await prisma.navItem.createMany({ data: [
-      { label: 'Find an Agent', href: '/find-an-agent', parentId: agents.id, location: 'HEADER', order: 1 },
-      { label: 'Become an Agent', href: '/agents/become-an-agent', parentId: agents.id, location: 'HEADER', order: 2 },
-      { label: 'Teller Application', href: '/agents/teller-application', parentId: agents.id, location: 'HEADER', order: 3 },
-      { label: 'Agent Resources', href: '/agents/resources', parentId: agents.id, location: 'HEADER', order: 4 },
-      { label: 'Partners', href: '/agents/partners', parentId: agents.id, location: 'HEADER', order: 5 },
+      { label: 'Find an Agent', href: '/us/find-an-agent', parentId: agents.id, location: 'HEADER', order: 1 },
+      { label: 'Become an Agent', href: '/us/agents/become-an-agent', parentId: agents.id, location: 'HEADER', order: 2 },
+      { label: 'Teller Application', href: '/us/agents/teller-application', parentId: agents.id, location: 'HEADER', order: 3 },
+      { label: 'Agent Resources', href: '/us/agents/resources', parentId: agents.id, location: 'HEADER', order: 4 },
+      { label: 'Partners', href: '/us/agents/partners', parentId: agents.id, location: 'HEADER', order: 5 },
     ]});
 
-    const compliance = await prisma.navItem.create({ data: { label: 'Compliance', href: '/compliance', location: 'HEADER', order: 5 } });
+    const compliance = await prisma.navItem.create({ data: { label: 'Compliance', href: '/company/compliance', location: 'HEADER', order: 5 } });
     await prisma.navItem.createMany({ data: [
-      { label: 'Compliance Overview', href: '/compliance', parentId: compliance.id, location: 'HEADER', order: 1 },
-      { label: 'Fraud & Consumer Scams', href: '/compliance/fraud', parentId: compliance.id, location: 'HEADER', order: 2 },
-      { label: 'Report or File a Complaint', href: '/compliance/report', parentId: compliance.id, location: 'HEADER', order: 3 },
-      { label: 'Law Enforcement Requests', href: '/compliance/law-enforcement', parentId: compliance.id, location: 'HEADER', order: 5 },
-      { label: 'Compliance Resources', href: '/compliance/resources', parentId: compliance.id, location: 'HEADER', order: 6 },
+      { label: 'Compliance Overview', href: '/company/compliance', parentId: compliance.id, location: 'HEADER', order: 1 },
+      { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud', parentId: compliance.id, location: 'HEADER', order: 2 },
+      { label: 'Report or File a Complaint', href: '/us/compliance/report', parentId: compliance.id, location: 'HEADER', order: 3 },
+      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement', parentId: compliance.id, location: 'HEADER', order: 5 },
+      { label: 'Compliance Resources', href: '/company/compliance/resources', parentId: compliance.id, location: 'HEADER', order: 6 },
     ]});
   });
 
@@ -114,28 +114,28 @@ async function main() {
     const f = (label: string, href: string, column: string) =>
       ({ label, href, location: 'FOOTER', column, order: order++ });
     await prisma.navItem.createMany({ data: [
-      f('About Us', '/about', 'World Direct Link'),
-      f('Licenses & Regulatory Disclosures', '/licenses', 'World Direct Link'),
-      f('Contact Us', '/support/contact', 'World Direct Link'),
+      f('About Us', '/company/about', 'World Direct Link'),
+      f('Licenses & Regulatory Disclosures', '/company/licenses', 'World Direct Link'),
+      f('Contact Us', '/us/support/contact', 'World Direct Link'),
 
-      f('Services Overview', '/services', 'Services'),
-      f('Send Money', '/send-money', 'Services'),
-      f('Check on a Transfer', '/services/track', 'Services'),
+      f('Services Overview', '/us/services', 'Services'),
+      f('Send Money', '/us/send-money', 'Services'),
+      f('Check on a Transfer', '/us/services/track', 'Services'),
 
-      f('Become an Agent', '/agents/become-an-agent', 'Agents & Partners'),
-      f('Teller Application', '/agents/teller-application', 'Agents & Partners'),
-      f('Agent Resources', '/agents/resources', 'Agents & Partners'),
-      f('Partners', '/agents/partners', 'Agents & Partners'),
+      f('Become an Agent', '/us/agents/become-an-agent', 'Agents & Partners'),
+      f('Teller Application', '/us/agents/teller-application', 'Agents & Partners'),
+      f('Agent Resources', '/us/agents/resources', 'Agents & Partners'),
+      f('Partners', '/us/agents/partners', 'Agents & Partners'),
 
-      f('Compliance Overview', '/compliance', 'Compliance'),
-      f('Fraud & Consumer Scams', '/compliance/fraud', 'Compliance'),
-      f('Report or File a Complaint', '/compliance/report', 'Compliance'),
-      f('Law Enforcement Requests', '/compliance/law-enforcement', 'Compliance'),
-      f('Compliance Resources', '/compliance/resources', 'Compliance'),
+      f('Compliance Overview', '/company/compliance', 'Compliance'),
+      f('Fraud & Consumer Scams', '/us/compliance/fraud', 'Compliance'),
+      f('Report or File a Complaint', '/us/compliance/report', 'Compliance'),
+      f('Law Enforcement Requests', '/company/compliance/law-enforcement', 'Compliance'),
+      f('Compliance Resources', '/company/compliance/resources', 'Compliance'),
 
-      f('Help Center', '/support/help', 'Support'),
-      f('Contact Us', '/support/contact', 'Support'),
-      f('Report or File a Complaint', '/compliance/report', 'Support'),
+      f('Help Center', '/us/support/help', 'Support'),
+      f('Contact Us', '/us/support/contact', 'Support'),
+      f('Report or File a Complaint', '/us/compliance/report', 'Support'),
     ]});
   });
 

@@ -20,7 +20,7 @@ export async function regionMetadata(slug: RegionPageSlug): Promise<Metadata> {
   const named = list.slice(0, 4).map((c) => c.name).join(', ');
   const title = `Send Money to ${region.name} from the USA | World Direct Link`;
   const description = `Send money from the United States to ${named}${list.length > 4 ? ' and more' : ''} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}) since 1999. Cash pickup, bank deposit and mobile wallet payout.`;
-  const url = `${SITE_URL}/send-money/${slug}`;
+  const url = `${SITE_URL}/us/send-money/${slug}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website' } };
 }
 
@@ -49,7 +49,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
       a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID ${company.nmls}), serving families since 1999.`,
     },
   ];
-  const path = `/send-money/${slug}`;
+  const path = `/us/send-money/${slug}`;
 
   return (
     <>
@@ -57,7 +57,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: `Send money to ${region.name} from the USA`,
-        itemListElement: list.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: `Send money to ${c.name}`, url: `${SITE_URL}/send-money/${c.slug}` })),
+        itemListElement: list.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: `Send money to ${c.name}`, url: `${SITE_URL}/us/send-money/${c.slug}` })),
       }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript({
         '@context': 'https://schema.org',
@@ -66,12 +66,12 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
       }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
         { name: 'Home', path: '/' },
-        { name: 'Send Money', path: '/send-money' },
+        { name: 'Send Money', path: '/us/send-money' },
         { name: region.name, path },
       ])) }} />
 
       <Section>
-        <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Send Money', href: '/send-money' }, { label: region.name }]} />
+        <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Send Money', href: '/us/send-money' }, { label: region.name }]} />
         <div className="eyebrow"><span /><p>USA → {region.name}</p></div>
         <h1 className="page-title">Send Money to {region.name} from the USA</h1>
         <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '62ch' }}>
@@ -87,7 +87,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
           {list.map((c) => (
             <Link
               key={c.slug}
-              href={`/send-money/${c.slug}`}
+              href={`/us/send-money/${c.slug}`}
               className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 hover:border-primary"
             >
               <span className="font-semibold text-ink">Send money to {c.name}</span>
@@ -107,11 +107,11 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
       </Section>
 
       <CtaBand heading={`Send money to ${region.name} today`} subtext="Find your nearest authorized World Direct Link agent.">
-        <ButtonOnDark href="/find-an-agent">Find an Agent</ButtonOnDark>
+        <ButtonOnDark href="/us/find-an-agent">Find an Agent</ButtonOnDark>
         {slug === 'east-africa' ? (
-          <ButtonOnDark href="/send-money/africa">All of Africa</ButtonOnDark>
+          <ButtonOnDark href="/us/send-money/africa">All of Africa</ButtonOnDark>
         ) : (
-          <ButtonOnDark href="/send-money/east-africa">East Africa</ButtonOnDark>
+          <ButtonOnDark href="/us/send-money/east-africa">East Africa</ButtonOnDark>
         )}
       </CtaBand>
     </>

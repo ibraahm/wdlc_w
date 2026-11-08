@@ -30,6 +30,6 @@ export async function getFeatures(): Promise<Features> {
 /** Pages turned off in admin - their menu links are hidden too. */
 export function hiddenHrefs(f: Features): Set<string> {
   const hidden = new Set<string>();
-  if (!f['feature.trustPage']) hidden.add('/trust');
+  if (!f['feature.trustPage']) hidden.add('/us/trust');
   return hidden;
 }

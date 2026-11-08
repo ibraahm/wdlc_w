@@ -14,14 +14,14 @@ export const VIEWING_COOKIE = 'wdl_maint_view';
 // Pages that stay up during maintenance so the public can still apply,
 // contact us, and report a problem (plus the legal pages those forms link to).
 export const OPEN_DURING_MAINTENANCE = [
-  '/agents/become-an-agent',
-  '/agents/teller-application',
-  '/support/contact',
-  '/compliance/report',
-  '/forms/',
-  '/privacy',
-  '/terms',
-  '/legal/',
+  '/us/agents/become-an-agent',
+  '/us/agents/teller-application',
+  '/us/support/contact',
+  '/us/compliance/report',
+  '/us/forms/',
+  '/us/privacy',
+  '/us/terms',
+  '/us/legal/',
 ];
 
 export const DEFAULT_MESSAGE = 'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
@@ -147,7 +147,7 @@ ${opts.error ? '<p class="err">Incorrect password.</p>' : ''}
 </form></details>`
     : '';
   const links = opts.config.formsOpen
-    ? '<p class="links"><a href="/agents/become-an-agent">Become an agent</a><a href="/support/contact">Contact us</a><a href="/compliance/report">Report a problem</a></p>'
+    ? '<p class="links"><a href="/us/agents/become-an-agent">Become an agent</a><a href="/us/support/contact">Contact us</a><a href="/us/compliance/report">Report a problem</a></p>'
     : '';
   const preview = opts.preview
     ? '<div class="pv">Preview - this is what visitors see while maintenance mode is on.</div>'

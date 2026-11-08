@@ -53,7 +53,7 @@ function flagUrl(iso2?: string): string | null {
 export default function SendMoneyWidget({
   countries,
   presetSlug,
-  ctaHref = '/find-an-agent',
+  ctaHref = '/us/find-an-agent',
   transferTime = 'Typically within minutes',
   feeNote = 'Confirmed at your agent',
 }: {
@@ -116,9 +116,9 @@ export default function SendMoneyWidget({
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-[#e4e9ef] bg-white p-5 shadow-xl sm:p-6">
+    <div className="w-full max-w-md border border-[#e8e4dc] bg-white p-5 shadow-[0_4px_24px_rgba(11,31,58,0.08)] sm:p-6">
       <label htmlFor="send-to" className="text-sm font-medium text-ink/60">Send money to</label>
-      <div className="relative mt-2 flex items-center rounded-xl border border-[#e4e9ef] bg-ivory">
+      <div className="relative mt-2 flex items-center border border-[#e8e4dc] bg-ivory">
         {destFlag && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={destFlag} alt="" onError={() => setFailedFlag(destFlag)} className="pointer-events-none absolute left-4 h-6 w-6 rounded-full object-cover" />
@@ -146,8 +146,8 @@ export default function SendMoneyWidget({
               role="radio"
               aria-checked={m === activeMethod}
               onClick={() => setMethod(m)}
-              className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                m === activeMethod ? 'border-primary bg-primary text-white' : 'border-[#e4e9ef] bg-white text-ink/70 hover:border-gold'
+              className={`border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                m === activeMethod ? 'border-primary bg-primary text-white' : 'border-[#e8e4dc] bg-white text-ink/70 hover:border-primary'
               }`}
             >
               {m}
@@ -164,7 +164,7 @@ export default function SendMoneyWidget({
       <button
         type="button"
         onClick={start}
-        className="mt-4 h-12 w-full rounded-xl bg-gold text-base font-bold text-ivory transition-colors hover:bg-gold-light"
+        className="mt-4 h-12 w-full bg-navy text-base font-bold text-white transition-colors hover:bg-navy-mid"
       >
         Find an agent →
       </button>

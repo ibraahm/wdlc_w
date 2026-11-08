@@ -3,6 +3,14 @@ import { defaultNetworkCountries } from './networkDefaults';
 
 const API = process.env.API_URL || 'http://localhost:4000/api';
 const BRAND = 'World Direct Link';
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
+
+// Titles carry the brand exactly once: the root layout sets no title template,
+// so a title that already includes the brand is used as-is and one that
+// doesn't gets the suffix. Kept as a helper for pages with static metadata.
+export function pageTitle(raw: string): string {
+  return raw.includes(BRAND) ? raw : `${raw} | ${BRAND}`;
+}
 
 export type CmsNavItem = {
   id: string;
@@ -224,15 +232,21 @@ export const getCmsSetting = cache(async <T,>(key: string, fallback: T): Promise
 });
 
 // Build Next.js Metadata from a CMS page, with static fallbacks.
+//
+// Pass `path` (the page's route, e.g. '/us/privacy') to emit a self-referencing
+// canonical URL, so /us/privacy, /us/privacy/ and /us/privacy?utm=... all
+// consolidate onto the clean URL. Only `alternates` is set: Next replaces (not
+// deep-merges) a page's `openGraph`, so emitting one would drop the layout's.
 export function cmsMetadata(
   page: CmsPage | null,
-  fallback: { title: string; description?: string },
+  fallback: { title: string; description?: string; path?: string },
 ) {
   const title = page?.seoTitle ?? page?.title ?? fallback.title;
   return {
     // Admin-authored titles may omit the brand; every page title carries it.
-    title: title.includes(BRAND) ? title : `${title} | ${BRAND}`,
+    title: pageTitle(title),
     description: page?.seoDescription ?? page?.description ?? fallback.description,
+    ...(fallback.path ? { alternates: { canonical: `${SITE_URL}${fallback.path}` } } : {}),
   };
 }
 

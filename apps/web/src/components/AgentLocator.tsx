@@ -17,14 +17,17 @@ function fullAddress(a: AgentLocation): string {
   return [a.addressLine, a.city, a.state, a.zip].filter(Boolean).join(', ');
 }
 
-export default function AgentLocator({ agents }: { agents: AgentLocation[] }) {
+// `initialQuery` pre-fills the search (from the homepage locator's `?q=`), so a
+// visitor who typed a city or ZIP on /us lands here with the list already
+// filtered to it.
+export default function AgentLocator({ agents, initialQuery = '' }: { agents: AgentLocation[]; initialQuery?: string }) {
   const mapEl = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const leafletRef = useRef<Leaflet | null>(null);
   const markersRef = useRef<Record<string, CircleMarker>>({});
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [selected, setSelected] = useState<string | null>(null);
 
   const filtered = useMemo(() => {

@@ -104,9 +104,9 @@ export default function FormRenderer({ form }: { form: CmsForm }) {
         />
         <span>
           I have read the{' '}
-          <a href="/privacy" target="_blank" className="text-primary underline">Privacy Policy</a>{' '}
+          <a href="/us/privacy" target="_blank" className="text-primary underline">Privacy Policy</a>{' '}
           and consent to the{' '}
-          <a href="/legal/electronic-communications" target="_blank" className="text-primary underline">
+          <a href="/us/legal/electronic-communications" target="_blank" className="text-primary underline">
             Electronic Communications
           </a>{' '}
           terms. I consent to World Direct Link processing the information I provide to respond to my request. *

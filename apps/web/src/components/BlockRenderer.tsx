@@ -72,8 +72,9 @@ const HOME_CSS = `
 .wdl-blocks .wdl-sec[data-align="center"] .wdl-hero-actions, .wdl-blocks .wdl-sec[data-align="center"] .wdl-hero-stats, .wdl-blocks .wdl-sec[data-align="center"] .wdl-hero-eyebrow { justify-content:center; }
 .wdl-blocks .wdl-em em, .wdl-blocks h1 em, .wdl-blocks h2 em { color:var(--gold-dark); font-style:italic; }
 .wdl-blocks .wdl-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:15px 34px; border-radius:4px; font-size:14px; font-weight:500; letter-spacing:.04em; transition:all .3s cubic-bezier(.4,0,.2,1); white-space:nowrap; }
-.wdl-blocks .wdl-btn-primary { background:var(--gold); color:var(--navy); }
-.wdl-blocks .wdl-btn-primary:hover { background:var(--gold-light); transform:translateY(-1px); box-shadow:0 8px 24px rgba(201,168,76,.35); }
+.wdl-blocks .wdl-btn-primary { background:var(--navy); color:var(--ivory); }
+.wdl-blocks .wdl-btn-primary:hover { background:var(--navy-deep); transform:translateY(-1px); box-shadow:0 8px 24px rgba(11,31,58,.25); }
+.wdl-blocks .wdl-sec[data-bg="navy"] .wdl-btn-primary, .wdl-blocks .wdl-agent .wdl-btn-primary { background:var(--gold); color:var(--navy); }
 .wdl-blocks .wdl-btn-outline { border:1.5px solid var(--navy); color:var(--navy); background:transparent; }
 .wdl-blocks .wdl-btn-outline:hover { background:var(--navy); color:var(--ivory); transform:translateY(-1px); }
 .wdl-blocks .wdl-label { display:block; margin-bottom:14px; color:var(--gold-dark); font-size:12px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; }
@@ -404,7 +405,7 @@ function HomeAgentCtaBlock({ props }: { props: Record<string, unknown> }) {
             ))}
           </div>
         )}
-        {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-primary" href={str(props.buttonHref, '/agents/become-an-agent')}>{str(props.buttonText)} &rarr;</a>}
+        {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-primary" href={str(props.buttonHref, '/us/agents/become-an-agent')}>{str(props.buttonText)} &rarr;</a>}
       </div>
     </section>
   );

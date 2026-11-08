@@ -173,7 +173,7 @@ export function corridorJsonLd(c: Corridor) {
     ],
     availableChannel: {
       '@type': 'ServiceChannel',
-      serviceUrl: `${SITE_URL}/send-money/${c.slug}`,
+      serviceUrl: `${SITE_URL}/us/send-money/${c.slug}`,
     },
     description: `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter. Payout by ${payoutMethodsWithPartners(c).join(', ')}.`,
   };

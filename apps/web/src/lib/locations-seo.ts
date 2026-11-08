@@ -12,7 +12,7 @@ import type { AgentLocation } from './agents';
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
-// Services offered at every location — used in copy and JSON-LD serviceType.
+// Services offered at every location - used in copy and JSON-LD serviceType.
 export const MONEY_SERVICES = [
   'Money transmission',
   'International money transfer',

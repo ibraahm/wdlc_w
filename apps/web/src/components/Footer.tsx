@@ -1,31 +1,34 @@
 import Link from 'next/link';
-import { footerNav, company, NMLS_RECORD_URL } from '@/lib/site';
+import { footerNav, companyFooterNav, company, NMLS_RECORD_URL } from '@/lib/site';
 import { getCmsFooterNav } from '@/lib/cms';
 import { getCorridors } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { regionCorridors } from '@/lib/regions';
 import { getSocialLinks } from '@/lib/social';
 import { getFeatures, hiddenHrefs } from '@/lib/site-features';
+import type { SiteVariant } from './SiteNav';
 
-export default async function Footer() {
+export default async function Footer({ variant = 'us' }: { variant?: SiteVariant }) {
   const year = new Date().getFullYear();
-  // CMS-managed footer columns when present; otherwise the static defaults.
-  // Links to pages switched off in admin are left out.
+  const isCompany = variant === 'company';
+  // Customer site: CMS-managed footer columns when present, else the static
+  // defaults. Corporate site: always the static corporate columns. Links to
+  // pages switched off in admin are left out of both.
   const hidden = hiddenHrefs(await getFeatures());
-  const columns = ((await getCmsFooterNav()) ?? footerNav)
+  const columns = (isCompany ? companyFooterNav : ((await getCmsFooterNav()) ?? footerNav))
     .map((col) => ({ ...col, links: col.links.filter((l) => !hidden.has(l.href)) }))
     .filter((col) => col.links.length > 0);
-  // Links to our key corridors on every page (search engines weigh site-wide
-  // internal links). Only shown while the corridor pages are live.
+  // Links to our key corridors on every customer page (search engines weigh
+  // site-wide internal links). Only shown while the corridor pages are live.
   const [cfg, corridors, social] = await Promise.all([getSendMoneyConfig(), getCorridors(), getSocialLinks()]);
-  const keyCorridors = cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
+  const keyCorridors = !isCompany && cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
 
   return (
     <footer className="footer">
       <div className="shell">
         <div className="footer-grid">
           <div>
-            <strong>{company.shortName}</strong>
+            <strong>{isCompany ? company.legalName : company.shortName}</strong>
             <span className="footer-brand-sub">{company.tagline}</span>
             <p style={{ marginBottom: '12px' }}>
               {company.address.line1}<br />
@@ -53,11 +56,11 @@ export default async function Footer() {
           <nav aria-label="Send money to" className="footer-corridors">
             <span className="footer-col-label">Send money to</span>
             {keyCorridors.map((c) => (
-              <Link key={c.slug} href={`/send-money/${c.slug}`}>{c.name}</Link>
+              <Link key={c.slug} href={`/us/send-money/${c.slug}`}>{c.name}</Link>
             ))}
-            <Link href="/send-money/east-africa">East Africa</Link>
-            <Link href="/send-money/africa">Africa</Link>
-            <Link href="/send-money">All countries</Link>
+            <Link href="/us/send-money/east-africa">East Africa</Link>
+            <Link href="/us/send-money/africa">Africa</Link>
+            <Link href="/us/send-money">All countries</Link>
           </nav>
         )}
 
@@ -79,12 +82,13 @@ export default async function Footer() {
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
             <span>&copy; {year} {company.legalName}</span>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/legal/cookies">Cookies</Link>
-            <Link href="/legal/electronic-communications">E-Sign Consent</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/accessibility">Accessibility</Link>
-            <Link href="/licenses">Licenses &amp; Regulatory Disclosures</Link>
+            <Link href="/us/privacy">Privacy</Link>
+            <Link href="/us/legal/cookies">Cookies</Link>
+            <Link href="/us/legal/electronic-communications">E-Sign Consent</Link>
+            <Link href="/us/terms">Terms</Link>
+            <Link href="/us/accessibility">Accessibility</Link>
+            <Link href="/company/licenses">Licenses &amp; Regulatory Disclosures</Link>
+            <Link href={isCompany ? '/us' : '/company'}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
           </div>
         </div>
       </div>
