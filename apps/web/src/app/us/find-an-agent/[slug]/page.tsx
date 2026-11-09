@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   PageHero,
@@ -15,12 +16,13 @@ import { getAgentLocations, getAgentLocationBySlug, locationSlug, type AgentLoca
 import {
   SITE_URL,
   MONEY_SERVICES,
-  FEATURED_CORRIDORS,
   locationDisplayName,
   fullAddress,
   locationJsonLd,
   jsonLdScript,
 } from '@/lib/locations-seo';
+import { getCorridors } from '@/lib/corridors';
+import { regionCorridors } from '@/lib/regions';
 
 // New locations appear without a redeploy; pages are revalidated periodically.
 export const revalidate = 300;
@@ -43,7 +45,7 @@ export async function generateMetadata({
   const place = [loc.city, loc.state].filter(Boolean).join(', ');
   const title = `${locationDisplayName(loc)} | World Direct Link, Corp. Money Transfer`;
   const description =
-    `Send money to Somalia, Ethiopia, Africa and the Middle East from ${place || 'this location'}. ` +
+    `Send money to Somalia, Kenya, Africa and the Middle East from ${place || 'this location'}. ` +
     `World Direct Link, Corp. authorized money-transmission agent - international money transfer, ` +
     `remittance, cash pickup, bank deposit and mobile wallet payout.`;
   const url = `${SITE_URL}/us/find-an-agent/${slug}`;
@@ -68,12 +70,15 @@ function mapsLinks(loc: AgentLocation) {
 
 export default async function LocationPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const loc = await getAgentLocationBySlug(slug);
+  const [loc, corridors] = await Promise.all([getAgentLocationBySlug(slug), getCorridors()]);
   if (!loc) notFound();
 
   const place = [loc.city, loc.state].filter(Boolean).join(', ');
   const url = `${SITE_URL}/us/find-an-agent/${slug}`;
   const links = mapsLinks(loc);
+  // Destinations named on a location page come from the live network map, so
+  // a suspended corridor disappears here the day it is removed in admin.
+  const featured = regionCorridors('east-africa', corridors).slice(0, 8);
 
   return (
     <>
@@ -85,7 +90,7 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
       <PageHero
         eyebrow="World Direct Link, Corp. - Authorized Money Transmission Location"
         title={loc.businessName ?? `World Direct Link Agent - ${place}`}
-        subtitle={`Send money to Somalia, Ethiopia, across Africa and the Middle East from ${place || 'this location'}.`}
+        subtitle={`Send money to Somalia, Kenya, across Africa and the Middle East from ${place || 'this location'}.`}
       />
 
       <Section>
@@ -100,7 +105,7 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
         <p>
           This is an authorized <strong>{company.legalName}</strong> agent location offering licensed
           money-transmission services{place ? ` in ${place}` : ''}. Visit us to send money to Somalia,
-          Ethiopia, the Horn of Africa, and other countries across Africa and the Middle East - with cash pickup, bank
+          Kenya, the Horn of Africa, and other countries across Africa and the Middle East - with cash pickup, bank
           deposit and mobile wallet payout options.
         </p>
 
@@ -135,8 +140,8 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
         <p>
           Customers near {place || 'this location'} use {company.shortName} to send money to:
         </p>
-        <Checklist items={FEATURED_CORRIDORS.map((c) => `Send money to ${c}`)} />
-        <p>…and to the rest of Africa and the Middle East.</p>
+        {featured.length > 0 && <Checklist items={featured.map((c) => `Send money to ${c.name}`)} />}
+        <p>…and to the rest of Africa and the Middle East. <Link href="/us/send-money">See every destination</Link>.</p>
       </Section>
 
       <Section>

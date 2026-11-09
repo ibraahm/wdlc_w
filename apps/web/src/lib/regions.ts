@@ -18,8 +18,9 @@ const BUCKET_LABEL: Record<RegionKey, string> = {
 };
 const ORDER: RegionKey[] = ['east-africa', 'africa', 'middle-east', 'asia', 'europe', 'americas', 'oceania', 'other'];
 
-// Somalia and Kenya are our main markets, then the rest of the Horn.
-const KEY_MARKETS = ['Somalia', 'Kenya', 'Ethiopia', 'Djibouti'];
+// Somalia and Kenya are our main markets, then the other East African
+// corridors with more than cash payout. Only countries in the network map.
+const KEY_MARKETS = ['Somalia', 'Kenya', 'Uganda', 'Djibouti'];
 
 export function regionOf(c: Pick<Corridor, 'name'>): RegionKey {
   const r = countryFacts(c.name)?.region ?? '';

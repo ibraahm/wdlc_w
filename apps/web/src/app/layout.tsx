@@ -46,6 +46,16 @@ export const metadata: Metadata = {
   // No title/description here: Next merges this object down into every page,
   // so a fixed title would make every page's card read as the company name.
   twitter: { card: 'summary_large_image' },
+  // Search Console / Bing Webmaster ownership tags, emitted only when the
+  // codes are configured. Verifying is what unlocks query-level search data.
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+      : {}),
+    ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }
+      : {}),
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

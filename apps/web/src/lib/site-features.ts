@@ -10,6 +10,7 @@ export const FEATURE_DEFAULTS = {
   'feature.trustPage': true, // /trust
   'feature.socialLinks': true, // "Follow us" in the footer + sameAs
   'feature.remittanceFacts': true, // "Did you know?" facts on the home page
+  'feature.partnersPage': false, // /us/agents/partners - off until it has real content
 } as const;
 
 export type FeatureKey = keyof typeof FEATURE_DEFAULTS;
@@ -31,5 +32,6 @@ export async function getFeatures(): Promise<Features> {
 export function hiddenHrefs(f: Features): Set<string> {
   const hidden = new Set<string>();
   if (!f['feature.trustPage']) hidden.add('/us/trust');
+  if (!f['feature.partnersPage']) hidden.add('/us/agents/partners');
   return hidden;
 }

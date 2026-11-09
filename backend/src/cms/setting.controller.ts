@@ -39,6 +39,7 @@ const PUBLIC_SETTING_KEYS = new Set([
   'feature.trustPage',
   'feature.socialLinks',
   'feature.remittanceFacts',
+  'feature.partnersPage',
 ]);
 
 @UseGuards(AdminJwtAuthGuard, RolesGuard)

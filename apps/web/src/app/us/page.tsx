@@ -28,11 +28,9 @@ export async function generateMetadata() {
     path: '/us',
     title: 'Find a Money Transfer Agent Near You | World Direct Link',
     description:
-      'Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter since 1999 (NMLS 1119263).',
+      'Locate an authorized World Direct Link agent to send money to Somalia, Kenya, Africa and the Middle East. Licensed U.S. money transmitter since 1999 (NMLS 1119263).',
   });
 }
-
-const PAYOUT_OPTIONS = ['Cash pickup', 'Bank deposit', 'Mobile wallet'];
 
 export default async function UsHomePage() {
   const corridors = await getCorridors();
@@ -63,7 +61,9 @@ export default async function UsHomePage() {
 
           <form className="locator" action="/us/find-an-agent" method="get" aria-labelledby="locator-title">
             <h2 id="locator-title">Locate an agent</h2>
-            <p>Search by where you are. Add a destination to see agents serving your corridor.</p>
+            {/* Every agent serves every destination, so the destination is
+                context (payout methods for that country), not a filter. */}
+            <p>Search by where you are. Add a destination to see how your family can collect there.</p>
             <label htmlFor="loc-q">Your city or ZIP code
               <input id="loc-q" name="q" type="text" maxLength={80} placeholder={`${company.address.city}, ${company.address.state} or ${company.address.zip}`} autoComplete="postal-code" />
             </label>
@@ -73,12 +73,6 @@ export default async function UsHomePage() {
                 {corridors.map((c) => (
                   <option key={c.slug} value={c.name}>{c.name}</option>
                 ))}
-              </select>
-            </label>
-            <label htmlFor="loc-payout">How they will receive (optional)
-              <select id="loc-payout" name="payout" defaultValue="">
-                <option value="">Any method</option>
-                {PAYOUT_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </label>
             <button className="button button-navy" type="submit">Show agents near me</button>

@@ -356,6 +356,8 @@ const BRAND_FEATURES: { key: string; label: string; description: string; fallbac
     description: '“Follow us” links in the footer and for search engines, from the Social profiles section below.' },
   { key: 'feature.remittanceFacts', label: '“Did you know?” facts on the home page', fallback: true,
     description: 'Rotating, sourced facts about remittances in the home page’s About section (shown when that section has no image).' },
+  { key: 'feature.partnersPage', label: 'Partners page (/us/agents/partners)', fallback: false,
+    description: 'Off hides the page, its menu links and its sitemap entry until the page has real content (built in Pages as “agents/partners”). On shows the CMS page.' },
 ];
 
 /** On/off switches for the brand & trust features added to the public site. */

@@ -3,9 +3,11 @@
 //
 // Goal: make every public location unambiguously a "World Direct Link, Corp."
 // money-transmission location to Google / Apple / Bing, and surface the markets
-// customers actually search for (Somalia, Ethiopia, the wider Horn of Africa,
+// customers actually search for (Somalia, Kenya, the wider Horn of Africa,
 // all of Africa, and the Middle East) WITHOUT keyword-stuffing or naming
 // competitors (which violates map-listing policies and trademark law).
+// Only destinations in the live network map are named: the corridor list on a
+// location page comes from getCorridors(), never from a constant.
 
 import { company } from './site';
 import type { AgentLocation } from './agents';
@@ -21,20 +23,6 @@ export const MONEY_SERVICES = [
   'Bank deposit transfer',
   'Mobile wallet payout',
   'Bill payment',
-] as const;
-
-// Corridors highlighted in page copy. Specific, high-intent markets first.
-export const FEATURED_CORRIDORS = [
-  'Somalia',
-  'Ethiopia',
-  'Kenya',
-  'Djibouti',
-  'Eritrea',
-  'Somaliland (Hargeisa)',
-  'Sudan',
-  'South Sudan',
-  'Uganda',
-  'Tanzania',
 ] as const;
 
 // areaServed for structured data: all of Africa + the Middle East. Keeping the
@@ -98,7 +86,7 @@ export function locationJsonLd(loc: AgentLocation, canonicalUrl: string) {
     description:
       `World Direct Link, Corp. authorized money-transmission location` +
       `${loc.city ? ` in ${loc.city}${loc.state ? `, ${loc.state}` : ''}` : ''}. ` +
-      `Send money to Somalia, Ethiopia, the Horn of Africa, and other countries across Africa and the Middle East - ` +
+      `Send money to Somalia, Kenya, the Horn of Africa, and other countries across Africa and the Middle East - ` +
       `international money transfer, remittance, cash pickup, bank deposit and mobile wallet payout.`,
     url: canonicalUrl,
     telephone: loc.publicPhone || company.tollFree,
