@@ -7,8 +7,12 @@
  *
  * Serves a one-page setup form at /installation, protected by a one-time key
  * printed to the terminal. On submit it writes the env files, installs
- * dependencies, migrates + seeds the database, builds all four apps, and
+ * dependencies, migrates + seeds the database, builds the apps, and
  * smoke-tests the backend - streaming progress to the browser.
+ *
+ * It is the browser front end to the same steps deploy/setup.sh runs in a
+ * terminal: env files come from deploy/render-env.js and every install step
+ * from deploy/lib/steps.sh.
  *
  * After a SUCCESSFUL install it:
  *   - writes deploy/.installed (the installer refuses to ever run again)
@@ -16,7 +20,7 @@
  *   - DELETES itself plus deploy/setup.sh and deploy/generate-env.sh
  *   - exits, freeing the port for the real web app
  *
- * Zero npm dependencies - plain Node http/crypto/fs/child_process.
+ * Zero npm dependencies - it runs before `npm install`.
  */
 'use strict';
 
@@ -26,9 +30,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { renderEnvFiles } = require('./render-env');
 
 const ROOT = path.resolve(__dirname, '..');
-const TPL = path.join(__dirname, 'env');
 const MARKER = path.join(__dirname, '.installed');
 const SELF_DELETE = [__filename, path.join(__dirname, 'setup.sh'), path.join(__dirname, 'generate-env.sh')];
 
@@ -43,8 +47,6 @@ if (fs.existsSync(MARKER)) {
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
-const hex32 = () => crypto.randomBytes(32).toString('hex');
-
 function keyOk(url) {
   const got = url.searchParams.get('key') || '';
   const a = crypto.createHash('sha256').update(got).digest();
@@ -52,26 +54,8 @@ function keyOk(url) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function origin(u) {
-  try { const x = new URL(u); return x.origin; } catch { return u; }
-}
-
-function renderTemplate(file, vars) {
-  let text = fs.readFileSync(path.join(TPL, file), 'utf8');
-  for (const [k, v] of Object.entries(vars)) text = text.split(`@@${k}@@`).join(v);
-  return text;
-}
-
-function writeEnvFiles(v) {
-  const out = [
-    ['backend.env.template', path.join(ROOT, 'backend/.env')],
-    ['web.env.template', path.join(ROOT, 'apps/web/.env.local')],
-    ['admin.env.template', path.join(ROOT, 'apps/admin/.env.local')],
-  ];
-  for (const [tpl, dest] of out) {
-    fs.writeFileSync(dest, renderTemplate(tpl, v), { mode: 0o600 });
-  }
-}
+// Run one of the shared steps from deploy/lib/steps.sh.
+const step = (fn) => `. deploy/lib/steps.sh && ${fn}`;
 
 function run(cmd, cwd, res, label) {
   return new Promise((resolve, reject) => {
@@ -81,48 +65,6 @@ function run(cmd, cwd, res, label) {
     child.stderr.on('data', (d) => res.write(d));
     child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`${label || cmd} exited with code ${code}`))));
   });
-}
-
-function httpOk(url, timeoutMs) {
-  return new Promise((resolve) => {
-    const req = http.get(url, { timeout: timeoutMs }, (r) => {
-      r.resume();
-      resolve(r.statusCode === 200);
-    });
-    req.on('timeout', () => { req.destroy(); resolve(false); });
-    req.on('error', () => resolve(false));
-  });
-}
-
-async function smokeTest(res) {
-  const health = 'http://127.0.0.1:4000/api/health/ready';
-  if (await httpOk(health, 2000)) { res.write('\nBackend already running and healthy.\n'); return; }
-  res.write('\nTest-starting the backend to verify the database connection…\n');
-  // start:prod runs `node dist/main.js`; tolerate either compiled layout.
-  const candidates = ['dist/main.js', 'dist/src/main.js'];
-  const entry = candidates.find((c) => fs.existsSync(path.join(ROOT, 'backend', c)));
-  if (!entry) {
-    throw new Error('Backend build produced no main.js under dist/ - the build step failed; scroll up for the compiler error.');
-  }
-  const child = spawn('node', [entry], {
-    cwd: path.join(ROOT, 'backend'),
-    env: { ...process.env, NODE_ENV: 'production' },
-  });
-  let log = '';
-  child.stdout.on('data', (d) => { log += d; });
-  child.stderr.on('data', (d) => { log += d; });
-  let ready = false;
-  for (let i = 0; i < 20; i++) {
-    await new Promise((r) => setTimeout(r, 1000));
-    if (await httpOk(health, 2000)) { ready = true; break; }
-    if (child.exitCode !== null) break;
-  }
-  child.kill();
-  if (!ready) {
-    res.write('\nBackend failed to start. Its output was:\n' + log.slice(-3000) + '\n');
-    throw new Error('Backend smoke test failed - see the output above (often the database password/host, or a missing build).');
-  }
-  res.write('Backend boots and reaches the database. ✔\n');
 }
 
 function localIPs() {
@@ -198,42 +140,31 @@ async function install(form, res) {
   if (!web || !admin) throw new Error('Both website addresses are required.');
   if (!get('dbname') || !get('dbuser')) throw new Error('Database name and username are required.');
 
-  const adminPass = get('adminpass') || hex32().slice(0, 20) + '!Aa1';
-  const generatedPw = !get('adminpass');
   const dbUrl = `postgresql://${encodeURIComponent(get('dbuser'))}:${encodeURIComponent(get('dbpass'))}` +
     `@${get('dbhost', 'localhost')}:${get('dbport', '5432')}/${get('dbname')}?schema=public`;
 
-  const vars = {
-    DATABASE_URL: dbUrl,
-    ADMIN_JWT_SECRET: hex32(), AGENT_JWT_SECRET: hex32(), JWT_SECRET: hex32(),
-    HUMAN_VERIFICATION_SECRET: hex32(), REVALIDATE_SECRET: hex32(),
-    CORS_ORIGIN: [origin(web), origin(admin)].join(','),
-    INTERNAL_API_URL: 'http://127.0.0.1:4000/api',
-    PUBLIC_API_URL: '/api',
-    PUBLIC_WEB_URL: web, PUBLIC_ADMIN_URL: admin,
-    SEED_ADMIN_EMAIL: get('adminemail', 'info@worlddirectlink.com'),
-    SEED_ADMIN_PASSWORD: adminPass,
-  };
-
   res.write('Step 1/6 - Writing configuration files (security keys generated)…\n');
-  writeEnvFiles(vars);
+  const { vars, generatedPassword } = renderEnvFiles({
+    DATABASE_URL: dbUrl,
+    PUBLIC_WEB_URL: web,
+    PUBLIC_ADMIN_URL: admin,
+    SEED_ADMIN_EMAIL: get('adminemail', 'info@worlddirectlink.com'),
+    SEED_ADMIN_PASSWORD: get('adminpass'),
+  }, { force: true });
   res.write('  done ✔\n');
 
   res.write('\nStep 2/6 - Installing dependencies (slowest step, please wait)…\n');
-  await run('npm install', ROOT, res, 'npm install (apps)');
-  await run('npm install --prefix backend', ROOT, res, 'npm install (backend)');
+  await run(step('wdlc_install_deps'), ROOT, res, 'install dependencies');
 
   res.write('\nStep 3/6 - Preparing the database…\n');
-  await run('npx prisma generate && npx prisma migrate deploy', path.join(ROOT, 'backend'), res, 'database migrations');
+  await run(step('wdlc_migrate'), ROOT, res, 'database migrations');
   await run('npm run db:seed', path.join(ROOT, 'backend'), res, 'create admin account + starter content');
 
-  res.write('\nStep 4/6 - Building the four apps for production…\n');
-  await run('npm run --prefix backend build', ROOT, res, 'build backend');
-  await run('npm run --workspace=apps/web build', ROOT, res, 'build public website');
-  await run('npm run --workspace=apps/admin build', ROOT, res, 'build admin panel');
+  res.write('\nStep 4/6 - Building the apps for production…\n');
+  await run(step('wdlc_build'), ROOT, res, 'build backend, public website, admin panel');
 
   res.write('\nStep 5/6 - Verifying everything is connected…\n');
-  await smokeTest(res);
+  await run(step('wdlc_smoke_test'), ROOT, res, 'backend smoke test');
 
   res.write('\nStep 6/6 - Cleaning up: removing the installer…\n');
   fs.writeFileSync(MARKER, new Date().toISOString() + '\n');
@@ -242,8 +173,8 @@ async function install(form, res) {
   res.write('  INSTALLATION COMPLETE ✔\n');
   res.write('══════════════════════════════════════════\n');
   res.write(`  Admin login:    ${vars.SEED_ADMIN_EMAIL}\n`);
-  if (generatedPw) {
-    res.write(`  Admin password: ${adminPass}\n`);
+  if (generatedPassword) {
+    res.write(`  Admin password: ${generatedPassword}\n`);
     res.write('  ↑ SAVE THIS NOW - it is shown only this once.\n');
   }
   res.write(`  Admin panel:    ${admin}\n`);
@@ -263,7 +194,7 @@ async function install(form, res) {
     res.write('  and your real website will be here instead.\n');
   } else {
     res.write('\n  This installer has removed itself. Start the apps with pm2\n');
-    res.write('  (commands in deploy/DEPLOYMENT.md) and the site goes live.\n');
+    res.write('  (see deploy/DEPLOYMENT.md) and the site goes live.\n');
   }
   res.end();
 
@@ -272,13 +203,7 @@ async function install(form, res) {
   setTimeout(() => {
     try {
       if (havePm2) {
-        const cmds = [
-          `pm2 start "npm run start:prod" --name wdlc-backend --cwd ${ROOT}/backend`,
-          `pm2 start "npm run start" --name wdlc-web --cwd ${ROOT}/apps/web`,
-          `pm2 start "npm run start" --name wdlc-admin --cwd ${ROOT}/apps/admin`,
-          'pm2 save',
-        ].join(' && ');
-        spawn('bash', ['-c', cmds], { detached: true, stdio: 'ignore' }).unref();
+        spawn('bash', ['-c', step('wdlc_pm2_apply')], { cwd: ROOT, detached: true, stdio: 'ignore' }).unref();
       }
     } finally {
       for (const f of SELF_DELETE) { try { fs.unlinkSync(f); } catch { /* already gone */ } }
