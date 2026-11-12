@@ -13,10 +13,8 @@ import { AuditModule } from './audit/audit.module';
 import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { CmsModule } from './cms/cms.module';
 import { AgentsModule } from './agents/agents.module';
-import { TrainingModule } from './training/training.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { RegionalModule } from './regional/regional.module';
-import { RequestsModule } from './requests/requests.module';
 import { RiskModule } from './risk/risk.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { HealthModule } from './health/health.module';
@@ -68,10 +66,8 @@ import { SystemModule } from './system/system.module';
     AdminAuthModule,
     CmsModule,
     AgentsModule,
-    TrainingModule,
     DashboardModule,
     RegionalModule,
-    RequestsModule,
     RiskModule,
     AnalyticsModule,
     HealthModule,

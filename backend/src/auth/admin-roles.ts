@@ -12,6 +12,4 @@ export const SUPER_ADMIN_AND_MANAGER: RoleGroup = ['SUPER_ADMIN', 'MANAGER'];
 export const OPERATIONS: RoleGroup = [...COMPLIANCE, 'MANAGER'];
 export const CONTENT: RoleGroup = [...OPERATIONS, 'EDITOR'];
 export const FIELD: RoleGroup = [...OPERATIONS, 'REGIONAL_OFFICER'];
-export const FIELD_AND_AUDIT: RoleGroup = [...FIELD, 'AUDITOR'];
 export const STAFF: RoleGroup = [...CONTENT, 'REGIONAL_OFFICER'];
-export const ANY_ADMIN: RoleGroup = ADMIN_ROLES;

@@ -1,6 +1,6 @@
 import sanitizeHtml from 'sanitize-html';
 
-// Rich text (training lessons, CMS news) is authored by trusted admins, but we
+// Rich text (CMS news) is authored by trusted admins, but we
 // sanitize on write as a hard security boundary: anyone who reaches the API (or
 // a compromised admin account) cannot inject <script>, event handlers, or
 // javascript: URLs that would later execute in a reader's browser.

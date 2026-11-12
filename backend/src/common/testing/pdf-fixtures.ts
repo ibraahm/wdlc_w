@@ -1,6 +1,6 @@
 import { inflateSync } from 'zlib';
 
-/** A 1x1 RGB PNG that pdfkit can embed, for exercising logo / template image code paths. */
+/** A 1x1 RGB PNG that pdfkit can embed, for exercising logo code paths. */
 export const PNG_1x1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPglrcCAACdAGUy958pAAAAAElFTkSuQmCC',
   'base64',

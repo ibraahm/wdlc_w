@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { summarizeDocStatuses } from '../agents/dd-status.util';
-import { PUBLISH_STATUS } from '../common/publish-status';
 import { DDDocStatus, DDStage } from '../agents/dd-catalog';
 import { AgentRole } from '../agent-accounts/agent-account';
 import { ApplicationStatus } from '../agents/dto/application.dto';
@@ -34,10 +33,6 @@ export class DashboardService {
       unverifiedUsers,
       tellerPending,
       submissionsOpen,
-      coursesPublished,
-      coursesPastDue,
-      completionsTotal,
-      completionsPassed,
     ] = await Promise.all([
       this.prisma.agentApplication.groupBy({ by: ['status'], _count: { _all: true }, where: appWhere }),
       this.prisma.agentDDFile.groupBy({ by: ['stage'], _count: { _all: true }, where: ddWhere }),
@@ -48,10 +43,6 @@ export class DashboardService {
       this.prisma.tellerApplication.count({ where: { status: { in: [TELLER_STATUS.NEW, TELLER_STATUS.UNDER_REVIEW] }, ...branchWhere } }),
       // Form submissions belong to no region, so a regional officer is shown none.
       scope.restricted ? Promise.resolve(0) : this.prisma.formSubmission.count({ where: { status: { in: [SUBMISSION_STATUS.NEW, SUBMISSION_STATUS.IN_PROGRESS] } } }),
-      this.prisma.course.count({ where: { status: PUBLISH_STATUS.PUBLISHED } }),
-      this.prisma.course.count({ where: { status: PUBLISH_STATUS.PUBLISHED, dueAt: { lt: now } } }),
-      this.prisma.courseCompletion.count({ where: branchWhere }),
-      this.prisma.courseCompletion.count({ where: { ...branchWhere, passed: true } }),
     ]);
 
     const appStatus = (s: ApplicationStatus) => appsByStatus.find((r) => r.status === s)?._count._all ?? 0;
@@ -94,17 +85,11 @@ export class DashboardService {
       },
       tellerApplicationsPending: tellerPending,
       submissionsOpen,
-      training: {
-        coursesPublished,
-        coursesPastDue,
-        completionsTotal,
-        completionsPassed,
-      },
     };
   }
 
   // Agent 360: one record tying together the DD file, the originating
-  // application, the branch's portal users, their training, and a timeline.
+  // application, the branch's portal users, and a timeline.
   async agentProfile(ddFileId: string, admin: ActingAdmin) {
     const file = await this.prisma.agentDDFile.findUnique({
       where: { id: ddFileId },
@@ -130,15 +115,6 @@ export class DashboardService {
         })
       : [];
     const userIds = users.map((u) => u.id);
-
-    const completions = userIds.length
-      ? await this.prisma.courseCompletion.findMany({
-          where: { agentId: { in: userIds } },
-          orderBy: { completedAt: 'desc' },
-          take: 100,
-          include: { course: { select: { title: true, category: true, passingScore: true } } },
-        })
-      : [];
 
     const { counts: docCounts, compliant } = summarizeDocStatuses(file.documents);
 
@@ -169,11 +145,6 @@ export class DashboardService {
       },
       application: file.application,
       users,
-      training: completions.map((c) => ({
-        id: c.id, courseTitle: c.course.title, category: c.course.category, score: c.score,
-        passed: c.passed, passingScore: c.course.passingScore, attempt: c.attempt, completedAt: c.completedAt,
-        agentId: c.agentId,
-      })),
       timeline: timeline.map((t) => ({
         id: t.id, action: t.action, createdAt: t.createdAt,
         actor: t.admin?.name ?? t.admin?.email ?? (t.agent ? `${t.agent.firstName} ${t.agent.lastName}` : null),

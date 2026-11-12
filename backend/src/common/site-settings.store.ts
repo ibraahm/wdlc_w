@@ -18,9 +18,4 @@ export class SiteSettingsStore {
     const serialized = JSON.stringify(value);
     await this.prisma.siteSetting.upsert({ where: { key }, update: { value: serialized }, create: { key, value: serialized } });
   }
-
-  /** Removes the key if present. */
-  async unset(key: string): Promise<void> {
-    await this.prisma.siteSetting.deleteMany({ where: { key } });
-  }
 }

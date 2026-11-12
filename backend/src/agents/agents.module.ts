@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AgentsService } from './agents.service';
 import { GeocodeService } from './geocode.service';
 import { LocationsService } from './locations.service';
 import { ApplicationsService } from './applications.service';
@@ -9,7 +8,6 @@ import { DdSignaturesService } from './dd-signatures.service';
 import { DdPortalUsersService } from './dd-portal-users.service';
 import { DDCronService } from './dd-cron.service';
 import { AgentsPublicController } from './agents-public.controller';
-import { AgentsAdminController } from './agents-admin.controller';
 import { LocationsAdminController } from './locations-admin.controller';
 import { ApplicationsPublicController } from './applications-public.controller';
 import { ApplicationsAdminController } from './applications-admin.controller';
@@ -23,7 +21,6 @@ import { AgentAccountsModule } from '../agent-accounts/agent-accounts.module';
   imports: [RegionalModule, AgentAccountsModule],
   controllers: [
     AgentsPublicController,
-    AgentsAdminController,
     LocationsAdminController,
     ApplicationsPublicController,
     ApplicationsAdminController,
@@ -32,7 +29,6 @@ import { AgentAccountsModule } from '../agent-accounts/agent-accounts.module';
     TellersAdminController,
   ],
   providers: [
-    AgentsService,
     GeocodeService,
     LocationsService,
     ApplicationsService,

@@ -33,10 +33,6 @@ const NONE = '—';
 export const longDate = (d?: Date | null): string =>
   d ? d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : NONE;
 
-/** "Jan 5, 2026", in the server's time zone. */
-export const shortDate = (d?: Date | null): string =>
-  d ? d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : NONE;
-
 /** "Jan 5, 2026" in UTC, for stored date-only values, which would otherwise drift a day. */
 export const shortDateUtc = (d?: Date | null): string =>
   d ? d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : NONE;
