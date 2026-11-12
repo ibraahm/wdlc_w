@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, Injectable, Logger } from '@nestjs/common';
+import { HumanVerifiedDto } from './dto/human-verified.dto';
 import { AppConfig } from '../config/app-config';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 
@@ -19,7 +20,14 @@ export interface ChallengeResult {
 }
 
 /** Shown to the public when the quick check fails (forms then load a new question). */
-export const HUMAN_CHECK_FAILED = "The quick check answer wasn't right. We've loaded a new question - please try again.";
+const HUMAN_CHECK_FAILED = "The quick check answer wasn't right. We've loaded a new question - please try again.";
+
+/** How a failed check is reported; the sign-in screens word it differently from the public forms. */
+export const humanCheckFailure = {
+  publicForm: () => new ForbiddenException(HUMAN_CHECK_FAILED),
+  cmsForm: () => new BadRequestException(HUMAN_CHECK_FAILED),
+  signIn: () => new ForbiddenException('Security check failed. Please answer the verification question.'),
+};
 
 // Answers may be typed as words ("eleven"); the sums never exceed 18.
 const NUMBER_WORDS = [
@@ -75,6 +83,20 @@ export class HumanVerificationService {
       token: `${encoded}.${signature}`,
       expiresAt: new Date(payload.exp).toISOString(),
     };
+  }
+
+  /**
+   * Throws unless `dto` carries the right answer to a challenge issued for
+   * `context`; returns the body without the verification fields.
+   */
+  assertHuman<T extends HumanVerifiedDto>(
+    dto: T,
+    context: string,
+    failure: () => HttpException = humanCheckFailure.publicForm,
+  ): Omit<T, keyof HumanVerifiedDto> {
+    const { humanVerificationToken, humanVerificationAnswer, ...rest } = dto;
+    if (!this.verify(humanVerificationToken, humanVerificationAnswer, context)) throw failure();
+    return rest;
   }
 
   verify(token: string | undefined, answer: string | undefined, context: string): boolean {

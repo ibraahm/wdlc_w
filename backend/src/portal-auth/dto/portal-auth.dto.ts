@@ -1,20 +1,14 @@
-import { IsEmail, IsString, MinLength, IsOptional, Matches } from 'class-validator';
+import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsAgentPassword } from '../../common/password.rules';
+import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
 
-export class AgentLoginDto {
+export class AgentLoginDto extends HumanVerifiedDto {
   @IsEmail()
   email: string;
 
   @IsString()
   @MinLength(8)
   password: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationToken?: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationAnswer?: string;
 }
 
 export class AgentRefreshDto {
@@ -22,28 +16,16 @@ export class AgentRefreshDto {
   refreshToken: string;
 }
 
-export class AgentForgotPasswordDto {
+export class AgentForgotPasswordDto extends HumanVerifiedDto {
   @IsEmail()
   email: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationToken?: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationAnswer?: string;
 }
 
 export class AgentResetPasswordDto {
   @IsString()
   token: string;
 
-  @IsString()
-  @MinLength(10)
-  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&^#\-_])[A-Za-z\d@$!%*?&^#\-_]{10,}$/, {
-    message: 'Password must contain uppercase, lowercase, number, and special character',
-  })
+  @IsAgentPassword()
   newPassword: string;
 }
 
@@ -51,11 +33,7 @@ export class AgentChangePasswordDto {
   @IsString()
   currentPassword: string;
 
-  @IsString()
-  @MinLength(10)
-  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&^#\-_])[A-Za-z\d@$!%*?&^#\-_]{10,}$/, {
-    message: 'Password must contain uppercase, lowercase, number, and special character',
-  })
+  @IsAgentPassword()
   newPassword: string;
 }
 

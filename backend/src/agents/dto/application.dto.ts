@@ -1,4 +1,5 @@
 import { IsString, IsOptional, IsBoolean, IsEmail, MaxLength, IsIn, Matches, IsDateString } from 'class-validator';
+import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
 
 const US_STATES = [
   'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
@@ -11,7 +12,7 @@ const US_STATES = [
   'West Virginia', 'Wisconsin', 'Wyoming',
 ] as const;
 
-export class CreateApplicationDto {
+export class CreateApplicationDto extends HumanVerifiedDto {
   @IsOptional() @IsIn(['INDIVIDUAL', 'BUSINESS']) applicantType?: string;
   @IsString() @MaxLength(120) firstName: string;
   @IsString() @MaxLength(120) lastName: string;
@@ -55,8 +56,6 @@ export class CreateApplicationDto {
   @IsOptional() @IsString() @MaxLength(500) signatureUserAgent?: string;
 
   @IsOptional() @IsString() @MaxLength(60) anticipatedDollarVolume?: string;
-  @IsOptional() @IsString() @MaxLength(1000) humanVerificationToken?: string;
-  @IsOptional() @IsString() @MaxLength(20) humanVerificationAnswer?: string;
 }
 
 export class UpdateApplicationStatusDto {

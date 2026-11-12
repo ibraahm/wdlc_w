@@ -13,8 +13,7 @@ import {
 } from './dto/portal-auth.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { CurrentUser, AgentAuthUser } from '../auth/decorators/current-user.decorator';
-import { HumanVerificationService } from '../common/human-verification.service';
-import { ForbiddenException } from '@nestjs/common';
+import { HumanVerificationService, humanCheckFailure } from '../common/human-verification.service';
 import { PortalAccess } from '../auth/decorators/access.decorator';
 
 @PortalAccess()
@@ -34,8 +33,7 @@ export class PortalAuthController {
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('login')
   async login(@Body() dto: AgentLoginDto, @Req() req: Request) {
-    if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'portal_login'))
-      throw new ForbiddenException('Security check failed. Please answer the verification question.');
+    this.humanVerification.assertHuman(dto, 'portal_login', humanCheckFailure.signIn);
     return this.auth.login(dto.email, dto.password, req.ip, req.headers['user-agent']);
   }
 
@@ -66,8 +64,7 @@ export class PortalAuthController {
   @Throttle({ default: { ttl: 300_000, limit: 3 } })
   @Post('forgot-password')
   async forgotPassword(@Body() dto: AgentForgotPasswordDto) {
-    if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'portal_forgot_password'))
-      throw new ForbiddenException('Security check failed. Please answer the verification question.');
+    this.humanVerification.assertHuman(dto, 'portal_forgot_password', humanCheckFailure.signIn);
     return this.auth.forgotPassword(dto.email);
   }
 

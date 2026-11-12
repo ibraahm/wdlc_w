@@ -1,5 +1,6 @@
 export const MAX_FAILED_ATTEMPTS = 5;
 export const LOCKOUT_MINUTES = 15;
+// DUMMY_HASH in password.util.ts is hashed at this cost; regenerate it if this changes.
 export const BCRYPT_ROUNDS = 12;
 
 // Access token lifetimes
@@ -10,8 +11,10 @@ export const AGENT_AT_EXPIRES = '30m';
 export const ADMIN_RT_DAYS = 7;
 export const AGENT_RT_DAYS = 30;
 
-// Email tokens
+// Emailed link lifetimes. The email copy quotes these.
 export const PASSWORD_RESET_MINUTES = 30;
+/** Account setup / invite links (admin invite, agent and teller portal welcome). */
+export const SETUP_LINK_HOURS = 48;
 
 // JWT issuer / audience. Tokens are verified against these in the passport
 // strategies so a token minted by another system (or for the wrong portal)

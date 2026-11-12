@@ -7,6 +7,8 @@ import { CreateApplicationDto, UpdateApplicantDto } from './dto/application.dto'
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { buildAgentApplicationPdf } from './application-pdf';
+import { RequestMeta } from '../common/request-meta.decorator';
+import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
 
 const APPLICATION_STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
 
@@ -22,7 +24,7 @@ export class ApplicationsService {
     private regional: RegionalService,
   ) {}
 
-  async create(dto: CreateApplicationDto, ctx?: { ip?: string; userAgent?: string }) {
+  async create(dto: Omit<CreateApplicationDto, keyof HumanVerifiedDto>, meta: RequestMeta) {
     if (dto.currentlyProvides && !dto.currentProvider?.trim()) {
       throw new BadRequestException('Current money transfer company name is required.');
     }
@@ -71,12 +73,12 @@ export class ApplicationsService {
         signatureConsentText: dto.signatureConsentText,
         signatureClientTimestamp: dto.signatureClientTimestamp ? new Date(dto.signatureClientTimestamp) : null,
         signatureAcceptedAt: new Date(),
-        signatureIp: ctx?.ip ?? null,
+        signatureIp: meta.ip ?? null,
         // Prefer the browser-reported user-agent so the signature record is the
         // real browser, not the server-to-server hop ("node").
-        signatureUserAgent: dto.signatureUserAgent?.trim() || ctx?.userAgent || null,
-        ip: ctx?.ip ?? null,
-        userAgent: dto.signatureUserAgent?.trim() || ctx?.userAgent || null,
+        signatureUserAgent: dto.signatureUserAgent?.trim() || meta.userAgent || null,
+        ip: meta.ip ?? null,
+        userAgent: dto.signatureUserAgent?.trim() || meta.userAgent || null,
       },
     });
 

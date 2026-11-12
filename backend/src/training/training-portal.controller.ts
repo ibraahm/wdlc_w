@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
-import type { Request, Response } from 'express';
+import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TrainingService } from './training.service';
 import { SubmitQuizDto, SetLanguageDto } from './dto/training.dto';
@@ -25,12 +26,9 @@ export class TrainingPortalController {
   completeLesson(
     @CurrentUser('id') agentId: string,
     @Param('lessonId') lessonId: string,
-    @Req() req: Request,
+    @ReqMeta() meta: RequestMeta,
   ) {
-    return this.training.markLessonComplete(agentId, lessonId, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+    return this.training.markLessonComplete(agentId, lessonId, meta);
   }
 
   @Post('courses/:slug/submit')
@@ -38,20 +36,14 @@ export class TrainingPortalController {
     @CurrentUser('id') agentId: string,
     @Param('slug') slug: string,
     @Body() dto: SubmitQuizDto,
-    @Req() req: Request,
+    @ReqMeta() meta: RequestMeta,
   ) {
-    return this.training.submitQuiz(agentId, slug, dto.answers, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+    return this.training.submitQuiz(agentId, slug, dto.answers, meta);
   }
 
   @Get('courses/:slug/certificate')
-  async certificate(@CurrentUser('id') agentId: string, @Param('slug') slug: string, @Req() req: Request, @Res() res: Response) {
-    const { pdf, filename } = await this.training.getCertificate(agentId, slug, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+  async certificate(@CurrentUser('id') agentId: string, @Param('slug') slug: string, @ReqMeta() meta: RequestMeta, @Res() res: Response) {
+    const { pdf, filename } = await this.training.getCertificate(agentId, slug, meta);
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${filename}"`,
@@ -61,11 +53,8 @@ export class TrainingPortalController {
   }
 
   @Post('courses/:slug/acknowledge')
-  acknowledge(@CurrentUser('id') agentId: string, @Param('slug') slug: string, @Req() req: Request) {
-    return this.training.acknowledgePolicy(agentId, slug, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+  acknowledge(@CurrentUser('id') agentId: string, @Param('slug') slug: string, @ReqMeta() meta: RequestMeta) {
+    return this.training.acknowledgePolicy(agentId, slug, meta);
   }
 
   @Post('language')
@@ -84,10 +73,7 @@ export class TrainingPortalController {
   }
 
   @Post('resources/:id/ack')
-  ack(@CurrentUser('id') agentId: string, @Param('id') id: string, @Req() req: Request) {
-    return this.training.acknowledgeResource(agentId, id, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+  ack(@CurrentUser('id') agentId: string, @Param('id') id: string, @ReqMeta() meta: RequestMeta) {
+    return this.training.acknowledgeResource(agentId, id, meta);
   }
 }

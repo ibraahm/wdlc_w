@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -14,7 +13,8 @@ import {
 import type { Request } from 'express';
 import { FormService } from './form.service';
 import { SubmitFormDto, SetSubmissionStatusDto, SubmissionNoteDto, SubmissionReplyDto } from './dto/form.dto';
-import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
+import { HumanVerificationService, humanCheckFailure } from '../common/human-verification.service';
+import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
 import { AppConfig } from '../config/app-config';
 import { SignerMetadataDiagnostics } from '../common/signer-metadata.diagnostics';
 import { Public } from '../auth/decorators/public.decorator';
@@ -88,7 +88,7 @@ export class FormController {
 
   @Public()
   @Post(':slug/submit')
-  async submit(@Param('slug') slug: string, @Body() dto: SubmitFormDto, @Req() req: Request) {
+  async submit(@Param('slug') slug: string, @Body() dto: SubmitFormDto, @Req() req: Request, @ReqMeta() meta: RequestMeta) {
     // `recaptcha` is the form's legacy "verification required" flag in the CMS.
     const form = await this.forms.getPublic(slug) as { recaptcha?: boolean };
     const action = dto.verificationAction || 'form_submit';
@@ -99,17 +99,11 @@ export class FormController {
     }
 
     if (form.recaptcha !== false) {
-      const ok = this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, action);
-      if (!ok) {
-        throw new BadRequestException(HUMAN_CHECK_FAILED);
-      }
+      this.humanVerification.assertHuman(dto, action, humanCheckFailure.cmsForm);
     }
 
     this.signerDiagnostics.log(`form submit slug=${slug}`, req);
 
-    return this.forms.submit(slug, dto.data, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+    return this.forms.submit(slug, dto.data, meta);
   }
 }

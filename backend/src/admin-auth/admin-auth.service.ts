@@ -27,6 +27,7 @@ import {
   JWT_AUDIENCE_ADMIN,
   JWT_AUDIENCE_ADMIN_MFA,
   ADMIN_MFA_TICKET_EXPIRES,
+  SETUP_LINK_HOURS,
 } from '../common/security.constants';
 
 // 'mfa' = enrolled, must enter a code; 'enroll' = 2FA is mandatory but not yet set up.
@@ -295,7 +296,7 @@ export class AdminAuthService {
         accessExpiresAt,
         mustChangePassword: false,
         resetToken: hashToken(raw),
-        resetTokenExpiry: addHours(new Date(), 48),
+        resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS),
       },
     });
     void this.mail.sendAdminInvite(dto.email, raw, dto.name);

@@ -1,5 +1,6 @@
-import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
 import { DD_STAGES, RISK_RATINGS } from '../dd-catalog';
+import { IsBranchCode } from '../branch-code';
 
 export class CreateDDFileDto {
   @IsString()
@@ -71,8 +72,7 @@ export class RecordReviewDto {
 }
 
 export class SetBranchCodeDto {
-  // 6 lowercase alphanumeric characters, e.g. uswdlc - the agent's permanent ID.
-  @Matches(/^[a-z0-9]{6}$/, { message: 'Branch code must be exactly 6 lowercase letters/digits (e.g. uswdlc)' })
+  @IsBranchCode('Branch code must be exactly 6 lowercase letters/digits (e.g. uswdlc)')
   branchCode: string;
 }
 

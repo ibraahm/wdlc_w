@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
+import { RequestMeta } from '../common/request-meta.decorator';
 
 @Injectable()
 export class FormService {
@@ -24,7 +25,7 @@ export class FormService {
   async submit(
     slug: string,
     data: Record<string, unknown>,
-    ctx?: { ip?: string; userAgent?: string },
+    meta: RequestMeta,
   ) {
     const form = await this.prisma.form.findUnique({ where: { slug } });
     if (!form || form.status !== 'PUBLISHED') {
@@ -54,8 +55,8 @@ export class FormService {
       data: {
         formId: form.id,
         data: serialized,
-        ip: ctx?.ip ?? null,
-        userAgent: ctx?.userAgent ?? null,
+        ip: meta.ip ?? null,
+        userAgent: meta.userAgent ?? null,
       },
     });
     return { ok: true, id: submission.id };

@@ -3,6 +3,7 @@ import * as bcrypt from 'bcrypt';
 import { builderForms } from './seed-forms';
 import { homeBlocks } from './seed-home';
 import { networkCountries } from './seed-network';
+import { BCRYPT_ROUNDS } from '../src/common/security.constants';
 
 const prisma = new PrismaClient();
 
@@ -33,7 +34,7 @@ async function main() {
   // ── Admin user ────────────────────────────────────────────────────────────
   const email = process.env.SEED_ADMIN_EMAIL || 'info@worlddirectlink.com';
   const password = process.env.SEED_ADMIN_PASSWORD || 'ChangeThisOnFirstLogin!';
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
   const admin = await prisma.adminUser.upsert({
     where: { email },

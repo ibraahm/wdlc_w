@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { generateToken, hashToken } from '../common/crypto.util';
+import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
+import { RequestMeta } from '../common/request-meta.decorator';
 
 /**
  * Teller (branch employee) applications. A teller applies against an existing
@@ -22,7 +24,7 @@ export class TellersService {
     branchCode: string; firstName: string; lastName: string; email: string; phone: string;
     addressLine?: string; city?: string; state?: string; zip?: string;
     signatureName?: string; signatureConsent: boolean;
-  }, meta: { ip?: string; userAgent?: string }) {
+  }, meta: RequestMeta) {
     // Only staff of a live branch can apply. Business owners often land here by
     // mistake, so point them to the agent application instead.
     const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode: data.branchCode.trim().toLowerCase() } });
@@ -75,9 +77,9 @@ export class TellersService {
       data: {
         email, firstName, lastName, phone, branchCode,
         role: 'TELLER', status: 'ACTIVE', active: true, emailVerified: true,
-        passwordHash: await bcrypt.hash(generateToken(32), 12),
+        passwordHash: await bcrypt.hash(generateToken(32), BCRYPT_ROUNDS),
         resetToken: hashToken(setupRaw),
-        resetTokenExpiry: addHours(new Date(), 48),
+        resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS),
       },
     });
     try {

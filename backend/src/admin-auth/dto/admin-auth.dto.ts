@@ -1,5 +1,7 @@
 import { IsEmail, IsString, MinLength, MaxLength, IsOptional, IsIn, IsBoolean, Matches } from 'class-validator';
 
+import { IsAdminPassword } from '../../common/password.rules';
+import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
 import { ADMIN_ROLES, AdminRole } from '../../auth/admin-roles';
 
 export class MfaTicketDto {
@@ -14,21 +16,13 @@ export class MfaTicketCodeDto extends MfaTicketDto {
   code: string;
 }
 
-export class AdminLoginDto {
+export class AdminLoginDto extends HumanVerifiedDto {
   @IsEmail()
   email: string;
 
   @IsString()
   @MinLength(8)
   password: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationToken?: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationAnswer?: string;
 }
 
 export class AdminInviteUserDto {
@@ -69,25 +63,16 @@ export class AdminSetActiveDto {
   active: boolean;
 }
 
-export class AdminForgotPasswordDto {
+export class AdminForgotPasswordDto extends HumanVerifiedDto {
   @IsEmail()
   email: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationToken?: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationAnswer?: string;
 }
 
 export class AdminResetPasswordDto {
   @IsString()
   token: string;
 
-  @IsString()
-  @MinLength(12)
+  @IsAdminPassword()
   newPassword: string;
 }
 
@@ -95,7 +80,6 @@ export class AdminChangePasswordDto {
   @IsString()
   currentPassword: string;
 
-  @IsString()
-  @MinLength(12)
+  @IsAdminPassword()
   newPassword: string;
 }

@@ -8,6 +8,7 @@ import { normalizeVideoUrl } from './video.util';
 import { buildCertificatePdf } from './certificate';
 import { buildEvidencePacketPdf } from './evidence';
 import { CertificateService } from './certificate.service';
+import { RequestMeta } from '../common/request-meta.decorator';
 
 interface Question {
   q: string;
@@ -477,7 +478,7 @@ export class TrainingService {
   }
 
   // ── PORTAL: policy acknowledgment ──────────────────────────────────────────
-  async acknowledgePolicy(agentId: string, slug: string, meta: { ip?: string; userAgent?: string } = {}) {
+  async acknowledgePolicy(agentId: string, slug: string, meta: RequestMeta) {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const course = await this.prisma.course.findUnique({ where: { slug } });
     if (!course || course.status !== 'PUBLISHED' || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
@@ -608,7 +609,7 @@ export class TrainingService {
     return { lesson, course };
   }
 
-  async markLessonComplete(agentId: string, lessonId: string, meta: { ip?: string; userAgent?: string } = {}) {
+  async markLessonComplete(agentId: string, lessonId: string, meta: RequestMeta) {
     await this.assertLessonAccess(agentId, lessonId);
     const existing = await this.prisma.lessonProgress.findUnique({
       where: { lessonId_agentId: { lessonId, agentId } },
@@ -629,7 +630,7 @@ export class TrainingService {
   }
 
   // ── PORTAL: quiz ───────────────────────────────────────────────────────────
-  async submitQuiz(agentId: string, slug: string, answers: number[], meta: { ip?: string; userAgent?: string }) {
+  async submitQuiz(agentId: string, slug: string, answers: number[], meta: RequestMeta) {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const course = (await this.prisma.course.findUnique({
       where: { slug },
@@ -694,7 +695,7 @@ export class TrainingService {
   }
 
   // ── PORTAL: certificate ────────────────────────────────────────────────────
-  async getCertificate(agentId: string, slug: string, meta: { ip?: string; userAgent?: string } = {}): Promise<{ pdf: Buffer; filename: string }> {
+  async getCertificate(agentId: string, slug: string, meta: RequestMeta): Promise<{ pdf: Buffer; filename: string }> {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const course = await this.prisma.course.findUnique({ where: { slug } });
     if (!course || !(await this.agentCanAccess(agentId, course, branchCode, states))) throw new NotFoundException('Course not found');
@@ -772,7 +773,7 @@ export class TrainingService {
     };
   }
 
-  async acknowledgeResource(agentId: string, resourceId: string, meta: { ip?: string; userAgent?: string }) {
+  async acknowledgeResource(agentId: string, resourceId: string, meta: RequestMeta) {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const resource = await this.prisma.resource.findUnique({ where: { id: resourceId } });
     if (!resource || resource.status !== 'PUBLISHED' || !this.matches(resource, branchCode, states)) {

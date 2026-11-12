@@ -1,18 +1,21 @@
 import { Body, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TellersService } from './tellers.service';
-import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
+import { HumanVerificationService } from '../common/human-verification.service';
+import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
+import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
+import { IsBranchCode } from './branch-code';
 import { SignerMetadataDiagnostics } from '../common/signer-metadata.diagnostics';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { COMPLIANCE, OPERATIONS } from '../auth/admin-roles';
 
-class SubmitTellerDto {
-  @Matches(/^[a-z0-9]{6}$/, { message: 'Branch code must be 6 lowercase letters/digits (ask your agent)' })
+class SubmitTellerDto extends HumanVerifiedDto {
+  @IsBranchCode('Branch code must be 6 lowercase letters/digits (ask your agent)')
   branchCode: string;
   @IsString() @MaxLength(80) firstName: string;
   @IsString() @MaxLength(80) lastName: string;
@@ -24,12 +27,10 @@ class SubmitTellerDto {
   @IsOptional() @IsString() @MaxLength(15) zip?: string;
   @IsOptional() @IsString() @MaxLength(160) signatureName?: string;
   @IsBoolean() signatureConsent: boolean;
-  @IsOptional() @IsString() @MaxLength(3000) humanVerificationToken?: string;
-  @IsOptional() @IsString() @MaxLength(40) humanVerificationAnswer?: string;
 }
 
 class UpdateTellerDto {
-  @IsOptional() @Matches(/^[a-z0-9]{6}$/, { message: 'Branch code must be 6 lowercase letters/digits' })
+  @IsOptional() @IsBranchCode('Branch code must be 6 lowercase letters/digits')
   branchCode?: string;
   @IsOptional() @IsIn(['NEW', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'])
   status?: string;
@@ -46,13 +47,11 @@ export class TellersPublicController {
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('apply')
-  async apply(@Body() dto: SubmitTellerDto, @Req() req: Request) {
-    if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'teller_application'))
-      throw new ForbiddenException(HUMAN_CHECK_FAILED);
-    if (!dto.signatureConsent) throw new ForbiddenException('Consent to the background check is required.');
-    const { humanVerificationToken: _t, humanVerificationAnswer: _a, ...data } = dto;
+  async apply(@Body() dto: SubmitTellerDto, @Req() req: Request, @ReqMeta() meta: RequestMeta) {
+    const data = this.humanVerification.assertHuman(dto, 'teller_application');
+    if (!data.signatureConsent) throw new ForbiddenException('Consent to the background check is required.');
     this.signerDiagnostics.log('teller apply', req);
-    return this.tellers.submit(data, { ip: req.ip, userAgent: req.headers['user-agent'] });
+    return this.tellers.submit(data, meta);
   }
 }
 

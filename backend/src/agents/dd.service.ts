@@ -19,6 +19,8 @@ import {
   SetRiskDto,
   RecordReviewDto,
 } from './dto/dd.dto';
+import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
+import { branchHandoverPassword } from '../common/password.rules';
 
 const APPLICATION_SELECT = {
   id: true,
@@ -293,7 +295,7 @@ export class DDService {
   /**
    * Re-issue a portal account-setup link to a branch user who hasn't completed
    * setup (e.g. never signed in, or the original link expired). Generates a
-   * fresh single-use 48h token and re-sends the welcome email.
+   * fresh single-use setup token and re-sends the welcome email.
    */
   async resendPortalSetup(userId: string, adminId: string) {
     if (!this.config.agentPortalEnabled) {
@@ -306,7 +308,7 @@ export class DDService {
     const setupRaw = generateToken(32);
     await this.prisma.agentUser.update({
       where: { id: userId },
-      data: { resetToken: hashToken(setupRaw), resetTokenExpiry: addHours(new Date(), 48), active: true },
+      data: { resetToken: hashToken(setupRaw), resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS), active: true },
     });
     try {
       await this.mail.sendPortalWelcome(user.email, setupRaw, user.firstName, user.branchCode);
@@ -340,11 +342,11 @@ export class DDService {
     if (!user) throw new NotFoundException('Portal user not found');
     if (!user.branchCode) throw new BadRequestException('User is not assigned to a branch');
 
-    const password = `${user.branchCode.toUpperCase()}@2026WDLC`;
+    const password = branchHandoverPassword(user.branchCode);
     await this.prisma.agentUser.update({
       where: { id: userId },
       data: {
-        passwordHash: await bcrypt.hash(password, 12),
+        passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
         mustChangePassword: true,
         active: true,
         emailVerified: true,
@@ -767,9 +769,9 @@ export class DDService {
         active: true,
         emailVerified: true, // the setup link proves mailbox control
         // No usable password until the agent sets one via the emailed link.
-        passwordHash: await bcrypt.hash(generateToken(32), 12),
+        passwordHash: await bcrypt.hash(generateToken(32), BCRYPT_ROUNDS),
         resetToken: hashToken(setupRaw),
-        resetTokenExpiry: addHours(new Date(), 48),
+        resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS),
       },
     });
     try {

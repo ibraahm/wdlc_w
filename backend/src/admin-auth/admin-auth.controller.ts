@@ -17,8 +17,7 @@ import {
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
-import { HumanVerificationService } from '../common/human-verification.service';
-import { ForbiddenException } from '@nestjs/common';
+import { HumanVerificationService, humanCheckFailure } from '../common/human-verification.service';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 
@@ -38,8 +37,7 @@ export class AdminAuthController {
   login(@Body() dto: AdminLoginDto, @Req() req: Request) {
     // Defense in depth for the admin portal: rate limiting + account lockout
     // + a server-signed human-verification challenge.
-    if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'admin_login'))
-      throw new ForbiddenException('Security check failed. Please answer the verification question.');
+    this.humanVerification.assertHuman(dto, 'admin_login', humanCheckFailure.signIn);
     return this.auth.login(dto.email, dto.password, req.ip, req.headers['user-agent']);
   }
 
@@ -84,8 +82,7 @@ export class AdminAuthController {
   @Throttle({ default: { ttl: 300_000, limit: 3 } })
   @Post('forgot-password')
   forgotPassword(@Body() dto: AdminForgotPasswordDto) {
-    if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'admin_forgot_password'))
-      throw new ForbiddenException('Security check failed. Please answer the verification question.');
+    this.humanVerification.assertHuman(dto, 'admin_forgot_password', humanCheckFailure.signIn);
     return this.auth.forgotPassword(dto.email);
   }
 

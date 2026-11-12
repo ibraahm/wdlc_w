@@ -5,12 +5,11 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
 
-export class SubmitFormDto {
+export class SubmitFormDto extends HumanVerifiedDto {
   @IsObject() data: Record<string, unknown>;
   @IsOptional() @IsString() @MaxLength(120) verificationAction?: string;
-  @IsOptional() @IsString() @MaxLength(3000) humanVerificationToken?: string;
-  @IsOptional() @IsString() @MaxLength(40) humanVerificationAnswer?: string;
 }
 
 export class SetSubmissionStatusDto {

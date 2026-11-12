@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as sgMail from '@sendgrid/mail';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { AppConfig } from '../config/app-config';
+import { PASSWORD_RESET_MINUTES, SETUP_LINK_HOURS } from './security.constants';
 
 type MailAttachment = {
   filename: string;
@@ -120,7 +121,7 @@ export class MailService {
       emailLayout('Welcome to World Direct Link', `
         <p>Hello ${escapeHtml(firstName)},</p>
         <p>Your agent account has been approved. Your branch code is <strong>${escapeHtml(branchCode)}</strong> - keep it for all correspondence.</p>
-        <p>Set your password to access the agent portal (training and resources). This link expires in <strong>48 hours</strong>.</p>
+        <p>Set your password to access the agent portal (training and resources). This link expires in <strong>${SETUP_LINK_HOURS} hours</strong>.</p>
         <p style="text-align:center;margin:32px 0">
           <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Set Up My Account</a>
         </p>
@@ -138,7 +139,7 @@ export class MailService {
       'Reset your World Direct Link password',
       emailLayout('Password reset request', `
         <p>We received a request to reset the password for your <strong>World Direct Link</strong> account.</p>
-        <p>Click the button below to choose a new password. This link expires in <strong>30 minutes</strong>.</p>
+        <p>Click the button below to choose a new password. This link expires in <strong>${PASSWORD_RESET_MINUTES} minutes</strong>.</p>
         <p style="text-align:center;margin:32px 0">
           <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Reset Password</a>
         </p>
@@ -156,7 +157,7 @@ export class MailService {
       emailLayout('Welcome to World Direct Link', `
         <p>Hello ${escapeHtml(name)},</p>
         <p>You have been invited to the <strong>World Direct Link</strong> admin console.
-        Click the button below to set your password. This link expires in <strong>48 hours</strong>.</p>
+        Click the button below to set your password. This link expires in <strong>${SETUP_LINK_HOURS} hours</strong>.</p>
         <p style="text-align:center;margin:32px 0">
           <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Set Your Password</a>
         </p>
