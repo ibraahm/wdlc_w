@@ -1,5 +1,6 @@
 'use client';
 
+import { searchMatcher } from '@/lib/search';
 import { PAYOUT_TYPES } from '@wdlc/shared/network/payout-types';
 import { useAction } from '@/lib/use-action';
 import { useState } from 'react';
@@ -20,7 +21,8 @@ export default function NetworkManager({ countries }: { countries: NetworkCountr
   const [editId, setEditId] = useState<string | 'new' | null>(null);
   const [form, setForm] = useState<Partial<NetworkCountry>>(BLANK);
 
-  const filtered = countries.filter((c) => c.name.toLowerCase().includes(search.toLowerCase()));
+  const matches = searchMatcher(search);
+  const filtered = countries.filter((c) => matches(c.name));
 
   function openNew() { setForm(BLANK); setEditId('new'); setError(''); }
   function openEdit(c: NetworkCountry) { setForm({ ...c, payoutDetails: c.payoutDetails ?? {} }); setEditId(c.id); setError(''); }

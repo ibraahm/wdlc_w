@@ -1,5 +1,6 @@
 'use client';
 
+import { searchMatcher } from '@/lib/search';
 import { useMemo, useState } from 'react';
 import {
   US_STATES,
@@ -569,22 +570,14 @@ export default function ApplicationsManager({
   );
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const matches = searchMatcher(query);
     const source = viewArchived ? archivedApplications : applications;
     return source.filter((app) => {
       if (!viewArchived) {
         if (statusFilter !== 'ALL' && app.status !== statusFilter) return false;
         if (awaitingDdOnly && !(app.status === 'APPROVED' && !app.ddFile)) return false;
       }
-      if (!q) return true;
-      return [
-        fullName(app),
-        app.company,
-        app.email,
-        app.businessPhone,
-        addressLine(app),
-        app.productsOffered,
-      ].filter(Boolean).join(' ').toLowerCase().includes(q);
+      return matches(fullName(app), app.company, app.email, app.businessPhone, addressLine(app), app.productsOffered);
     });
   }, [applications, archivedApplications, query, statusFilter, awaitingDdOnly, viewArchived]);
 

@@ -109,7 +109,6 @@ export default function SubmissionsInbox({
     return ids;
   }, [rows, view]);
 
-  // Overdue first, then newest.
   const list = useMemo(() => [...rows].sort((a, b) =>
     Number(overdue(b.submission)) - Number(overdue(a.submission))
     || +new Date(b.submission.createdAt) - +new Date(a.submission.createdAt),

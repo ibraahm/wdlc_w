@@ -1,5 +1,6 @@
 'use client';
 
+import { searchMatcher } from '@/lib/search';
 import { useAction } from '@/lib/use-action';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -11,20 +12,6 @@ import { ErrorBox, StatCard } from '@/components/page';
 import { formatDateOnly, formatNumericDate } from '@/lib/format';
 import { DD_STAGES, riskBadge, stageBadge, stageLabel } from '@/features/dd/status';
 import { addressLine, fullName } from '@/features/applications/display';
-
-function matchesQuery(file: DDFile, query: string) {
-  if (!query) return true;
-  return [
-    file.agentName,
-    file.entityType,
-    file.stage,
-    file.riskRating,
-    file.states,
-    fullName(file.application),
-    addressLine(file.application),
-    file.application?.status,
-  ].filter(Boolean).join(' ').toLowerCase().includes(query);
-}
 
 function SummaryBadges({ file }: { file: DDFile }) {
   if (!file.summary) return <span className="text-xs text-gray-400">No checklist data</span>;
@@ -91,11 +78,20 @@ export default function DDFilesManager({
   }, [initialFiles]);
 
   const files = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const matches = searchMatcher(query);
     return initialFiles.filter((file) => {
       if (!activeView.test(file)) return false;
       if (stageFilter && file.stage !== stageFilter) return false;
-      return matchesQuery(file, q);
+      return matches(
+        file.agentName,
+        file.entityType,
+        file.stage,
+        file.riskRating,
+        file.states,
+        fullName(file.application),
+        addressLine(file.application),
+        file.application?.status,
+      );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFiles, query, stageFilter, view]);

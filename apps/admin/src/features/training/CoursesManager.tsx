@@ -1,10 +1,9 @@
 'use client';
 
-import { useAction } from '@/lib/use-action';
+import { useInlineEditor } from '@/lib/use-inline-editor';
 import { useState } from 'react';
 import type { Course, CourseInput, QuizQuestion } from '@/features/training/types';
 import { createCourseAction, updateCourseAction, deleteCourseAction } from '@/features/training/actions';
-import { useConfirm } from '@/components/ui/Feedback';
 import RichTextEditor from '@/components/RichTextEditor';
 import CurriculumEditor from './CurriculumEditor';
 import { Badge, Button, inputCls, labelCls } from '@/components/ui-admin';
@@ -263,20 +262,20 @@ function CourseForm({
 
 
 export default function CoursesManager({ courses, canEditCert = false }: { courses: Course[]; canEditCert?: boolean }) {
-  const { run, pending: isPending, error } = useAction();
-  const confirmDialog = useConfirm();
-  const [creating, setCreating] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const editor = useInlineEditor();
+  const { pending: isPending, error, creating, editingId } = editor;
 
   function handleCreate(data: CourseInput) {
-    run(() => createCourseAction(data), { onDone: () => setCreating(false) });
+    editor.create(() => createCourseAction(data));
   }
   function handleUpdate(id: string, data: CourseInput) {
-    run(() => updateCourseAction(id, data), { onDone: () => setEditingId(null) });
+    editor.update(() => updateCourseAction(id, data));
   }
-  async function handleDelete(id: string, title: string) {
-    if (!(await confirmDialog({ title: 'Delete course', message: `Delete "${title}"? This also permanently removes its completion records for every agent - training evidence will be lost. This cannot be undone.`, danger: true, confirmLabel: 'Delete course' }))) return;
-    run(() => deleteCourseAction(id));
+  function handleDelete(id: string, title: string) {
+    void editor.remove(
+      { title: 'Delete course', message: `Delete "${title}"? This also permanently removes its completion records for every agent - training evidence will be lost. This cannot be undone.`, confirmLabel: 'Delete course' },
+      () => deleteCourseAction(id),
+    );
   }
 
   function toInput(c: Course): CourseInput {
@@ -297,12 +296,12 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
 
       {!creating && (
         <div className="flex justify-end">
-          <Button onClick={() => setCreating(true)}>+ New course</Button>
+          <Button onClick={editor.startCreating}>+ New course</Button>
         </div>
       )}
 
       {creating && (
-        <CourseForm initial={EMPTY} submitLabel="Create Course" busy={isPending} onSubmit={handleCreate} onCancel={() => setCreating(false)} />
+        <CourseForm initial={EMPTY} submitLabel="Create Course" busy={isPending} onSubmit={handleCreate} onCancel={editor.cancelCreating} />
       )}
 
       {courses.length === 0 && !creating ? (
@@ -313,7 +312,7 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
         <div className="space-y-3">
           {courses.map((c) =>
             editingId === c.id ? (
-              <CourseForm key={c.id} courseId={c.id} initial={toInput(c)} submitLabel="Save Changes" busy={isPending} onSubmit={(d) => handleUpdate(c.id, d)} onCancel={() => setEditingId(null)} />
+              <CourseForm key={c.id} courseId={c.id} initial={toInput(c)} submitLabel="Save Changes" busy={isPending} onSubmit={(d) => handleUpdate(c.id, d)} onCancel={editor.cancelEditing} />
             ) : (
               <div key={c.id} className="flex items-start gap-3 border border-gray-200 rounded-lg px-4 py-3 bg-white">
                 <div className="flex-1 min-w-0">
@@ -336,7 +335,7 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
                   {c.description && <p className="text-sm text-gray-500 mt-1 line-clamp-1">{c.description}</p>}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Button variant="secondary" size="sm" onClick={() => setEditingId(c.id)}>Edit</Button>
+                  <Button variant="secondary" size="sm" onClick={() => editor.startEditing(c.id)}>Edit</Button>
                   <RowMenu
                     label={`More actions for ${c.title}`}
                     items={[

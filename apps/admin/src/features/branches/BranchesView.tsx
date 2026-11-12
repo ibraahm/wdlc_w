@@ -1,5 +1,6 @@
 'use client';
 
+import { searchMatcher } from '@/lib/search';
 import { useMemo, useState } from 'react';
 import { useAction } from '@/lib/use-action';
 import Link from 'next/link';
@@ -158,15 +159,10 @@ export default function BranchesView({ branches }: { branches: AgentBranch[] }) 
   const [reviewOnly, setReviewOnly] = useState(false);
 
   const filtered = useMemo(() => {
-    const query = q.trim().toLowerCase();
+    const matches = searchMatcher(q);
     return branches.filter((b) => {
       if (reviewOnly && !b.reviewDue) return false;
-      if (!query) return true;
-      return (
-        b.branchCode.toLowerCase().includes(query) ||
-        b.agentName.toLowerCase().includes(query) ||
-        b.users.some((u) => `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(query))
-      );
+      return matches(b.branchCode) || matches(b.agentName) || b.users.some((u) => matches(u.firstName, u.lastName, u.email));
     });
   }, [branches, q, reviewOnly]);
 

@@ -1,10 +1,9 @@
 'use client';
 
-import { useAction } from '@/lib/use-action';
+import { useInlineEditor } from '@/lib/use-inline-editor';
 import { useState } from 'react';
 import type { NewsPost, NewsPostInput } from '@/features/news/types';
 import { createNewsPostAction, updateNewsPostAction, deleteNewsPostAction } from '@/features/news/actions';
-import { useConfirm } from '@/components/ui/Feedback';
 import { ErrorBox } from '@/components/page';
 import { formatNumericDate } from '@/lib/format';
 
@@ -165,22 +164,22 @@ function PostForm({
 }
 
 export default function NewsManager({ posts }: { posts: NewsPost[] }) {
-  const { run, pending: isPending, error } = useAction();
-  const confirmDialog = useConfirm();
-  const [creating, setCreating] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const editor = useInlineEditor();
+  const { pending: isPending, error, creating, editingId } = editor;
 
   function handleCreate(data: NewsPostInput) {
-    run(() => createNewsPostAction(data), { onDone: () => setCreating(false) });
+    editor.create(() => createNewsPostAction(data));
   }
 
   function handleUpdate(id: string, data: NewsPostInput) {
-    run(() => updateNewsPostAction(id, data), { onDone: () => setEditingId(null) });
+    editor.update(() => updateNewsPostAction(id, data));
   }
 
-  async function handleDelete(id: string, title: string) {
-    if (!(await confirmDialog({ title: 'Delete post', message: `Delete "${title}"? This cannot be undone.`, danger: true, confirmLabel: 'Delete' }))) return;
-    run(() => deleteNewsPostAction(id));
+  function handleDelete(id: string, title: string) {
+    void editor.remove(
+      { title: 'Delete post', message: `Delete "${title}"? This cannot be undone.`, confirmLabel: 'Delete' },
+      () => deleteNewsPostAction(id),
+    );
   }
 
   const CATEGORY_LABEL: Record<string, string> = { NEWS: 'News', PRESS: 'Press Release' };
@@ -196,7 +195,7 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
       {!creating && (
         <div className="flex justify-end">
           <button
-            onClick={() => setCreating(true)}
+            onClick={editor.startCreating}
             className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
           >
             + New Post
@@ -210,7 +209,7 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
           submitLabel="Create Post"
           busy={isPending}
           onSubmit={handleCreate}
-          onCancel={() => setCreating(false)}
+          onCancel={editor.cancelCreating}
         />
       )}
 
@@ -238,7 +237,7 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
                 submitLabel="Save Changes"
                 busy={isPending}
                 onSubmit={(data) => handleUpdate(post.id, data)}
-                onCancel={() => setEditingId(null)}
+                onCancel={editor.cancelEditing}
               />
             ) : (
               <div key={post.id} className="flex items-start gap-3 border border-gray-200 rounded-lg px-4 py-3 bg-white">
@@ -261,7 +260,7 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
                 </div>
                 <div className="flex gap-1 shrink-0">
                   <button
-                    onClick={() => setEditingId(post.id)}
+                    onClick={() => editor.startEditing(post.id)}
                     className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50"
                   >
                     Edit

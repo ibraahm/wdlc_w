@@ -1,10 +1,9 @@
 'use client';
 
-import { useAction } from '@/lib/use-action';
+import { useInlineEditor } from '@/lib/use-inline-editor';
 import { useState } from 'react';
 import type { Resource, ResourceInput } from '@/features/training/types';
 import { createResourceAction, updateResourceAction, deleteResourceAction } from '@/features/training/actions';
-import { useConfirm } from '@/components/ui/Feedback';
 import { inputCls, labelCls } from '@/components/ui-admin';
 import { ErrorBox } from '@/components/page';
 import { AUDIENCE_LABEL, AudienceFields } from '@/features/training/AudienceFields';
@@ -93,20 +92,20 @@ function ResourceForm({
 
 
 export default function ResourcesManager({ resources }: { resources: Resource[] }) {
-  const { run, pending: isPending, error } = useAction();
-  const confirmDialog = useConfirm();
-  const [creating, setCreating] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const editor = useInlineEditor();
+  const { pending: isPending, error, creating, editingId } = editor;
 
   function handleCreate(data: ResourceInput) {
-    run(() => createResourceAction(data), { onDone: () => setCreating(false) });
+    editor.create(() => createResourceAction(data));
   }
   function handleUpdate(id: string, data: ResourceInput) {
-    run(() => updateResourceAction(id, data), { onDone: () => setEditingId(null) });
+    editor.update(() => updateResourceAction(id, data));
   }
-  async function handleDelete(id: string, title: string) {
-    if (!(await confirmDialog({ title: 'Delete resource', message: `Delete "${title}"? This cannot be undone.`, danger: true, confirmLabel: 'Delete' }))) return;
-    run(() => deleteResourceAction(id));
+  function handleDelete(id: string, title: string) {
+    void editor.remove(
+      { title: 'Delete resource', message: `Delete "${title}"? This cannot be undone.`, confirmLabel: 'Delete' },
+      () => deleteResourceAction(id),
+    );
   }
 
   function toInput(r: Resource): ResourceInput {
@@ -123,12 +122,12 @@ export default function ResourcesManager({ resources }: { resources: Resource[] 
 
       {!creating && (
         <div className="flex justify-end">
-          <button onClick={() => setCreating(true)} className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">+ New Resource</button>
+          <button onClick={editor.startCreating} className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">+ New Resource</button>
         </div>
       )}
 
       {creating && (
-        <ResourceForm initial={EMPTY} submitLabel="Create Resource" busy={isPending} onSubmit={handleCreate} onCancel={() => setCreating(false)} />
+        <ResourceForm initial={EMPTY} submitLabel="Create Resource" busy={isPending} onSubmit={handleCreate} onCancel={editor.cancelCreating} />
       )}
 
       {resources.length === 0 && !creating ? (
@@ -139,7 +138,7 @@ export default function ResourcesManager({ resources }: { resources: Resource[] 
         <div className="space-y-3">
           {resources.map((r) =>
             editingId === r.id ? (
-              <ResourceForm key={r.id} initial={toInput(r)} submitLabel="Save Changes" busy={isPending} onSubmit={(d) => handleUpdate(r.id, d)} onCancel={() => setEditingId(null)} />
+              <ResourceForm key={r.id} initial={toInput(r)} submitLabel="Save Changes" busy={isPending} onSubmit={(d) => handleUpdate(r.id, d)} onCancel={editor.cancelEditing} />
             ) : (
               <div key={r.id} className="flex items-start gap-3 border border-gray-200 rounded-lg px-4 py-3 bg-white">
                 <div className="flex-1 min-w-0">
@@ -155,7 +154,7 @@ export default function ResourcesManager({ resources }: { resources: Resource[] 
                   {r.description && <p className="text-sm text-gray-500 mt-1 line-clamp-1">{r.description}</p>}
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <button onClick={() => setEditingId(r.id)} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50">Edit</button>
+                  <button onClick={() => editor.startEditing(r.id)} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50">Edit</button>
                   <button onClick={() => handleDelete(r.id, r.title)} disabled={isPending} className="px-3 py-1 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 disabled:opacity-50">Delete</button>
                 </div>
               </div>

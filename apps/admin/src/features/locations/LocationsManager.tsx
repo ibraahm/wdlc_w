@@ -1,5 +1,6 @@
 'use client';
 
+import { searchMatcher } from '@/lib/search';
 import { useAction } from '@/lib/use-action';
 import { useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -137,18 +138,6 @@ function LocationForm({
   );
 }
 
-function locationText(location: AdminLocation) {
-  return [
-    location.businessName,
-    location.publicPhone,
-    location.addressLine,
-    location.city,
-    location.state,
-    location.zip,
-    location.country,
-  ].filter(Boolean).join(' ').toLowerCase();
-}
-
 export default function AgentsManager({
   locations,
 }: {
@@ -184,12 +173,20 @@ export default function AgentsManager({
   const hiddenCount = locations.length - activeCount;
 
   const visibleLocations = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const matches = searchMatcher(query);
     return locations.filter((location) => {
       if (visibilityFilter === 'ACTIVE' && !location.active) return false;
       if (visibilityFilter === 'HIDDEN' && location.active) return false;
       if (visibilityFilter === 'UNPINNED' && location.latitude != null && location.longitude != null) return false;
-      return !q || locationText(location).includes(q);
+      return matches(
+        location.businessName,
+        location.publicPhone,
+        location.addressLine,
+        location.city,
+        location.state,
+        location.zip,
+        location.country,
+      );
     });
   }, [locations, query, visibilityFilter]);
 

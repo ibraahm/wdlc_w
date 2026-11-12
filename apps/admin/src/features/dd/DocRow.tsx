@@ -59,7 +59,6 @@ export default function DocRow({
 
   const dateLabel = isReceived ? 'date received' : 'expiry date';
 
-  // Save the date (received or expiry), blocking non-viable years.
   function commitDate(v: string) {
     setDateVal(v);
     setDateErr('');
@@ -86,7 +85,6 @@ export default function DocRow({
 
   const meta = DOC_STATUS[doc.status] ?? DOC_STATUS.MISSING;
 
-  // The line under the date: what's due and when.
   function dueLine() {
     if (dateErr) return <span className="text-[11px] text-red-600">{dateErr}</span>;
     if (!dateVal) {

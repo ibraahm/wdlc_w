@@ -1,10 +1,9 @@
 'use client';
 
-import { useAction } from '@/lib/use-action';
+import { useInlineEditor } from '@/lib/use-inline-editor';
 import { useState } from 'react';
 import type { RegionalOffice, RegionalOfficeInput } from '@/features/branches/types';
 import { createRegionalOfficeAction, updateRegionalOfficeAction, deleteRegionalOfficeAction } from '@/features/branches/actions';
-import { useConfirm } from '@/components/ui/Feedback';
 import { inputCls, labelCls } from '@/components/ui-admin';
 import { ErrorBox } from '@/components/page';
 
@@ -64,20 +63,20 @@ function OfficeForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
 }
 
 export default function RegionalOfficesManager({ offices, canManage }: { offices: RegionalOffice[]; canManage: boolean }) {
-  const { run, pending: isPending, error } = useAction();
-  const confirmDialog = useConfirm();
-  const [creating, setCreating] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const editor = useInlineEditor();
+  const { pending: isPending, error, creating, editingId } = editor;
 
   function handleCreate(data: RegionalOfficeInput) {
-    run(() => createRegionalOfficeAction(data), { onDone: () => setCreating(false) });
+    editor.create(() => createRegionalOfficeAction(data));
   }
   function handleUpdate(id: string, data: RegionalOfficeInput) {
-    run(() => updateRegionalOfficeAction(id, data), { onDone: () => setEditingId(null) });
+    editor.update(() => updateRegionalOfficeAction(id, data));
   }
-  async function handleDelete(id: string, code: string) {
-    if (!(await confirmDialog({ title: 'Delete regional office', message: `Delete office ${code}? Agents and users assigned to it will be unassigned (not deleted).`, danger: true, confirmLabel: 'Delete' }))) return;
-    run(() => deleteRegionalOfficeAction(id));
+  function handleDelete(id: string, code: string) {
+    void editor.remove(
+      { title: 'Delete regional office', message: `Delete office ${code}? Agents and users assigned to it will be unassigned (not deleted).`, confirmLabel: 'Delete' },
+      () => deleteRegionalOfficeAction(id),
+    );
   }
 
   return (
@@ -86,11 +85,11 @@ export default function RegionalOfficesManager({ offices, canManage }: { offices
 
       {canManage && !creating && (
         <div className="flex justify-end">
-          <button onClick={() => setCreating(true)} className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">+ New Office</button>
+          <button onClick={editor.startCreating} className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">+ New Office</button>
         </div>
       )}
       {creating && (
-        <OfficeForm initial={EMPTY} submitLabel="Create Office" busy={isPending} onSubmit={handleCreate} onCancel={() => setCreating(false)} />
+        <OfficeForm initial={EMPTY} submitLabel="Create Office" busy={isPending} onSubmit={handleCreate} onCancel={editor.cancelCreating} />
       )}
 
       {offices.length === 0 && !creating ? (
@@ -102,7 +101,7 @@ export default function RegionalOfficesManager({ offices, canManage }: { offices
           {offices.map((o) =>
             editingId === o.id ? (
               <OfficeForm key={o.id} initial={{ code: o.code, name: o.name, states: o.states || '', contactEmail: o.contactEmail || '', contactPhone: o.contactPhone || '', active: o.active }}
-                submitLabel="Save Changes" busy={isPending} onSubmit={(d) => handleUpdate(o.id, d)} onCancel={() => setEditingId(null)} />
+                submitLabel="Save Changes" busy={isPending} onSubmit={(d) => handleUpdate(o.id, d)} onCancel={editor.cancelEditing} />
             ) : (
               <div key={o.id} className="flex items-start gap-3 border border-gray-200 rounded-lg px-4 py-3 bg-white">
                 <div className="flex-1 min-w-0">
@@ -119,7 +118,7 @@ export default function RegionalOfficesManager({ offices, canManage }: { offices
                 </div>
                 {canManage && (
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => setEditingId(o.id)} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50">Edit</button>
+                    <button onClick={() => editor.startEditing(o.id)} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50">Edit</button>
                     <button onClick={() => handleDelete(o.id, o.code)} disabled={isPending} className="px-3 py-1 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 disabled:opacity-50">Delete</button>
                   </div>
                 )}
