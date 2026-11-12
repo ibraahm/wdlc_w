@@ -2,524 +2,33 @@
 
 import { searchMatcher } from '@/lib/search';
 import { useMemo, useState } from 'react';
-import {
-  US_STATES,
-  HOW_FOUND,
-  BUSINESS_TYPES,
-  PRODUCTS,
-  LANGUAGES,
-  DOLLAR_VOLUMES,
-  DEFAULT_DOLLAR_VOLUME,
-  LOCATION_COUNTS,
-  DEFAULT_LOCATIONS,
-} from '@wdlc/shared/agent-application/options';
 import { useBulkSelection } from '@/lib/use-bulk-selection';
 import { useToastAction } from '@/lib/use-toast-action';
-import { isUsPhone, isUsZip, usPhoneDigits } from '@wdlc/shared/validation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { AgentApplication, ApplicantFields, ApplicationAddress } from '@/features/applications/types';
-import { setApplicationStatusAction, deleteApplicationAction, archiveApplicationAction, unarchiveApplicationAction, forceDeleteApplicationAction, updateApplicationAddressAction, updateApplicationDetailsAction, updateApplicantAction, bulkArchiveApplicationsAction, bulkUnarchiveApplicationsAction } from '@/features/applications/actions';
+import {
+  setApplicationStatusAction,
+  deleteApplicationAction,
+  archiveApplicationAction,
+  unarchiveApplicationAction,
+  forceDeleteApplicationAction,
+  updateApplicationAddressAction,
+  updateApplicantAction,
+  bulkArchiveApplicationsAction,
+  bulkUnarchiveApplicationsAction,
+} from '@/features/applications/actions';
 import { useToast, useConfirm } from '@/components/ui/Feedback';
-import { Button, EmptyState, inputCls } from '@/components/ui-admin';
+import { Button, EmptyState } from '@/components/ui-admin';
 import RowMenu from '@/components/RowMenu';
 import { ErrorBox } from '@/components/page';
-import { formatDateTime } from '@/lib/format';
-import { Detail, addressLine, businessName, choice, fullName, signatureLine, yesNo } from '@/features/applications/display';
+import { addressLine, businessName, fullName } from '@/features/applications/display';
 import { archivedApplicationsPath, ddFilePath, paths } from '@/lib/routes';
-
-const STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
-
-function statusClasses(status: string): string {
-  switch (status) {
-    case 'APPROVED': return 'bg-green-100 text-green-800 border-green-200';
-    case 'REVIEWING': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-    case 'REJECTED': return 'bg-red-100 text-red-800 border-red-200';
-    default: return 'bg-blue-100 text-blue-800 border-blue-200';
-  }
-}
-
-function completeness(a: AgentApplication) {
-  const required = [
-    a.firstName,
-    a.lastName,
-    a.businessStreet,
-    a.businessCountry,
-    a.businessCity,
-    a.businessZip,
-    a.businessPhone,
-    a.email,
-    a.productsOffered,
-    a.signatureName,
-    a.signatureConsent ? 'accepted' : '',
-  ];
-  const complete = required.filter((item) => !!String(item ?? '').trim()).length;
-  return Math.round((complete / required.length) * 100);
-}
-
-function reviewFlags(a: AgentApplication) {
-  const flags: string[] = [];
-  if (a.status === 'NEW') flags.push('Needs triage');
-  if (a.declinedBefore) flags.push('Prior decline');
-  if (a.currentlyProvides) flags.push('Existing provider');
-  if (a.providedPast) flags.push('Prior provider history');
-  const locations = Number.parseInt(a.totalLocations ?? '', 10);
-  if (Number.isFinite(locations) && locations > 1) flags.push(`${locations} locations`);
-  if (a.applicantType !== 'INDIVIDUAL' && !a.company?.trim()) flags.push('Company missing');
-  return flags;
-}
-
-// Volume & locations: shows the stored value, or the current default marked
-// as such for legacy applications, with an inline editor for managers.
-function VolumeLocationsDetail({ a, canEdit }: { a: AgentApplication; canEdit: boolean }) {
-  const [editing, setEditing] = useState(false);
-  const [vol, setVol] = useState(DOLLAR_VOLUMES.includes(a.anticipatedDollarVolume ?? '') ? a.anticipatedDollarVolume! : DEFAULT_DOLLAR_VOLUME);
-  const [loc, setLoc] = useState(LOCATION_COUNTS.includes(a.totalLocations ?? '') ? a.totalLocations! : DEFAULT_LOCATIONS);
-  const { runWithToast, pending } = useToastAction();
-
-  const storedVol = a.anticipatedDollarVolume || a.monthlyVolume;
-  const display = (stored: string | null | undefined, fallback: string) =>
-    stored ? (
-      <dd className="mt-1 text-sm text-gray-800">{stored}</dd>
-    ) : (
-      <dd className="mt-1 text-sm text-gray-500">
-        {fallback} <span className="text-[11px] italic text-gray-400">(default - not provided by applicant)</span>
-      </dd>
-    );
-
-  function save() {
-    runWithToast(() => updateApplicationDetailsAction(a.id, { anticipatedDollarVolume: vol, totalLocations: loc }), 'Volume & locations updated', () => setEditing(false));
-  }
-
-  if (editing) {
-    return (
-      <div className="rounded-lg border border-navy/20 bg-blue-50/40 px-3 py-2 sm:col-span-2">
-        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Anticipated volume &amp; locations</dt>
-        <dd className="mt-2 flex flex-wrap items-center gap-2">
-          <select value={vol} onChange={(e) => setVol(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-xs">
-            {DOLLAR_VOLUMES.map((v) => <option key={v} value={v}>{v}</option>)}
-          </select>
-          <select value={loc} onChange={(e) => setLoc(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-xs">
-            {LOCATION_COUNTS.map((n) => <option key={n} value={n}>{n} location{n === '1' ? '' : 's'}</option>)}
-          </select>
-          <button type="button" onClick={save} disabled={pending} className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
-            {pending ? 'Saving…' : 'Save'}
-          </button>
-          <button type="button" onClick={() => setEditing(false)} className="text-xs text-gray-500 hover:underline">Cancel</button>
-        </dd>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Anticipated monthly volume (USD)</dt>
-        {display(storedVol, DEFAULT_DOLLAR_VOLUME)}
-        {canEdit && (
-          <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
-        )}
-      </div>
-      <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Total locations</dt>
-        {display(a.totalLocations, DEFAULT_LOCATIONS)}
-        {canEdit && (
-          <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
-        )}
-      </div>
-    </>
-  );
-}
-
-// Additional comments: read-only by default, inline textarea editor for managers.
-function EditableComments({ a, canEdit }: { a: AgentApplication; canEdit: boolean }) {
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(a.comments ?? '');
-  const { runWithToast, pending } = useToastAction();
-
-  function save() {
-    runWithToast(() => updateApplicationDetailsAction(a.id, { comments: text }), 'Comments updated', () => setEditing(false));
-  }
-
-  if (editing) {
-    return (
-      <div>
-        <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Additional comments</dt>
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={4}
-          maxLength={2000}
-          placeholder="Add a note about this applicant…"
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30"
-        />
-        <div className="mt-2 flex items-center gap-2">
-          <button type="button" onClick={save} disabled={pending} className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
-            {pending ? 'Saving…' : 'Save'}
-          </button>
-          <button type="button" onClick={() => { setText(a.comments ?? ''); setEditing(false); }} className="text-xs text-gray-500 hover:underline">Cancel</button>
-          <span className="ml-auto text-[11px] text-gray-400">{text.length}/2000</span>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Comments</dt>
-      <dd className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
-        {a.comments || <span className="italic text-gray-400">None</span>}
-      </dd>
-      {canEdit && (
-        <button type="button" onClick={() => setEditing(true)} className="mt-1 text-[11px] font-semibold text-navy hover:underline">Edit</button>
-      )}
-    </div>
-  );
-}
-
-function CountCard({ label, value, active, onClick }: {
-  label: string;
-  value: number;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-xl border px-4 py-3 text-left transition-colors ${
-        active ? 'border-navy bg-navy text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-navy/40'
-      }`}
-    >
-      <span className="block text-2xl font-bold">{value}</span>
-      <span className={`text-xs ${active ? 'text-white/75' : 'text-gray-400'}`}>{label}</span>
-    </button>
-  );
-}
-
-// Corrects the applicant's answers. The signature block and submission
-// metadata are not editable - they are the attested record. Only fields that
-// actually changed are sent, so the audit log shows real corrections.
-function formatPhone(digits: string): string {
-  const d = digits.slice(0, 10);
-  if (d.length <= 3) return d;
-  if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
-  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
-}
-
-function ApplicantEditor({
-  app,
-  pending,
-  onSave,
-  onCancel,
-}: {
-  app: AgentApplication;
-  pending: boolean;
-  onSave: (fields: ApplicantFields) => void;
-  onCancel: () => void;
-}) {
-  const [applicantType, setApplicantType] = useState(app.applicantType ?? 'BUSINESS');
-  const [firstName, setFirstName] = useState(app.firstName);
-  const [lastName, setLastName] = useState(app.lastName);
-  const [company, setCompany] = useState(app.company ?? '');
-  const [email, setEmail] = useState(app.email);
-  const [phone, setPhone] = useState(usPhoneDigits(app.businessPhone));
-  const [businessType, setBusinessType] = useState(app.businessType ?? '');
-  const [businessTypeOther, setBusinessTypeOther] = useState(app.businessTypeOther ?? '');
-  const [howFound, setHowFound] = useState(app.howFound ?? '');
-  const [howFoundOther, setHowFoundOther] = useState(app.howFoundOther ?? '');
-  const [productsOffered, setProductsOffered] = useState(app.productsOffered ?? '');
-  const [language, setLanguage] = useState(app.preferredLanguage ?? '');
-  const [languageOther, setLanguageOther] = useState(app.preferredLanguageOther ?? '');
-  const [monthlyVolume, setMonthlyVolume] = useState(app.monthlyVolume ?? '');
-  const [currentlyProvides, setCurrentlyProvides] = useState(app.currentlyProvides);
-  const [currentProvider, setCurrentProvider] = useState(app.currentProvider ?? '');
-  const [providedPast, setProvidedPast] = useState(app.providedPast);
-  const [pastProvider, setPastProvider] = useState(app.pastProvider ?? '');
-  const [declinedBefore, setDeclinedBefore] = useState(app.declinedBefore);
-  const [declinedExplain, setDeclinedExplain] = useState(app.declinedExplain ?? '');
-  const [err, setErr] = useState('');
-
-  const labelCls = 'mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500';
-  const groupCls = 'mt-4 mb-2 border-t border-gray-200 pt-3 text-xs font-semibold text-gray-700';
-
-  function submit() {
-    setErr('');
-    if (!firstName.trim() || !lastName.trim()) { setErr('First and last name are required.'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Enter a valid email address.'); return; }
-    if (!isUsPhone(phone)) { setErr('Enter a valid 10-digit U.S. business phone.'); return; }
-    if (currentlyProvides && !currentProvider.trim()) { setErr('Enter the current money transfer provider.'); return; }
-    if (providedPast && !pastProvider.trim()) { setErr('Enter the past money transfer provider.'); return; }
-    if (declinedBefore && !declinedExplain.trim()) { setErr('Briefly explain the decline or cancellation.'); return; }
-    if (language === 'Other' && !languageOther.trim()) { setErr('Name the preferred language.'); return; }
-
-    // Send only what changed (paired "Other"/follow-up text rides with its field).
-    const out: ApplicantFields = {};
-    const changed = (a: unknown, b: unknown) => (a ?? '') !== (b ?? '');
-    if (applicantType !== (app.applicantType ?? 'BUSINESS')) out.applicantType = applicantType;
-    if (firstName.trim() !== app.firstName) out.firstName = firstName.trim();
-    if (lastName.trim() !== app.lastName) out.lastName = lastName.trim();
-    if (changed(company.trim(), app.company)) out.company = company.trim();
-    if (email.trim() !== app.email) out.email = email.trim();
-    if (phone !== usPhoneDigits(app.businessPhone)) out.businessPhone = `+1${phone}`;
-    if (businessType && (businessType !== (app.businessType ?? '') || (businessType === 'Other' && changed(businessTypeOther.trim(), app.businessTypeOther)))) {
-      out.businessType = businessType;
-      out.businessTypeOther = businessType === 'Other' ? businessTypeOther.trim() : '';
-    }
-    if (howFound && (howFound !== (app.howFound ?? '') || (howFound === 'Other' && changed(howFoundOther.trim(), app.howFoundOther)))) {
-      out.howFound = howFound;
-      out.howFoundOther = howFound === 'Other' ? howFoundOther.trim() : '';
-    }
-    if (productsOffered && productsOffered !== (app.productsOffered ?? '')) out.productsOffered = productsOffered;
-    if (language && (language !== (app.preferredLanguage ?? '') || (language === 'Other' && changed(languageOther.trim(), app.preferredLanguageOther)))) {
-      out.preferredLanguage = language;
-      out.preferredLanguageOther = language === 'Other' ? languageOther.trim() : '';
-    }
-    if (changed(monthlyVolume.trim(), app.monthlyVolume)) out.monthlyVolume = monthlyVolume.trim();
-    if (currentlyProvides !== app.currentlyProvides || (currentlyProvides && changed(currentProvider.trim(), app.currentProvider))) {
-      out.currentlyProvides = currentlyProvides;
-      if (currentlyProvides) out.currentProvider = currentProvider.trim();
-    }
-    if (providedPast !== app.providedPast || (providedPast && changed(pastProvider.trim(), app.pastProvider))) {
-      out.providedPast = providedPast;
-      if (providedPast) out.pastProvider = pastProvider.trim();
-    }
-    if (declinedBefore !== app.declinedBefore || (declinedBefore && changed(declinedExplain.trim(), app.declinedExplain))) {
-      out.declinedBefore = declinedBefore;
-      if (declinedBefore) out.declinedExplain = declinedExplain.trim();
-    }
-    if (Object.keys(out).length === 0) { setErr('Nothing has changed.'); return; }
-    onSave(out);
-  }
-
-  const yesNo = (value: boolean, set: (v: boolean) => void, label: string) => (
-    <label className="block">
-      <span className={labelCls}>{label}</span>
-      <select value={value ? 'yes' : 'no'} onChange={(e) => set(e.target.value === 'yes')} className={inputCls}>
-        <option value="no">No</option>
-        <option value="yes">Yes</option>
-      </select>
-    </label>
-  );
-
-  return (
-    <div>
-      <p className="mb-1 text-sm font-semibold text-gray-900">Edit applicant</p>
-      <p className="mb-3 text-xs text-gray-500">
-        Corrections are audited with before/after values. The electronic signature, consent, and submission details cannot be changed.
-        {app.ddFile ? ' If the DD file was named after this applicant, its name follows the correction.' : ''}
-      </p>
-      <ErrorBox className="mb-3">{err}</ErrorBox>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="block">
-          <span className={labelCls}>Applying as</span>
-          <select value={applicantType} onChange={(e) => setApplicantType(e.target.value)} className={inputCls}>
-            <option value="BUSINESS">Business</option>
-            <option value="INDIVIDUAL">Individual</option>
-          </select>
-        </label>
-        <label className="block">
-          <span className={labelCls}>Company / business name</span>
-          <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Leave empty for individual applicants" className={inputCls} />
-        </label>
-        <label className="block">
-          <span className={labelCls}>First name</span>
-          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className={inputCls} />
-        </label>
-        <label className="block">
-          <span className={labelCls}>Last name</span>
-          <input value={lastName} onChange={(e) => setLastName(e.target.value)} className={inputCls} />
-        </label>
-        <label className="block">
-          <span className={labelCls}>Email</span>
-          <input value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
-        </label>
-        <label className="block">
-          <span className={labelCls}>Business phone</span>
-          <input
-            value={formatPhone(phone)}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10))}
-            inputMode="tel"
-            placeholder="(404) 555-1234"
-            className={inputCls}
-          />
-        </label>
-        <label className="block">
-          <span className={labelCls}>Business type</span>
-          <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={inputCls}>
-            <option value="">Keep unchanged</option>
-            {BUSINESS_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-        {businessType === 'Other' && (
-          <label className="block">
-            <span className={labelCls}>Other business type</span>
-            <input value={businessTypeOther} onChange={(e) => setBusinessTypeOther(e.target.value)} className={inputCls} />
-          </label>
-        )}
-      </div>
-
-      <p className={groupCls}>Background</p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="block">
-          <span className={labelCls}>How they heard about us</span>
-          <select value={howFound} onChange={(e) => setHowFound(e.target.value)} className={inputCls}>
-            <option value="">Keep unchanged</option>
-            {HOW_FOUND.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-        {howFound === 'Other' && (
-          <label className="block">
-            <span className={labelCls}>Other source</span>
-            <input value={howFoundOther} onChange={(e) => setHowFoundOther(e.target.value)} className={inputCls} />
-          </label>
-        )}
-        <label className="block">
-          <span className={labelCls}>Products offered</span>
-          <select value={productsOffered} onChange={(e) => setProductsOffered(e.target.value)} className={inputCls}>
-            <option value="">Keep unchanged</option>
-            {PRODUCTS.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-        <label className="block">
-          <span className={labelCls}>Preferred language</span>
-          <select value={language} onChange={(e) => setLanguage(e.target.value)} className={inputCls}>
-            <option value="">Keep unchanged</option>
-            {LANGUAGES.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-        {language === 'Other' && (
-          <label className="block">
-            <span className={labelCls}>Other language</span>
-            <input value={languageOther} onChange={(e) => setLanguageOther(e.target.value)} className={inputCls} />
-          </label>
-        )}
-        <label className="block">
-          <span className={labelCls}>Monthly transaction volume</span>
-          <input value={monthlyVolume} onChange={(e) => setMonthlyVolume(e.target.value)} className={inputCls} />
-        </label>
-      </div>
-
-      <p className={groupCls}>Money transfer history</p>
-      <div className="grid gap-3 md:grid-cols-2">
-        {yesNo(currentlyProvides, setCurrentlyProvides, 'Currently offers money transfer')}
-        {currentlyProvides ? (
-          <label className="block">
-            <span className={labelCls}>Current provider</span>
-            <input value={currentProvider} onChange={(e) => setCurrentProvider(e.target.value)} className={inputCls} />
-          </label>
-        ) : <div className="hidden md:block" />}
-        {yesNo(providedPast, setProvidedPast, 'Offered money transfer in the past')}
-        {providedPast ? (
-          <label className="block">
-            <span className={labelCls}>Past provider</span>
-            <input value={pastProvider} onChange={(e) => setPastProvider(e.target.value)} className={inputCls} />
-          </label>
-        ) : <div className="hidden md:block" />}
-        {yesNo(declinedBefore, setDeclinedBefore, 'Previously declined or cancelled')}
-        {declinedBefore && (
-          <label className="block md:col-span-2">
-            <span className={labelCls}>Explanation</span>
-            <textarea value={declinedExplain} onChange={(e) => setDeclinedExplain(e.target.value)} rows={2} className={inputCls} />
-          </label>
-        )}
-      </div>
-
-      <div className="mt-4 flex gap-2">
-        <button type="button" onClick={submit} disabled={pending} className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
-          {pending ? 'Saving…' : 'Save applicant'}
-        </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
-      </div>
-    </div>
-  );
-}
-
-function AddressEditor({
-  app,
-  pending,
-  onSave,
-  onCancel,
-}: {
-  app: AgentApplication;
-  pending: boolean;
-  onSave: (address: ApplicationAddress) => void;
-  onCancel: () => void;
-}) {
-  const [street, setStreet] = useState(app.businessStreet);
-  const [city, setCity] = useState(app.businessCity);
-  const [stateField, setStateField] = useState(app.businessState ?? '');
-  const [zip, setZip] = useState(app.businessZip);
-  const [phone, setPhone] = useState((app.businessPhone || '').replace(/^\+1/, ''));
-  const [err, setErr] = useState('');
-
-  function submit() {
-    setErr('');
-    const digits = usPhoneDigits(phone);
-    if (!street.trim() || !city.trim() || !stateField || !zip.trim()) {
-      setErr('Street, city, state and ZIP are required.');
-      return;
-    }
-    if (!isUsZip(zip.trim())) {
-      setErr('Enter a valid U.S. ZIP code.');
-      return;
-    }
-    if (!isUsPhone(digits)) {
-      setErr('Enter a valid 10-digit U.S. phone number.');
-      return;
-    }
-    onSave({
-      businessStreet: street.trim(),
-      businessCountry: 'United States',
-      businessState: stateField,
-      businessCity: city.trim(),
-      businessZip: zip.trim(),
-      businessPhone: `+1${digits}`,
-    });
-  }
-
-  return (
-    <div className="rounded-lg border border-navy/20 bg-blue-50/40 p-4">
-      <p className="mb-3 text-sm font-semibold text-gray-900">Correct business address</p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="md:col-span-2 block">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Street address</span>
-          <input value={street} onChange={(e) => setStreet(e.target.value)} className={inputCls} placeholder="Business location, not a home address" />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">City</span>
-          <input value={city} onChange={(e) => setCity(e.target.value)} className={inputCls} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">State</span>
-          <select value={stateField} onChange={(e) => setStateField(e.target.value)} className={inputCls}>
-            <option value="">Select…</option>
-            {US_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">ZIP</span>
-          <input value={zip} onChange={(e) => setZip(e.target.value)} className={inputCls} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Phone</span>
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="(404) 555-0123" />
-        </label>
-      </div>
-      {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
-      <div className="mt-3 flex gap-2">
-        <button type="button" onClick={submit} disabled={pending} className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
-          {pending ? 'Saving…' : 'Save address'}
-        </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">
-          Cancel
-        </button>
-      </div>
-      <p className="mt-2 text-[11px] text-gray-500">Changes the address on this application{app.ddFile ? ' and its DD file' : ''}. This action is audited.</p>
-    </div>
-  );
-}
+import AddressEditor from '@/features/applications/AddressEditor';
+import ApplicantEditor from '@/features/applications/ApplicantEditor';
+import ApplicationPacket from '@/features/applications/ApplicationPacket';
+import QueueFilters, { type StatusFilter } from '@/features/applications/QueueFilters';
+import { completeness, reviewFlags, statusClasses } from '@/features/applications/review';
 
 export default function ApplicationsManager({
   applications,
@@ -546,7 +55,7 @@ export default function ApplicationsManager({
   const { run, runWithToast, pending: isPending, error } = useToastAction();
   const { picked, toggle: togglePick, setAll, clear: clearPicked, runBulk, pending: bulkPending } = useBulkSelection('application');
   const [expanded, setExpanded] = useState<string | null>(initialExpandedId ?? null);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | typeof STATUSES[number]>('ALL');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [query, setQuery] = useState('');
   const [awaitingDdOnly, setAwaitingDdOnly] = useState(false);
   const [editingAddress, setEditingAddress] = useState<string | null>(null);
@@ -633,46 +142,17 @@ export default function ApplicationsManager({
     <div className="space-y-5">
       <ErrorBox>{error}</ErrorBox>
 
-      <div className="grid gap-3 md:grid-cols-5">
-        <CountCard label="All applications" value={counts.ALL} active={!viewArchived && statusFilter === 'ALL'} onClick={() => { setViewArchived(false); setStatusFilter('ALL'); }} />
-        {STATUSES.map((status) => (
-          <CountCard
-            key={status}
-            label={status.replace(/_/g, ' ')}
-            value={counts[status] ?? 0}
-            active={!viewArchived && statusFilter === status}
-            onClick={() => { setViewArchived(false); setStatusFilter(status); }}
-          />
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        <span className="self-center text-xs font-medium text-gray-400">Saved views:</span>
-        <button
-          onClick={() => { setViewArchived(false); setAwaitingDdOnly(false); setStatusFilter('ALL'); }}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${!viewArchived && !awaitingDdOnly && statusFilter === 'ALL' ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-        >
-          All ({counts.ALL})
-        </button>
-        <button
-          onClick={() => { setViewArchived(false); setStatusFilter('NEW'); setAwaitingDdOnly(false); }}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${!viewArchived && statusFilter === 'NEW' && !awaitingDdOnly ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-        >
-          Needs triage ({counts.NEW ?? 0})
-        </button>
-        <button
-          onClick={() => { setViewArchived(false); setAwaitingDdOnly(true); setStatusFilter('ALL'); }}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${!viewArchived && awaitingDdOnly ? 'bg-navy text-white' : awaitingDdCount > 0 ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-        >
-          Awaiting DD file ({awaitingDdCount})
-        </button>
-        <button
-          onClick={() => { setViewArchived(true); setAwaitingDdOnly(false); setStatusFilter('ALL'); }}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${viewArchived ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-        >
-          Archived{viewArchived ? ` (${archivedApplications.length})` : ''}
-        </button>
-      </div>
+      <QueueFilters
+        counts={counts}
+        awaitingDdCount={awaitingDdCount}
+        archivedCount={archivedApplications.length}
+        viewArchived={viewArchived}
+        statusFilter={statusFilter}
+        awaitingDdOnly={awaitingDdOnly}
+        setViewArchived={setViewArchived}
+        setStatusFilter={setStatusFilter}
+        setAwaitingDdOnly={setAwaitingDdOnly}
+      />
 
       <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 md:flex-row md:items-center md:justify-between">
         <div>
@@ -865,45 +345,7 @@ export default function ApplicationsManager({
                 </div>
               )}
 
-              {isExpanded && (
-                <div className="border-t border-gray-200 bg-gray-50 p-4">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h4 className="text-sm font-semibold text-gray-900">Full application packet</h4>
-                      <p className="text-xs text-gray-400">Received {formatDateTime(a.createdAt)}</p>
-                    </div>
-                    {a.ddFile && (
-                      <Link href={ddFilePath(a.ddFile.id)} className="rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:opacity-90">
-                        Continue DD file
-                      </Link>
-                    )}
-                  </div>
-
-                  <dl className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    <Detail label="Owner / principal" value={fullName(a)} />
-                    <Detail label="Business name" value={a.company} />
-                    <Detail label="Applicant type" value={a.applicantType === 'INDIVIDUAL' ? 'Individual' : 'Business'} />
-                    <Detail label="Email" value={a.email} />
-                    <Detail label="Phone" value={a.businessPhone} />
-                    <Detail label="Business address" value={addressLine(a)} />
-                    <Detail label="Business type" value={choice(a.businessType, a.businessTypeOther)} />
-                    <Detail label="Products to offer" value={a.productsOffered} />
-                    <Detail label="How they found us" value={choice(a.howFound, a.howFoundOther)} />
-                    <Detail label="Currently offers money services" value={yesNo(a.currentlyProvides, a.currentProvider)} />
-                    <Detail label="Previously offered money services" value={yesNo(a.providedPast, a.pastProvider)} />
-                    <Detail label="Declined before" value={yesNo(a.declinedBefore, a.declinedExplain)} />
-                    <Detail label="Preferred language" value={choice(a.preferredLanguage, a.preferredLanguageOther)} />
-                    <VolumeLocationsDetail a={a} canEdit={canManage && !viewArchived} />
-                    <Detail label="Electronic signature" value={signatureLine(a)} />
-                    <Detail label="Signature accepted" value={formatDateTime(a.signatureAcceptedAt)} />
-                    <Detail label="Signer IP" value={a.signatureIp} />
-                    <Detail label="Signer user agent" value={a.signatureUserAgent} />
-                  </dl>
-                  <div className="mt-3">
-                    <EditableComments a={a} canEdit={canManage && !viewArchived} />
-                  </div>
-                </div>
-              )}
+              {isExpanded && <ApplicationPacket a={a} canEdit={canManage && !viewArchived} />}
             </article>
           );
         })}
