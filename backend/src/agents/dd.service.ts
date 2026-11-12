@@ -7,8 +7,8 @@ import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { generateToken, hashToken } from '../common/crypto.util';
-import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages, recheckMonthsFor } from './dd-catalog';
-import { computeDocStatus, effectiveDueDate } from './dd-status.util';
+import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages, docPolicy } from './dd-catalog';
+import { assertPlausibleDate, computeDocStatus, currentDocStatus, effectiveDueDate, summarizeDocStatuses } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
 import { safeHttpUrl } from '../common/sanitize';
@@ -237,10 +237,9 @@ export class DDService {
     });
     // Attach a compliance summary per file (counts by status).
     return files.map((f) => {
-      const counts = { OK: 0, EXPIRING: 0, EXPIRED: 0, MISSING: 0, NA: 0 } as Record<string, number>;
-      for (const d of f.documents) counts[d.status] = (counts[d.status] ?? 0) + 1;
-      const { documents: _documents, ...rest } = f;
-      return { ...rest, summary: counts, compliant: counts.EXPIRED === 0 && counts.MISSING === 0 };
+      const { documents, ...rest } = f;
+      const { counts, compliant } = summarizeDocStatuses(documents);
+      return { ...rest, summary: counts, compliant };
     });
   }
 
@@ -275,14 +274,13 @@ export class DDService {
     }
     const now = Date.now();
     return files.map((f) => {
-      const counts = { OK: 0, EXPIRING: 0, EXPIRED: 0, MISSING: 0, NA: 0 } as Record<string, number>;
-      for (const d of f.documents) counts[d.status] = (counts[d.status] ?? 0) + 1;
-      const { documents: _documents, ...rest } = f;
+      const { documents, ...rest } = f;
+      const { counts, compliant } = summarizeDocStatuses(documents);
       const reviewDue = !!f.nextReviewDueAt && new Date(f.nextReviewDueAt).getTime() <= now;
       return {
         ...rest,
         summary: counts,
-        compliant: counts.EXPIRED === 0 && counts.MISSING === 0,
+        compliant,
         reviewDue,
         users: byCode.get(f.branchCode!) ?? [],
       };
@@ -382,17 +380,13 @@ export class DDService {
     // Enrich each document with its catalog date policy + computed due date so
     // the UI can label the date as received/expiry and show the recheck date.
     const documents = file.documents.map((d) => {
-      const cat = DD_CATALOG.find((c) => c.code === d.code);
-      const dateBasis = cat?.dateBasis ?? 'EXPIRY';
-      // Risk-based items (e.g. the onsite review) recheck on a cadence driven by
-      // the file's risk rating; everything else uses the fixed catalog cadence.
-      const recheckMonths = recheckMonthsFor(cat, file.riskRating) ?? null;
+      const { item, dateBasis, recheckMonths } = docPolicy(d.code, file.riskRating);
       return {
         ...d,
         dateBasis,
-        recheckMonths,
-        critical: cat?.critical ?? false,
-        dueDate: effectiveDueDate(dateBasis, recheckMonths ?? undefined, d.expiry),
+        recheckMonths: recheckMonths ?? null,
+        critical: item?.critical ?? false,
+        dueDate: effectiveDueDate(dateBasis, recheckMonths, d.expiry),
       };
     });
     // Operating-critical documents that have lapsed or are missing - surfaced
@@ -400,7 +394,7 @@ export class DDService {
     // administrative item (most urgent once the agent is ACTIVE).
     const criticalIssues = documents
       .filter((d) => d.critical && (d.status === 'EXPIRED' || d.status === 'MISSING' || d.status === 'EXPIRING'))
-      .map((d) => ({ code: d.code, label: DD_CATALOG.find((c) => c.code === d.code)?.label ?? d.code, status: d.status }));
+      .map((d) => ({ code: d.code, label: docPolicy(d.code).item?.label ?? d.code, status: d.status }));
     // Lifecycle hints drive the guided pipeline UI: which stages are reachable
     // next and what (if anything) still blocks activation.
     const blockers = this.getActivationBlockers(file);
@@ -477,15 +471,14 @@ export class DDService {
     const file = await this.get(id, admin);
     const app = (file as any).application;
     const documents: DdFileDocRow[] = (file.documents ?? []).map((d) => {
-      const cat = DD_CATALOG.find((c) => c.code === d.code);
-      const dateBasis = cat?.dateBasis ?? 'EXPIRY';
+      const { item: cat, dateBasis, recheckMonths } = docPolicy(d.code, file.riskRating);
       return {
         section: (cat?.section ?? 'DOCUMENTATION') as DdFileDocRow['section'],
         label: cat?.label ?? d.code,
         status: d.status as DdFileDocRow['status'],
         present: d.present,
         expiry: d.expiry ?? null,
-        dueDate: effectiveDueDate(dateBasis, recheckMonthsFor(cat, file.riskRating), d.expiry),
+        dueDate: effectiveDueDate(dateBasis, recheckMonths, d.expiry),
         dateBasis,
       };
     });
@@ -534,29 +527,20 @@ export class DDService {
     });
     if (!doc) throw new NotFoundException('Document not found');
 
-    const catalog = DD_CATALOG.find((c) => c.code === code);
-    const dateBasis = catalog?.dateBasis ?? 'EXPIRY';
-    // Resolve the cadence against the file's risk rating so a risk-based item's
-    // due date matches what the checklist shows.
     const ddFile = await this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } });
-    const recheckMonths = recheckMonthsFor(catalog, ddFile?.riskRating);
+    const { dateBasis, recheckMonths } = docPolicy(code, ddFile?.riskRating);
     const applicable = doc.status !== 'NA';
 
     const present = dto.present ?? doc.present;
     // A NONE-basis document never carries a date. For the rest the stored date
-    // is either an expiry or a received date; validate it's real and within a
-    // viable window (guards against typos like year 0005 / 9999).
+    // is either an expiry or a received date.
     let expiry =
       dto.expiry === null ? null : dto.expiry !== undefined ? new Date(dto.expiry) : doc.expiry;
     if (dateBasis === 'NONE') {
       expiry = null;
     } else if (dto.expiry) {
       if (!expiry || isNaN(expiry.getTime())) throw new BadRequestException('Enter a valid date');
-      const year = expiry.getUTCFullYear();
-      const maxYear = new Date().getUTCFullYear() + 30;
-      if (year < 2000 || year > maxYear) {
-        throw new BadRequestException(`Enter a real date - the year must be between 2000 and ${maxYear}`);
-      }
+      assertPlausibleDate(expiry, 'date');
     }
     const status = computeDocStatus({ present, applicable, dateBasis, recheckMonths, date: expiry });
 
@@ -612,13 +596,10 @@ export class DDService {
       this.prisma.agentDDFile.findMany({ select: { id: true, riskRating: true } }),
     ]);
     const riskByFile = new Map(files.map((f) => [f.id, f.riskRating]));
-    const catalogByCode = new Map(DD_CATALOG.map((c) => [c.code, c]));
 
     const transitions = new Map<string, { from: string; to: string; ids: string[] }>();
     for (const doc of docs) {
-      const cat = catalogByCode.get(doc.code);
-      const recheckMonths = recheckMonthsFor(cat, riskByFile.get(doc.ddFileId));
-      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths, date: doc.expiry });
+      const status = currentDocStatus(doc, riskByFile.get(doc.ddFileId));
       if (status === doc.status) continue;
       const key = `${doc.status}>${status}`;
       const group = transitions.get(key) ?? { from: doc.status, to: status, ids: [] };
@@ -642,7 +623,7 @@ export class DDService {
     return { scanned: docs.length, changed };
   }
 
-  /** Recomputes every document's status (e.g. nightly, as expiries pass). */
+  /** Recomputes one file's document statuses after a change that affects them (risk rating, a review). */
   async recomputeStatuses(fileId: string) {
     const [file, docs] = await Promise.all([
       this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } }),
@@ -650,9 +631,7 @@ export class DDService {
     ]);
     for (const doc of docs) {
       if (doc.status === 'NA') continue;
-      const cat = DD_CATALOG.find((c) => c.code === doc.code);
-      const recheckMonths = recheckMonthsFor(cat, file?.riskRating);
-      const status = computeDocStatus({ present: doc.present, dateBasis: cat?.dateBasis ?? 'EXPIRY', recheckMonths, date: doc.expiry });
+      const status = currentDocStatus(doc, file?.riskRating);
       if (status !== doc.status) {
         await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
       }
@@ -779,6 +758,7 @@ export class DDService {
 
   private getActivationBlockers(file: {
     riskRating: string | null;
+    branchCode: string | null;
     lastReviewedAt: Date | null;
     reviewedBy: string | null;
     documents: Array<{
@@ -792,22 +772,15 @@ export class DDService {
     const blockers: string[] = [];
 
     if (!file.riskRating) blockers.push('risk rating is required');
-    if (!(file as { branchCode?: string | null }).branchCode) blockers.push('branch code must be assigned');
+    if (!file.branchCode) blockers.push('branch code must be assigned');
     if (!file.lastReviewedAt || !file.reviewedBy) blockers.push('compliance review must be recorded');
 
     const incompleteDocs = file.documents
       .filter((doc) => {
         if (doc.status === 'NA') return false;
-        const catalog = DD_CATALOG.find((item) => item.code === doc.code);
-        if (catalog?.section === 'ONGOING') return false;
-        const status = computeDocStatus({
-          present: doc.present,
-          applicable: true,
-          dateBasis: catalog?.dateBasis ?? 'EXPIRY',
-          recheckMonths: catalog?.recheckMonths,
-          date: doc.expiry,
-        });
-        return status !== 'OK';
+        // Ongoing due diligence starts after activation, so it cannot block it.
+        if (docPolicy(doc.code).item?.section === 'ONGOING') return false;
+        return currentDocStatus(doc, file.riskRating) !== 'OK';
       })
       .map((doc) => doc.label);
 
@@ -850,11 +823,7 @@ export class DDService {
     let nextReviewDueAt = file.nextReviewDueAt;
     if (dto.nextReviewDueAt) {
       const d = new Date(dto.nextReviewDueAt);
-      const year = d.getUTCFullYear();
-      const maxYear = new Date().getUTCFullYear() + 30;
-      if (isNaN(d.getTime()) || year < 2000 || year > maxYear) {
-        throw new BadRequestException(`Enter a real next-review date - the year must be between 2000 and ${maxYear}`);
-      }
+      assertPlausibleDate(d, 'next-review date');
       nextReviewDueAt = d;
     }
     const updated = await this.prisma.agentDDFile.update({

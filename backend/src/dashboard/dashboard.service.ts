@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { summarizeDocStatuses } from '../agents/dd-status.util';
 
 // Aggregated metrics for the admin CRM cockpit. One round-trip instead of the
 // frontend stitching together a dozen list endpoints. All queries are scoped to
@@ -133,9 +134,7 @@ export class DashboardService {
         })
       : [];
 
-    // Document status rollup.
-    const docCounts = { OK: 0, EXPIRING: 0, EXPIRED: 0, MISSING: 0, NA: 0 } as Record<string, number>;
-    for (const d of file.documents) docCounts[d.status] = (docCounts[d.status] ?? 0) + 1;
+    const { counts: docCounts, compliant } = summarizeDocStatuses(file.documents);
 
     // Timeline: audit entries touching this file, its application, or its users.
     const timelineIds = [file.id, file.applicationId, ...userIds].filter(Boolean) as string[];
@@ -160,7 +159,7 @@ export class DashboardService {
           expiry: d.expiry, notes: d.notes, dropboxUrl: d.dropboxUrl,
         })),
         documentSummary: docCounts,
-        compliant: docCounts.EXPIRED === 0 && docCounts.MISSING === 0,
+        compliant,
       },
       application: file.application,
       users,

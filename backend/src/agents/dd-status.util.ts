@@ -1,4 +1,5 @@
-import { DDDocStatus, DDDateBasis } from './dd-catalog';
+import { BadRequestException } from '@nestjs/common';
+import { DDDocStatus, DDDateBasis, docPolicy } from './dd-catalog';
 
 /**
  * Days threshold for the "EXPIRING" (due-soon) state, per the checklist legend:
@@ -66,4 +67,29 @@ export function computeDocStatus(opts: {
   if (daysLeft < 0) return 'EXPIRED';
   if (daysLeft <= EXPIRING_WINDOW_DAYS) return 'EXPIRING';
   return 'OK';
+}
+
+/** The status a tracked (non-NA) document should have right now, per the catalog and the file's risk rating. */
+export function currentDocStatus(
+  doc: { code: string; present: boolean; expiry: Date | null },
+  riskRating: string | null | undefined,
+): DDDocStatus {
+  const { dateBasis, recheckMonths } = docPolicy(doc.code, riskRating);
+  return computeDocStatus({ present: doc.present, dateBasis, recheckMonths, date: doc.expiry });
+}
+
+/** Document counts by status; a file is compliant when nothing is expired or missing. */
+export function summarizeDocStatuses(documents: { status: string }[]): { counts: Record<string, number>; compliant: boolean } {
+  const counts: Record<string, number> = { OK: 0, EXPIRING: 0, EXPIRED: 0, MISSING: 0, NA: 0 };
+  for (const d of documents) counts[d.status] = (counts[d.status] ?? 0) + 1;
+  return { counts, compliant: counts.EXPIRED === 0 && counts.MISSING === 0 };
+}
+
+/** Rejects dates that are invalid or implausible (typos like year 0005 / 9999). `what` names the date in the message. */
+export function assertPlausibleDate(date: Date, what: string): void {
+  const year = date.getUTCFullYear();
+  const maxYear = new Date().getUTCFullYear() + 30;
+  if (isNaN(date.getTime()) || year < 2000 || year > maxYear) {
+    throw new BadRequestException(`Enter a real ${what} - the year must be between 2000 and ${maxYear}`);
+  }
 }

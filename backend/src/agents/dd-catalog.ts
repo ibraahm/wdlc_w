@@ -94,6 +94,22 @@ export function recheckMonthsFor(
   return item.recheckMonths;
 }
 
+const CATALOG_BY_CODE = new Map(DD_CATALOG.map((item) => [item.code, item]));
+
+/**
+ * How a document's date is read: what the stored date means and how often it
+ * must be renewed under the file's risk rating. A code that is no longer in
+ * the catalog is treated as a plain expiry-dated document.
+ */
+export function docPolicy(code: string, riskRating?: string | null) {
+  const item = CATALOG_BY_CODE.get(code);
+  return {
+    item,
+    dateBasis: item?.dateBasis ?? ('EXPIRY' as DDDateBasis),
+    recheckMonths: recheckMonthsFor(item, riskRating),
+  };
+}
+
 /** Lifecycle stages for an agent DD file (application → ongoing → offboarding). */
 export const DD_STAGES = [
   'APPLICATION', // lead received, not yet in review
