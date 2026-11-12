@@ -24,10 +24,12 @@ interface AgentAccountState {
   emailVerified: boolean;
 }
 
-/** Gate for starting a session (password or Google sign-in). Email verification is checked separately, and only for passwords. */
-export const maySignIn = (agent: Pick<AgentAccountState, 'active' | 'status'>): boolean =>
+/**
+ * Whether the agent may act at all: switched on and not suspended. Sign-in,
+ * every request on a live token, token refresh and forgot-password all ask this.
+ */
+export const mayAct = (agent: Pick<AgentAccountState, 'active' | 'status'>): boolean =>
   agent.active && agent.status !== AGENT_STATUS.SUSPENDED;
 
-/** Gate for each request on an existing access token. Unlike sign-in it does not look at `status`. */
-export const mayUseSession = (agent: Pick<AgentAccountState, 'active' | 'emailVerified'>): boolean =>
-  agent.active && agent.emailVerified;
+/** Gate for each request on an existing access token: the agent may act and has a verified email. */
+export const mayUseSession = (agent: AgentAccountState): boolean => mayAct(agent) && agent.emailVerified;

@@ -12,7 +12,7 @@ import { AGENT_RT_DAYS } from '../common/security.constants';
 import { ACCOUNT_LOCKED_MESSAGE, CredentialAuthService } from '../credential-auth/credential-auth.service';
 import { agentRealm } from '../credential-auth/realm-facts';
 import { RefreshTokenStore } from '../credential-auth/refresh-token.store';
-import { VERIFIED_AND_ACTIVE, maySignIn } from '../agent-accounts/agent-account';
+import { VERIFIED_AND_ACTIVE, mayAct } from '../agent-accounts/agent-account';
 import { AgentChangePasswordDto } from './dto/portal-auth.dto';
 
 const safeAgent = (a: AgentUser) => ({
@@ -49,6 +49,10 @@ export class PortalAuthService extends CredentialAuthService<AgentUser> {
 
   protected claims() {
     return {};
+  }
+
+  protected mayAct(agent: AgentUser) {
+    return mayAct(agent);
   }
 
   protected present(agent: AgentUser) {
@@ -114,7 +118,7 @@ export class PortalAuthService extends CredentialAuthService<AgentUser> {
   }
 
   private async assertActive(agent: AgentUser, meta: RequestMeta) {
-    if (maySignIn(agent)) return;
+    if (this.mayAct(agent)) return;
     await this.logHistory(agent.id, meta, false, 'ACCOUNT_INACTIVE');
     throw new ForbiddenException('Account is not active - contact support');
   }

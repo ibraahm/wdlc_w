@@ -66,6 +66,10 @@ export abstract class CredentialAuthService<U extends Account> {
   protected abstract present(user: U): Record<string, unknown>;
   /** Called before a password sign-in is refused for a known account. */
   protected abstract onSignInRefused(user: U, reason: 'BAD_PASSWORD' | 'LOCKED', meta: RequestMeta): Promise<void>;
+  /** Whether the account may hold a session or be sent a reset link. Audiences with more states than on/off narrow it. */
+  protected mayAct(user: U): boolean {
+    return user.active;
+  }
   /** Extra columns to set when an emailed reset link is completed. */
   protected readonly onResetAlsoSet: Record<string, unknown> = {};
 
@@ -133,7 +137,7 @@ export abstract class CredentialAuthService<U extends Account> {
     }
 
     const user = await this.realm.accounts.findUnique({ where: { id: outcome.ownerId } });
-    if (!user || !user.active) throw new UnauthorizedException('Account inactive');
+    if (!user || !this.mayAct(user)) throw new UnauthorizedException('Account inactive');
     return { ...(await this.issueTokens(user, meta)), ...this.present(user) };
   }
 
@@ -146,7 +150,7 @@ export abstract class CredentialAuthService<U extends Account> {
   /** Always answers `{ ok: true }` so the response never reveals whether the account exists. */
   async forgotPassword(email: string) {
     const user = await this.realm.accounts.findUnique({ where: { email } });
-    if (!user || !user.active) return { ok: true };
+    if (!user || !this.mayAct(user)) return { ok: true };
 
     const reset = resetLinkToken();
     await this.realm.accounts.update({ where: { id: user.id }, data: reset.columns });

@@ -37,6 +37,7 @@ function setup(agent: Partial<AgentUser> = {}) {
   const accounts = fakeAccountDelegate<AgentUser>([{ ...baseAgent, ...agent }]);
   const sessions = fakeRefreshTokenDelegate();
   const history: { success: boolean; failReason?: string }[] = [];
+  const outbox: string[] = [];
   const config = new AppConfig({ AGENT_JWT_SECRET: SECRET });
   const jwt = new JwtService(realmJwtOptions(agentRealm(config)));
   const service = new PortalAuthService(
@@ -47,10 +48,10 @@ function setup(agent: Partial<AgentUser> = {}) {
     } as never,
     jwt,
     { log: () => undefined } as never,
-    {} as never,
+    { sendPasswordReset: async (to: string) => void outbox.push(to) } as never,
     config,
   );
-  return { service, sessions, history, jwt, account: () => accounts.row('agent-1') };
+  return { service, sessions, history, outbox, jwt, account: () => accounts.row('agent-1') };
 }
 
 describe('PortalAuthService', () => {
@@ -109,5 +110,44 @@ describe('PortalAuthService', () => {
     const active = sessions.rows.filter((r) => r.revokedAt === null);
     expect(active).toEqual([expect.objectContaining({ tokenHash: hashToken(after.refreshToken) })]);
     await expect(service.refresh(before.refreshToken, META)).rejects.toThrow(UnauthorizedException);
+  });
+
+  it.each([[{ status: 'SUSPENDED' }], [{ active: false }]])(
+    'refuses to refresh a session once the agent is %j',
+    async (state) => {
+      const { service, sessions, account } = setup();
+      const session = await service.login('agent@wdlc.test', 'correct', META);
+      Object.assign(account(), state);
+
+      await expect(service.refresh(session.refreshToken, META)).rejects.toThrow(UnauthorizedException);
+      expect(sessions.rows.filter((r) => r.revokedAt === null)).toHaveLength(0);
+    },
+  );
+
+  it('still refreshes a session for an agent in good standing', async () => {
+    const { service } = setup();
+    const session = await service.login('agent@wdlc.test', 'correct', META);
+
+    await expect(service.refresh(session.refreshToken, META)).resolves.toHaveProperty('accessToken');
+  });
+
+  it.each([[{ status: 'SUSPENDED' }], [{ active: false }]])(
+    'answers a forgotten-password request from a %j agent like any other, without sending a link',
+    async (state) => {
+      const { service, outbox, account } = setup(state as Partial<AgentUser>);
+
+      await expect(service.forgotPassword('agent@wdlc.test')).resolves.toEqual({ ok: true });
+      await expect(service.forgotPassword('nobody@wdlc.test')).resolves.toEqual({ ok: true });
+      expect(outbox).toEqual([]);
+      expect(account().resetToken).toBeNull();
+    },
+  );
+
+  it('emails a reset link to an agent in good standing', async () => {
+    const { service, outbox, account } = setup();
+
+    await expect(service.forgotPassword('agent@wdlc.test')).resolves.toEqual({ ok: true });
+    expect(outbox).toEqual(['agent@wdlc.test']);
+    expect(account().resetToken).toEqual(expect.any(String));
   });
 });
