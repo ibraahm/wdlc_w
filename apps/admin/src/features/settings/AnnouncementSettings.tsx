@@ -118,7 +118,6 @@ function AnnouncementCard({
         {error && <p className="text-red-500 text-xs">{error}</p>}
       </div>
 
-      {/* Live preview */}
       <div>
         <span className="mb-1 block text-xs font-medium text-gray-700">Preview</span>
         <div className="rounded-lg border border-gray-200 overflow-hidden">

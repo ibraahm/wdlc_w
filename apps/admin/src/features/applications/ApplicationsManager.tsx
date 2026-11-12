@@ -719,7 +719,6 @@ export default function ApplicationsManager({
         </div>
       </div>
 
-      {/* Bulk toolbar */}
       {canManage && visible.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <label className="flex items-center gap-1.5 text-gray-500">

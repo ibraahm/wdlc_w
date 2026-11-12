@@ -361,7 +361,6 @@ export default function DDFileDetail({
 
       <DDSignatureTracker fileId={f.id} signatures={f.signatures ?? []} canEdit={canManageLifecycle} />
 
-      {/* Checklist toolbar: overall progress + attention filter */}
       <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

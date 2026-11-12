@@ -16,7 +16,6 @@ function fmt(iso: string) {
   return new Date(iso).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-// ── Field-level diff of a before/after audit snapshot ────────────────────────
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
@@ -184,7 +183,6 @@ export default function AuditLogViewer({
 
   return (
     <div className="space-y-4">
-      {/* Filters */}
       <div className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <input value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && go({})} placeholder="Action contains…" className={inlineInputCls} />
@@ -212,7 +210,6 @@ export default function AuditLogViewer({
         {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
       </div>
 
-      {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table className="min-w-full divide-y divide-gray-200 text-sm">
           <thead className="bg-gray-50">
@@ -262,7 +259,6 @@ export default function AuditLogViewer({
         </table>
       </div>
 
-      {/* Pagination */}
       {total > pageSize && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-gray-500">{from.toLocaleString()}–{to.toLocaleString()} of {total.toLocaleString()}</span>

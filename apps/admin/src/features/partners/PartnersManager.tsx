@@ -64,7 +64,6 @@ export default function PartnersManager({ partners }: { partners: Partner[] }) {
         </button>
       </div>
 
-      {/* Editor panel */}
       {editId && (
         <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-4">
           <h3 className="font-semibold text-gray-800">{editId === 'new' ? 'New partner' : 'Edit partner'}</h3>
@@ -119,7 +118,6 @@ export default function PartnersManager({ partners }: { partners: Partner[] }) {
         </div>
       )}
 
-      {/* Table */}
       {partners.length === 0 && !editId ? (
         <p className="text-sm text-gray-500">No partners yet. Add one to get started.</p>
       ) : (

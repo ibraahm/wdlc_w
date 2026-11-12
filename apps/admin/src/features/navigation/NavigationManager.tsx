@@ -196,7 +196,6 @@ export default function NavigationManager({ items }: { items: NavItem[] }) {
 
   return (
     <div className="space-y-5">
-      {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-gray-200">
         {TABS.map((t) => (
           <button
@@ -214,7 +213,6 @@ export default function NavigationManager({ items }: { items: NavItem[] }) {
 
       <p className="text-sm text-gray-500">{current.blurb}</p>
 
-      {/* Items */}
       <div className="space-y-3">
         {forLoc.length === 0 && (
           <p className="text-sm text-gray-400 italic">No items yet - add one below.</p>
@@ -234,7 +232,6 @@ export default function NavigationManager({ items }: { items: NavItem[] }) {
         ))}
       </div>
 
-      {/* Add top-level */}
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
         <h3 className="text-sm font-semibold text-gray-900 mb-3">
           Add a new {tab === 'HEADER' ? 'top-level menu item' : tab === 'FOOTER' ? 'footer link' : 'utility link'}

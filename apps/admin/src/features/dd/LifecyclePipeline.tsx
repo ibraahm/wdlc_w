@@ -86,7 +86,6 @@ export default function LifecyclePipeline({
         {onboardedAt && <span className="text-xs text-gray-400">Onboarded {formatDate(onboardedAt)}</span>}
       </div>
 
-      {/* Stepper */}
       <ol className="flex items-center">
         {PIPELINE.map((s, i) => {
           const done = trackIndex > i || (stage === 'ACTIVE' && i <= trackIndex);
@@ -115,7 +114,6 @@ export default function LifecyclePipeline({
         })}
       </ol>
 
-      {/* Status banner for off-track states */}
       {stage === 'SUSPENDED' && (
         <p className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">This agent is <strong>suspended</strong> — reactivate to resume, or terminate to offboard.</p>
       )}
@@ -126,7 +124,6 @@ export default function LifecyclePipeline({
         <p className="mt-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">This application was <strong>rejected</strong>.</p>
       )}
 
-      {/* Activation blockers */}
       {canManage && blockers.length > 0 && allowedStages.includes('ACTIVE') && (
         <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
           <p className="text-xs font-semibold text-amber-800">To activate, resolve:</p>
@@ -136,7 +133,6 @@ export default function LifecyclePipeline({
         </div>
       )}
 
-      {/* Guided actions */}
       {canManage ? (
         actions.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-2">

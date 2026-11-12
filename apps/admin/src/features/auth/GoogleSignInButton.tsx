@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { googleLoginAction } from '@/features/auth/actions';
 import type { MfaStage } from '@/features/auth/types';
 import { ErrorBox } from '@/components/page';
+import { GOOGLE_CLIENT_ID as CLIENT_ID } from '@/lib/public-env';
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_ADMIN_GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
 declare global {

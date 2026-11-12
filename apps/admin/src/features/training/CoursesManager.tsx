@@ -200,7 +200,6 @@ function CourseForm({
           </div>
         )}
 
-        {/* Phase 2: policy acknowledgment (HIPAA/EEOC/FINRA evidence) */}
         <div className="mt-4 border-t border-gray-100 pt-4 max-w-2xl">
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={!!form.requireAck} onChange={(e) => set('requireAck', e.target.checked)} />

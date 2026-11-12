@@ -71,7 +71,6 @@ export default function CertificateDesigner({
     setSaved(false);
   }
 
-  // ── Drag to position ────────────────────────────────────────────────────────
   function pointerPct(e: React.PointerEvent) {
     const rect = boxRef.current!.getBoundingClientRect();
     return { x: ((e.clientX - rect.left) / rect.width) * 100, y: ((e.clientY - rect.top) / rect.height) * 100 };
@@ -140,7 +139,6 @@ export default function CertificateDesigner({
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[auto,1fr] gap-6">
-      {/* ── Live, draggable preview ─────────────────────────────────────────── */}
       <div className="space-y-2">
         <div className="overflow-x-auto">
           <div
@@ -200,7 +198,6 @@ export default function CertificateDesigner({
         <p className="text-xs text-gray-500">Sample data shown. {templateImage ? 'Drag any field to move it; click a field to edit its style on the right.' : ''} Positions match the generated PDF.</p>
       </div>
 
-      {/* ── Controls ────────────────────────────────────────────────────────── */}
       <div className="space-y-4">
         <ErrorBox>{error}</ErrorBox>
         {saved && <div role="status" className="rounded bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">Saved.</div>}
@@ -220,7 +217,6 @@ export default function CertificateDesigner({
           )}
         </div>
 
-        {/* Field editor */}
         {templateImage ? (
           <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
             <div>

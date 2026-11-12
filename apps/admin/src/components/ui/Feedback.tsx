@@ -66,7 +66,6 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
     <FeedbackContext.Provider value={api}>
       {children}
 
-      {/* Toasts */}
       <div className="pointer-events-none fixed top-4 right-4 z-[100] flex w-80 max-w-[90vw] flex-col gap-2">
         {toasts.map((t) => (
           <div
@@ -79,7 +78,6 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
         ))}
       </div>
 
-      {/* Confirm dialog */}
       {confirmState && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4"

@@ -57,7 +57,6 @@ export default function TrainingReports({
 
   return (
     <div className="space-y-6">
-      {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="border border-gray-200 rounded-lg p-4 bg-white">
           <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Courses passed per learner</p>
@@ -101,7 +100,6 @@ export default function TrainingReports({
         </div>
       </div>
 
-      {/* Filters */}
       <div className="border border-gray-200 rounded-lg p-4 bg-gray-50 space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <div>
@@ -145,7 +143,6 @@ export default function TrainingReports({
         {error && <div className="text-sm text-red-700">{error}</div>}
       </div>
 
-      {/* Completion records (the audit trail) */}
       <div className="border border-gray-200 rounded-lg bg-white overflow-hidden">
         <div className="px-4 py-2.5 border-b border-gray-100 flex justify-between items-center">
           <p className="text-sm font-medium text-gray-700">Completion records</p>

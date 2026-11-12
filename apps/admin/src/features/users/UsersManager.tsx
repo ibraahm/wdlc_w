@@ -93,7 +93,6 @@ export default function UsersManager({ initialUsers: users, currentUserId, offic
 
   return (
     <div className="space-y-6">
-      {/* Users table */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
           <h2 className="font-semibold text-gray-900 text-sm">
@@ -115,7 +114,6 @@ export default function UsersManager({ initialUsers: users, currentUserId, offic
         )}
       </div>
 
-      {/* Add user form */}
       {showAdd && (
         <div className="bg-white rounded-xl border border-gray-200 p-6">
           <h2 className="font-semibold text-gray-900 text-sm mb-4">Add new admin user</h2>

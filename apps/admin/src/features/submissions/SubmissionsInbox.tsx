@@ -122,7 +122,6 @@ export default function SubmissionsInbox({
   return (
     <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
       <div className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
-        {/* Tabs */}
         <nav className="flex border-b border-gray-200" aria-label="Inbox views">
           {TABS.map((t) => (
             <Link
@@ -136,7 +135,6 @@ export default function SubmissionsInbox({
           ))}
         </nav>
 
-        {/* Selection bar - only when something is ticked, or duplicates exist */}
         {(picked.size > 0 || dupIds.size > 0) && (
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 bg-gray-50 px-3 py-2 text-xs">
             {picked.size > 0 ? (
@@ -260,7 +258,6 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
 
   return (
     <div className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-5">
-      {/* Header: who / what, status, overflow actions */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-gray-900">{heading(data, form.name)}</h2>
@@ -290,7 +287,6 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
         </div>
       </div>
 
-      {/* Assignment */}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-gray-500">Assigned to</span>
         <input
@@ -307,7 +303,6 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
         )}
       </div>
 
-      {/* Submitted fields */}
       <dl className="grid gap-x-6 gap-y-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
         {fields.map(([k, v]) => (
           <div key={k} className="min-w-0">
@@ -317,7 +312,6 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
         ))}
       </dl>
 
-      {/* Case history */}
       {messages.length > 0 && (
         <div className="border-t border-gray-100 pt-4">
           <h3 className="mb-2 text-sm font-semibold text-gray-900">Case history</h3>
@@ -339,7 +333,6 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
         </div>
       )}
 
-      {/* Composer */}
       <div className="border-t border-gray-100 pt-4">
         <div className="mb-3 flex items-center gap-4 text-sm">
           {(['reply', 'note'] as const).map((t) => (

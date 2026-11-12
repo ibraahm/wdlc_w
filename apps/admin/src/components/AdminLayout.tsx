@@ -7,6 +7,7 @@ import { logoutAction } from '@/features/auth/actions';
 import type { AdminUser } from '@/lib/session';
 import GlobalSearch from '@/features/dashboard/GlobalSearch';
 import { roleLabel } from '@/lib/permissions';
+import { PUBLIC_WEB_URL as CONFIGURED_SITE_URL } from '@/lib/public-env';
 import { NAV_SECTIONS, isActive, tabsFor, type NavIcon } from '@/lib/routes';
 import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
 
@@ -37,8 +38,6 @@ const LANDING_PATHS = new Set([...ALL_TABS.map((t) => t.href), '/change-password
 // Public website URL. Prefer the build-time env; otherwise derive it from the
 // current host at runtime (strip a leading admin./secure./portal./www. label →
 // the apex domain) so it never points at localhost in production.
-const CONFIGURED_SITE_URL = process.env.NEXT_PUBLIC_WEB_URL || '';
-
 function publicSiteUrl(): string {
   if (CONFIGURED_SITE_URL) return CONFIGURED_SITE_URL;
   if (typeof window !== 'undefined') {

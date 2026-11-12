@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-// ── Shared primitives ─────────────────────────────────────────────────────────
-// One definition per control so every screen gets the same navy/gold styling,
-// instead of each component re-typing its own Tailwind strings.
+// Shared primitives: one definition per control so every screen gets the same
+// navy/gold styling.
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md';
