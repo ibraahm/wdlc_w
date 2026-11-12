@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import {
   apiLogin,
-  apiLogout,
   apiForgotPassword,
   apiResetPassword,
   apiChangePassword,
@@ -171,17 +170,7 @@ export async function enrollConfirmAction(code: string): Promise<{ error?: strin
 }
 
 export async function logoutAction(): Promise<void> {
-  const session = await getSession();
-  if (session) {
-    try {
-      // We don't have the refresh token here but we can still clear cookies
-      await clearSessionCookies();
-    } catch {
-      await clearSessionCookies();
-    }
-  } else {
-    await clearSessionCookies();
-  }
+  await clearSessionCookies();
   // Redirect to the configured public login URL when set, so a server-action
   // redirect behind a proxy can't fall back to localhost:port; relative path
   // is used for local dev.

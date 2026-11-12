@@ -58,9 +58,7 @@ export function apiLoginMfa(ticket: string, code: string): Promise<AuthResult> {
   return postJson('/admin/auth/login/mfa', { ticket, code });
 }
 
-export type MfaSetup = { secret: string; otpauthUrl: string };
-
-export function apiEnrollSetup(ticket: string): Promise<MfaSetup> {
+export function apiEnrollSetup(ticket: string): Promise<{ secret: string; otpauthUrl: string }> {
   return postJson('/admin/auth/login/enroll/setup', { ticket });
 }
 
@@ -80,14 +78,6 @@ export async function apiRefresh(refreshToken: string): Promise<AuthResult> {
     body: JSON.stringify({ refreshToken }),
   });
   return handleResponse<AuthResult>(res);
-}
-
-export async function apiLogout(accessToken: string, refreshToken: string): Promise<void> {
-  const res = await authFetch('/admin/auth/logout', accessToken, {
-    method: 'POST',
-    body: JSON.stringify({ refreshToken }),
-  });
-  await handleResponse<void>(res);
 }
 
 export async function apiForgotPassword(email: string, verification?: HumanVerification): Promise<{ ok: boolean }> {
@@ -890,8 +880,6 @@ export async function apiDeleteNewsPost(accessToken: string, id: string): Promis
 // ---------------------------------------------------------------------------
 // Navigation menus (header / utility bar / footer)
 // ---------------------------------------------------------------------------
-
-export type NavLocation = 'HEADER' | 'UTILITY' | 'FOOTER';
 
 export interface NavItem {
   id: string;

@@ -38,7 +38,11 @@ export default async function ApplicationSettingsPage() {
         <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{fetchError}</div>
       )}
       <div className="bg-white rounded-xl border border-gray-200 px-6 py-2">
-        <SettingRow setting={row('application.draftTimeoutMinutes', '30')} />
+        <SettingRow
+          setting={row('application.draftTimeoutMinutes', '30')}
+          label="Application draft timeout (minutes)"
+          description="How long an unfinished agent application is kept before it expires."
+        />
       </div>
       <LetterheadSettings logo={text('brand.logo')} address={text('brand.address') ?? ''} />
     </div>

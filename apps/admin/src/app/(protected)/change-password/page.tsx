@@ -35,7 +35,7 @@ export default async function AccountPage() {
       {!forced && <TwoFactorSettings enabled={mfaEnabled} />}
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         <h2 className="font-semibold text-gray-900 text-sm mb-4">Change password</h2>
-        <ChangePasswordForm redirectTo={forced ? '/dashboard' : undefined} compact />
+        <ChangePasswordForm redirectTo={forced ? '/dashboard' : undefined} />
       </div>
     </div>
   );

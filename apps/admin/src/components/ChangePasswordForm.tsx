@@ -6,11 +6,9 @@ import { changePasswordAction } from '@/lib/actions';
 
 export default function ChangePasswordForm({
   redirectTo,
-  compact = false,
 }: {
   /** Where to send the user after a successful change (e.g. '/dashboard'). */
   redirectTo?: string;
-  compact?: boolean;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -66,7 +64,7 @@ export default function ChangePasswordForm({
         disabled={pending}
         className="px-4 py-2 bg-primary text-white text-xs font-medium rounded-lg hover:bg-blue-700 disabled:opacity-60"
       >
-        {pending ? 'Changing…' : compact ? 'Change password' : 'Update password'}
+        {pending ? 'Changing…' : 'Change password'}
       </button>
     </form>
   );

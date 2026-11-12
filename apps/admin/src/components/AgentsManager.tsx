@@ -152,7 +152,7 @@ function locationText(location: AdminLocation) {
   ].filter(Boolean).join(' ').toLowerCase();
 }
 
-function LocationsList({
+export default function AgentsManager({
   locations,
   accessToken,
 }: {
@@ -466,14 +466,4 @@ function LocationsList({
       )}
     </div>
   );
-}
-
-export default function AgentsManager({
-  locations,
-  accessToken,
-}: {
-  locations: AdminLocation[];
-  accessToken: string;
-}) {
-  return <LocationsList locations={locations} accessToken={accessToken} />;
 }

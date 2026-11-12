@@ -35,16 +35,6 @@ export function Button({
   return <button type={type} className={buttonClass(variant, size, className)} {...props} />;
 }
 
-export function ButtonLink({
-  href,
-  variant = 'primary',
-  size = 'md',
-  className = '',
-  children,
-}: { href: string; variant?: ButtonVariant; size?: ButtonSize; className?: string; children: ReactNode }) {
-  return <Link href={href} className={buttonClass(variant, size, className)}>{children}</Link>;
-}
-
 type BadgeTone = 'neutral' | 'navy' | 'gold' | 'success' | 'warning' | 'danger';
 const BADGE_TONES: Record<BadgeTone, string> = {
   neutral: 'bg-gray-100 text-gray-600',

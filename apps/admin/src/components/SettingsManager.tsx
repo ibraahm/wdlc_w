@@ -5,15 +5,6 @@ import { useRouter } from 'next/navigation';
 import type { Setting } from '@/lib/api';
 import { saveSettingsAction, addSettingAction } from '@/lib/actions';
 
-// Friendly metadata for known setting keys. Unknown keys still render with a
-// raw editor, so nothing is hidden - this only adds labels and help text.
-const KNOWN: Record<string, { label: string; description: string }> = {
-  'application.draftTimeoutMinutes': {
-    label: 'Application draft timeout (minutes)',
-    description: 'How long an unfinished agent application is kept before it expires.',
-  },
-};
-
 // Keys edited elsewhere (their own controls) or internal bookkeeping - kept out
 // of the advanced list. Keys the apps no longer read are hidden too.
 const MANAGED = new Set([
@@ -38,8 +29,8 @@ function decode(raw: string): { text: string; wasJsonString: boolean } {
   return { text: raw, wasJsonString: false };
 }
 
-export function SettingRow({ setting }: { setting: Setting }) {
-  const meta = KNOWN[setting.key];
+/** Raw editor for one setting; label and help text are optional. */
+export function SettingRow({ setting, label, description }: { setting: Setting; label?: string; description?: string }) {
   const initial = decode(setting.value);
   const [text, setText] = useState(initial.text);
   const [saved, setSaved] = useState(false);
@@ -67,8 +58,8 @@ export function SettingRow({ setting }: { setting: Setting }) {
     <div className="py-4 border-b border-gray-100 last:border-0">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-gray-900">{meta?.label ?? setting.key}</p>
-          {meta && <p className="text-xs text-gray-500 mt-0.5">{meta.description}</p>}
+          <p className="text-sm font-semibold text-gray-900">{label ?? setting.key}</p>
+          {description && <p className="text-xs text-gray-500 mt-0.5">{description}</p>}
           <code className="text-[11px] text-gray-400">{setting.key}</code>
         </div>
         <button
@@ -135,14 +126,12 @@ function FeatureText({
   description,
   value,
   maxLength = 60,
-  onChanged,
 }: {
   settingKey: string;
   label: string;
   description: string;
   value: string;
   maxLength?: number;
-  onChanged: (key: string, value: string) => void;
 }) {
   const [text, setText] = useState(value);
   const [saved, setSaved] = useState(false);
@@ -152,7 +141,7 @@ function FeatureText({
   function save() {
     start(async () => {
       const res = await saveSettingsAction([{ key: settingKey, value: text }]);
-      if (res.ok) { onChanged(settingKey, text); setSaved(true); setTimeout(() => setSaved(false), 1800); }
+      if (res.ok) { setSaved(true); setTimeout(() => setSaved(false), 1800); }
     });
   }
 
@@ -194,7 +183,7 @@ function FeatureToggle({
   label: string;
   description: string;
   value: boolean;
-  onChanged: (key: string, value: boolean) => void;
+  onChanged?: (value: boolean) => void;
 }) {
   const [on, setOn] = useState(value);
   const [pending, start] = useTransition();
@@ -204,7 +193,7 @@ function FeatureToggle({
     setOn(next);
     start(async () => {
       const res = await saveSettingsAction([{ key: settingKey, value: next }]);
-      if (res.ok) onChanged(settingKey, next);
+      if (res.ok) onChanged?.(next);
       else setOn(!next); // revert on failure
     });
   }
@@ -230,8 +219,6 @@ function FeatureToggle({
     </div>
   );
 }
-
-const noop = () => {};
 
 // "YYYY-MM-DDTHH:mm" in this browser's time zone, for <input type="datetime-local">.
 function toLocalInput(iso: string): string {
@@ -278,7 +265,7 @@ function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteU
           ? 'Visitors see the maintenance page now. Your team can still browse the full site after unlocking it with the MAINTENANCE_PASSWORD set on the server.'
           : 'Replaces the public site with a short maintenance page. Turn it on before a big update and off when you are done.'}
         value={on}
-        onChanged={(_, v) => { setOn(v); router.refresh(); }}
+        onChanged={(v) => { setOn(v); router.refresh(); }}
       />
       <div className="pb-4 space-y-4">
         <div>
@@ -332,7 +319,6 @@ function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteU
           label="Keep forms open during maintenance"
           description="Agent and teller applications, Contact us, Report a problem and the legal pages they link to stay reachable. Turn off to close the whole site."
           value={readBool(settings, 'maintenance.formsOpen', true)}
-          onChanged={noop}
         />
       </div>
     </div>
@@ -372,7 +358,6 @@ export function BrandFeatures({ settings }: { settings: Setting[] }) {
             label={f.label}
             description={f.description}
             value={readBool(settings, f.key, f.fallback)}
-            onChanged={noop}
           />
         ))}
       </div>
@@ -407,7 +392,6 @@ export function SocialProfiles({ settings }: { settings: Setting[] }) {
             description={`For example ${p.example}`}
             maxLength={200}
             value={readText(settings, p.key, '')}
-            onChanged={noop}
           />
         ))}
       </div>
@@ -428,14 +412,12 @@ export function SiteFeatures({ settings, siteUrl }: { settings: Setting[]; siteU
           label="Send Money widget & corridor pages"
           description="The transfer widget on the homepage and the /send-money country pages. Off hides the widget and returns the corridor pages to Not Found."
           value={readBool(settings, 'sendMoney.enabled', true)}
-          onChanged={noop}
         />
         <FeatureText
           settingKey="sendMoney.transferTime"
           label="Widget - transfer time"
           description="Shown in the widget's summary line (e.g. “Typically within minutes”). Keep it a general service description - no percentages or guarantees."
           value={readText(settings, 'sendMoney.transferTime', 'Typically within minutes')}
-          onChanged={noop}
         />
         <FeatureText
           settingKey="sendMoney.feeNote"
@@ -443,7 +425,6 @@ export function SiteFeatures({ settings, siteUrl }: { settings: Setting[]; siteU
           description="Completes “Rate and fees: …” in the widget's summary line. No dollar figure - a note like “Confirmed at your agent” (the real rate/fee is disclosed at the agent)."
           maxLength={80}
           value={readText(settings, 'sendMoney.feeNote', 'Confirmed at your agent')}
-          onChanged={noop}
         />
       </div>
     </div>

@@ -108,9 +108,7 @@ export async function middleware(req: NextRequest) {
       }
     }
 
-    const loginUrl = new URL('/login', req.url);
-    loginUrl.searchParams.set('next', pathname);
-    const response = NextResponse.redirect(loginUrl);
+    const response = NextResponse.redirect(new URL('/login', req.url));
     response.cookies.delete('aat');
     response.cookies.delete('art');
     response.cookies.delete('auser');
