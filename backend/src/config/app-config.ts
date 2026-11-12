@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 
 type Env = Record<string, string | undefined>;
 
+/** Where mail comes from and application notices go unless the environment says otherwise. */
+const COMPANY_INBOX = 'info@worlddirectlink.com';
+
 function boolEnv(value: string | undefined, fallback: boolean) {
   if (value === undefined || value === '') return fallback;
   return ['1', 'true', 'yes'].includes(value.toLowerCase());
@@ -38,11 +41,11 @@ export class AppConfig {
   readonly smtp: { host: string; port: number; secure: boolean; user: string | undefined; pass: string } | null;
   readonly sendgridApiKey: string | undefined;
   readonly mailFromEmail: string | undefined;
-  readonly mailFromName: string;
+  private readonly mailFromName: string;
   readonly applicationNotifyEmail: string | undefined;
 
   readonly adminBaseUrl: string | undefined;
-  readonly portalBaseUrl: string | undefined;
+  private readonly portalBaseUrl: string | undefined;
   readonly agentPortalEnabled: boolean;
 
   readonly analyticsIngestKey: string | undefined;
@@ -126,11 +129,11 @@ export class AppConfig {
   }
 
   get mailFrom(): { email: string; name: string } {
-    return { email: this.mailFromEmail || 'info@worlddirectlink.com', name: this.mailFromName };
+    return { email: this.mailFromEmail || COMPANY_INBOX, name: this.mailFromName };
   }
 
   get applicationNotifyTo(): string {
-    return this.applicationNotifyEmail || 'info@worlddirectlink.com';
+    return this.applicationNotifyEmail || COMPANY_INBOX;
   }
 
   get adminUrl(): string {
