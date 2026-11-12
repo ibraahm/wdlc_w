@@ -5,21 +5,23 @@ import { apiListApplications, apiListTellerApplications } from '@/features/appli
 import ApplicationsManager from '@/features/applications/ApplicationsManager';
 import TellersManager from '@/features/applications/TellersManager';
 import ViewSwitch from '@/components/ViewSwitch';
+import { paths, readApplicationsQuery, tellerApplicationsPath, type ApplicationsQuery } from '@/lib/routes';
 
 const VIEWS = [
-  { href: '/applications', label: 'Agents' },
-  { href: '/applications?type=teller', label: 'Tellers' },
+  { href: paths.applications, label: 'Agents' },
+  { href: tellerApplicationsPath, label: 'Tellers' },
 ];
 
 export default async function ApplicationsPage({
   searchParams,
 }: {
-  searchParams?: { application?: string; view?: string; type?: string };
+  searchParams?: ApplicationsQuery;
 }) {
   const { user } = await requireSession();
   // The backend only serves teller applications to these roles, so the others get no switch.
   const showTellers = can(user, 'viewTellerApplications');
-  const tellerView = showTellers && searchParams?.type === 'teller';
+  const query = readApplicationsQuery(searchParams);
+  const tellerView = showTellers && query.tellers;
   const switcher = showTellers ? <ViewSwitch options={VIEWS} active={VIEWS[tellerView ? 1 : 0].href} /> : null;
 
   if (tellerView) {
@@ -37,7 +39,7 @@ export default async function ApplicationsPage({
 
   // The archived list is only fetched when the archived view is open - it can
   // grow without bound and would otherwise weigh down every visit.
-  const viewArchived = searchParams?.view === 'archived';
+  const viewArchived = query.archived;
   const { data, error } = await load(() =>
     Promise.all([apiListApplications(), viewArchived ? apiListApplications(true) : Promise.resolve([])]),
   );
@@ -55,7 +57,7 @@ export default async function ApplicationsPage({
           canApprove={can(user, 'approveApplications')}
           canManage={can(user, 'manageApplications')}
           canHardDelete={can(user, 'hardDeleteApplications')}
-          initialExpandedId={searchParams?.application}
+          initialExpandedId={query.expandedId}
           viewArchived={viewArchived}
         />
       ) : (

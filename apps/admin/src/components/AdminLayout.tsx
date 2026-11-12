@@ -8,7 +8,7 @@ import type { AdminUser } from '@/lib/session';
 import GlobalSearch from '@/features/dashboard/GlobalSearch';
 import { roleLabel } from '@/lib/permissions';
 import { PUBLIC_WEB_URL as CONFIGURED_SITE_URL } from '@/lib/public-env';
-import { NAV_SECTIONS, isActive, tabsFor, type NavIcon } from '@/lib/routes';
+import { NAV_SECTIONS, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
 import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
 
 // 24px line icons (stroke paths).
@@ -33,7 +33,7 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
 // The sidebar lists sections; a section's pages appear as tabs above the page.
 const ALL_TABS = NAV_SECTIONS.flatMap((s) => s.tabs);
 // Tabs and no breadcrumbs on these; breadcrumbs (no tabs) on pages below them.
-const LANDING_PATHS = new Set([...ALL_TABS.map((t) => t.href), '/change-password']);
+const LANDING_PATHS = new Set([...ALL_TABS.map((t) => t.href), paths.account]);
 
 // Public website URL. Prefer the build-time env; otherwise derive it from the
 // current host at runtime (strip a leading admin./secure./portal./www. label →
@@ -86,7 +86,7 @@ function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
           {siteUrl && (
             <a role="menuitem" className="admin-account-item" href={siteUrl} target="_blank" rel="noopener noreferrer">View public site ↗</a>
           )}
-          <Link role="menuitem" className="admin-account-item" href="/change-password">My account</Link>
+          <Link role="menuitem" className="admin-account-item" href={paths.account}>My account</Link>
           <form action={logoutAction}>
             <button role="menuitem" type="submit" className="admin-account-item is-danger">Sign out</button>
           </form>
@@ -136,11 +136,7 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
       const navLabel = ALL_TABS.find((t) => t.href === path)?.label;
       const label =
         navLabel ??
-        (seg === 'new'
-          ? 'New'
-          : seg.length > 24
-            ? seg.slice(0, 21) + '...'
-            : seg.replace(/-/g, ' '));
+        (seg.length > 24 ? seg.slice(0, 21) + '...' : seg.replace(/-/g, ' '));
       return { href: path, label, last: i === segments.length - 1 };
     });
   }, [pathname]);
@@ -229,7 +225,7 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
         {maintenanceOn && (
           <div role="status" className="admin-maint-banner">
             <span><strong>Maintenance mode is on.</strong> Visitors to the public website see the maintenance page.</span>
-            {pathname !== '/settings' && <Link href="/settings">Manage</Link>}
+            {pathname !== paths.settings && <Link href={paths.settings}>Manage</Link>}
           </div>
         )}
         <main id="admin-main" className="admin-content">

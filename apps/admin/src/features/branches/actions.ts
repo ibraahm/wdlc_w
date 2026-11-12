@@ -3,8 +3,9 @@
 import { runAction, runActionWithResult } from '@/lib/action';
 import * as api from './api';
 import type { RegionalOfficeInput } from './types';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/branches'];
+const PATHS = [paths.branches];
 
 export async function resendBranchUserSetupAction(userId: string) {
   return runAction(() => api.apiResendBranchUserSetup(userId), PATHS);

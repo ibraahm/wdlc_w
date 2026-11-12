@@ -2,8 +2,9 @@
 
 import { fail, runAction, runBulkAction } from '@/lib/action';
 import * as api from './api';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/submissions'];
+const PATHS = [paths.submissions];
 
 export async function setSubmissionStatusAction(id: string, status: string, assignee?: string) {
   return runAction(() => api.apiSetSubmissionStatus(id, status, assignee), PATHS);

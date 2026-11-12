@@ -7,13 +7,8 @@ import { updateDDDocumentAction } from '@/features/dd/actions';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX, DATE_MAX_YEAR } from './dd-checklist';
 import CopyName from './CopyName';
 import { ddDocFileName } from '@/features/dd/dd-file-names';
-import { formatDateOnly } from '@/lib/format';
+import { formatDateOnly, todayIso } from '@/lib/format';
 import { DOC_STATUS } from '@/features/dd/status';
-
-// Readable status pill (dot + label) and a left-edge accent for fast scanning.
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 
 // Human "in N days" / "N days ago", by UTC calendar date (no off-by-one).
@@ -77,7 +72,7 @@ export default function DocRow({
   // One-click "rechecked today": mark present and set the received date to today
   // (the recheck-due date is recomputed server-side from the cadence).
   function recheckedToday() {
-    const t = todayISO();
+    const t = todayIso();
     setDateVal(t);
     setDateErr('');
     onChange(() => updateDDDocumentAction(fileId, doc.code, { present: true, expiry: t }));
@@ -207,7 +202,7 @@ export default function DocRow({
                   label: doc.label,
                   // Entered received/expiry date; for undated items today's
                   // date still isn't shown (NONE basis has no date segment).
-                  date: dated ? (dateVal || todayISO()) : null,
+                  date: dated ? (dateVal || todayIso()) : null,
                 })}
               />
               <span className="text-[11px] text-gray-400">Save the document in Dropbox under this exact name.</span>

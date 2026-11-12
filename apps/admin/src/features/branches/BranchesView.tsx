@@ -8,6 +8,7 @@ import type { AgentBranch, BranchUser } from '@/features/branches/types';
 import { resendBranchUserSetupAction, verifyBranchUserAction, generateBranchUserPasswordAction } from '@/features/branches/actions';
 import { formatDate, formatDateOnly } from '@/lib/format';
 import { stageBadge, stageLabel } from '@/features/dd/status';
+import { ddFilePath } from '@/lib/routes';
 
 function UserChip({ u }: { u: BranchUser }) {
   const isPrincipal = u.role === 'PRINCIPAL';
@@ -132,7 +133,7 @@ function BranchCard({ b }: { b: AgentBranch }) {
             {b.reviewDue ? '⚠ Review due' : 'Next review'}: {(formatDateOnly(b.nextReviewDueAt) ?? '-')}
           </p>
           <p className="text-gray-400">Last reviewed {(formatDate(b.lastReviewedAt) ?? '-')}</p>
-          <Link href={`/agent-dd/${b.id}`} className="mt-1 inline-block font-semibold text-navy hover:underline">Open DD file →</Link>
+          <Link href={ddFilePath(b.id)} className="mt-1 inline-block font-semibold text-navy hover:underline">Open DD file →</Link>
         </div>
       </div>
 

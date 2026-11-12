@@ -5,10 +5,8 @@
 
 import { company } from './company';
 import { getCmsFooterNav, getCmsNav, getCmsUtilityNav } from './cms';
-import { getCorridors, type Corridor } from './corridors';
-import { regionCorridors } from './regions';
+import { getKeyCorridors, type Corridor } from './corridors';
 import { routes } from './routes';
-import { getSendMoneyConfig } from './send-money-config';
 import {
   companyFooterNav,
   companyHeaderNav,
@@ -56,12 +54,8 @@ export const usSite: SiteVariant = {
     };
   },
   footerColumns: async () => (await getCmsFooterNav()) ?? footerNav,
-  // Links to our key corridors on every customer page (search engines weigh
-  // site-wide internal links). Only while the corridor pages are live.
-  async footerCorridors() {
-    const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
-    return cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
-  },
+  // On every customer page: search engines weigh site-wide internal links.
+  footerCorridors: getKeyCorridors,
 };
 
 /** Corporate site: static menus, so a CMS edit to the customer menus never changes it. */

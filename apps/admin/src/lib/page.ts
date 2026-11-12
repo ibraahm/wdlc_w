@@ -1,10 +1,11 @@
 import { redirect } from 'next/navigation';
 import { getSession, type Session } from './auth';
+import { paths } from './routes';
 
 /** The signed-in session, for a page under (protected); sends anyone else to the login page. */
 export async function requireSession(): Promise<Session> {
   const session = await getSession();
-  if (!session) redirect('/login');
+  if (!session) redirect(paths.login);
   return session;
 }
 

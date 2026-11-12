@@ -1,4 +1,5 @@
 import { CACHE_TAGS } from '@wdlc/shared/public-site/revalidation';
+import { PUBLIC_SETTINGS_PATH } from '@wdlc/shared/public-site/settings';
 import { cache } from 'react';
 import { fetchJson } from './backend';
 import type { NetworkCountry } from './network';
@@ -106,7 +107,7 @@ export const getCmsNetworkCountries = cache(async (): Promise<NetworkCountry[]> 
 // cache - this is what makes the announcement banner and feature toggles
 // appear right after saving.
 export const getCmsPublicSettings = cache(async (): Promise<Record<string, unknown>> =>
-  decodeSettings(await fetchJson<SettingRow[]>('/cms/settings/public', { fallback: [], revalidate: 60, tags: [CACHE_TAGS.settings] })));
+  decodeSettings(await fetchJson<SettingRow[]>(PUBLIC_SETTINGS_PATH, { fallback: [], revalidate: 60, tags: [CACHE_TAGS.settings] })));
 
 /** One public site setting by key, with a typed fallback. */
 export async function getCmsSetting<T>(key: string, fallback: T): Promise<T> {

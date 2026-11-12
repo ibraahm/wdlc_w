@@ -3,8 +3,9 @@
 import { runAction } from '@/lib/action';
 import * as api from './api';
 import type { Partner } from './types';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/partners'];
+const PATHS = [paths.partners];
 
 export async function createPartnerAction(data: Partial<Partner>) {
   return runAction(() => api.apiCreatePartner(data), PATHS);

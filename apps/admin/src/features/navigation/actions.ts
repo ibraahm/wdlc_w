@@ -3,8 +3,9 @@
 import { runAction } from '@/lib/action';
 import * as api from './api';
 import type { NavItemInput } from './types';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/navigation'];
+const PATHS = [paths.navigation];
 
 export async function createNavItemAction(data: NavItemInput) {
   return runAction(() => api.apiCreateNavItem(data), PATHS);

@@ -2,8 +2,9 @@
 
 import { runAction } from '@/lib/action';
 import { apiInviteUser, apiResetUserMfa, apiSetUserActive } from './api';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/users'];
+const PATHS = [paths.users];
 
 export async function inviteUserAction(formData: FormData) {
   const optional = (name: string) => (formData.get(name) as string) || undefined;

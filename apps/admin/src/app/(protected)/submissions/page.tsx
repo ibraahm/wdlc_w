@@ -2,12 +2,12 @@ import { load, requireSession } from '@/lib/page';
 import { ErrorBox, PageHeader } from '@/components/page';
 import { apiListAllSubmissions } from '@/features/submissions/api';
 import { isOpenSubmission } from '@/features/submissions/status';
-import type { InboxView } from '@/features/submissions/types';
 import SubmissionsInbox from '@/features/submissions/SubmissionsInbox';
+import { readSubmissionsView } from '@/lib/routes';
 
 export default async function WebsiteSubmissionsPage({ searchParams }: { searchParams?: { view?: string } }) {
   const { user } = await requireSession();
-  const view: InboxView = searchParams?.view === 'archived' ? 'archived' : searchParams?.view === 'closed' ? 'closed' : 'open';
+  const view = readSubmissionsView(searchParams);
 
   // Archived submissions are only fetched on the Archived tab.
   const { data: rows, error } = await load(() => apiListAllSubmissions(view === 'archived'));

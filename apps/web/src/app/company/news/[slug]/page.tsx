@@ -63,7 +63,6 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
   return (
     <article>
       <JsonLd data={articleJsonLd} />
-      {/* Editorial header */}
       <header className="border-b border-[#e2e8f0] bg-[#f8fafc]">
         <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
           <Link href={backHref} className="text-sm font-semibold text-[#13325f] hover:underline">
@@ -107,7 +106,6 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
             <p className="italic text-muted">No content available.</p>
           )}
 
-          {/* Footer */}
           <div className="mt-12 border-t border-[#e2e8f0] pt-6">
             {isPress && (
               <p className="mb-4 text-sm text-ink/70">

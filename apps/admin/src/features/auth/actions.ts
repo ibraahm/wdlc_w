@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { fail, runAction, runActionWithResult, type ActionResult } from '@/lib/action';
 import { ADMIN_URL } from '@/lib/env';
+import { paths } from '@/lib/routes';
 import type { AuthResult } from '@/lib/session';
 import {
   setSessionCookies,
@@ -50,7 +51,7 @@ async function finishLogin(secondStep: (ticket: string) => Promise<AuthResult>):
     await clearMfaTicket();
   });
   if (!result.ok) return result;
-  redirect('/dashboard');
+  redirect(paths.dashboard);
 }
 
 export async function loginAction(formData: FormData) {
@@ -81,7 +82,7 @@ export async function logoutAction(): Promise<void> {
   // Redirect to the configured public login URL when set, so a server-action
   // redirect behind a proxy can't fall back to localhost:port; relative path
   // is used for local dev.
-  redirect(`${ADMIN_URL}/login`);
+  redirect(`${ADMIN_URL}${paths.login}`);
 }
 
 export async function forgotPasswordAction(formData: FormData) {

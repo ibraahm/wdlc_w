@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { resetPasswordAction } from '@/features/auth/actions';
+import { paths } from '@/lib/routes';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -24,7 +25,7 @@ function ResetPasswordForm() {
     return (
       <div style={{ textAlign: 'center', padding: '16px 0' }}>
         <div className="auth-error" style={{ marginBottom: '20px' }}>Invalid or missing reset token.</div>
-        <Link href="/forgot-password" className="auth-link" style={{ fontSize: '0.82rem' }}>Request a new link</Link>
+        <Link href={paths.forgotPassword} className="auth-link" style={{ fontSize: '0.82rem' }}>Request a new link</Link>
       </div>
     );
   }
@@ -33,7 +34,7 @@ function ResetPasswordForm() {
     return (
       <div style={{ textAlign: 'center', padding: '16px 0' }}>
         <div className="auth-success" style={{ marginBottom: '20px' }}>Password updated successfully.</div>
-        <Link href="/login" className="auth-link" style={{ fontSize: '0.82rem' }}>Sign in</Link>
+        <Link href={paths.login} className="auth-link" style={{ fontSize: '0.82rem' }}>Sign in</Link>
       </div>
     );
   }

@@ -9,6 +9,7 @@ import type { MfaStage } from '@/features/auth/types';
 import MathChallengeField from '@/features/auth/MathChallengeField';
 import GoogleSignInButton from '@/features/auth/GoogleSignInButton';
 import CodeInput from '@/features/auth/CodeInput';
+import { paths } from '@/lib/routes';
 
 export default function LoginPage() {
   const [stage, setStage] = useState<'creds' | MfaStage>('creds');
@@ -48,7 +49,7 @@ export default function LoginPage() {
       </form>
 
       <p className="auth-footer">
-        <Link href="/forgot-password" className="auth-link">Forgot password?</Link>
+        <Link href={paths.forgotPassword} className="auth-link">Forgot password?</Link>
       </p>
     </>
   );

@@ -3,9 +3,10 @@
 import { runAction, runBulkAction } from '@/lib/action';
 import * as api from './api';
 import type { ApplicantFields, ApplicationAddress } from './types';
+import { paths } from '@/lib/routes';
 
 // An application's status and archive state also show on its due-diligence file.
-const PATHS = ['/applications', '/agent-dd'];
+const PATHS = [paths.applications, paths.dd];
 
 export async function setApplicationStatusAction(id: string, status: string) {
   return runAction(() => api.apiSetApplicationStatus(id, status), PATHS);

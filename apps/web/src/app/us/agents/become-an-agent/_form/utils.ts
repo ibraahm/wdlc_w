@@ -1,27 +1,17 @@
 // Framework-free helpers for the agent application form: US phone, ZIP and
 // country handling. The option lists live in @wdlc/shared/agent-application.
 
-export const US_COUNTRY = 'United States';
-export const US_PHONE_PATTERN = /^[2-9]\d{2}[2-9]\d{6}$/;
-export const US_ZIP_PATTERN = /^\d{5}(?:-\d{4})?$/;
+import { isUsPhone, isUsZip, usPhoneDigits } from '@wdlc/shared/validation';
 
-// Maps a Nominatim country name/code to the single intake country we support.
-export function normalizeCountry(name?: string): string {
-  if (!name) return '';
-  const n = name.toLowerCase();
-  if (n.includes('united states')) return US_COUNTRY;
-  if (n === 'usa' || n === 'us') return US_COUNTRY;
-  return '';
-}
+export const US_COUNTRY = 'United States';
 
 export const ESIGN_CONSENT_TEXT =
   'I certify that the information in this application is true and complete, and I agree that typing my name below is my electronic signature.';
 
-export function getUsPhoneDigits(value: string): string {
-  const digits = value.replace(/\D/g, '');
-  if (digits.length === 11 && digits.startsWith('1')) return digits.slice(1);
-  if (digits.length === 10) return digits;
-  return '';
+/** The ten national digits of a complete number, or '' for anything else. */
+function completeUsPhoneDigits(value: string): string {
+  const digits = usPhoneDigits(value);
+  return digits.length === 10 ? digits : '';
 }
 
 export function formatUsPhoneInput(value: string): string {
@@ -33,11 +23,11 @@ export function formatUsPhoneInput(value: string): string {
 }
 
 export function isValidUsPhone(value: string): boolean {
-  return US_PHONE_PATTERN.test(getUsPhoneDigits(value));
+  return isUsPhone(completeUsPhoneDigits(value));
 }
 
 export function toE164UsPhone(value: string): string {
-  return `+1${getUsPhoneDigits(value)}`;
+  return `+1${completeUsPhoneDigits(value)}`;
 }
 
 export function formatUsZip(value: string): string {
@@ -47,5 +37,5 @@ export function formatUsZip(value: string): string {
 }
 
 export function isValidUsZip(value: string): boolean {
-  return US_ZIP_PATTERN.test(value.trim());
+  return isUsZip(value.trim());
 }

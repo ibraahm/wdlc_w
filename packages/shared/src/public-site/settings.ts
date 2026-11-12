@@ -1,5 +1,24 @@
 // The site settings the admin console writes and the public site reads: the
-// keys, and the value each side assumes until one is saved.
+// keys, the value each side assumes until one is saved, and how a stored value
+// is decoded.
+
+/** Backend path of the unauthenticated subset of settings (rows of { key, value }). */
+export const PUBLIC_SETTINGS_PATH = '/cms/settings/public';
+
+// The backend keeps each value as JSON text. Some rows written by old seeds
+// hold raw text instead, and some older admin saves were JSON-encoded twice.
+function decode(raw: string, passes: number): unknown {
+  let value: unknown = raw;
+  for (let i = 0; i < passes && typeof value === 'string'; i++) {
+    try { value = JSON.parse(value); } catch { break; }
+  }
+  return value;
+}
+
+/** The value exactly as stored: what the console edits, so a double-encoded value stays visible as one. */
+export const decodeStoredSetting = (raw: string) => decode(raw, 1);
+/** The value as the public site uses it: a double-encoded one is unwrapped. */
+export const decodeSettingUnwrapped = (raw: string) => decode(raw, 2);
 
 export const ANNOUNCEMENT_KEYS = { list: 'announcements', legacySingle: 'announcement' } as const;
 export const MAX_ANNOUNCEMENTS = 3;

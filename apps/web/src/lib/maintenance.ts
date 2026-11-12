@@ -5,13 +5,12 @@
 // their browser via the notice's form, which sets a signed cookie. Changing the
 // password signs everyone out.
 
-import { MAINTENANCE_DEFAULT_MESSAGE, MAINTENANCE_KEYS, MAINTENANCE_MESSAGE_MAX } from '@wdlc/shared/public-site/settings';
+import { MAINTENANCE_DEFAULT_MESSAGE, MAINTENANCE_KEYS, MAINTENANCE_MESSAGE_MAX, PUBLIC_SETTINGS_PATH } from '@wdlc/shared/public-site/settings';
 import { MAINTENANCE_ENDPOINT } from '@wdlc/shared/public-site/maintenance';
 import { backendUrl, logBackendFailure } from './backend';
+import { MAINTENANCE_PASSWORD } from './env';
 import { routes } from './routes';
 import { decodeSettings, settingFlag, type SettingRow } from './settings';
-
-const SETTINGS_PATH = '/cms/settings/public';
 
 /** Admin settings that shape the maintenance page. */
 type MaintenanceConfig = {
@@ -44,11 +43,11 @@ let cached: { cfg: MaintenanceConfig; at: number } | null = null;
 export async function loadConfig(fresh = false): Promise<MaintenanceConfig> {
   if (!fresh && cached && Date.now() - cached.at < TTL_MS) return cached.cfg;
   try {
-    const res = await fetch(backendUrl(SETTINGS_PATH), { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+    const res = await fetch(backendUrl(PUBLIC_SETTINGS_PATH), { cache: 'no-store', signal: AbortSignal.timeout(1500) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     cached = { cfg: readConfig((await res.json()) as SettingRow[]), at: Date.now() };
   } catch (err) {
-    logBackendFailure(SETTINGS_PATH, err);
+    logBackendFailure(PUBLIC_SETTINGS_PATH, err);
     // API unreachable: keep the last known state (or stay open).
     cached = { cfg: cached?.cfg ?? readConfig([]), at: Date.now() };
   }
@@ -62,8 +61,7 @@ export function retryAfter(cfg: MaintenanceConfig): number {
 }
 
 export function maintenancePassword(): string | null {
-  const p = process.env.MAINTENANCE_PASSWORD;
-  return p && p.length >= 8 ? p : null;
+  return MAINTENANCE_PASSWORD && MAINTENANCE_PASSWORD.length >= 8 ? MAINTENANCE_PASSWORD : null;
 }
 
 async function hmac(secret: string, msg: string): Promise<string> {

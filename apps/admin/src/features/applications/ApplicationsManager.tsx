@@ -15,7 +15,7 @@ import {
 } from '@wdlc/shared/agent-application/options';
 import { useBulkSelection } from '@/lib/use-bulk-selection';
 import { useToastAction } from '@/lib/use-toast-action';
-import { isUsPhone, usPhoneDigits } from '@/lib/validation';
+import { isUsPhone, isUsZip, usPhoneDigits } from '@wdlc/shared/validation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { AgentApplication, ApplicantFields, ApplicationAddress } from '@/features/applications/types';
@@ -26,6 +26,7 @@ import RowMenu from '@/components/RowMenu';
 import { ErrorBox } from '@/components/page';
 import { formatDateTime } from '@/lib/format';
 import { Detail, addressLine, businessName, choice, fullName, signatureLine, yesNo } from '@/features/applications/display';
+import { archivedApplicationsPath, ddFilePath, paths } from '@/lib/routes';
 
 const STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
 
@@ -460,7 +461,7 @@ function AddressEditor({
       setErr('Street, city, state and ZIP are required.');
       return;
     }
-    if (!/^\d{5}(?:-\d{4})?$/.test(zip.trim())) {
+    if (!isUsZip(zip.trim())) {
       setErr('Enter a valid U.S. ZIP code.');
       return;
     }
@@ -554,7 +555,7 @@ export default function ApplicationsManager({
   // Switching views navigates (the archived list is server-fetched on demand).
   function setViewArchived(archived: boolean) {
     if (archived === viewArchived) return;
-    router.push(archived ? '/applications?view=archived' : '/applications');
+    router.push(archived ? archivedApplicationsPath : paths.applications);
   }
 
   const counts = useMemo(() => {
@@ -622,7 +623,7 @@ export default function ApplicationsManager({
         icon="A"
         title="No agent applications yet"
         description="Submissions from the public Become an Agent form will appear here for review. Approving an application opens its due-diligence file automatically."
-        actionHref="/agent-dd"
+        actionHref={paths.dd}
         actionLabel="Go to Due Diligence"
       />
     );
@@ -782,7 +783,7 @@ export default function ApplicationsManager({
                     ))}
                   </div>
                   {a.ddFile ? (
-                    <Link href={`/agent-dd/${a.ddFile.id}`} className="inline-flex text-xs font-semibold text-navy hover:underline">
+                    <Link href={ddFilePath(a.ddFile.id)} className="inline-flex text-xs font-semibold text-navy hover:underline">
                       Open DD file - {a.ddFile.stage.replace(/_/g, ' ')}
                       {a.ddFile.riskRating ? ` - ${a.ddFile.riskRating} risk` : ''}
                     </Link>
@@ -872,7 +873,7 @@ export default function ApplicationsManager({
                       <p className="text-xs text-gray-400">Received {formatDateTime(a.createdAt)}</p>
                     </div>
                     {a.ddFile && (
-                      <Link href={`/agent-dd/${a.ddFile.id}`} className="rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:opacity-90">
+                      <Link href={ddFilePath(a.ddFile.id)} className="rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:opacity-90">
                         Continue DD file
                       </Link>
                     )}

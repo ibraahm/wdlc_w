@@ -5,5 +5,3 @@ export const PAYOUT_TYPES = {
   mobile: 'Mobile Money',
   bank: 'Bank Transfer',
 } as const;
-
-export type PayoutType = (typeof PAYOUT_TYPES)[keyof typeof PAYOUT_TYPES];

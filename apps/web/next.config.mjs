@@ -13,7 +13,6 @@ const config = {
   // so standalone only added build-time dependency tracing (extra memory/time).
   // Lint is its own CI step (and `npm run lint`), so the build does not repeat it.
   eslint: { ignoreDuringBuilds: true },
-  env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
   // The public site is split into a customer site (/us) and a corporate site
   // (/company). Every pre-split URL redirects permanently (301) to its new
   // home, in one hop, so inbound links, search rankings and CMS-stored menu

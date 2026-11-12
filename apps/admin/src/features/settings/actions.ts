@@ -4,8 +4,9 @@ import { CACHE_TAGS } from '@wdlc/shared/public-site/revalidation';
 import { runAction } from '@/lib/action';
 import { revalidatePublicSite } from '@/lib/public-site';
 import { apiSetSetting } from './api';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/settings'];
+const PATHS = [paths.settings];
 
 export async function saveSettingsAction(entries: { key: string; value: unknown }[]) {
   return runAction(async () => {

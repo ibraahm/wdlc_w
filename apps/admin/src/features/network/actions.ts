@@ -5,8 +5,9 @@ import { runAction } from '@/lib/action';
 import { revalidatePublicSite } from '@/lib/public-site';
 import * as api from './api';
 import type { NetworkCountry } from './types';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/network'];
+const PATHS = [paths.network];
 
 function publish(change: () => Promise<unknown>) {
   return runAction(async () => {

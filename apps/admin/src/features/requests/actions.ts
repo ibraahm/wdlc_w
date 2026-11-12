@@ -2,8 +2,9 @@
 
 import { runAction, runActionWithResult } from '@/lib/action';
 import * as api from './api';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/requests'];
+const PATHS = [paths.requests];
 
 export async function loadOfficeRequestAction(id: string) {
   return runActionWithResult(() => api.apiGetOfficeRequest(id));

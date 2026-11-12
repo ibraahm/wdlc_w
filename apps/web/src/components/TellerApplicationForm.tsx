@@ -2,6 +2,7 @@
 
 import { routes } from '@/lib/routes';
 import { useState, type FormEvent } from 'react';
+import { isBranchCode } from '@wdlc/shared/validation';
 import { HumanVerificationField, QUICK_CHECK_PROMPT, isChallengeRejection, useHumanVerification } from './HumanVerification';
 import { inputCls, postForm } from './form-shared';
 
@@ -24,7 +25,7 @@ export default function TellerApplicationForm() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!/^[a-z0-9]{6}$/.test(values.branchCode.trim().toLowerCase()))
+    if (!isBranchCode(values.branchCode.trim().toLowerCase()))
       return setError('Branch code must be 6 letters/digits - ask the owner of the location you work at.');
     if (!values.firstName || !values.lastName || !values.email || !values.phone)
       return setError('Please complete all required fields.');

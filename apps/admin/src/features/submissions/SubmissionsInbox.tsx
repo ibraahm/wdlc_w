@@ -12,6 +12,7 @@ import { useToast, useConfirm } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui-admin';
 import RowMenu from '@/components/RowMenu';
 import { formatDateTime, formatNumericDate } from '@/lib/format';
+import { submissionsPath } from '@/lib/routes';
 
 // Service-level targets: how long an open case may sit before it's overdue.
 const SLA_HOURS: Record<string, number> = { NEW: 24, IN_PROGRESS: 72 };
@@ -67,9 +68,9 @@ function ago(s: string) {
 }
 
 const TABS: { view: InboxView; label: string; href: string }[] = [
-  { view: 'open', label: 'Open', href: '/submissions' },
-  { view: 'closed', label: 'Closed', href: '/submissions?view=closed' },
-  { view: 'archived', label: 'Archived', href: '/submissions?view=archived' },
+  { view: 'open', label: 'Open', href: submissionsPath('open') },
+  { view: 'closed', label: 'Closed', href: submissionsPath('closed') },
+  { view: 'archived', label: 'Archived', href: submissionsPath('archived') },
 ];
 
 /**

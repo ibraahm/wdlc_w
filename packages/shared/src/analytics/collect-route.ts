@@ -1,19 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clientIp } from '../http/client-ip';
-
-// Edge geo headers forwarded verbatim so the backend can resolve the country.
-const GEO_HEADERS = [
-  'cf-ipcountry',
-  'cf-region',
-  'cf-ipcity',
-  'x-vercel-ip-country',
-  'x-vercel-ip-country-region',
-  'x-vercel-ip-city',
-  'x-geo-country',
-  'x-geo-region',
-  'x-geo-city',
-  'x-country-code',
-];
+import { ANALYTICS_KEY_HEADER, EDGE_GEO_HEADERS, VISITOR_IP_HEADER } from './backend-wire';
 
 type CollectOptions = {
   /** Which app the page view belongs to, as the backend's analytics reports name it. */
@@ -41,15 +28,15 @@ export function createCollectHandler({ portal, backendUrl, ingestKey }: CollectO
     const referrer = typeof payload.referrer === 'string' ? payload.referrer : undefined;
 
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (ingestKey) headers['x-analytics-key'] = ingestKey;
-    for (const name of GEO_HEADERS) {
+    if (ingestKey) headers[ANALYTICS_KEY_HEADER] = ingestKey;
+    for (const name of EDGE_GEO_HEADERS) {
       const v = req.headers.get(name);
       if (v) headers[name] = v;
     }
     const ua = req.headers.get('user-agent');
     if (ua) headers['user-agent'] = ua;
     const ip = clientIp(req);
-    if (ip) headers['x-visitor-ip'] = ip;
+    if (ip) headers[VISITOR_IP_HEADER] = ip;
 
     try {
       await fetch(backendUrl('/analytics/collect'), {

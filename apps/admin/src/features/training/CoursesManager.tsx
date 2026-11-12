@@ -11,6 +11,7 @@ import RowMenu from '@/components/RowMenu';
 import { ErrorBox } from '@/components/page';
 import { formatNumericDate } from '@/lib/format';
 import { AUDIENCE_LABEL, AudienceFields } from '@/features/training/AudienceFields';
+import { courseCertificatePath } from '@/lib/routes';
 
 const LANGUAGES = [
   { code: 'en', name: 'English' }, { code: 'es', name: 'Español' }, { code: 'fr', name: 'Français' },
@@ -340,7 +341,7 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
                     label={`More actions for ${c.title}`}
                     items={[
                       { label: 'Preview certificate', href: `/api/training/course-certificate/${c.id}`, external: true },
-                      ...(canEditCert ? [{ label: 'Certificate template', href: `/training/certificate/course/${c.id}` }] : []),
+                      ...(canEditCert ? [{ label: 'Certificate template', href: courseCertificatePath(c.id) }] : []),
                       { label: 'Delete course', onClick: () => handleDelete(c.id, c.title), danger: true, disabled: isPending },
                     ]}
                   />

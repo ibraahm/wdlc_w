@@ -5,16 +5,17 @@ import { apiListBranches, apiListRegionalOffices } from '@/features/branches/api
 import BranchesView from '@/features/branches/BranchesView';
 import RegionalOfficesManager from '@/features/branches/RegionalOfficesManager';
 import ViewSwitch from '@/components/ViewSwitch';
+import { isRegionalOfficesQuery, paths, regionalOfficesPath } from '@/lib/routes';
 
 const VIEWS = [
-  { href: '/branches', label: 'Branches' },
-  { href: '/branches?view=offices', label: 'Regional Offices' },
+  { href: paths.branches, label: 'Branches' },
+  { href: regionalOfficesPath, label: 'Regional Offices' },
 ];
 
 export default async function BranchesPage({ searchParams }: { searchParams?: { view?: string } }) {
   const { user } = await requireSession();
 
-  if (searchParams?.view === 'offices') {
+  if (isRegionalOfficesQuery(searchParams)) {
     const { data: offices, error } = await load(apiListRegionalOffices);
     return (
       <div className="space-y-6">

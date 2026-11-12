@@ -6,6 +6,7 @@ import { apiGetAuditLog } from '@/features/audit/api';
 import { apiDashboardSummary } from '@/features/dashboard/api';
 import type { DashboardSummary } from '@/features/dashboard/types';
 import { actionLabel } from '@/features/audit/labels';
+import { paths, tellerApplicationsPath } from '@/lib/routes';
 
 const EMPTY: DashboardSummary = {
   applications: { total: 0, new: 0, reviewing: 0, approved: 0, rejected: 0, pending: 0 },
@@ -29,10 +30,10 @@ export default async function DashboardPage() {
   ]);
 
   const kpis = [
-    { label: 'Applications to review', value: s.applications.pending, href: '/applications', tone: 'blue' as const, sub: `${s.applications.total} total` },
-    { label: 'Active branches', value: s.branches.active, href: '/branches', tone: 'green' as const, sub: 'live' },
-    { label: 'Teller applications', value: s.tellerApplicationsPending, href: '/applications?type=teller', tone: 'amber' as const, sub: 'pending review' },
-    { label: 'Open submissions', value: s.submissionsOpen, href: '/submissions', tone: 'purple' as const, sub: 'awaiting reply' },
+    { label: 'Applications to review', value: s.applications.pending, href: paths.applications, tone: 'blue' as const, sub: `${s.applications.total} total` },
+    { label: 'Active branches', value: s.branches.active, href: paths.branches, tone: 'green' as const, sub: 'live' },
+    { label: 'Teller applications', value: s.tellerApplicationsPending, href: tellerApplicationsPath, tone: 'amber' as const, sub: 'pending review' },
+    { label: 'Open submissions', value: s.submissionsOpen, href: paths.submissions, tone: 'purple' as const, sub: 'awaiting reply' },
   ] as { label: string; value: number; href: string; tone: string; sub: string }[];
   const kpiTone: Record<string, string> = {
     blue: 'border-blue-200 bg-blue-50 text-blue-900',
@@ -51,10 +52,10 @@ export default async function DashboardPage() {
   ];
 
   const attention = [
-    { label: 'DD documents expired', value: s.dd.expired, href: '/agent-dd', tone: 'red' as const },
-    { label: 'DD reviews due', value: s.dd.reviewsDue, href: '/agent-dd', tone: 'amber' as const },
-    { label: 'DD documents expiring', value: s.dd.expiring, href: '/agent-dd', tone: 'amber' as const },
-    { label: 'DD documents missing', value: s.dd.missing, href: '/agent-dd', tone: 'gray' as const },
+    { label: 'DD documents expired', value: s.dd.expired, href: paths.dd, tone: 'red' as const },
+    { label: 'DD reviews due', value: s.dd.reviewsDue, href: paths.dd, tone: 'amber' as const },
+    { label: 'DD documents expiring', value: s.dd.expiring, href: paths.dd, tone: 'amber' as const },
+    { label: 'DD documents missing', value: s.dd.missing, href: paths.dd, tone: 'gray' as const },
   ].filter((a) => a.value > 0);
   const attnTone: Record<string, string> = {
     red: 'bg-red-50 border-red-200 text-red-800',
@@ -86,7 +87,7 @@ export default async function DashboardPage() {
         <div className="flex flex-wrap items-stretch gap-2">
           {pipeline.map((stage, i) => (
             <div key={stage.label} className="flex items-center gap-2">
-              <Link href="/agent-dd" className="min-w-[120px] rounded-xl border border-smoke bg-white p-4 text-center transition-shadow hover:shadow-sm">
+              <Link href={paths.dd} className="min-w-[120px] rounded-xl border border-smoke bg-white p-4 text-center transition-shadow hover:shadow-sm">
                 <div className="text-2xl font-bold text-navy">{stage.value}</div>
                 <div className="mt-1 text-xs font-medium text-charcoal/60">{stage.label}</div>
               </Link>

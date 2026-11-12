@@ -35,8 +35,7 @@ const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : 
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const lines = (v: unknown): string[] => str(v).split('\n').map((l) => l.trim()).filter(Boolean);
 
-// ── Self-contained design CSS for the home page sections ──────────────────────
-// Rendered once per page. Content is visible by default (no JS-gated reveal) so
+// Design CSS for the home page sections, rendered once per page. Content is visible by default (no JS-gated reveal) so
 // the page is never blank, and there are no per-section font/script reloads.
 const HOME_CSS = `
 .wdl-blocks { --navy:#0B1F3A; --navy-deep:#081729; --gold:#C9A84C; --gold-light:#DFC278; --gold-dark:#A8872E; --ivory:#FAFAF7; --ivory-dark:#E8E6DF; --line:rgba(11,31,58,.10); --text-mid:#4a4a4a; --text-light:#888; --font-heading:var(--display); --font-body:var(--body); --gutter:clamp(20px,5vw,48px); --section-y:clamp(64px,9vw,120px); --container-max:1320px; font-family:var(--font-body); width:100%; overflow-x:clip; }
@@ -253,8 +252,6 @@ function SpacerBlock({ props }: { props: Record<string, unknown> }) {
   return <div style={{ height: props.size as string ?? '48px' }} />;
 }
 
-// ── Home page section blocks (CMS-editable) ───────────────────────────────────
-
 function HomeHeroBlock({ props }: { props: Record<string, unknown> }) {
   const bg = str(props.backgroundImage);
   const stats = arr<{ value: string; label: string }>(props.stats);
@@ -396,7 +393,6 @@ async function NetworkMapBlock({ props }: { props: Record<string, unknown> }) {
   );
 }
 
-// ── Per-block design-options wrapper ──────────────────────────────────────────
 // Reads the shared layout props (width / paddingY / background / align) and
 // exposes them as data-* attributes that the design CSS above keys off of.
 // Defaults preserve each block's original look when nothing is configured.

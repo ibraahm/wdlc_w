@@ -14,6 +14,7 @@ import {
 import { EmptyState } from '@/components/ui-admin';
 import { useConfirm } from '@/components/ui/Feedback';
 import { ErrorBox, StatCard } from '@/components/page';
+import { readLocationPrefill, type LocationPrefill } from '@/lib/routes';
 
 const EMPTY_FORM: LocationInput = {
   businessName: '',
@@ -24,6 +25,8 @@ const EMPTY_FORM: LocationInput = {
   country: 'USA',
   publicPhone: '',
 };
+
+const fromPrefill = ({ phone, ...rest }: LocationPrefill): LocationInput => ({ ...rest, publicPhone: phone });
 
 const inputClass = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900';
 
@@ -138,29 +141,21 @@ function LocationForm({
   );
 }
 
-export default function AgentsManager({
+export default function LocationsManager({
   locations,
 }: {
   locations: AdminLocation[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const hasPrefill = searchParams.has('businessName');
-  const initialPrefill: LocationInput = {
-    businessName: searchParams.get('businessName') ?? '',
-    addressLine: searchParams.get('addressLine') ?? '',
-    city: searchParams.get('city') ?? '',
-    state: searchParams.get('state') ?? '',
-    zip: searchParams.get('zip') ?? '',
-    country: searchParams.get('country') || 'USA',
-    publicPhone: searchParams.get('phone') ?? '',
-  };
+  const prefill = readLocationPrefill(searchParams);
+  const hasPrefill = prefill !== null;
   const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
   const [importing, setImporting] = useState(false);
   const [adding, setAdding] = useState(hasPrefill);
   const [newLocationInitial, setNewLocationInitial] = useState<LocationInput>(
-    hasPrefill ? initialPrefill : EMPTY_FORM,
+    prefill ? fromPrefill(prefill) : EMPTY_FORM,
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');

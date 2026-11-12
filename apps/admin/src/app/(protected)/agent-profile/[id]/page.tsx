@@ -5,6 +5,7 @@ import { load, requireSession } from '@/lib/page';
 import { apiAgentProfile } from '@/features/dd/api';
 import { actionLabel } from '@/features/audit/labels';
 import { DOC_STATUS, stageBadge, stageLabel } from '@/features/dd/status';
+import { applicationPath, ddFilePath, paths } from '@/lib/routes';
 
 const dash = (text: string | null) => text ?? '-';
 
@@ -40,7 +41,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href="/agent-dd" className="text-xs text-charcoal/50 hover:text-gold">← Due Diligence</Link>
+          <Link href={paths.dd} className="text-xs text-charcoal/50 hover:text-gold">← Due Diligence</Link>
           <h1 className="admin-page-title mt-1">{ddFile.agentName}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
             {ddFile.branchCode && <span className="rounded bg-ivory px-2 py-0.5 font-mono text-xs text-navy">{ddFile.branchCode}</span>}
@@ -51,13 +52,13 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
             </span>
           </div>
         </div>
-        <Link href={`/agent-dd/${ddFile.id}`} className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90">
+        <Link href={ddFilePath(ddFile.id)} className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90">
           Open DD file →
         </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Business & contact" action={app ? <Link href={`/applications?application=${app.id}`} className="text-xs text-gold hover:underline">Open application →</Link> : undefined}>
+        <Card title="Business & contact" action={app ? <Link href={applicationPath(app.id)} className="text-xs text-gold hover:underline">Open application →</Link> : undefined}>
           {app ? (
             <div className="divide-y divide-smoke/60">
               <Row label="Contact" value={`${app.firstName} ${app.lastName}`.trim()} />
@@ -79,7 +80,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           </div>
         </Card>
 
-        <Card title="Due-diligence documents" action={<Link href={`/agent-dd/${ddFile.id}`} className="text-xs text-gold hover:underline">Manage</Link>}>
+        <Card title="Due-diligence documents" action={<Link href={ddFilePath(ddFile.id)} className="text-xs text-gold hover:underline">Manage</Link>}>
           <div className="mb-3 flex flex-wrap gap-2 text-xs">
             {Object.entries(ddFile.documentSummary).filter(([, n]) => n > 0).map(([k, n]) => (
               <span key={k} className={`rounded-full bg-ivory px-2 py-0.5 font-medium ${DOC_STATUS[k]?.text ?? ''}`}>{n} {k}</span>
@@ -102,7 +103,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           </div>
         </Card>
 
-        <Card title={`Portal users (${users.length})`} action={<Link href="/branches" className="text-xs text-gold hover:underline">Branches</Link>}>
+        <Card title={`Portal users (${users.length})`} action={<Link href={paths.branches} className="text-xs text-gold hover:underline">Branches</Link>}>
           {users.length === 0 ? (
             <p className="text-sm text-charcoal/50">No portal accounts yet for this branch.</p>
           ) : (
@@ -125,7 +126,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           )}
         </Card>
 
-        <Card title="Training" action={<Link href="/training/reports" className="text-xs text-gold hover:underline">Reports</Link>}>
+        <Card title="Training" action={<Link href={paths.trainingReports} className="text-xs text-gold hover:underline">Reports</Link>}>
           {training.length === 0 ? (
             <p className="text-sm text-charcoal/50">No training completions recorded for this branch.</p>
           ) : (

@@ -3,8 +3,9 @@
 import { runAction } from '@/lib/action';
 import * as api from './api';
 import type { LocationInput } from './types';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/agents'];
+const PATHS = [paths.locations];
 
 export async function createLocationAction(data: LocationInput) {
   return runAction(() => api.apiCreateLocation(data), PATHS);

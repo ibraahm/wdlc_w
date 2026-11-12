@@ -12,6 +12,7 @@ import { ErrorBox, StatCard } from '@/components/page';
 import { formatDateOnly, formatNumericDate } from '@/lib/format';
 import { DD_STAGES, riskBadge, stageBadge, stageLabel } from '@/features/dd/status';
 import { addressLine, fullName } from '@/features/applications/display';
+import { agentProfilePath, applicationPath, ddFilePath } from '@/lib/routes';
 
 function SummaryBadges({ file }: { file: DDFile }) {
   if (!file.summary) return <span className="text-xs text-gray-400">No checklist data</span>;
@@ -103,7 +104,7 @@ export default function DDFilesManager({
     }
 
     run(() => createDDFileAction({ agentName: name.trim(), entityType }), {
-      onDone: (id) => { setShowCreate(false); setName(''); router.push(`/agent-dd/${id}`); },
+      onDone: (id) => { setShowCreate(false); setName(''); router.push(ddFilePath(id)); },
       refresh: false,
     });
   }
@@ -235,10 +236,10 @@ export default function DDFilesManager({
                 {files.map((file) => (
                   <tr key={file.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 align-top">
-                      <Link href={`/agent-dd/${file.id}`} className="font-semibold text-gray-900 hover:text-navy hover:underline">
+                      <Link href={ddFilePath(file.id)} className="font-semibold text-gray-900 hover:text-navy hover:underline">
                         {file.agentName}
                       </Link>
-                      <Link href={`/agent-profile/${file.id}`} className="ml-2 text-xs text-gold hover:underline">360 view</Link>
+                      <Link href={agentProfilePath(file.id)} className="ml-2 text-xs text-gold hover:underline">360 view</Link>
                       <div className="mt-1 text-xs text-gray-500">
                         {fullName(file.application) ? `Owner: ${fullName(file.application)}` : file.entityType}
                         {file.states ? ` - ${file.states}` : ''}
@@ -250,7 +251,7 @@ export default function DDFilesManager({
                     <td className="px-4 py-3 align-top text-xs">
                       {file.application ? (
                         <>
-                          <Link href={`/applications?application=${file.application.id}`} className="font-semibold text-navy hover:underline">
+                          <Link href={applicationPath(file.application.id)} className="font-semibold text-navy hover:underline">
                             Application
                           </Link>
                           <div className="mt-1 text-gray-400">

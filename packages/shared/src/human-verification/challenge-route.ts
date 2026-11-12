@@ -3,13 +3,14 @@ import { clientIpHeaders } from '../http/client-ip';
 
 const UNAVAILABLE = { error: 'Verification question unavailable' };
 
-type ChallengeRouteOptions = {
-  backendUrl: (path: string) => string;
-  logFailure: (path: string, reason: unknown) => void;
-};
+type ChallengeRouteOptions = { backendUrl: (path: string) => string };
+
+function logFailure(path: string, reason: unknown): void {
+  console.error(`[backend] ${path} failed: ${reason instanceof Error ? reason.message : String(reason)}`);
+}
 
 /** Relays a fresh challenge from the backend, which rate-limits by the visitor's IP. */
-export function createChallengeHandler({ backendUrl, logFailure }: ChallengeRouteOptions) {
+export function createChallengeHandler({ backendUrl }: ChallengeRouteOptions) {
   return async function GET(req: NextRequest): Promise<NextResponse> {
     const context = req.nextUrl.searchParams.get('context') || 'default';
     const path = `/human-verification/challenge?context=${encodeURIComponent(context)}`;

@@ -8,13 +8,11 @@ import type { AuditFilters } from '@/features/audit/types';
 import { exportAuditCsvAction } from '@/features/audit/actions';
 import { auditActor as actorOf } from '@/features/audit/labels';
 import { downloadText } from '@/lib/download';
+import { formatShortDateTime, todayIso } from '@/lib/format';
 import { inlineInputCls } from '@/components/ui-admin';
+import { auditPath, paths } from '@/lib/routes';
 
 const ENTITIES = ['', 'Page', 'SiteSetting', 'NavItem', 'NetworkCountry', 'Partner', 'NewsPost', 'AgentApplication', 'AgentDDFile', 'AgentDocument', 'DDSignatureDoc', 'FormSubmission', 'Course', 'AdminUser', 'AgentUser'];
-
-function fmt(iso: string) {
-  return new Date(iso).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -167,12 +165,12 @@ export default function AuditLogViewer({
       if (v) qs.set(k, v);
     });
     if (merged.page) qs.set('page', String(merged.page));
-    router.push(`/audit${qs.size ? `?${qs}` : ''}`);
+    router.push(auditPath(qs));
   }
 
   function exportCsv() {
     run(() => exportAuditCsvAction(f), {
-      onDone: (csv) => downloadText(csv, `audit-log-${new Date().toISOString().slice(0, 10)}.csv`),
+      onDone: (csv) => downloadText(csv, `audit-log-${todayIso()}.csv`),
       refresh: false,
     });
   }
@@ -200,7 +198,7 @@ export default function AuditLogViewer({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button onClick={() => go({})} className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:opacity-90">Apply filters</button>
           {hasActive && (
-            <button onClick={() => { setF({ action: '', entity: '', actorType: '', from: '', to: '' }); router.push('/audit'); }} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Clear</button>
+            <button onClick={() => { setF({ action: '', entity: '', actorType: '', from: '', to: '' }); router.push(paths.audit); }} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Clear</button>
           )}
           <span className="ml-auto text-xs text-gray-500">{total.toLocaleString()} event{total === 1 ? '' : 's'}</span>
           <button onClick={exportCsv} disabled={exporting} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
@@ -230,7 +228,7 @@ export default function AuditLogViewer({
               return (
                 <Fragment key={e.id}>
                   <tr className="hover:bg-gray-50">
-                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">{fmt(e.createdAt)}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">{formatShortDateTime(e.createdAt)}</td>
                     <td className="px-4 py-2.5">
                       <span className="text-gray-800">{actorOf(e)}</span>
                       {e.actorType && <span className="ml-1.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">{e.actorType}</span>}

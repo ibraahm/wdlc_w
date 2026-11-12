@@ -1,7 +1,7 @@
 'use client';
 
 import { useAction } from '@/lib/use-action';
-import { isBranchCode } from '@/lib/validation';
+import { isBranchCode } from '@wdlc/shared/validation';
 import { useState } from 'react';
 import type { TellerApplication } from '@/features/applications/types';
 import { updateTellerApplicationAction } from '@/features/applications/actions';

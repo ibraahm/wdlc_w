@@ -2,12 +2,10 @@
 // through fetchJson so a failing or mis-addressed request leaves a log line
 // instead of silently turning into the fallback.
 //
-// No runtime imports: the edge middleware (lib/maintenance.ts) loads this too.
+// Imports only lib/env: the edge middleware (lib/maintenance.ts) loads this too.
+import { API_URL } from './env';
 
-/** Backend API base. next.config.mjs supplies the local default, so it is always set. */
-const API_BASE = process.env.API_URL as string;
-
-export const backendUrl = (path: string) => `${API_BASE}${path}`;
+export const backendUrl = (path: string) => `${API_URL}${path}`;
 
 export function logBackendFailure(path: string, reason: unknown): void {
   console.error(`[backend] ${path} failed: ${reason instanceof Error ? reason.message : String(reason)}`);

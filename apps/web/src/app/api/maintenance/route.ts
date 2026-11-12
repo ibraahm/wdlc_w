@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { MAINTENANCE_ACTIONS } from '@wdlc/shared/public-site/maintenance';
 import { company } from '@/lib/company';
+import { IS_PROD } from '@/lib/env';
 import { BYPASS_COOKIE, BYPASS_DAYS, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
 import { bypassToken, constantTimeEqual, loadConfig, maintenanceHtml, maintenancePassword } from '@/lib/maintenance';
 
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
   res.cookies.set(BYPASS_COOKIE, await bypassToken(password, exp), {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: IS_PROD,
     path: '/',
     expires: new Date(exp),
   });

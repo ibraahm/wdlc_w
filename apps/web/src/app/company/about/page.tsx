@@ -23,7 +23,7 @@ export default async function AboutPage() {
       />
       <ProofBar />
 
-      {/* Who we are - factual, verifiable statements only */}
+      {/* Factual, verifiable statements only. */}
       <Section>
         <div className="max-w-3xl space-y-6 text-lg text-gray-700 leading-relaxed">
           <p>
@@ -43,7 +43,7 @@ export default async function AboutPage() {
         </div>
       </Section>
 
-      {/* Mission and vision - company statements, not notice boxes */}
+      {/* Company statements, so not styled as notice boxes. */}
       <Section muted>
         <div className="grid max-w-5xl gap-10 md:grid-cols-2">
           {[
@@ -69,7 +69,7 @@ export default async function AboutPage() {
         </div>
       </Section>
 
-      {/* At a glance - the single place for company facts */}
+      {/* The one place on the site that lists the company facts together. */}
       <Section>
         <SectionHeading title="At a glance" />
         <FactTable
@@ -96,7 +96,6 @@ export default async function AboutPage() {
         />
       </Section>
 
-      {/* How we operate */}
       <Section muted>
         <SectionHeading title="How we operate" />
         <div className="grid gap-6 md:grid-cols-3">
@@ -128,7 +127,6 @@ export default async function AboutPage() {
         </div>
       </Section>
 
-      {/* Institutional contacts */}
       <Section>
         <SectionHeading title="For partners and regulators" />
         <dl className="grid gap-6 text-sm md:grid-cols-2">

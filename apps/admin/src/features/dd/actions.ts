@@ -3,8 +3,9 @@
 import { runAction, runActionWithResult } from '@/lib/action';
 import * as api from './api';
 import type { CreateDDFileInput, RiskFactor } from './types';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/agent-dd'];
+const PATHS = [paths.dd];
 
 /** Resolves to the new file's id. */
 export async function createDDFileAction(data: CreateDDFileInput) {

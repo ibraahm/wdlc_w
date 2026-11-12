@@ -3,8 +3,9 @@
 import { runAction, runActionWithResult } from '@/lib/action';
 import * as api from './api';
 import type { AssignmentInput, CourseInput, ExceptionInput, LessonInput, ResourceInput, SectionInput } from './types';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/training'];
+const PATHS = [paths.training];
 
 export async function createCourseAction(data: CourseInput) {
   return runAction(() => api.apiCreateCourse(data), PATHS);

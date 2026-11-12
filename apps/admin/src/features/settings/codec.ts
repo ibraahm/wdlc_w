@@ -1,14 +1,7 @@
-// How setting values are stored and read. The backend keeps each value as JSON
-// text; a few rows written by old seeds hold raw text instead.
+// How the console reads setting values. It decodes a value once, as stored
+// (see decodeStoredSetting); the accessors below add their own leniency.
+import { decodeStoredSetting as decodeSetting } from '@wdlc/shared/public-site/settings';
 import type { Setting } from './types';
-
-export function decodeSetting(raw: string): unknown {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
-  }
-}
 
 function valueOf(settings: Setting[], key: string): unknown {
   const row = settings.find((s) => s.key === key);

@@ -8,7 +8,7 @@ import type { CompletionFilter } from '@/features/training/api';
 import { toCsv } from '@/lib/csv';
 import { downloadText } from '@/lib/download';
 import { inlineInputCls } from '@/components/ui-admin';
-import { formatDateTime, formatNumericDate } from '@/lib/format';
+import { formatDateTime, formatNumericDate, todayIso } from '@/lib/format';
 
 
 const CSV_HEADER = ['Completed', 'Name', 'Email', 'Role', 'Branch', 'State', 'Course', 'Category', 'Score', 'Pass mark', 'Passed', 'Attempt'];
@@ -52,7 +52,7 @@ export default function TrainingReports({
   }
 
   function exportCsv() {
-    downloadText(toCsv(CSV_HEADER, rows.map(csvRow)), `training-completions-${new Date().toISOString().slice(0, 10)}.csv`);
+    downloadText(toCsv(CSV_HEADER, rows.map(csvRow)), `training-completions-${todayIso()}.csv`);
   }
 
   return (

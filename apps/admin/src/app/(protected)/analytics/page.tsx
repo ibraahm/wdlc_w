@@ -2,6 +2,7 @@ import { load, requireSession } from '@/lib/page';
 import { ErrorBox, StatCard } from '@/components/page';
 import Link from 'next/link';
 import { apiGetAnalyticsSummary } from '@/features/analytics/api';
+import { analyticsPath } from '@/lib/routes';
 
 const PORTAL_LABELS: Record<string, string> = {
   web: 'Public Website',
@@ -52,7 +53,7 @@ export default async function AnalyticsPage({
           {RANGES.map((r) => (
             <Link
               key={r}
-              href={`/analytics?days=${r}`}
+              href={analyticsPath(r)}
               className={`px-3 py-1.5 text-sm rounded-md ${
                 r === days ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'
               }`}

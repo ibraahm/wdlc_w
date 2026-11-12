@@ -1,5 +1,6 @@
-// Company and brand facts for World Direct Link: the single source for every
-// name, number, address and contact detail shown on the site.
+// Company facts: legal name, NMLS number, address, phone numbers and email.
+// Pages take numbers and contact details from here; the brand name also
+// appears as plain words in page copy and titles.
 
 import { formatDate } from './format';
 

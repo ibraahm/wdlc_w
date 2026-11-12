@@ -1,14 +1,15 @@
 import type { FeatureKey } from '@wdlc/shared/public-site/settings';
+import { SITE_URL } from './public-env';
 
 // The one place internal page paths are written. Menus, the sitemap, the
 // maintenance allowlist, feature-gated links, policy dates, canonicals and
 // every in-page link read from here, so moving a page (or a whole site prefix)
 // is an edit to this file plus the redirects in next.config.mjs.
 //
-// Imports nothing at runtime: it is read by server pages, client components
-// and the edge middleware alike.
+// Its only runtime import is public-env: it is read by server pages, client
+// components and the edge middleware alike.
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
+export { SITE_URL };
 
 /** Absolute URL for a site path (canonicals, JSON-LD, sitemap). */
 export const absoluteUrl = (path: string) => `${SITE_URL}${path}`;

@@ -7,6 +7,7 @@ import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
 import { company } from '@/lib/company';
 import { SITE_URL } from '@/lib/routes';
+import { FRESHDESK_WIDGET_ID } from '@/lib/public-env';
 import { getCmsSetting } from '@/lib/cms';
 import localFont from 'next/font/local';
 
@@ -64,7 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
 
-  const freshdeskWidgetId = process.env.NEXT_PUBLIC_FRESHDESK_WIDGET_ID;
+  const freshdeskWidgetId = FRESHDESK_WIDGET_ID;
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>

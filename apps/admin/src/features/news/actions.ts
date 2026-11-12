@@ -3,8 +3,9 @@
 import { runAction } from '@/lib/action';
 import * as api from './api';
 import type { NewsPostInput } from './types';
+import { paths } from '@/lib/routes';
 
-const PATHS = ['/news'];
+const PATHS = [paths.news];
 
 export async function createNewsPostAction(data: NewsPostInput) {
   return runAction(() => api.apiCreateNewsPost(data), PATHS);

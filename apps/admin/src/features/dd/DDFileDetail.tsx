@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/lib/action';
 import { useMemo, useState } from 'react';
 import { useAction } from '@/lib/use-action';
-import { isBranchCode } from '@/lib/validation';
+import { isBranchCode } from '@wdlc/shared/validation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { DDFile, DDDocument } from '@/features/dd/types';
@@ -19,6 +19,7 @@ import { ErrorBox, StatCard } from '@/components/page';
 import { formatDate, formatDateOnly, formatDateTime } from '@/lib/format';
 import { riskBadge, stageBadge, stageLabel } from '@/features/dd/status';
 import { Detail, addressLine, choice, fullName, signatureLine, yesNo } from '@/features/applications/display';
+import { agentProfilePath, applicationPath, newLocationPath, paths } from '@/lib/routes';
 
 const SECTIONS: { key: DDDocument['section']; title: string; description: string }[] = [
   { key: 'DOCUMENTATION', title: 'Business and principal documentation', description: 'Core records required before activation.' },
@@ -82,8 +83,8 @@ export default function DDFileDetail({
   const readyForActivation = blockers.length === 0;
 
   const locationHref = (() => {
-    if (!f.application) return '/agents';
-    const params = new URLSearchParams({
+    if (!f.application) return paths.locations;
+    return newLocationPath({
       businessName: f.agentName,
       addressLine: f.application.businessStreet,
       city: f.application.businessCity,
@@ -92,7 +93,6 @@ export default function DDFileDetail({
       country: f.application.businessCountry || 'USA',
       phone: f.application.businessPhone,
     });
-    return `/agents?${params.toString()}`;
   })();
 
   return (
@@ -100,8 +100,8 @@ export default function DDFileDetail({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <Link href="/agent-dd" className="text-sm text-gray-400 hover:text-gray-600">Back to DD files</Link>
-            <Link href={`/agent-profile/${f.id}`} className="text-sm font-medium text-gold hover:underline">360 view →</Link>
+            <Link href={paths.dd} className="text-sm text-gray-400 hover:text-gray-600">Back to DD files</Link>
+            <Link href={agentProfilePath(f.id)} className="text-sm font-medium text-gold hover:underline">360 view →</Link>
             <a
               href={`/api/agent-dd/${f.id}/application`}
               target="_blank"
@@ -141,7 +141,7 @@ export default function DDFileDetail({
         <div className="flex flex-wrap gap-2">
           {f.application && (
             <Link
-              href={`/applications?application=${f.application.id}`}
+              href={applicationPath(f.application.id)}
               className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
             >
               View source application

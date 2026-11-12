@@ -8,9 +8,7 @@ import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb } from '@/c
 import { getAgentLocations, locationSlug, type AgentLocation } from '@/lib/agents';
 import { locationDisplayName, fullAddress, networkJsonLd } from '@/lib/locations-seo';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
-import { getCorridors } from '@/lib/corridors';
-import { getSendMoneyConfig } from '@/lib/send-money-config';
-import { regionCorridors } from '@/lib/regions';
+import { getKeyCorridors } from '@/lib/corridors';
 import { usState } from '@/lib/us-states';
 
 // One page per US state that has at least one agent: "send money from
@@ -43,8 +41,7 @@ export default async function StateAgentsPage({ params }: { params: { state: str
   const found = await agentsIn(params.state);
   if (!found) notFound();
   const { st, agents } = found;
-  const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
-  const keyCorridors = cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
+  const keyCorridors = await getKeyCorridors();
 
   // Group by city, cities alphabetically.
   const byCity = new Map<string, AgentLocation[]>();

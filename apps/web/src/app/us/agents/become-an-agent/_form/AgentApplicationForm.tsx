@@ -411,7 +411,7 @@ export default function AgentApplicationForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Type pill - tap to restart */}
+      {/* Tapping the pill goes back to the applicant-type choice. */}
       <div className="flex items-center gap-2 text-sm">
         <span className="text-gray-500">Applying as:</span>
         <button
@@ -426,7 +426,6 @@ export default function AgentApplicationForm({
       <Stepper steps={stepLabels} current={step} />
 
       <div key={step} className="animate-[fadeIn_240ms_ease]">
-        {/* ── Step 1: details ─────────────────────────────────────────────── */}
         {step === 1 && (
           <div className="space-y-5">
             <h2 className="text-lg font-bold text-primary-strong">{isBusiness ? 'Business contact' : 'Your details'}</h2>
@@ -483,7 +482,6 @@ export default function AgentApplicationForm({
           </div>
         )}
 
-        {/* ── Step 2: location ────────────────────────────────────────────── */}
         {step === 2 && (
           <div className="space-y-5">
             <h2 className="text-lg font-bold text-primary-strong">{isBusiness ? 'Business location' : 'Your address'}</h2>
@@ -567,7 +565,6 @@ export default function AgentApplicationForm({
           </div>
         )}
 
-        {/* ── Step 3: services & experience ───────────────────────────────── */}
         {step === 3 && (
           <div className="space-y-5">
             <h2 className="text-lg font-bold text-primary-strong">Products &amp; experience</h2>
@@ -642,7 +639,6 @@ export default function AgentApplicationForm({
           </div>
         )}
 
-        {/* ── Step 4: review & submit ─────────────────────────────────────── */}
         {step === 4 && (
           <div className="space-y-5">
             <h2 className="text-lg font-bold text-primary-strong">Almost done</h2>
@@ -711,7 +707,6 @@ export default function AgentApplicationForm({
 
       {error && <p className="text-sm text-[#a73535] font-medium">{error}</p>}
 
-      {/* Navigation */}
       <div className="flex items-center justify-between pt-2">
         <button
           type="button"

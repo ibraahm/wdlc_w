@@ -3,6 +3,8 @@ import { corridorPath, absoluteUrl, SITE_URL } from '@/lib/routes';
 import { getCmsNetworkCountries } from './cms';
 import { payoutMethods, type NetworkCountry } from './network';
 import { countryFacts, displayCountryName, isOriginCountry } from './country-facts';
+import { regionCorridors } from './regions';
+import { getSendMoneyConfig } from './send-money-config';
 
 // ── Corridor SEO model ───────────────────────────────────────────────────────
 // "Corridor" = USA → destination country. One indexable page per country,
@@ -103,6 +105,12 @@ export async function getCorridors(): Promise<Corridor[]> {
     if (country && !bySlug.has(slug)) bySlug.set(slug, { ...c, name: displayCountryName(c.name), slug });
   }
   return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The corridors we link to most prominently; none while the corridor pages are switched off. */
+export async function getKeyCorridors(): Promise<Corridor[]> {
+  const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
+  return cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
 }
 
 /** Admin-authored free-text overview for a corridor, if set on the network map. */

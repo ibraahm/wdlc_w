@@ -2,20 +2,13 @@
 // where value is serialized JSON. Shared by the CMS client and the maintenance
 // gate so both read a setting the same way.
 
-export type SettingRow = { key: string; value: string };
+import { decodeSettingUnwrapped } from '@wdlc/shared/public-site/settings';
 
-// Older admin saves double-encoded some values, so decode up to twice.
-function decodeValue(raw: string): unknown {
-  let v: unknown = raw;
-  for (let i = 0; i < 2 && typeof v === 'string'; i++) {
-    try { v = JSON.parse(v); } catch { break; }
-  }
-  return v;
-}
+export type SettingRow = { key: string; value: string };
 
 export function decodeSettings(rows: SettingRow[]): Record<string, unknown> {
   const map: Record<string, unknown> = {};
-  for (const row of rows) map[row.key] = decodeValue(row.value);
+  for (const row of rows) map[row.key] = decodeSettingUnwrapped(row.value);
   return map;
 }
 
