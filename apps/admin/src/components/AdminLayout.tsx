@@ -6,9 +6,9 @@ import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/features/auth/actions';
 import type { AdminUser } from '@/lib/session';
 import GlobalSearch from '@/features/dashboard/GlobalSearch';
-import { roleLabel } from '@/lib/permissions';
+import { can, roleLabel } from '@/lib/permissions';
 import { PUBLIC_WEB_URL as CONFIGURED_SITE_URL } from '@/lib/public-env';
-import { NAV_SECTIONS, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
+import { NAV_SECTIONS, canOpen, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
 import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
 
 // 24px line icons (stroke paths).
@@ -217,7 +217,7 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
             )}
           </div>
           <div className="admin-topbar-right">
-            <GlobalSearch />
+            {can(user, 'viewDashboard') && <GlobalSearch />}
             <AccountMenu user={user} siteUrl={siteUrl} />
           </div>
         </header>
@@ -225,7 +225,7 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
         {maintenanceOn && (
           <div role="status" className="admin-maint-banner">
             <span><strong>Maintenance mode is on.</strong> Visitors to the public website see the maintenance page.</span>
-            {pathname !== paths.settings && <Link href={paths.settings}>Manage</Link>}
+            {pathname !== paths.settings && canOpen(user, paths.settings) && <Link href={paths.settings}>Manage</Link>}
           </div>
         )}
         <main id="admin-main" className="admin-content">

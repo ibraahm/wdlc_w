@@ -1,12 +1,14 @@
+import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListAllSubmissions } from '@/features/submissions/api';
 import { isOpenSubmission } from '@/features/submissions/status';
 import SubmissionsInbox from '@/features/submissions/SubmissionsInbox';
-import { readSubmissionsView } from '@/lib/routes';
+import { readSubmissionsView, canOpen, paths } from '@/lib/routes';
 
 export default async function WebsiteSubmissionsPage({ searchParams }: { searchParams?: { view?: string } }) {
   const { user } = await requireSession();
+  if (!canOpen(user, paths.submissions)) return <AccessDenied user={user} />;
   const view = readSubmissionsView(searchParams);
 
   // Archived submissions are only fetched on the Archived tab.
@@ -23,7 +25,7 @@ export default async function WebsiteSubmissionsPage({ searchParams }: { searchP
         Contact, claim and support messages from the website. Reply by email or add internal notes.
       </PageHeader>
       {rows ? (
-        <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={user.name} />
+        <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={user.name} canManage={can(user, 'manageSubmissions')} />
       ) : (
         <ErrorBox>{error}</ErrorBox>
       )}

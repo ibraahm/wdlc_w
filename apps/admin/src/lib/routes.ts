@@ -2,7 +2,7 @@
 // tabs, who sees each, the path prefixes the middleware guards, and the links
 // and query strings screens use to reach one another.
 // Imported by the edge middleware, so keep it free of React and Node imports.
-import { can, isRegionalOfficer, type Capability } from './permissions';
+import { can, type Capability } from './permissions';
 
 export const paths = {
   login: '/login',
@@ -37,7 +37,7 @@ export const paths = {
   trainingReports: '/training/reports',
 } as const;
 
-/** Reachable without a session; a signed-in visitor is sent on to the dashboard. */
+/** Reachable without a session; a signed-in visitor is sent on to their landing page. */
 export const SIGNED_OUT_PATHS = [paths.login, paths.forgotPassword, paths.resetPassword];
 
 export const ddFilePath = (id: string) => `${paths.dd}/${id}`;
@@ -99,10 +99,8 @@ export function readLocationPrefill(query: { has(key: string): boolean; get(key:
 export type NavTab = {
   href: string;
   label: string;
-  /** Hidden from roles without this capability. */
-  requires?: Capability;
-  /** Part of the regional officer's reduced menu. */
-  regional?: boolean;
+  /** What the backend requires for the page's main data; roles without it don't see the tab. */
+  requires: Capability;
 };
 
 export type NavIcon = 'dashboard' | 'store' | 'inbox' | 'globe' | 'settings';
@@ -113,39 +111,43 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Dashboard',
     icon: 'dashboard',
     tabs: [
-      { href: paths.dashboard, label: 'Overview', regional: true },
-      { href: paths.analytics, label: 'Visitor Analytics' },
+      { href: paths.dashboard, label: 'Overview', requires: 'viewDashboard' },
+      { href: paths.analytics, label: 'Visitor Analytics', requires: 'viewAnalytics' },
     ],
   },
   {
     label: 'Agents',
     icon: 'store',
     tabs: [
-      { href: paths.applications, label: 'Applications', regional: true },
-      { href: paths.dd, label: 'Due Diligence', regional: true },
-      { href: paths.branches, label: 'Active Agents' },
+      { href: paths.applications, label: 'Applications', requires: 'viewApplications' },
+      { href: paths.dd, label: 'Due Diligence', requires: 'viewDDFiles' },
+      { href: paths.branches, label: 'Active Agents', requires: 'viewBranches' },
     ],
   },
-  { label: 'Inbox', icon: 'inbox', tabs: [{ href: paths.submissions, label: 'Submissions' }] },
+  {
+    label: 'Inbox',
+    icon: 'inbox',
+    tabs: [{ href: paths.submissions, label: 'Submissions', requires: 'viewSubmissions' }],
+  },
   {
     label: 'Website',
     icon: 'globe',
     tabs: [
-      { href: paths.news, label: 'News & Press' },
-      { href: paths.locations, label: 'Agent Locations' },
-      { href: paths.network, label: 'Network Map' },
-      { href: paths.partners, label: 'Partners' },
-      { href: paths.navigation, label: 'Menus' },
+      { href: paths.news, label: 'News & Press', requires: 'editContent' },
+      { href: paths.locations, label: 'Agent Locations', requires: 'manageLocations' },
+      { href: paths.network, label: 'Network Map', requires: 'editContent' },
+      { href: paths.partners, label: 'Partners', requires: 'editContent' },
+      { href: paths.navigation, label: 'Menus', requires: 'viewNavigation' },
     ],
   },
   {
     label: 'Settings',
     icon: 'settings',
     tabs: [
-      { href: paths.settings, label: 'Website' },
-      { href: paths.applicationSettings, label: 'Applications' },
+      { href: paths.settings, label: 'Website', requires: 'viewSettings' },
+      { href: paths.applicationSettings, label: 'Applications', requires: 'viewSettings' },
       { href: paths.systemSettings, label: 'System', requires: 'viewSystemSettings' },
-      { href: paths.users, label: 'Users' },
+      { href: paths.users, label: 'Users', requires: 'manageUsers' },
       { href: paths.audit, label: 'Audit Log', requires: 'viewAuditLog' },
     ],
   },
@@ -154,26 +156,48 @@ export const NAV_SECTIONS: NavSection[] = [
 // Agent Requests and Agent Training were fed by the agent portal, which is
 // retired (see the archive/portal branch); their pages remain but are off the menu.
 export const TRAINING_TABS: NavTab[] = [
-  { href: paths.trainingCourses, label: 'Courses' },
-  { href: paths.trainingAssignments, label: 'Assignments' },
-  { href: paths.trainingCompliance, label: 'Compliance' },
-  { href: paths.trainingExceptions, label: 'Exceptions' },
-  { href: paths.trainingCertificate, label: 'Certificate' },
-  { href: paths.trainingResources, label: 'Resources' },
-  { href: paths.trainingReports, label: 'Reports', regional: true },
+  { href: paths.trainingCourses, label: 'Courses', requires: 'viewCourses' },
+  { href: paths.trainingAssignments, label: 'Assignments', requires: 'manageAssignments' },
+  { href: paths.trainingCompliance, label: 'Compliance', requires: 'viewTrainingRecords' },
+  { href: paths.trainingExceptions, label: 'Exceptions', requires: 'viewTrainingRecords' },
+  { href: paths.trainingCertificate, label: 'Certificate', requires: 'editCertificates' },
+  { href: paths.trainingResources, label: 'Resources', requires: 'viewTrainingResources' },
+  { href: paths.trainingReports, label: 'Reports', requires: 'viewTrainingRecords' },
 ];
 
-const OFF_MENU_PREFIXES = [paths.agentProfile, paths.requests, paths.training, paths.account];
+/** Pages reached by a link rather than a tab; the account page is open to every signed-in admin. */
+const OFF_MENU_PAGES: { href: string; requires?: Capability }[] = [
+  { href: paths.agentProfile, requires: 'viewDashboard' },
+  { href: paths.requests, requires: 'manageRequests' },
+  { href: paths.account },
+];
+
+const PAGES: { href: string; requires?: Capability }[] = [
+  ...NAV_SECTIONS.flatMap((s) => s.tabs),
+  ...TRAINING_TABS,
+  ...OFF_MENU_PAGES,
+];
 
 const topLevel = (href: string) => '/' + href.split('/')[1];
 
 /** Path prefixes that need a session. */
-export const PROTECTED_PREFIXES = Array.from(
-  new Set([...NAV_SECTIONS.flatMap((s) => s.tabs.map((t) => topLevel(t.href))), ...OFF_MENU_PREFIXES]),
-);
+export const PROTECTED_PREFIXES = Array.from(new Set(PAGES.map((p) => topLevel(p.href))));
 
 export function tabsFor(user: { role: string }, tabs: NavTab[]): NavTab[] {
-  return tabs.filter((t) => (!isRegionalOfficer(user) || t.regional) && (!t.requires || can(user, t.requires)));
+  return tabs.filter((t) => can(user, t.requires));
+}
+
+/** Whether the role may open the page at `href`; pages beneath a tab (a detail view) ask with the tab's path. */
+export function canOpen(user: { role: string }, href: string): boolean {
+  const page = PAGES.find((p) => p.href === href);
+  if (!page) throw new Error(`No page is registered at ${href}`);
+  return !page.requires || can(user, page.requires);
+}
+
+/** Where a role starts: its first menu tab, or its own account page when the menu is empty. */
+export function landingPath(user: { role: string } | null): string {
+  const first = user && tabsFor(user, NAV_SECTIONS.flatMap((s) => s.tabs))[0];
+  return first ? first.href : paths.account;
 }
 
 export function isActive(pathname: string, href: string): boolean {

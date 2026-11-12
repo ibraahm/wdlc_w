@@ -30,7 +30,7 @@ const BLANK: Partial<Partner> = {
   featured: false, active: true, order: 0,
 };
 
-export default function PartnersManager({ partners }: { partners: Partner[] }) {
+export default function PartnersManager({ partners, canDelete }: { partners: Partner[]; canDelete: boolean }) {
   const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
   const [editId, setEditId] = useState<string | 'new' | null>(null);
@@ -157,7 +157,7 @@ export default function PartnersManager({ partners }: { partners: Partner[] }) {
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-3">
                       <button onClick={() => openEdit(p)} className="text-xs text-navy hover:underline">Edit</button>
-                      <button onClick={() => remove(p.id, p.name)} disabled={isPending} className="text-xs text-red-500 hover:text-red-700">Remove</button>
+                      {canDelete && <button onClick={() => remove(p.id, p.name)} disabled={isPending} className="text-xs text-red-500 hover:text-red-700">Remove</button>}
                     </div>
                   </td>
                 </tr>

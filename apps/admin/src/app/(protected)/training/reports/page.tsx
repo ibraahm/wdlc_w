@@ -1,10 +1,12 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiTrainingReport, apiListCourses, apiTrainingCompletions } from '@/features/training/api';
 import TrainingReports from '@/features/training/TrainingReports';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function TrainingReportsPage() {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.trainingReports)) return <AccessDenied user={user} />;
   const { data, error } = await load(() => Promise.all([apiTrainingReport(), apiListCourses(), apiTrainingCompletions()]));
 
   return (

@@ -14,7 +14,7 @@ const STATUS_COLOR: Record<string, string> = {
   REJECTED: 'bg-red-100 text-red-700',
 };
 
-function Row({ t }: { t: TellerApplication }) {
+function Row({ t, canDecide }: { t: TellerApplication; canDecide: boolean }) {
   const [code, setCode] = useState(t.branchCode);
   const { run, pending, error, setError } = useAction();
 
@@ -40,9 +40,10 @@ function Row({ t }: { t: TellerApplication }) {
           value={code}
           onChange={(e) => setCode(e.target.value.toLowerCase())}
           maxLength={6}
+          readOnly={!canDecide}
           className="w-24 rounded-lg border border-gray-300 px-2 py-1 text-xs font-mono"
         />
-        {code !== t.branchCode && (
+        {canDecide && code !== t.branchCode && (
           <button
             disabled={pending}
             onClick={() => isBranchCode(code) ? update({ branchCode: code }) : setError('Code must be 6 lowercase letters/digits')}
@@ -52,7 +53,7 @@ function Row({ t }: { t: TellerApplication }) {
           </button>
         )}
         <span className="flex-1" />
-        {t.status !== 'APPROVED' && (
+        {canDecide && t.status !== 'APPROVED' && (
           <>
             {t.status === 'NEW' && (
               <button disabled={pending} onClick={() => update({ status: 'UNDER_REVIEW' })}
@@ -76,9 +77,9 @@ function Row({ t }: { t: TellerApplication }) {
   );
 }
 
-export default function TellersManager({ items }: { items: TellerApplication[] }) {
+export default function TellersManager({ items, canDecide }: { items: TellerApplication[]; canDecide: boolean }) {
   if (items.length === 0) {
     return <p className="text-sm text-gray-400 italic">No teller applications yet.</p>;
   }
-  return <div className="space-y-3">{items.map((t) => <Row key={t.id} t={t} />)}</div>;
+  return <div className="space-y-3">{items.map((t) => <Row key={t.id} t={t} canDecide={canDecide} />)}</div>;
 }

@@ -1,10 +1,12 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListTrainingResources } from '@/features/training/api';
 import ResourcesManager from '@/features/training/ResourcesManager';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function TrainingResourcesPage() {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.trainingResources)) return <AccessDenied user={user} />;
   const { data, error } = await load(apiListTrainingResources);
 
   return (

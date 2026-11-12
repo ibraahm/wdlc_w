@@ -8,7 +8,7 @@ import {
   refreshTokens,
   sessionCookies,
 } from '@/lib/session';
-import { PROTECTED_PREFIXES, SIGNED_OUT_PATHS, paths } from '@/lib/routes';
+import { PROTECTED_PREFIXES, SIGNED_OUT_PATHS, landingPath, paths } from '@/lib/routes';
 
 const under = (prefixes: readonly string[], pathname: string) =>
   prefixes.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -31,8 +31,10 @@ export async function middleware(req: NextRequest) {
   const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
   const signedIn = !!accessToken && !isTokenExpired(accessToken);
 
-  if (under(SIGNED_OUT_PATHS, pathname) && signedIn) return to(paths.dashboard);
-  if (pathname === '/') return to(signedIn ? paths.dashboard : paths.login);
+  const user = parseUserCookie(req.cookies.get(USER_COOKIE)?.value);
+
+  if (under(SIGNED_OUT_PATHS, pathname) && signedIn) return to(landingPath(user));
+  if (pathname === '/') return to(signedIn ? landingPath(user) : paths.login);
   if (!under(PROTECTED_PREFIXES, pathname)) return NextResponse.next();
 
   // An admin whose password was set by someone else must choose their own
@@ -40,7 +42,7 @@ export async function middleware(req: NextRequest) {
   const proceed = (mustChangePassword: boolean | undefined) =>
     mustChangePassword && !pathname.startsWith(paths.account) ? to(paths.account) : NextResponse.next();
 
-  if (signedIn) return proceed(parseUserCookie(req.cookies.get(USER_COOKIE)?.value)?.mustChangePassword);
+  if (signedIn) return proceed(user?.mustChangePassword);
 
   if (refreshToken) {
     try {

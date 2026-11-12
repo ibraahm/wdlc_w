@@ -52,14 +52,19 @@ function sectionProgress(docs: DDDocument[]) {
 
 export default function DDFileDetail({
   initialFile,
+  canEdit,
   canManageLifecycle,
   currentUser,
   canAssessRisk = false,
+  canManageLocations,
 }: {
   initialFile: DDFile;
+  /** Checklist rows and tracked signatures. */
+  canEdit: boolean;
   canManageLifecycle: boolean;
   currentUser?: string;
   canAssessRisk?: boolean;
+  canManageLocations: boolean;
 }) {
   const router = useRouter();
   const { run, pending: isPending, error } = useAction();
@@ -147,12 +152,14 @@ export default function DDFileDetail({
               View source application
             </Link>
           )}
-          <Link
-            href={locationHref}
-            className="rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
-          >
-            Add/check location
-          </Link>
+          {canManageLocations && (
+            <Link
+              href={locationHref}
+              className="rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
+            >
+              Add/check location
+            </Link>
+          )}
         </div>
       </div>
 
@@ -359,7 +366,7 @@ export default function DDFileDetail({
         </div>
       </details>
 
-      <DDSignatureTracker fileId={f.id} signatures={f.signatures ?? []} canEdit={canManageLifecycle} />
+      <DDSignatureTracker fileId={f.id} signatures={f.signatures ?? []} canEdit={canEdit} />
 
       <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -408,7 +415,7 @@ export default function DDFileDetail({
             fileId={f.id}
             branchCode={f.branchCode}
             agentName={f.agentName}
-            isPending={isPending}
+            readOnly={isPending || !canEdit}
             onChange={run}
           />
         );
@@ -421,7 +428,7 @@ export default function DDFileDetail({
 // ("All clear"), so attention lands on sections that still need work. The
 // header stays visible with its progress + status, one click to expand.
 function ChecklistSection({
-  section, sectionDocs, attentionOnly, fileId, branchCode, agentName, isPending, onChange,
+  section, sectionDocs, attentionOnly, fileId, branchCode, agentName, readOnly, onChange,
 }: {
   section: { key: DDDocument['section']; title: string; description: string };
   sectionDocs: DDDocument[];
@@ -429,7 +436,7 @@ function ChecklistSection({
   fileId: string;
   branchCode?: string | null;
   agentName: string;
-  isPending: boolean;
+  readOnly: boolean;
   onChange: (action: () => Promise<ActionResult>) => void;
 }) {
   const applicable = sectionDocs.filter((doc) => doc.status !== 'NA');
@@ -469,7 +476,7 @@ function ChecklistSection({
           </p>
         ) : (
           visible.map((doc) => (
-            <DocRow key={doc.code} fileId={fileId} doc={doc} disabled={isPending} onChange={onChange} branchCode={branchCode} agentName={agentName} />
+            <DocRow key={doc.code} fileId={fileId} doc={doc} disabled={readOnly} onChange={onChange} branchCode={branchCode} agentName={agentName} />
           ))
         )}
       </div>

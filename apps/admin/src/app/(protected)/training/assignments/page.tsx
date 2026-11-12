@@ -1,11 +1,13 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListAssignments } from '@/features/training/api';
 import { loadTargets } from '@/features/training/targets';
 import AssignmentsManager from '@/features/training/AssignmentsManager';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function AssignmentsPage() {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.trainingAssignments)) return <AccessDenied user={user} />;
   const { data, error } = await load(() => Promise.all([apiListAssignments(), loadTargets()]));
   const [assignments, targets] = data ?? [[], { courses: [], agents: [] }];
 

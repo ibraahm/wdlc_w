@@ -1,13 +1,12 @@
-import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiGetCertificateConfig } from '@/features/training/api';
 import CertificateDesigner from '@/features/training/CertificateDesigner';
-import { NoCertificateAccess } from '@/features/training/NoCertificateAccess';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function CertificatePage() {
   const { user } = await requireSession();
-  if (!can(user, 'editCertificates')) return <NoCertificateAccess />;
+  if (!canOpen(user, paths.trainingCertificate)) return <AccessDenied user={user} />;
   const { data: config, error } = await load(apiGetCertificateConfig);
 
   return (

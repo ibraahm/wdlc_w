@@ -1,11 +1,13 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListOfficeRequests } from '@/features/requests/api';
 import { isOpenRequest } from '@/features/requests/status';
 import RequestsQueue from '@/features/requests/RequestsQueue';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function RequestsPage() {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.requests)) return <AccessDenied user={user} />;
   const { data: rows, error } = await load(apiListOfficeRequests);
   const open = (rows ?? []).filter(isOpenRequest).length;
 

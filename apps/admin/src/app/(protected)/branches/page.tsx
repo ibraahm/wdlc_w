@@ -1,11 +1,11 @@
 import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListBranches, apiListRegionalOffices } from '@/features/branches/api';
 import BranchesView from '@/features/branches/BranchesView';
 import RegionalOfficesManager from '@/features/branches/RegionalOfficesManager';
 import ViewSwitch from '@/components/ViewSwitch';
-import { isRegionalOfficesQuery, paths, regionalOfficesPath } from '@/lib/routes';
+import { isRegionalOfficesQuery, paths, regionalOfficesPath, canOpen } from '@/lib/routes';
 
 const VIEWS = [
   { href: paths.branches, label: 'Branches' },
@@ -14,6 +14,7 @@ const VIEWS = [
 
 export default async function BranchesPage({ searchParams }: { searchParams?: { view?: string } }) {
   const { user } = await requireSession();
+  if (!canOpen(user, paths.branches)) return <AccessDenied user={user} />;
 
   if (isRegionalOfficesQuery(searchParams)) {
     const { data: offices, error } = await load(apiListRegionalOffices);
@@ -25,7 +26,11 @@ export default async function BranchesPage({ searchParams }: { searchParams?: { 
         </PageHeader>
         <ViewSwitch options={VIEWS} active={VIEWS[1].href} />
         {offices ? (
-          <RegionalOfficesManager offices={offices} canManage={can(user, 'manageRegionalOffices')} />
+          <RegionalOfficesManager
+            offices={offices}
+            canManage={can(user, 'manageRegionalOffices')}
+            canDelete={can(user, 'deleteRegionalOffices')}
+          />
         ) : (
           <ErrorBox>{error}</ErrorBox>
         )}

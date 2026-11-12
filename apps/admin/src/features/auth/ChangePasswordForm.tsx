@@ -9,7 +9,7 @@ import { inputCls } from '@/components/ui-admin';
 export default function ChangePasswordForm({
   redirectTo,
 }: {
-  /** Where to send the user after a successful change (the dashboard, after a forced change). */
+  /** Where to send the user after a successful change (the role's landing page, after a forced change). */
   redirectTo?: string;
 }) {
   const router = useRouter();

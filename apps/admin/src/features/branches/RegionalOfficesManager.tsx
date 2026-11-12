@@ -62,7 +62,7 @@ function OfficeForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
   );
 }
 
-export default function RegionalOfficesManager({ offices, canManage }: { offices: RegionalOffice[]; canManage: boolean }) {
+export default function RegionalOfficesManager({ offices, canManage, canDelete }: { offices: RegionalOffice[]; canManage: boolean; canDelete: boolean }) {
   const editor = useInlineEditor();
   const { pending: isPending, error, creating, editingId } = editor;
 
@@ -116,10 +116,10 @@ export default function RegionalOfficesManager({ offices, canManage }: { offices
                     {o.contactEmail && <span>· {o.contactEmail}</span>}
                   </div>
                 </div>
-                {canManage && (
+                {(canManage || canDelete) && (
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => editor.startEditing(o.id)} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50">Edit</button>
-                    <button onClick={() => handleDelete(o.id, o.code)} disabled={isPending} className="px-3 py-1 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 disabled:opacity-50">Delete</button>
+                    {canManage && <button onClick={() => editor.startEditing(o.id)} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50">Edit</button>}
+                    {canDelete && <button onClick={() => handleDelete(o.id, o.code)} disabled={isPending} className="px-3 py-1 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 disabled:opacity-50">Delete</button>}
                   </div>
                 )}
               </div>

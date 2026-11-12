@@ -14,7 +14,7 @@ const MOBILE_MONEY_PROVIDERS = ['M-Pesa', 'MTN Mobile Money', 'Airtel Money', 'O
 
 const BLANK: Partial<NetworkCountry> = { name: '', payoutTypes: [PAYOUT_TYPES.cash], payoutDetails: {}, flagUrl: '', active: true };
 
-export default function NetworkManager({ countries }: { countries: NetworkCountry[] }) {
+export default function NetworkManager({ countries, canDelete }: { countries: NetworkCountry[]; canDelete: boolean }) {
   const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
   const [search, setSearch] = useState('');
@@ -211,7 +211,7 @@ export default function NetworkManager({ countries }: { countries: NetworkCountr
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-3">
                       <button onClick={() => openEdit(c)} className="text-xs text-navy hover:underline">Edit</button>
-                      <button onClick={() => remove(c.id, c.name)} disabled={isPending} className="text-xs text-red-500 hover:text-red-700">Remove</button>
+                      {canDelete && <button onClick={() => remove(c.id, c.name)} disabled={isPending} className="text-xs text-red-500 hover:text-red-700">Remove</button>}
                     </div>
                   </td>
                 </tr>

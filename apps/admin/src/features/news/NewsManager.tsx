@@ -163,7 +163,7 @@ function PostForm({
   );
 }
 
-export default function NewsManager({ posts }: { posts: NewsPost[] }) {
+export default function NewsManager({ posts, canDelete }: { posts: NewsPost[]; canDelete: boolean }) {
   const editor = useInlineEditor();
   const { pending: isPending, error, creating, editingId } = editor;
 
@@ -265,13 +265,15 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
                   >
                     Edit
                   </button>
-                  <button
-                    onClick={() => handleDelete(post.id, post.title)}
-                    disabled={isPending}
-                    className="px-3 py-1 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 disabled:opacity-50"
-                  >
-                    Delete
-                  </button>
+                  {canDelete && (
+                    <button
+                      onClick={() => handleDelete(post.id, post.title)}
+                      disabled={isPending}
+                      className="px-3 py-1 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 disabled:opacity-50"
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </div>
             )

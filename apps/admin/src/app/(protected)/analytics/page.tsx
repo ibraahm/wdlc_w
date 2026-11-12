@@ -1,8 +1,8 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, StatCard } from '@/components/page';
+import { ErrorBox, StatCard, AccessDenied } from '@/components/page';
 import Link from 'next/link';
 import { apiGetAnalyticsSummary } from '@/features/analytics/api';
-import { analyticsPath } from '@/lib/routes';
+import { analyticsPath, canOpen, paths } from '@/lib/routes';
 
 const PORTAL_LABELS: Record<string, string> = {
   web: 'Public Website',
@@ -27,7 +27,8 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<{ days?: string }>;
 }) {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.analytics)) return <AccessDenied user={user} />;
 
   const { days: daysParam } = await searchParams;
   const days = RANGES.includes(Number(daysParam)) ? Number(daysParam) : 30;

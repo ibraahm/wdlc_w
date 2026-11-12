@@ -5,7 +5,8 @@ import { load, requireSession } from '@/lib/page';
 import { apiAgentProfile } from '@/features/dd/api';
 import { actionLabel } from '@/features/audit/labels';
 import { DOC_STATUS, stageBadge, stageLabel } from '@/features/dd/status';
-import { applicationPath, ddFilePath, paths } from '@/lib/routes';
+import { applicationPath, ddFilePath, paths, canOpen } from '@/lib/routes';
+import { AccessDenied } from '@/components/page';
 
 const dash = (text: string | null) => text ?? '-';
 
@@ -31,17 +32,19 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default async function AgentProfilePage({ params }: { params: { id: string } }) {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.agentProfile)) return <AccessDenied user={user} />;
   const { data: profile } = await load(() => apiAgentProfile(params.id));
   if (!profile) notFound();
 
   const { ddFile, application: app, users, training, timeline } = profile;
+  const canOpenDD = canOpen(user, paths.dd);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href={paths.dd} className="text-xs text-charcoal/50 hover:text-gold">← Due Diligence</Link>
+          {canOpenDD && <Link href={paths.dd} className="text-xs text-charcoal/50 hover:text-gold">← Due Diligence</Link>}
           <h1 className="admin-page-title mt-1">{ddFile.agentName}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
             {ddFile.branchCode && <span className="rounded bg-ivory px-2 py-0.5 font-mono text-xs text-navy">{ddFile.branchCode}</span>}
@@ -52,13 +55,15 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
             </span>
           </div>
         </div>
-        <Link href={ddFilePath(ddFile.id)} className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90">
-          Open DD file →
-        </Link>
+        {canOpenDD && (
+          <Link href={ddFilePath(ddFile.id)} className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90">
+            Open DD file →
+          </Link>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Business & contact" action={app ? <Link href={applicationPath(app.id)} className="text-xs text-gold hover:underline">Open application →</Link> : undefined}>
+        <Card title="Business & contact" action={app && canOpen(user, paths.applications) ? <Link href={applicationPath(app.id)} className="text-xs text-gold hover:underline">Open application →</Link> : undefined}>
           {app ? (
             <div className="divide-y divide-smoke/60">
               <Row label="Contact" value={`${app.firstName} ${app.lastName}`.trim()} />
@@ -80,7 +85,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           </div>
         </Card>
 
-        <Card title="Due-diligence documents" action={<Link href={ddFilePath(ddFile.id)} className="text-xs text-gold hover:underline">Manage</Link>}>
+        <Card title="Due-diligence documents" action={canOpenDD ? <Link href={ddFilePath(ddFile.id)} className="text-xs text-gold hover:underline">Manage</Link> : undefined}>
           <div className="mb-3 flex flex-wrap gap-2 text-xs">
             {Object.entries(ddFile.documentSummary).filter(([, n]) => n > 0).map(([k, n]) => (
               <span key={k} className={`rounded-full bg-ivory px-2 py-0.5 font-medium ${DOC_STATUS[k]?.text ?? ''}`}>{n} {k}</span>
@@ -103,7 +108,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           </div>
         </Card>
 
-        <Card title={`Portal users (${users.length})`} action={<Link href={paths.branches} className="text-xs text-gold hover:underline">Branches</Link>}>
+        <Card title={`Portal users (${users.length})`} action={canOpen(user, paths.branches) ? <Link href={paths.branches} className="text-xs text-gold hover:underline">Branches</Link> : undefined}>
           {users.length === 0 ? (
             <p className="text-sm text-charcoal/50">No portal accounts yet for this branch.</p>
           ) : (

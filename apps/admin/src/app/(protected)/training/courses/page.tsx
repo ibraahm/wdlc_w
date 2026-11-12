@@ -1,11 +1,13 @@
 import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListCourses } from '@/features/training/api';
 import CoursesManager from '@/features/training/CoursesManager';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function CoursesPage() {
   const { user } = await requireSession();
+  if (!canOpen(user, paths.trainingCourses)) return <AccessDenied user={user} />;
   const { data, error } = await load(apiListCourses);
 
   return (

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { fail, runAction, runActionWithResult, type ActionResult } from '@/lib/action';
 import { ADMIN_URL } from '@/lib/env';
-import { paths } from '@/lib/routes';
+import { landingPath, paths } from '@/lib/routes';
 import type { AuthResult } from '@/lib/session';
 import {
   setSessionCookies,
@@ -46,12 +46,14 @@ function beginStepUp(firstStep: () => Promise<MfaStepUp>): Promise<ActionResult<
 async function finishLogin(secondStep: (ticket: string) => Promise<AuthResult>): Promise<ActionResult> {
   const ticket = getMfaTicket();
   if (!ticket) return fail(SIGN_IN_AGAIN);
-  const result = await runAction(async () => {
-    await setSessionCookies(await secondStep(ticket));
+  const result = await runActionWithResult(async () => {
+    const session = await secondStep(ticket);
+    await setSessionCookies(session);
     await clearMfaTicket();
+    return landingPath(session.user);
   });
   if (!result.ok) return result;
-  redirect(paths.dashboard);
+  redirect(result.data);
 }
 
 export async function loginAction(formData: FormData) {

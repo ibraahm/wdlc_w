@@ -82,11 +82,14 @@ export default function SubmissionsInbox({
   rows,
   counts,
   currentUser,
+  canManage,
 }: {
   view: InboxView;
   rows: Row[];
   counts: Partial<Record<InboxView, number>>;
   currentUser?: string;
+  /** Reply, archive, restore and delete; status, assignee and notes are open to everyone who sees the inbox. */
+  canManage: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { picked, toggle: togglePick, setAll, clear: clearPicked, runBulk, pending: bulkPending } = useBulkSelection('submission');
@@ -135,7 +138,7 @@ export default function SubmissionsInbox({
           ))}
         </nav>
 
-        {(picked.size > 0 || dupIds.size > 0) && (
+        {canManage && (picked.size > 0 || dupIds.size > 0) && (
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 bg-gray-50 px-3 py-2 text-xs">
             {picked.size > 0 ? (
               <>
@@ -173,23 +176,27 @@ export default function SubmissionsInbox({
           </p>
         ) : (
           <>
-            <label className="flex items-center gap-2 border-b border-gray-100 px-3 py-1.5 text-xs text-gray-500">
-              <input type="checkbox" checked={allPicked} onChange={() => (allPicked ? clearPicked() : setAll(ids, true))} className="h-3.5 w-3.5" />
-              Select all
-            </label>
+            {canManage && (
+              <label className="flex items-center gap-2 border-b border-gray-100 px-3 py-1.5 text-xs text-gray-500">
+                <input type="checkbox" checked={allPicked} onChange={() => (allPicked ? clearPicked() : setAll(ids, true))} className="h-3.5 w-3.5" />
+                Select all
+              </label>
+            )}
             <ul className="max-h-[70vh] divide-y divide-gray-100 overflow-auto">
               {list.map(({ form, submission }) => {
                 const d = submission.data ?? {};
                 const active = submission.id === selected?.submission.id;
                 return (
                   <li key={submission.id} className={`flex items-start gap-2 px-3 py-2.5 ${active ? 'bg-navy/5' : 'hover:bg-gray-50'}`}>
-                    <input
-                      type="checkbox"
-                      checked={picked.has(submission.id)}
-                      onChange={() => togglePick(submission.id)}
-                      className="mt-1 h-3.5 w-3.5 shrink-0"
-                      aria-label="Select submission"
-                    />
+                    {canManage && (
+                      <input
+                        type="checkbox"
+                        checked={picked.has(submission.id)}
+                        onChange={() => togglePick(submission.id)}
+                        className="mt-1 h-3.5 w-3.5 shrink-0"
+                        aria-label="Select submission"
+                      />
+                    )}
                     <button onClick={() => setSelectedId(submission.id)} className="min-w-0 flex-1 text-left">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={`truncate text-sm ${active ? 'font-semibold text-navy' : 'font-medium text-gray-900'}`}>{heading(d, form.name)}</span>
@@ -216,6 +223,7 @@ export default function SubmissionsInbox({
           row={selected}
           archived={view === 'archived'}
           currentUser={currentUser}
+          canManage={canManage}
         />
       ) : (
         <p className="text-sm text-gray-400">Select a submission.</p>
@@ -224,14 +232,15 @@ export default function SubmissionsInbox({
   );
 }
 
-function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; currentUser?: string }) {
+function Detail({ row, archived, currentUser, canManage }: { row: Row; archived: boolean; currentUser?: string; canManage: boolean }) {
   const { form, submission } = row;
   const data = submission.data ?? {};
   const email = submitterEmail(data);
   const { run, pending, error } = useAction();
   const toast = useToast();
   const confirmDialog = useConfirm();
-  const [tab, setTab] = useState<'reply' | 'note'>('reply');
+  const tabs = canManage ? (['reply', 'note'] as const) : (['note'] as const);
+  const [tab, setTab] = useState<'reply' | 'note'>(tabs[0]);
   const [subject, setSubject] = useState(`Re: ${form.name} - World Direct Link`);
   const [replyBody, setReplyBody] = useState('');
   const [noteBody, setNoteBody] = useState('');
@@ -276,14 +285,16 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
           >
             {STATUSES.map((st) => <option key={st} value={st}>{SUBMISSION_STATUS[st]?.label}</option>)}
           </select>
-          <RowMenu
-            items={[
-              archived
-                ? { label: 'Restore from archive', onClick: () => act(() => unarchiveSubmissionAction(submission.id), 'Submission restored') }
-                : { label: 'Archive', onClick: archive },
-              { label: 'Delete permanently', onClick: remove, danger: true },
-            ]}
-          />
+          {canManage && (
+            <RowMenu
+              items={[
+                archived
+                  ? { label: 'Restore from archive', onClick: () => act(() => unarchiveSubmissionAction(submission.id), 'Submission restored') }
+                  : { label: 'Archive', onClick: archive },
+                { label: 'Delete permanently', onClick: remove, danger: true },
+              ]}
+            />
+          )}
         </div>
       </div>
 
@@ -335,7 +346,7 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
 
       <div className="border-t border-gray-100 pt-4">
         <div className="mb-3 flex items-center gap-4 text-sm">
-          {(['reply', 'note'] as const).map((t) => (
+          {tabs.map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`border-b-2 pb-1 font-semibold ${tab === t ? 'border-gold text-navy' : 'border-transparent text-gray-500 hover:text-navy'}`}>
               {t === 'reply' ? 'Email reply' : 'Internal note'}
             </button>

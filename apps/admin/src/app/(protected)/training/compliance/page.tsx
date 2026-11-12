@@ -1,11 +1,13 @@
 import { formatDate, formatDateTime } from '@/lib/format';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader, StatCard as Stat } from '@/components/page';
+import { ErrorBox, PageHeader, StatCard as Stat, AccessDenied } from '@/components/page';
 import { apiComplianceSummary, apiListCourses } from '@/features/training/api';
 import EvidenceExport from '@/features/training/EvidenceExport';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function CompliancePage() {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.trainingCompliance)) return <AccessDenied user={user} />;
   const { data, error } = await load(() => Promise.all([apiComplianceSummary(), apiListCourses()]));
   const [summary, courses] = data ?? [null, []];
   const fmtDate = (d: string | null) => formatDate(d) ?? '—';

@@ -1,10 +1,12 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListLocations } from '@/features/locations/api';
 import LocationsManager from '@/features/locations/LocationsManager';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function AgentsPage() {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.locations)) return <AccessDenied user={user} />;
   const { data, error } = await load(apiListLocations);
 
   return (

@@ -1,15 +1,13 @@
 import Link from 'next/link';
-import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox } from '@/components/page';
+import { ErrorBox, AccessDenied } from '@/components/page';
 import { apiGetCourseCertConfig, apiGetCourse } from '@/features/training/api';
 import CertificateDesigner from '@/features/training/CertificateDesigner';
-import { NoCertificateAccess } from '@/features/training/NoCertificateAccess';
-import { paths } from '@/lib/routes';
+import { paths, canOpen } from '@/lib/routes';
 
 export default async function CourseCertificatePage({ params }: { params: { id: string } }) {
   const { user } = await requireSession();
-  if (!can(user, 'editCertificates')) return <NoCertificateAccess />;
+  if (!canOpen(user, paths.trainingCertificate)) return <AccessDenied user={user} />;
   const [{ data: config, error }, { data: course }] = await Promise.all([
     load(() => apiGetCourseCertConfig(params.id)),
     load(() => apiGetCourse(params.id)),

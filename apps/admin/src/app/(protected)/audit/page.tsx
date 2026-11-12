@@ -1,17 +1,15 @@
-import { redirect } from 'next/navigation';
-import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiGetAuditLog } from '@/features/audit/api';
 import type { AuditFilters } from '@/features/audit/types';
 import AuditLogViewer from '@/features/audit/AuditLogViewer';
-import { paths } from '@/lib/routes';
+import { paths, canOpen } from '@/lib/routes';
 
 const PAGE_SIZE = 50;
 
 export default async function AuditPage({ searchParams }: { searchParams?: Record<string, string | undefined> }) {
   const { user } = await requireSession();
-  if (!can(user, 'viewAuditLog')) redirect(paths.dashboard);
+  if (!canOpen(user, paths.audit)) return <AccessDenied user={user} />;
 
   const filters: AuditFilters = {
     action: searchParams?.action ?? '',

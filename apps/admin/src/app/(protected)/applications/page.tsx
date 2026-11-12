@@ -1,11 +1,11 @@
 import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListApplications, apiListTellerApplications } from '@/features/applications/api';
 import ApplicationsManager from '@/features/applications/ApplicationsManager';
 import TellersManager from '@/features/applications/TellersManager';
 import ViewSwitch from '@/components/ViewSwitch';
-import { paths, readApplicationsQuery, tellerApplicationsPath, type ApplicationsQuery } from '@/lib/routes';
+import { paths, readApplicationsQuery, tellerApplicationsPath, type ApplicationsQuery, canOpen } from '@/lib/routes';
 
 const VIEWS = [
   { href: paths.applications, label: 'Agents' },
@@ -18,6 +18,7 @@ export default async function ApplicationsPage({
   searchParams?: ApplicationsQuery;
 }) {
   const { user } = await requireSession();
+  if (!canOpen(user, paths.applications)) return <AccessDenied user={user} />;
   // The backend only serves teller applications to these roles, so the others get no switch.
   const showTellers = can(user, 'viewTellerApplications');
   const query = readApplicationsQuery(searchParams);
@@ -32,7 +33,7 @@ export default async function ApplicationsPage({
           Staff applying to work at an existing location. Verify the branch code, complete the background check, then approve.
         </PageHeader>
         {switcher}
-        {items ? <TellersManager items={items} /> : <ErrorBox>{error}</ErrorBox>}
+        {items ? <TellersManager items={items} canDecide={can(user, 'decideTellerApplications')} /> : <ErrorBox>{error}</ErrorBox>}
       </div>
     );
   }
@@ -54,8 +55,8 @@ export default async function ApplicationsPage({
         <ApplicationsManager
           applications={data[0]}
           archivedApplications={data[1]}
-          canApprove={can(user, 'approveApplications')}
-          canManage={can(user, 'manageApplications')}
+          canApprove={can(user, 'decideApplications')}
+          canManage={can(user, 'editApplications')}
           canHardDelete={can(user, 'hardDeleteApplications')}
           initialExpandedId={query.expandedId}
           viewArchived={viewArchived}

@@ -40,9 +40,12 @@ function SummaryBadges({ file }: { file: DDFile }) {
 export default function DDFilesManager({
   initialFiles,
   dashboard,
+  canCreate,
 }: {
   initialFiles: DDFile[];
+  /** Absent for roles the summary endpoint refuses. */
   dashboard: DDDashboard | null;
+  canCreate: boolean;
 }) {
   const router = useRouter();
   const { run, pending: isPending, error, setError } = useAction();
@@ -159,13 +162,15 @@ export default function DDFilesManager({
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={() => setShowCreate((value) => !value)}
-              className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy-mid"
-            >
-              {showCreate ? 'Cancel' : 'New DD file'}
-            </button>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setShowCreate((value) => !value)}
+                className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy-mid"
+              >
+                {showCreate ? 'Cancel' : 'New DD file'}
+              </button>
+            )}
           </div>
         </div>
 

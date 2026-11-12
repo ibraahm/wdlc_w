@@ -1,6 +1,6 @@
 import { WEB_URL_FOR_BROWSER } from '@/lib/env';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, AccessDenied, ReadOnlyUnless } from '@/components/page';
 import { apiGetSettings } from '@/features/settings/api';
 import { settingJson } from '@/features/settings/codec';
 import { ANNOUNCEMENT_KEYS, MAX_ANNOUNCEMENTS } from '@wdlc/shared/public-site/settings';
@@ -9,9 +9,12 @@ import BrandFeatures from '@/features/settings/website/BrandFeatures';
 import SocialProfiles from '@/features/settings/website/SocialProfiles';
 import AnnouncementSettings from '@/features/settings/website/AnnouncementSettings';
 import type { AnnouncementConfig } from '@/features/settings/types';
+import { canOpen, paths } from '@/lib/routes';
+import { can } from '@/lib/permissions';
 
 export default async function WebsiteSettingsPage() {
-  await requireSession();
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.settings)) return <AccessDenied user={user} />;
   const { data, error } = await load(apiGetSettings);
   const settings = data ?? [];
 
@@ -31,10 +34,12 @@ export default async function WebsiteSettingsPage() {
         Maintenance mode, the Send Money widget, notices and social profiles for the public site.
       </PageHeader>
       <ErrorBox>{error}</ErrorBox>
-      <SiteFeatures settings={settings} siteUrl={WEB_URL_FOR_BROWSER} />
-      <AnnouncementSettings initial={announcements} />
-      <BrandFeatures settings={settings} />
-      <SocialProfiles settings={settings} />
+      <ReadOnlyUnless canEdit={can(user, 'editSettings')} className="space-y-6">
+        <SiteFeatures settings={settings} siteUrl={WEB_URL_FOR_BROWSER} />
+        <AnnouncementSettings initial={announcements} />
+        <BrandFeatures settings={settings} />
+        <SocialProfiles settings={settings} />
+      </ReadOnlyUnless>
     </div>
   );
 }
