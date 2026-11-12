@@ -6,15 +6,7 @@ import Link from 'next/link';
 import type { AgentBranch, BranchUser } from '@/features/branches/types';
 import { resendBranchUserSetupAction, verifyBranchUserAction, generateBranchUserPasswordAction } from '@/features/branches/actions';
 import { formatDate, formatDateOnly } from '@/lib/format';
-
-const STAGE_COLOR: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-700',
-  SUSPENDED: 'bg-amber-100 text-amber-700',
-};
-
-
-// Date-only fields (e.g. review-due dates) are stored at UTC midnight; format
-// them in UTC so they don't shift back a day in western timezones.
+import { stageBadge, stageLabel } from '@/features/dd/status';
 
 function UserChip({ u }: { u: BranchUser }) {
   const isPrincipal = u.role === 'PRINCIPAL';
@@ -125,7 +117,7 @@ function BranchCard({ b }: { b: AgentBranch }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-indigo-50 px-2 py-1 font-mono text-sm font-bold text-indigo-700 ring-1 ring-indigo-200">{b.branchCode}</span>
             <h2 className="text-lg font-semibold text-gray-900">{b.agentName}</h2>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STAGE_COLOR[b.stage] ?? 'bg-gray-100 text-gray-600'}`}>{b.stage}</span>
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${stageBadge(b.stage)}`}>{stageLabel(b.stage)}</span>
             {b.riskRating && <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">{b.riskRating} risk</span>}
             {!b.compliant && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">Docs incomplete</span>}
           </div>

@@ -15,84 +15,16 @@ import CopyName from './CopyName';
 import { ddFolderName } from '@/features/dd/dd-file-names';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX } from './dd-checklist';
 import { setDDBranchCodeAction, setDDRiskAction, recordDDReviewAction } from '@/features/dd/actions';
-import { ErrorBox } from '@/components/page';
+import { ErrorBox, StatCard } from '@/components/page';
 import { formatDate, formatDateOnly, formatDateTime } from '@/lib/format';
+import { riskBadge, stageBadge, stageLabel } from '@/features/dd/status';
+import { Detail, addressLine, choice, fullName, signatureLine, yesNo } from '@/features/applications/display';
 
-const STAGE_LABELS: Record<string, string> = {
-  APPLICATION: 'Application',
-  UNDER_REVIEW: 'Under Review',
-  DD_IN_PROGRESS: 'DD In Progress',
-  ACTIVE: 'Active',
-  SUSPENDED: 'Suspended',
-  TERMINATED: 'Terminated',
-  REJECTED: 'Rejected',
-};
-const STAGE_COLOR: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-800 border-green-200',
-  SUSPENDED: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  TERMINATED: 'bg-red-100 text-red-700 border-red-200',
-  REJECTED: 'bg-red-100 text-red-700 border-red-200',
-  APPLICATION: 'bg-blue-50 text-blue-700 border-blue-200',
-  UNDER_REVIEW: 'bg-blue-100 text-blue-800 border-blue-200',
-  DD_IN_PROGRESS: 'bg-purple-100 text-purple-800 border-purple-200',
-};
-const RISK_COLOR: Record<string, string> = {
-  LOW: 'bg-green-100 text-green-800 border-green-200',
-  MEDIUM: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  HIGH: 'bg-red-100 text-red-700 border-red-200',
-};
 const SECTIONS: { key: DDDocument['section']; title: string; description: string }[] = [
   { key: 'DOCUMENTATION', title: 'Business and principal documentation', description: 'Core records required before activation.' },
   { key: 'COMPLIANCE', title: 'Compliance documentation', description: 'Screening, training, AML acknowledgements, and volume evidence.' },
   { key: 'ONGOING', title: 'Ongoing due diligence', description: 'Recurring reviews and renewals after onboarding.' },
 ];
-
-function clean(value?: string | null) {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function ownerName(file: DDFile) {
-  const app = file.application;
-  return app ? `${app.firstName} ${app.lastName}`.trim() : null;
-}
-
-function addressLine(file: DDFile) {
-  const app = file.application;
-  if (!app) return null;
-  return [
-    app.businessStreet,
-    [app.businessCity, app.businessState, app.businessZip].filter(Boolean).join(', '),
-    app.businessCountry,
-  ].filter(Boolean).join(' - ');
-}
-
-function choice(value?: string | null, other?: string | null) {
-  return value === 'Other' ? other : value;
-}
-
-function yesNo(value?: boolean, detail?: string | null) {
-  if (!value) return 'No';
-  return detail ? `Yes - ${detail}` : 'Yes';
-}
-
-function signatureLine(file: DDFile) {
-  const app = file.application;
-  if (!app?.signatureName) return null;
-  return [app.signatureName, app.signatureTitle].filter(Boolean).join(' - ');
-}
-
-function Detail({ label, value, wide = false }: { label: string; value?: string | null; wide?: boolean }) {
-  const v = clean(value);
-  if (!v) return null;
-  return (
-    <div className={`rounded-lg border border-gray-200 bg-white px-3 py-2 ${wide ? 'md:col-span-2 xl:col-span-3' : ''}`}>
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-800 whitespace-pre-wrap">{v}</dd>
-    </div>
-  );
-}
-
-
 
 function buildActivationBlockers(file: DDFile) {
   const docs = file.documents ?? [];
@@ -191,18 +123,18 @@ export default function DDFileDetail({
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">{f.agentName}</h1>
-            <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${STAGE_COLOR[f.stage] ?? 'bg-gray-100 text-gray-600 border-gray-200'}`}>
-              {STAGE_LABELS[f.stage] ?? f.stage}
+            <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${stageBadge(f.stage)}`}>
+              {stageLabel(f.stage)}
             </span>
             <BranchCodeChip id={f.id} branchCode={f.branchCode ?? null} canEdit={canManageLifecycle} />
             {f.riskRating && (
-              <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${RISK_COLOR[f.riskRating]}`}>
+              <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${riskBadge(f.riskRating)}`}>
                 {f.riskRating} risk
               </span>
             )}
           </div>
           <p className="mt-1 text-sm text-gray-500">
-            Owner: {ownerName(f) ?? 'Not linked'}{addressLine(f) ? ` - ${addressLine(f)}` : ''}
+            Owner: {fullName(f.application) || 'Not linked'}{addressLine(f.application) ? ` - ${addressLine(f.application)}` : ''}
           </p>
         </div>
 
@@ -295,12 +227,12 @@ export default function DDFileDetail({
             </span>
           </summary>
           <dl className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            <Detail label="Owner / principal" value={ownerName(f)} />
+            <Detail label="Owner / principal" value={fullName(f.application)} />
             <Detail label="Business name" value={f.application.company} />
             <Detail label="Applicant type" value={f.application.applicantType === 'INDIVIDUAL' ? 'Individual' : 'Business'} />
             <Detail label="Email" value={f.application.email} />
             <Detail label="Phone" value={f.application.businessPhone} />
-            <Detail label="Business address" value={addressLine(f)} />
+            <Detail label="Business address" value={addressLine(f.application)} />
             <Detail label="Business type" value={choice(f.application.businessType, f.application.businessTypeOther)} />
             <Detail label="Products to offer" value={f.application.productsOffered} />
             <Detail label="How they found us" value={choice(f.application.howFound, f.application.howFoundOther)} />
@@ -310,7 +242,7 @@ export default function DDFileDetail({
             <Detail label="Preferred language" value={choice(f.application.preferredLanguage, f.application.preferredLanguageOther)} />
             <Detail label="Anticipated monthly volume (USD)" value={f.application.anticipatedDollarVolume || f.application.monthlyVolume} />
             <Detail label="Total locations" value={f.application.totalLocations} />
-            <Detail label="Electronic signature" value={signatureLine(f)} />
+            <Detail label="Electronic signature" value={signatureLine(f.application)} />
             <Detail label="Signature accepted" value={formatDateTime(f.application.signatureAcceptedAt)} />
             <Detail label="Signer IP" value={f.application.signatureIp} />
             <Detail label="Signer user agent" value={f.application.signatureUserAgent} wide />
@@ -320,9 +252,9 @@ export default function DDFileDetail({
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <SummaryCard label="Complete" value={summary.OK} tone="green" />
-        <SummaryCard label="Missing" value={summary.MISSING} tone="gray" />
-        <SummaryCard label="Expired / expiring" value={summary.EXPIRED + summary.EXPIRING} tone="red" />
+        <StatCard label="Complete" value={summary.OK} tone="green" />
+        <StatCard label="Missing" value={summary.MISSING} />
+        <StatCard label="Expired / expiring" value={summary.EXPIRED + summary.EXPIRING} tone="red" />
       </div>
 
       {f.criticalIssues && f.criticalIssues.length > 0 && (
@@ -543,20 +475,6 @@ function ChecklistSection({
         )}
       </div>
     </details>
-  );
-}
-
-function SummaryCard({ label, value, tone }: { label: string; value: number; tone: 'green' | 'gray' | 'red' }) {
-  const classes = {
-    green: 'border-green-200 bg-green-50 text-green-800',
-    gray: 'border-gray-200 bg-white text-gray-700',
-    red: 'border-red-200 bg-red-50 text-red-700',
-  }[tone];
-  return (
-    <div className={`rounded-xl border px-4 py-3 text-center ${classes}`}>
-      <p className="text-2xl font-bold">{value}</p>
-      <p className="text-xs">{label}</p>
-    </div>
   );
 }
 

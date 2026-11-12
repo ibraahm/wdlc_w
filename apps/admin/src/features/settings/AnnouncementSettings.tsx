@@ -4,20 +4,10 @@ import { useState } from 'react';
 import { readAsDataUrl } from '@/lib/image';
 import { useAction } from '@/lib/use-action';
 import { useSavedFlash } from '@/lib/use-saved-flash';
+import type { AnnouncementConfig } from '@/features/settings/types';
 import { saveSettingsAction } from '@/features/settings/actions';
 import { ANNOUNCEMENT_KEYS } from '@/features/settings/keys';
 import { inputCls } from '@/components/ui-admin';
-
-export type AnnouncementConfig = {
-  enabled: boolean;
-  placement: 'bar' | 'popup' | 'both';
-  variant: 'info' | 'warning' | 'alert';
-  title: string;
-  message: string;
-  imageUrl: string;
-  link: string;
-  linkLabel: string;
-};
 
 const DEFAULTS: AnnouncementConfig = {
   enabled: false,

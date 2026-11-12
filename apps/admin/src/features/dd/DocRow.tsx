@@ -8,16 +8,9 @@ import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX, DATE_MAX_YEAR } fro
 import CopyName from './CopyName';
 import { ddDocFileName } from '@/features/dd/dd-file-names';
 import { formatDateOnly } from '@/lib/format';
+import { DOC_STATUS } from '@/features/dd/status';
 
 // Readable status pill (dot + label) and a left-edge accent for fast scanning.
-const STATUS_META: Record<string, { label: string; dot: string; pill: string; accent: string }> = {
-  OK: { label: 'Complete', dot: 'bg-green-500', pill: 'bg-green-50 text-green-700 border-green-200', accent: 'border-l-green-400' },
-  EXPIRING: { label: 'Due soon', dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700 border-amber-200', accent: 'border-l-amber-400' },
-  EXPIRED: { label: 'Overdue', dot: 'bg-red-500', pill: 'bg-red-50 text-red-700 border-red-200', accent: 'border-l-red-500' },
-  MISSING: { label: 'Missing', dot: 'bg-gray-300', pill: 'bg-gray-50 text-gray-500 border-gray-200', accent: 'border-l-gray-200' },
-  NA: { label: 'N/A', dot: 'bg-gray-200', pill: 'bg-gray-50 text-gray-400 border-gray-200', accent: 'border-l-transparent' },
-};
-
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -91,7 +84,7 @@ export default function DocRow({
     onChange(() => updateDDDocumentAction(fileId, doc.code, { present: true, expiry: t }));
   }
 
-  const meta = STATUS_META[doc.status] ?? STATUS_META.MISSING;
+  const meta = DOC_STATUS[doc.status] ?? DOC_STATUS.MISSING;
 
   // The line under the date: what's due and when.
   function dueLine() {

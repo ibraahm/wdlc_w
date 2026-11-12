@@ -6,6 +6,7 @@ import type { RiskAssessment, RiskFactor } from '@/features/dd/types';
 import { loadRiskAssessmentsAction, createRiskAssessmentAction } from '@/features/dd/actions';
 import { ErrorBox } from '@/components/page';
 import { formatDate } from '@/lib/format';
+import { riskBadge } from '@/features/dd/status';
 
 // Mirrors backend RISK_FACTORS.
 const FACTORS: { key: string; label: string }[] = [
@@ -17,10 +18,6 @@ const FACTORS: { key: string; label: string }[] = [
   { key: 'ownership', label: 'Ownership / PEP exposure' },
   { key: 'history', label: 'Compliance history / adverse media' },
 ];
-const RATING_COLOR: Record<string, string> = {
-  LOW: 'bg-green-100 text-green-700', MEDIUM: 'bg-amber-100 text-amber-700', HIGH: 'bg-red-100 text-red-700',
-};
-
 export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId: string; canAssess: boolean }) {
   const [rows, setRows] = useState<RiskAssessment[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -49,7 +46,7 @@ export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId:
     <div className="rounded-xl border border-gray-200 bg-white p-4">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold text-gray-900">Risk assessment</h3>
-        {latest && <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${RATING_COLOR[latest.rating] ?? 'bg-gray-100'}`}>{latest.rating} · {latest.score}</span>}
+        {latest && <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${riskBadge(latest.rating)}`}>{latest.rating} · {latest.score}</span>}
       </div>
 
       {!loaded ? (
@@ -95,7 +92,7 @@ export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId:
               {rows.map((r) => (
                 <div key={r.id} className="flex items-center justify-between text-xs">
                   <span className="text-gray-500">{formatDate(r.createdAt)}{r.assessedBy ? ` · ${r.assessedBy}` : ''}</span>
-                  <span className={`rounded-full px-2 py-0.5 font-semibold ${RATING_COLOR[r.rating] ?? 'bg-gray-100'}`}>{r.rating} · {r.score}</span>
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ${riskBadge(r.rating)}`}>{r.rating} · {r.score}</span>
                 </div>
               ))}
             </div>

@@ -4,18 +4,9 @@ import { formatDate, formatDateOnly, timeAgo } from '@/lib/format';
 import { load, requireSession } from '@/lib/page';
 import { apiAgentProfile } from '@/features/dd/api';
 import { actionLabel } from '@/features/audit/labels';
+import { DOC_STATUS, stageBadge, stageLabel } from '@/features/dd/status';
 
 const dash = (text: string | null) => text ?? '-';
-
-const STAGE_STYLE: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-700',
-  SUSPENDED: 'bg-amber-100 text-amber-700',
-  TERMINATED: 'bg-red-100 text-red-700',
-  REJECTED: 'bg-red-100 text-red-700',
-};
-const DOC_STYLE: Record<string, string> = {
-  OK: 'text-green-700', EXPIRING: 'text-amber-700', EXPIRED: 'text-red-700', MISSING: 'text-red-700', NA: 'text-gray-400',
-};
 
 function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -53,7 +44,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           <h1 className="admin-page-title mt-1">{ddFile.agentName}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
             {ddFile.branchCode && <span className="rounded bg-ivory px-2 py-0.5 font-mono text-xs text-navy">{ddFile.branchCode}</span>}
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STAGE_STYLE[ddFile.stage] ?? 'bg-blue-100 text-blue-700'}`}>{ddFile.stage}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stageBadge(ddFile.stage)}`}>{stageLabel(ddFile.stage)}</span>
             {ddFile.riskRating && <span className="text-xs text-charcoal/60">Risk: {ddFile.riskRating}</span>}
             <span className={`text-xs font-medium ${ddFile.compliant ? 'text-green-700' : 'text-red-700'}`}>
               {ddFile.compliant ? '✓ Compliant' : '⚠ Action needed'}
@@ -91,14 +82,14 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
         <Card title="Due-diligence documents" action={<Link href={`/agent-dd/${ddFile.id}`} className="text-xs text-gold hover:underline">Manage</Link>}>
           <div className="mb-3 flex flex-wrap gap-2 text-xs">
             {Object.entries(ddFile.documentSummary).filter(([, n]) => n > 0).map(([k, n]) => (
-              <span key={k} className={`rounded-full bg-ivory px-2 py-0.5 font-medium ${DOC_STYLE[k] ?? ''}`}>{n} {k}</span>
+              <span key={k} className={`rounded-full bg-ivory px-2 py-0.5 font-medium ${DOC_STATUS[k]?.text ?? ''}`}>{n} {k}</span>
             ))}
           </div>
           <div className="max-h-64 overflow-auto divide-y divide-smoke/60">
             {ddFile.documents.map((d) => (
               <div key={d.code} className="flex items-center justify-between py-1.5 text-sm">
                 <span className="truncate pr-2 text-charcoal/70">{d.label}</span>
-                <span className={`shrink-0 text-xs font-semibold ${DOC_STYLE[d.status] ?? ''}`}>
+                <span className={`shrink-0 text-xs font-semibold ${DOC_STATUS[d.status]?.text ?? ''}`}>
                   {d.status}{d.expiry ? ` · ${formatDateOnly(d.expiry)}` : ''}
                 </span>
               </div>

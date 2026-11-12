@@ -7,48 +7,10 @@ import Link from 'next/link';
 import type { DDFile, DDDashboard } from '@/features/dd/types';
 import { createDDFileAction } from '@/features/dd/actions';
 import { EmptyState } from '@/components/ui-admin';
-import { ErrorBox } from '@/components/page';
+import { ErrorBox, StatCard } from '@/components/page';
 import { formatDateOnly, formatNumericDate } from '@/lib/format';
-
-const STAGES = ['APPLICATION', 'UNDER_REVIEW', 'DD_IN_PROGRESS', 'ACTIVE', 'SUSPENDED', 'TERMINATED', 'REJECTED'];
-
-function stageClasses(stage: string): string {
-  switch (stage) {
-    case 'ACTIVE': return 'bg-green-100 text-green-800 border-green-200';
-    case 'DD_IN_PROGRESS': return 'bg-blue-100 text-blue-800 border-blue-200';
-    case 'UNDER_REVIEW': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-    case 'SUSPENDED': return 'bg-orange-100 text-orange-800 border-orange-200';
-    case 'TERMINATED':
-    case 'REJECTED': return 'bg-red-100 text-red-800 border-red-200';
-    default: return 'bg-gray-100 text-gray-700 border-gray-200';
-  }
-}
-
-function riskClasses(r: string | null): string {
-  switch (r) {
-    case 'HIGH': return 'bg-red-100 text-red-800 border-red-200';
-    case 'MEDIUM': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-    case 'LOW': return 'bg-green-100 text-green-800 border-green-200';
-    default: return 'bg-gray-100 text-gray-500 border-gray-200';
-  }
-}
-
-function ownerName(f: DDFile) {
-  return f.application ? `${f.application.firstName} ${f.application.lastName}`.trim() : '';
-}
-
-function addressLine(f: DDFile) {
-  const app = f.application;
-  if (!app) return '';
-  return [
-    app.businessStreet,
-    [app.businessCity, app.businessState, app.businessZip].filter(Boolean).join(', '),
-    app.businessCountry,
-  ].filter(Boolean).join(' - ');
-}
-
-// Used for the review-due date, a date-only value stored at UTC midnight —
-// format in UTC so it doesn't shift back a day in western timezones.
+import { DD_STAGES, riskBadge, stageBadge, stageLabel } from '@/features/dd/status';
+import { addressLine, fullName } from '@/features/applications/display';
 
 function matchesQuery(file: DDFile, query: string) {
   if (!query) return true;
@@ -58,8 +20,8 @@ function matchesQuery(file: DDFile, query: string) {
     file.stage,
     file.riskRating,
     file.states,
-    ownerName(file),
-    addressLine(file),
+    fullName(file.application),
+    addressLine(file.application),
     file.application?.status,
   ].filter(Boolean).join(' ').toLowerCase().includes(query);
 }
@@ -116,7 +78,7 @@ export default function DDFilesManager({
 
   const stageCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: initialFiles.length };
-    for (const stage of STAGES) counts[stage] = 0;
+    for (const stage of DD_STAGES) counts[stage] = 0;
     for (const file of initialFiles) counts[file.stage] = (counts[file.stage] ?? 0) + 1;
     return counts;
   }, [initialFiles]);
@@ -154,10 +116,10 @@ export default function DDFilesManager({
     <div className="space-y-5">
       {dashboard && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Expired docs" value={dashboard.expired} tone="red" />
-          <Stat label="Expiring <=60d" value={dashboard.expiring} tone="yellow" />
-          <Stat label="Missing docs" value={dashboard.missing} tone="gray" />
-          <Stat label="Reviews due" value={dashboard.reviewsDue} tone="blue" />
+          <StatCard label="Expired docs" value={dashboard.expired} tone="red" />
+          <StatCard label="Expiring <=60d" value={dashboard.expiring} tone="yellow" />
+          <StatCard label="Missing docs" value={dashboard.missing} />
+          <StatCard label="Reviews due" value={dashboard.reviewsDue} tone="blue" />
         </div>
       )}
 
@@ -194,9 +156,9 @@ export default function DDFilesManager({
               className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               <option value="">All stages ({stageCounts.ALL})</option>
-              {STAGES.map((stage) => (
+              {DD_STAGES.map((stage) => (
                 <option key={stage} value={stage}>
-                  {stage.replace(/_/g, ' ')} ({stageCounts[stage] ?? 0})
+                  {stageLabel(stage)} ({stageCounts[stage] ?? 0})
                 </option>
               ))}
             </select>
@@ -282,11 +244,11 @@ export default function DDFilesManager({
                       </Link>
                       <Link href={`/agent-profile/${file.id}`} className="ml-2 text-xs text-gold hover:underline">360 view</Link>
                       <div className="mt-1 text-xs text-gray-500">
-                        {ownerName(file) ? `Owner: ${ownerName(file)}` : file.entityType}
+                        {fullName(file.application) ? `Owner: ${fullName(file.application)}` : file.entityType}
                         {file.states ? ` - ${file.states}` : ''}
                       </div>
-                      {addressLine(file) && (
-                        <div className="mt-1 max-w-md text-xs leading-5 text-gray-400">{addressLine(file)}</div>
+                      {addressLine(file.application) && (
+                        <div className="mt-1 max-w-md text-xs leading-5 text-gray-400">{addressLine(file.application)}</div>
                       )}
                     </td>
                     <td className="px-4 py-3 align-top text-xs">
@@ -304,12 +266,12 @@ export default function DDFilesManager({
                       )}
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${stageClasses(file.stage)}`}>
-                        {file.stage.replace(/_/g, ' ')}
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${stageBadge(file.stage)}`}>
+                        {stageLabel(file.stage)}
                       </span>
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${riskClasses(file.riskRating)}`}>
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${riskBadge(file.riskRating)}`}>
                         {file.riskRating ?? 'Not set'}
                       </span>
                     </td>
@@ -326,22 +288,6 @@ export default function DDFilesManager({
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function Stat({ label, value, tone }: { label: string; value: number; tone: 'red' | 'yellow' | 'gray' | 'blue' }) {
-  const tones = {
-    red: 'border-red-200 bg-red-50 text-red-700',
-    yellow: 'border-yellow-200 bg-yellow-50 text-yellow-700',
-    gray: 'border-gray-200 bg-white text-gray-700',
-    blue: 'border-blue-200 bg-blue-50 text-blue-700',
-  }[tone];
-
-  return (
-    <div className={`rounded-lg border px-4 py-3 shadow-sm ${tones}`}>
-      <div className="text-2xl font-bold">{value}</div>
-      <div className="mt-1 text-xs font-medium">{label}</div>
     </div>
   );
 }

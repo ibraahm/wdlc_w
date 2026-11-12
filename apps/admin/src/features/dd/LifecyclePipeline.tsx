@@ -4,18 +4,9 @@ import { useToastAction } from '@/lib/use-toast-action';
 import { setDDStageAction } from '@/features/dd/actions';
 import { useConfirm } from '@/components/ui/Feedback';
 import { formatDate } from '@/lib/format';
+import { stageLabel } from '@/features/dd/status';
 
 const PIPELINE = ['APPLICATION', 'UNDER_REVIEW', 'DD_IN_PROGRESS', 'ACTIVE'] as const;
-
-const LABEL: Record<string, string> = {
-  APPLICATION: 'Application',
-  UNDER_REVIEW: 'Under review',
-  DD_IN_PROGRESS: 'Due diligence',
-  ACTIVE: 'Active',
-  SUSPENDED: 'Suspended',
-  TERMINATED: 'Terminated',
-  REJECTED: 'Rejected',
-};
 
 type Intent = 'primary' | 'success' | 'warn' | 'danger' | 'neutral';
 type ActionDesc = { label: string; intent: Intent; gatedByBlockers?: boolean; confirm?: { title: string; message: string; confirmLabel?: string; danger?: boolean } };
@@ -41,7 +32,7 @@ function describe(target: string, from: string): ActionDesc {
     case 'APPLICATION':
       return { label: 'Move back to application', intent: 'neutral' };
     default:
-      return { label: LABEL[target] ?? target, intent: 'neutral' };
+      return { label: stageLabel(target), intent: 'neutral' };
   }
 }
 
@@ -80,7 +71,7 @@ export default function LifecyclePipeline({
   async function go(target: string, desc: ActionDesc) {
     if (desc.gatedByBlockers && blockers.length > 0) return;
     if (desc.confirm && !(await confirmDialog(desc.confirm))) return;
-    runWithToast(() => setDDStageAction(fileId, target), `Moved to ${LABEL[target] ?? target}`);
+    runWithToast(() => setDDStageAction(fileId, target), `Moved to ${stageLabel(target)}`);
   }
 
   const actions = allowedStages.map((t) => ({ target: t, desc: describe(t, stage) }));
@@ -114,7 +105,7 @@ export default function LifecyclePipeline({
                 >
                   {done && !current ? '✓' : i + 1}
                 </span>
-                <span className={`mt-1 text-[11px] font-medium ${current ? 'text-gray-900' : 'text-gray-400'}`}>{LABEL[s]}</span>
+                <span className={`mt-1 text-[11px] font-medium ${current ? 'text-gray-900' : 'text-gray-400'}`}>{stageLabel(s)}</span>
               </div>
               {i < PIPELINE.length - 1 && (
                 <div className={`mx-2 h-0.5 flex-1 rounded ${trackIndex > i && !dim ? 'bg-green-500' : 'bg-gray-200'}`} />

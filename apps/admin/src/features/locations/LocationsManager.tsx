@@ -12,7 +12,7 @@ import {
 } from '@/features/locations/actions';
 import { EmptyState } from '@/components/ui-admin';
 import { useConfirm } from '@/components/ui/Feedback';
-import { ErrorBox } from '@/components/page';
+import { ErrorBox, StatCard } from '@/components/page';
 
 const EMPTY_FORM: LocationInput = {
   businessName: '',
@@ -137,15 +137,6 @@ function LocationForm({
   );
 }
 
-function LocationStat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm">
-      <div className="text-2xl font-bold text-gray-900">{value}</div>
-      <div className="mt-1 text-xs font-medium text-gray-500">{label}</div>
-    </div>
-  );
-}
-
 function locationText(location: AdminLocation) {
   return [
     location.businessName,
@@ -244,10 +235,10 @@ export default function AgentsManager({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <LocationStat label="Total locations" value={locations.length} />
-        <LocationStat label="Active on map" value={activeCount} />
-        <LocationStat label="Hidden" value={hiddenCount} />
-        <LocationStat label="Geocoded" value={geocodedCount} />
+        <StatCard label="Total locations" value={locations.length} />
+        <StatCard label="Active on map" value={activeCount} />
+        <StatCard label="Hidden" value={hiddenCount} />
+        <StatCard label="Geocoded" value={geocodedCount} />
       </div>
 
       <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">

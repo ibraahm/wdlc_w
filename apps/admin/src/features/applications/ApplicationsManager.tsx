@@ -13,6 +13,7 @@ import { Button, EmptyState, inputCls } from '@/components/ui-admin';
 import RowMenu from '@/components/RowMenu';
 import { ErrorBox } from '@/components/page';
 import { formatDateTime } from '@/lib/format';
+import { Detail, addressLine, businessName, choice, fullName, signatureLine, yesNo } from '@/features/applications/display';
 
 const US_STATES = [
   'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
@@ -49,37 +50,6 @@ function statusClasses(status: string): string {
   }
 }
 
-function fullName(a: AgentApplication) {
-  return `${a.firstName} ${a.lastName}`.trim();
-}
-
-function businessName(a: AgentApplication) {
-  return a.company?.trim() || fullName(a);
-}
-
-function addressLine(a: AgentApplication) {
-  return [
-    a.businessStreet,
-    [a.businessCity, a.businessState, a.businessZip].filter(Boolean).join(', '),
-    a.businessCountry,
-  ].filter(Boolean).join(' - ');
-}
-
-function choice(value?: string | null, other?: string | null) {
-  return value === 'Other' ? other : value;
-}
-
-function yesNo(value: boolean, detail?: string | null) {
-  if (!value) return 'No';
-  return detail ? `Yes - ${detail}` : 'Yes';
-}
-
-
-function signatureLine(a: AgentApplication) {
-  if (!a.signatureName) return null;
-  return [a.signatureName, a.signatureTitle].filter(Boolean).join(' - ');
-}
-
 function completeness(a: AgentApplication) {
   const required = [
     a.firstName,
@@ -108,17 +78,6 @@ function reviewFlags(a: AgentApplication) {
   if (Number.isFinite(locations) && locations > 1) flags.push(`${locations} locations`);
   if (a.applicantType !== 'INDIVIDUAL' && !a.company?.trim()) flags.push('Company missing');
   return flags;
-}
-
-function Detail({ label, value }: { label: string; value?: string | null }) {
-  const clean = typeof value === 'string' ? value.trim() : value;
-  if (!clean) return null;
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-800 whitespace-pre-wrap">{clean}</dd>
-    </div>
-  );
 }
 
 // Volume & locations: shows the stored value, or the current default marked

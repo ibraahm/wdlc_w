@@ -5,7 +5,8 @@ import { apiGetSettings } from '@/features/settings/api';
 import { settingJson } from '@/features/settings/codec';
 import { ANNOUNCEMENT_KEYS } from '@/features/settings/keys';
 import { SiteFeatures, BrandFeatures, SocialProfiles } from '@/features/settings/SettingsManager';
-import AnnouncementSettings, { type AnnouncementConfig } from '@/features/settings/AnnouncementSettings';
+import AnnouncementSettings from '@/features/settings/AnnouncementSettings';
+import type { AnnouncementConfig } from '@/features/settings/types';
 
 const MAX_ANNOUNCEMENTS = 3;
 
