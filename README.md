@@ -49,7 +49,9 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
 - **The admin** calls the API server-side (server components, server actions, middleware). It
   covers navigation, news, the agent and partner network, agent applications and
   due-diligence files, branches and users, requests, form submissions, training courses and
-  reports, visitor analytics, the audit log, and site settings including maintenance mode. After a publish it asks the website to revalidate its cache.
+  reports, visitor analytics, the audit log, and site settings including maintenance mode.
+  A saved site setting or network-map change asks the website to refresh at once; news,
+  menus, pages and agent locations appear when the website's own cache expires (1-2 minutes).
 - **The agent portal** was retired and its app removed from this repo. The API still serves
   its `/api/portal/*` routes; portal welcome and setup emails are sent only when
   `AGENT_PORTAL_ENABLED=true`.
@@ -59,7 +61,8 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
 Admin and agent tokens are separate systems on the same API, told apart by a `portal` claim
 and signed with different secrets (`ADMIN_JWT_SECRET`, `AGENT_JWT_SECRET`).
 
-- **Admin** - roles `SUPER_ADMIN`, `COMPLIANCE_OFFICER`, `MANAGER`, `EDITOR`. No sign-up;
+- **Admin** - roles `SUPER_ADMIN`, `COMPLIANCE_OFFICER`, `MANAGER`, `EDITOR`,
+  `REGIONAL_OFFICER`, `AUDITOR`. No sign-up;
   admins are created by a `SUPER_ADMIN`. Cookies `aat` (access) and `art` (refresh), refreshed
   by the admin app's middleware.
 - **Agent** - accounts are issued when an application is approved; there is no sign-up.

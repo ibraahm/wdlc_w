@@ -97,8 +97,9 @@ Three values must stay identical across files; the generator takes care of it, a
 edit has to: `REVALIDATE_SECRET` (web and admin), `ANALYTICS_INGEST_KEY` (all three), and
 the admin Google client ID (section 9).
 
-After changing an env file, restart with `pm2 restart ecosystem.config.js`.
-`NEXT_PUBLIC_*` values are compiled into the app, so rebuild first:
+After changing an env file, restart with `pm2 restart ecosystem.config.js`; every
+variable without the `NEXT_PUBLIC_` prefix (including `API_URL`) is read when the app
+starts. `NEXT_PUBLIC_*` values are compiled into the app, so rebuild first:
 `npm run build --workspace apps/web` (or `apps/admin`).
 
 ## 5. PM2
@@ -162,7 +163,8 @@ server {
 
 Open only ports 80 and 443 in the firewall.
 
-If the site is behind Cloudflare, see `TRUST_CF_HEADERS` in `apps/web/.env.example`. If
+If the site is behind Cloudflare, see `TRUST_CF_HEADERS` in `apps/web/.env.example` and
+`apps/admin/.env.example` (set it in both apps). If
 requests pass through more than one proxy, see `TRUST_PROXY` in `backend/.env.example`.
 
 ## 7. Deploying new code

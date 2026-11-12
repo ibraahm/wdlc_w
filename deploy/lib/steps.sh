@@ -57,7 +57,7 @@ wdlc_smoke_test() {
     return 0
   fi
 
-  entry="dist/main.js"; [ -f backend/dist/main.js ] || entry="dist/src/main.js"
+  entry="dist/main.js"   # the same entry ecosystem.config.js starts
   [ -f "backend/$entry" ] || { echo "No backend build found under backend/dist - the build step failed." >&2; return 1; }
 
   log="$(mktemp)"
