@@ -25,7 +25,6 @@ export type CmsPage = {
   description?: string;
   seoTitle?: string;
   seoDescription?: string;
-  blocks: unknown[];
   status: string;
 };
 

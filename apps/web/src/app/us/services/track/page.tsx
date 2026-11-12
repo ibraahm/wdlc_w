@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import {
   PageHero,
@@ -21,7 +21,7 @@ export const generateMetadata = () =>
 // to get an update - it must not present a lookup form that does nothing.
 export default async function TrackPage() {
   return (
-    <CmsPage route={routes.track}>
+    <>
       <PageHero eyebrow="Services" title="Check on Your Transfer" />
 
       <Section>
@@ -67,6 +67,6 @@ export default async function TrackPage() {
         <ButtonPrimary href={routes.contact.path}>Contact Us</ButtonPrimary>
         <ButtonPrimary href={routes.report.path}>Report a Problem</ButtonPrimary>
       </CtaBand>
-    </CmsPage>
+    </>
   );
 }

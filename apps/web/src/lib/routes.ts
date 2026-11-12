@@ -24,7 +24,7 @@ export const SITE_ROOT = '/';
 
 export type SiteRoute = {
   path: string;
-  /** Slug of the CMS page that can override this page's metadata and content. */
+  /** Slug of the CMS page whose SEO title and description override this page's metadata. */
   cmsSlug?: string;
   /**
    * ISO date (YYYY-MM-DD) the policy text on this page took effect. This is the

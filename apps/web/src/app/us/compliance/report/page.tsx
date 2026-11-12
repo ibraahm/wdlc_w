@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, FactTable, Steps } from '@/components/ui';
 import ContactForm from '@/components/ContactForm';
@@ -16,7 +16,7 @@ export const generateMetadata = () =>
 
 export default async function ReportPage() {
   return (
-    <CmsPage route={routes.report}>
+    <>
       <PageHero
         eyebrow="Compliance"
         title="Report Fraud or File a Complaint"
@@ -140,6 +140,6 @@ export default async function ReportPage() {
           <a href={routes.licenses.path} className="font-semibold underline">worlddirectlink.com/licenses</a>.
         </Callout>
       </Section>
-    </CmsPage>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { company } from '@/lib/company';
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonPrimary } from '@/components/ui';
 import Link from 'next/link';
@@ -54,7 +54,7 @@ const faqs = [
 
 export default async function HelpPage() {
   return (
-    <CmsPage route={routes.help}>
+    <>
       <PageHero
         eyebrow="News & Support"
         title="Help Center"
@@ -108,6 +108,6 @@ export default async function HelpPage() {
           Report or File a Complaint
         </Link>
       </CtaBand>
-    </CmsPage>
+    </>
   );
 }

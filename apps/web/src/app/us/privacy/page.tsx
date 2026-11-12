@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/company';
@@ -11,7 +11,7 @@ export const generateMetadata = () =>
 
 export default async function PrivacyPage() {
   return (
-    <CmsPage route={routes.privacy}>
+    <>
       <PageHero title="Privacy Policy" />
 
       <Section>
@@ -67,6 +67,6 @@ export default async function PrivacyPage() {
           </Prose>
         </div>
       </Section>
-    </CmsPage>
+    </>
   );
 }

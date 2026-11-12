@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, SectionHeading, FactTable, ButtonPrimary, CtaBand } from '@/components/ui';
@@ -15,7 +15,7 @@ export const generateMetadata = () =>
 export default async function AboutPage() {
 
   return (
-    <CmsPage route={routes.about}>
+    <>
       <PageHero
         eyebrow="About Us"
         title="About World Direct Link"
@@ -157,6 +157,6 @@ export default async function AboutPage() {
           Send Money
         </Link>
       </CtaBand>
-    </CmsPage>
+    </>
   );
 }

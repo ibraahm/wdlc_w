@@ -1,5 +1,5 @@
 import { formatPublishedDate } from '@/lib/format';
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes, newsPostPath } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section } from '@/components/ui';
@@ -131,7 +131,7 @@ export default async function NewsroomPage({ searchParams }: { searchParams?: { 
   const [featured, ...rest] = posts;
 
   return (
-    <CmsPage route={routes.news}>
+    <>
       <PageHero
         eyebrow="Newsroom"
         title="News & Updates"
@@ -179,6 +179,6 @@ export default async function NewsroomPage({ searchParams }: { searchParams?: { 
           </div>
         )}
       </Section>
-    </CmsPage>
+    </>
   );
 }

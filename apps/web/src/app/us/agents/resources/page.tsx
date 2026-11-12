@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary, Checklist } from '@/components/ui';
 import { company } from '@/lib/company';
@@ -11,7 +11,7 @@ export const generateMetadata = () =>
 
 export default async function AgentResourcesPage() {
   return (
-    <CmsPage route={routes.agentResources}>
+    <>
       <PageHero eyebrow="Agents & Partners" title="Agent Resources" />
 
       <Section>
@@ -88,6 +88,6 @@ export default async function AgentResourcesPage() {
           </a>
         </Callout>
       </Section>
-    </CmsPage>
+    </>
   );
 }

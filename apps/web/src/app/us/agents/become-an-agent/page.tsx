@@ -1,5 +1,5 @@
 import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { Section, PageHero, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
@@ -19,7 +19,7 @@ export default async function BecomeAnAgentPage() {
   const draftTimeoutMinutes = await getCmsSetting<number>(APPLICATION_KEYS.draftTimeoutMinutes, DEFAULT_DRAFT_TIMEOUT_MINUTES);
 
   return (
-    <CmsPage route={routes.becomeAgent}>
+    <>
       <PageHero
         eyebrow="Agents & Partners"
         title="Become a World Direct Link Agent"
@@ -101,6 +101,6 @@ export default async function BecomeAnAgentPage() {
 
         </div>
       </Section>
-    </CmsPage>
+    </>
   );
 }

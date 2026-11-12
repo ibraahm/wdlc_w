@@ -1,6 +1,6 @@
 import { formatDate } from '@/lib/format';
 import JsonLd from '@/components/JsonLd';
-import { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes, SITE_URL } from '@/lib/routes';
 import { stateSlug } from '@/lib/us-states';
 import { PageHero, Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';

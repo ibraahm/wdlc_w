@@ -74,7 +74,7 @@ const config = {
       scriptSrc: freshdesk,
       fontSrc: freshdesk,
       // Map tiles for the agent locator.
-      connectSrc: ['https://*.basemaps.cartocdn.com', 'https://*.tile.openstreetmap.org', ...freshdesk],
+      connectSrc: ['https://*.tile.openstreetmap.org', ...freshdesk],
       // The embedded Google Maps HQ map.
       frameSrc: ['https://www.google.com', 'https://maps.google.com', ...freshdesk],
     }),

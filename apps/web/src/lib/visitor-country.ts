@@ -2,14 +2,6 @@
 
 import { useEffect, useState } from 'react';
 
-// Our key markets get their own content; everyone else is grouped as US
-// (senders, where we operate) or global.
-export type Market = 'US' | 'SO' | 'KE' | 'GLOBAL';
-
-export function marketFor(country: string | null): Market {
-  return country === 'US' || country === 'SO' || country === 'KE' ? country : 'GLOBAL';
-}
-
 const KEY = 'wdl.visitorCountry';
 let pending: Promise<string | null> | null = null;
 

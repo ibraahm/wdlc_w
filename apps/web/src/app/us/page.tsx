@@ -1,5 +1,5 @@
 import JsonLd from '@/components/JsonLd';
-import { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes, corridorPath } from '@/lib/routes';
 import Link from 'next/link';
 import {

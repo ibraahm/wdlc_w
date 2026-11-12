@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import {
   PageHero,
@@ -44,7 +44,7 @@ export const generateMetadata = () =>
 
 export default async function ServicesPage() {
   return (
-    <CmsPage route={routes.services}>
+    <>
       <PageHero
         eyebrow="Services"
         title="Our Services"
@@ -106,6 +106,6 @@ export default async function ServicesPage() {
       <CtaBand heading="Find an agent to get started">
         <ButtonPrimary href={routes.findAgent.path}>Find an Agent</ButtonPrimary>
       </CtaBand>
-    </CmsPage>
+    </>
   );
 }

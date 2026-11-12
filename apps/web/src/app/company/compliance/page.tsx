@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Checklist, Callout, Card, EffectiveDate } from '@/components/ui';
 
@@ -10,7 +10,7 @@ export const generateMetadata = () =>
 
 export default async function CompliancePage() {
   return (
-    <CmsPage route={routes.compliance}>
+    <>
       <PageHero
         eyebrow="Compliance"
         title="Compliance & Anti-Money Laundering"
@@ -68,6 +68,6 @@ export default async function CompliancePage() {
           </Card>
         </div>
       </Section>
-    </CmsPage>
+    </>
   );
 }

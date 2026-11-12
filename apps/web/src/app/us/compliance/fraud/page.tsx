@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
 
@@ -10,7 +10,7 @@ export const generateMetadata = () =>
 
 export default async function FraudPage() {
   return (
-    <CmsPage route={routes.fraud}>
+    <>
       <PageHero
         eyebrow="Compliance"
         title="Protect Yourself from Fraud"
@@ -77,6 +77,6 @@ export default async function FraudPage() {
           Contact Us
         </a>
       </CtaBand>
-    </CmsPage>
+    </>
   );
 }

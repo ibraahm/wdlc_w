@@ -1,4 +1,4 @@
-import CmsPage, { pageMetadata } from '@/components/CmsPage';
+import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading } from '@/components/ui';
 
@@ -18,7 +18,7 @@ const resources = [
 
 export default async function ResourcesPage() {
   return (
-    <CmsPage route={routes.complianceResources}>
+    <>
       <PageHero
         eyebrow="Compliance"
         title="Compliance Resources"
@@ -48,6 +48,6 @@ export default async function ResourcesPage() {
           })}
         </div>
       </Section>
-    </CmsPage>
+    </>
   );
 }
