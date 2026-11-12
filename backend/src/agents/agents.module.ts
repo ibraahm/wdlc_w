@@ -3,7 +3,10 @@ import { AgentsService } from './agents.service';
 import { GeocodeService } from './geocode.service';
 import { LocationsService } from './locations.service';
 import { ApplicationsService } from './applications.service';
-import { DDService } from './dd.service';
+import { DdFilesService } from './dd-files.service';
+import { DdDocumentsService } from './dd-documents.service';
+import { DdSignaturesService } from './dd-signatures.service';
+import { DdPortalUsersService } from './dd-portal-users.service';
 import { DDCronService } from './dd-cron.service';
 import { AgentsPublicController } from './agents-public.controller';
 import { AgentsAdminController } from './agents-admin.controller';
@@ -28,7 +31,18 @@ import { AgentAccountsModule } from '../agent-accounts/agent-accounts.module';
     TellersPublicController,
     TellersAdminController,
   ],
-  providers: [AgentsService, GeocodeService, LocationsService, ApplicationsService, DDService, DDCronService, TellersService],
-  exports: [DDService],
+  providers: [
+    AgentsService,
+    GeocodeService,
+    LocationsService,
+    ApplicationsService,
+    DdFilesService,
+    DdDocumentsService,
+    DdSignaturesService,
+    DdPortalUsersService,
+    DDCronService,
+    TellersService,
+  ],
+  exports: [DdDocumentsService],
 })
 export class AgentsModule {}

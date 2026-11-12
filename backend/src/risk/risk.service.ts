@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
-import { DDService } from '../agents/dd.service';
+import { DdDocumentsService } from '../agents/dd-documents.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { displayName } from '../common/text.util';
 import { CreateRiskDto } from './dto/risk.dto';
@@ -20,7 +20,7 @@ export class RiskService {
     private prisma: PrismaService,
     private audit: AuditService,
     private regional: RegionalService,
-    private dd: DDService,
+    private ddDocuments: DdDocumentsService,
   ) {}
 
   private async fileInScope(ddFileId: string, admin: ActingAdmin) {
@@ -68,7 +68,7 @@ export class RiskService {
       },
     });
 
-    await this.dd.applyRiskRating(ddFileId, rating, admin.id);
+    await this.ddDocuments.applyRiskRating(ddFileId, rating, admin.id);
 
     this.audit.log({
       action: 'agent.dd.risk_assessment', adminId: admin.id, entity: 'AgentDDFile', entityId: ddFileId,

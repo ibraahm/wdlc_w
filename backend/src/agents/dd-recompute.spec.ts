@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
-import { DDService } from './dd.service';
+import { DdDocumentsService } from './dd-documents.service';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-06-15T12:00:00Z');
@@ -33,15 +33,15 @@ async function setup(docs: Doc[], files: { id: string; riskRating: string | null
       return ops.map((op) => op());
     },
   };
-  const moduleRef = await Test.createTestingModule({ providers: [DDService, { provide: PrismaService, useValue: prisma }] })
+  const moduleRef = await Test.createTestingModule({ providers: [DdDocumentsService, { provide: PrismaService, useValue: prisma }] })
     .useMocker(() => ({}))
     .compile();
-  const service = moduleRef.get(DDService);
+  const service = moduleRef.get(DdDocumentsService);
   const statuses = () => Object.fromEntries(docs.map((d) => [d.id, d.status]));
   return { service, docs, statuses, batchSizes };
 }
 
-describe('DDService.recomputeAllStatuses', () => {
+describe('DdDocumentsService.recomputeAllStatuses', () => {
   beforeAll(() => {
     jest.useFakeTimers().setSystemTime(NOW);
   });

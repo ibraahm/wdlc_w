@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { DDService } from './dd.service';
+import { DdFilesService } from './dd-files.service';
 import {
   APPLICATION_STATUS,
   APPLICATION_STATUSES,
@@ -36,7 +36,7 @@ export class ApplicationsService {
   constructor(
     private prisma: PrismaService,
     private audit: AuditService,
-    private dd: DDService,
+    private ddFiles: DdFilesService,
     private mail: MailService,
     private regional: RegionalService,
     private brand: BrandAssets,
@@ -413,7 +413,7 @@ export class ApplicationsService {
 
     // On approval, open the agent's DD file so onboarding can begin (idempotent).
     if (status === APPLICATION_STATUS.APPROVED) {
-      await this.dd.ensureFileForApplication(id, adminId);
+      await this.ddFiles.ensureFileForApplication(id, adminId);
     }
     return updated;
   }

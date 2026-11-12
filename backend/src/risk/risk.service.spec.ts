@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { AuditEntry, AuditService } from '../audit/audit.service';
-import { DDService } from '../agents/dd.service';
+import { DdDocumentsService } from '../agents/dd-documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegionScope } from '../regional/region-scope';
 import { RegionalService } from '../regional/regional.service';
@@ -38,7 +38,7 @@ async function setup(riskRating: string | null) {
   const moduleRef = await Test.createTestingModule({
     providers: [
       RiskService,
-      DDService,
+      DdDocumentsService,
       { provide: PrismaService, useValue: prisma },
       { provide: AuditService, useValue: { log: (entry: AuditEntry) => void audited.push(entry) } },
       { provide: RegionalService, useValue: { scopeFor: async () => RegionScope.unrestricted() } },

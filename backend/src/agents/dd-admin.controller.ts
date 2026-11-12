@@ -1,6 +1,9 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { DDService } from './dd.service';
+import { DdFilesService } from './dd-files.service';
+import { DdDocumentsService } from './dd-documents.service';
+import { DdSignaturesService } from './dd-signatures.service';
+import { DdPortalUsersService } from './dd-portal-users.service';
 import {
   CreateDDFileDto,
   UpdateDocumentDto,
@@ -19,63 +22,68 @@ import { displayName } from '../common/text.util';
 @AdminAccess(OPERATIONS)
 @Controller('admin/agent-dd')
 export class DDAdminController {
-  constructor(private dd: DDService) {}
+  constructor(
+    private files: DdFilesService,
+    private documents: DdDocumentsService,
+    private signatures: DdSignaturesService,
+    private portalUsers: DdPortalUsersService,
+  ) {}
 
   @Roles(FIELD)
   @Get()
   list(@CurrentUser() user: AdminAuthUser, @Query('stage') stage?: string) {
-    return this.dd.list(stage, user);
+    return this.files.list(stage, user);
   }
 
   @Get('dashboard')
   dashboard() {
-    return this.dd.attentionDashboard();
+    return this.files.attentionDashboard();
   }
 
   @Get('branches')
   branches() {
-    return this.dd.listActiveBranches();
+    return this.files.listActiveBranches();
   }
 
   @Roles(FIELD)
   @Get(':id')
   get(@Param('id') id: string, @CurrentUser() user: AdminAuthUser) {
-    return this.dd.get(id, user);
+    return this.files.get(id, user);
   }
 
   @Roles(FIELD)
   @Get(':id/pdf')
   async exportPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
     const by = displayName(user) || user.id;
-    const { pdf, filename } = await this.dd.exportFilePdf(id, by, user);
+    const { pdf, filename } = await this.files.exportFilePdf(id, by, user);
     sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
   @Roles(FIELD)
   @Get(':id/application.pdf')
   async exportApplicationPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
-    const { pdf, filename } = await this.dd.exportApplicationPdf(id, user);
+    const { pdf, filename } = await this.files.exportApplicationPdf(id, user);
     sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
   @Post('users/:userId/resend-setup')
   resendSetup(@Param('userId') userId: string, @CurrentUser('id') adminId: string) {
-    return this.dd.resendPortalSetup(userId, adminId);
+    return this.portalUsers.resendPortalSetup(userId, adminId);
   }
 
   @Post('users/:userId/verify')
   verifyUser(@Param('userId') userId: string, @CurrentUser('id') adminId: string) {
-    return this.dd.verifyPortalUser(userId, adminId);
+    return this.portalUsers.verifyPortalUser(userId, adminId);
   }
 
   @Post('users/:userId/generate-password')
   generatePassword(@Param('userId') userId: string, @CurrentUser('id') adminId: string) {
-    return this.dd.generatePortalPassword(userId, adminId);
+    return this.portalUsers.generatePortalPassword(userId, adminId);
   }
 
   @Post()
   create(@Body() dto: CreateDDFileDto, @CurrentUser('id') adminId: string) {
-    return this.dd.createFile(dto, adminId);
+    return this.files.createFile(dto, adminId);
   }
 
   @Patch(':id/documents/:code')
@@ -85,45 +93,45 @@ export class DDAdminController {
     @Body() dto: UpdateDocumentDto,
     @CurrentUser('id') adminId: string,
   ) {
-    return this.dd.updateDocument(id, code, dto, adminId);
+    return this.documents.updateDocument(id, code, dto, adminId);
   }
 
   @Roles(COMPLIANCE)
-@Patch(':id/branch-code')
+  @Patch(':id/branch-code')
   setBranchCode(@Param('id') id: string, @Body() dto: SetBranchCodeDto, @CurrentUser('id') adminId: string) {
-    return this.dd.setBranchCode(id, dto.branchCode, adminId);
+    return this.files.setBranchCode(id, dto.branchCode, adminId);
   }
 
   @Roles(COMPLIANCE)
   @Patch(':id/stage')
   setStage(@Param('id') id: string, @Body() dto: SetStageDto, @CurrentUser('id') adminId: string) {
-    return this.dd.setStage(id, dto, adminId);
+    return this.files.setStage(id, dto, adminId);
   }
 
   @Roles(COMPLIANCE)
   @Patch(':id/risk')
   setRisk(@Param('id') id: string, @Body() dto: SetRiskDto, @CurrentUser('id') adminId: string) {
-    return this.dd.setRisk(id, dto, adminId);
+    return this.documents.setRisk(id, dto, adminId);
   }
 
   @Roles(COMPLIANCE)
   @Patch(':id/review')
   recordReview(@Param('id') id: string, @Body() dto: RecordReviewDto, @CurrentUser('id') adminId: string) {
-    return this.dd.recordReview(id, dto, adminId);
+    return this.files.recordReview(id, dto, adminId);
   }
 
   @Post(':id/signatures')
   addSignature(@Param('id') id: string, @Body() dto: AddSignatureDocDto) {
-    return this.dd.addSignatureDoc(id, dto);
+    return this.signatures.addSignatureDoc(id, dto);
   }
 
   @Patch('signatures/:sigId')
   updateSignature(@Param('sigId') sigId: string, @Body() dto: UpdateSignatureDocDto) {
-    return this.dd.updateSignatureDoc(sigId, dto);
+    return this.signatures.updateSignatureDoc(sigId, dto);
   }
 
   @Delete('signatures/:sigId')
   deleteSignature(@Param('sigId') sigId: string) {
-    return this.dd.deleteSignatureDoc(sigId);
+    return this.signatures.deleteSignatureDoc(sigId);
   }
 }

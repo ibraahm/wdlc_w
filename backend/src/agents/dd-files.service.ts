@@ -1,25 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
 import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 import { RegionalService } from '../regional/regional.service';
 import { DD_CATALOG, DD_DOC_STATUS, DD_STAGE, DDStage, allowedNextStages, docPolicy } from './dd-catalog';
-import { assertPlausibleDate, computeDocStatus, currentDocStatus, effectiveDueDate, summarizeDocStatuses } from './dd-status.util';
+import { assertPlausibleDate, currentDocStatus, effectiveDueDate, summarizeDocStatuses } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
-import { safeHttpUrl } from '../common/sanitize';
-import {
-  CreateDDFileDto,
-  UpdateDocumentDto,
-  SetStageDto,
-  SetRiskDto,
-  RecordReviewDto,
-  AddSignatureDocDto,
-  UpdateSignatureDocDto,
-  SIGNATURE_DOC_STATUS,
-} from './dto/dd.dto';
+import { CreateDDFileDto, SetStageDto, RecordReviewDto } from './dto/dd.dto';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { displayName, slug } from '../common/text.util';
 import { BrandAssets } from '../common/brand-assets.service';
@@ -92,19 +81,18 @@ const APPLICATION_LIST_SELECT = {
 } as const;
 
 /**
- * Owns the agent due-diligence lifecycle: creating a DD file (optionally from an
- * approved application), seeding the 19-item catalog, tracking each document's
- * presence/expiry/status/Dropbox pointer, risk rating, lifecycle stage, and the
- * periodic-review cycle. Every mutation is written to the audit log.
+ * The due-diligence file itself: opening one (optionally from an approved
+ * application) with the catalog seeded, reading and exporting it, and moving it
+ * through its lifecycle - branch code, stage, and the periodic review. Every
+ * mutation is written to the audit log.
  */
 @Injectable()
-export class DDService {
+export class DdFilesService {
   constructor(
     private prisma: PrismaService,
     private audit: AuditService,
     private accounts: AgentAccountsService,
     private regional: RegionalService,
-    private config: AppConfig,
     private brand: BrandAssets,
   ) {}
 
@@ -282,56 +270,6 @@ export class DDService {
     });
   }
 
-  /**
-   * Re-issue a portal account-setup link to a branch user who hasn't completed
-   * setup (e.g. never signed in, or the original link expired). Generates a
-   * fresh single-use setup token and re-sends the welcome email.
-   */
-  async resendPortalSetup(userId: string, adminId: string) {
-    if (!this.config.agentPortalEnabled) {
-      throw new BadRequestException('The agent portal is retired, so there is no setup email to send.');
-    }
-    const user = await this.prisma.agentUser.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException('Portal user not found');
-    if (!user.branchCode) throw new BadRequestException('User is not assigned to a branch');
-
-    try {
-      await this.accounts.resendSetupLink(user, user.branchCode);
-    } catch (err) {
-      throw new BadRequestException(`Could not send email: ${(err as Error).message}`);
-    }
-    this.audit.log({ action: 'agent.portal.resend_setup', adminId, entity: 'AgentUser', entityId: userId, after: { email: user.email } });
-    return { ok: true };
-  }
-
-  /** Manually mark a branch user's email verified and the account active. */
-  async verifyPortalUser(userId: string, adminId: string) {
-    const user = await this.prisma.agentUser.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException('Portal user not found');
-    await this.accounts.verifyAndActivate(userId);
-    this.audit.log({ action: 'agent.portal.verify_activate', adminId, entity: 'AgentUser', entityId: userId, after: { email: user.email } });
-    return { ok: true };
-  }
-
-  /**
-   * Set a portal user's password to the standard branch-based credential
-   * (<BRANCHCODE>@2026WDLC) and activate the account, so an admin can hand a
-   * working login to an agent or teller. Returns the plaintext exactly once so
-   * it can be shared; it is never written to the audit log.
-   */
-  async generatePortalPassword(userId: string, adminId: string) {
-    const user = await this.prisma.agentUser.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException('Portal user not found');
-    if (!user.branchCode) throw new BadRequestException('User is not assigned to a branch');
-
-    const password = await this.accounts.setHandoverPassword(userId, user.branchCode);
-    this.audit.log({
-      action: 'agent.portal.password_generated', adminId, entity: 'AgentUser', entityId: userId,
-      after: { email: user.email, role: user.role, branchCode: user.branchCode },
-    });
-    return { ok: true, email: user.email, password };
-  }
-
   /** The file as a given admin may see it; a regional officer only within their office. */
   async get(id: string, admin: ActingAdmin) {
     const [file, scope] = await Promise.all([this.detail(id), this.regional.scopeFor(admin)]);
@@ -376,53 +314,6 @@ export class DDService {
       readyForActivation: blockers.length === 0,
     };
     return { ...file, documents, criticalIssues, lifecycle };
-  }
-
-  // Manual document-signature tracking (sent / signed, by hand). It is
-  // operational record-keeping, so these three are deliberately not audited.
-  async addSignatureDoc(ddFileId: string, dto: AddSignatureDocDto) {
-    const file = await this.prisma.agentDDFile.findUnique({ where: { id: ddFileId }, select: { id: true } });
-    if (!file) throw new NotFoundException('DD file not found');
-    const label = (dto.label || '').trim();
-    if (!label) throw new BadRequestException('A document name is required.');
-    const row = await this.prisma.dDSignatureDoc.create({
-      data: { ddFileId, label, method: dto.method?.trim() || null },
-    });
-    return row;
-  }
-
-  async updateSignatureDoc(id: string, dto: UpdateSignatureDocDto) {
-    const existing = await this.prisma.dDSignatureDoc.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Tracking row not found');
-
-    const status = dto.status ?? existing.status;
-    // Stamp sent/signed dates from the status transition unless explicitly given.
-    let sentAt = dto.sentAt !== undefined ? (dto.sentAt ? new Date(dto.sentAt) : null) : existing.sentAt;
-    let signedAt = dto.signedAt !== undefined ? (dto.signedAt ? new Date(dto.signedAt) : null) : existing.signedAt;
-    if (dto.status) {
-      if ((status === SIGNATURE_DOC_STATUS.SENT || status === SIGNATURE_DOC_STATUS.SIGNED) && !sentAt) sentAt = new Date();
-      if (status === SIGNATURE_DOC_STATUS.SIGNED && !signedAt) signedAt = new Date();
-    }
-
-    const updated = await this.prisma.dDSignatureDoc.update({
-      where: { id },
-      data: {
-        label: dto.label?.trim() || existing.label,
-        status,
-        method: dto.method !== undefined ? (dto.method?.trim() || null) : existing.method,
-        sentAt,
-        signedAt,
-        notes: dto.notes !== undefined ? (dto.notes?.trim() || null) : existing.notes,
-      },
-    });
-    return updated;
-  }
-
-  async deleteSignatureDoc(id: string) {
-    const existing = await this.prisma.dDSignatureDoc.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Tracking row not found');
-    await this.prisma.dDSignatureDoc.delete({ where: { id } });
-    return { ok: true };
   }
 
   // Professional one-page PDF of the agent's application form (no IP / user-agent).
@@ -487,123 +378,6 @@ export class DDService {
       }),
     ]);
     return { expiring, expired, missing, reviewsDue };
-  }
-
-  async updateDocument(fileId: string, code: string, dto: UpdateDocumentDto, adminId: string) {
-    const doc = await this.prisma.agentDocument.findUnique({
-      where: { ddFileId_code: { ddFileId: fileId, code } },
-    });
-    if (!doc) throw new NotFoundException('Document not found');
-
-    const ddFile = await this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } });
-    const { dateBasis, recheckMonths } = docPolicy(code, ddFile?.riskRating);
-    const applicable = doc.status !== DD_DOC_STATUS.NA;
-
-    const present = dto.present ?? doc.present;
-    // A NONE-basis document never carries a date. For the rest the stored date
-    // is either an expiry or a received date.
-    let expiry =
-      dto.expiry === null ? null : dto.expiry !== undefined ? new Date(dto.expiry) : doc.expiry;
-    if (dateBasis === 'NONE') {
-      expiry = null;
-    } else if (dto.expiry) {
-      if (!expiry || isNaN(expiry.getTime())) throw new BadRequestException('Enter a valid date');
-      assertPlausibleDate(expiry, 'date');
-    }
-    const status = computeDocStatus({ present, applicable, dateBasis, recheckMonths, date: expiry });
-
-    // Evidence links are stored and later rendered as clickable hrefs in the
-    // admin UI, so only accept a real http(s) URL (empty clears the link).
-    let dropboxUrl = doc.dropboxUrl;
-    if (dto.dropboxUrl !== undefined) {
-      const trimmed = (dto.dropboxUrl ?? '').trim();
-      if (!trimmed) {
-        dropboxUrl = null;
-      } else {
-        const valid = safeHttpUrl(trimmed);
-        if (!valid) throw new BadRequestException('The evidence link must be a full http(s) URL (e.g. https://www.dropbox.com/…)');
-        dropboxUrl = valid;
-      }
-    }
-
-    const before = { present: doc.present, expiry: doc.expiry, status: doc.status, dropboxUrl: doc.dropboxUrl };
-    const updated = await this.prisma.agentDocument.update({
-      where: { ddFileId_code: { ddFileId: fileId, code } },
-      data: {
-        present,
-        expiry,
-        status,
-        notes: dto.notes ?? doc.notes,
-        dropboxUrl,
-      },
-    });
-    // Touch the parent so list ordering reflects activity.
-    await this.prisma.agentDDFile.update({ where: { id: fileId }, data: { updatedAt: new Date() } });
-
-    this.audit.log({
-      action: 'agent.dd.document.update',
-      adminId,
-      entity: 'AgentDocument',
-      entityId: updated.id,
-      before,
-      after: { present, expiry, status, dropboxUrl: updated.dropboxUrl },
-    });
-    return updated;
-  }
-
-  /**
-   * Recomputes statuses across ALL files (nightly job entry point). Only writes
-   * rows whose status actually changed; returns how many transitioned.
-   */
-  async recomputeAllStatuses(): Promise<{ scanned: number; changed: number }> {
-    const [docs, files] = await Promise.all([
-      this.prisma.agentDocument.findMany({
-        where: { status: { not: DD_DOC_STATUS.NA } },
-        select: { id: true, ddFileId: true, code: true, present: true, expiry: true, status: true },
-      }),
-      this.prisma.agentDDFile.findMany({ select: { id: true, riskRating: true } }),
-    ]);
-    const riskByFile = new Map(files.map((f) => [f.id, f.riskRating]));
-
-    const transitions = new Map<string, { from: string; to: string; ids: string[] }>();
-    for (const doc of docs) {
-      const status = currentDocStatus(doc, riskByFile.get(doc.ddFileId));
-      if (status === doc.status) continue;
-      const key = `${doc.status}>${status}`;
-      const group = transitions.get(key) ?? { from: doc.status, to: status, ids: [] };
-      group.ids.push(doc.id);
-      transitions.set(key, group);
-    }
-
-    // Guarding on the old status skips rows an admin changed mid-run. Chunked
-    // so a large backlog stays under Postgres's bind-parameter limit.
-    const CHUNK = 1000;
-    const updates = [...transitions.values()].flatMap(({ from, to, ids }) =>
-      Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) =>
-        this.prisma.agentDocument.updateMany({
-          where: { id: { in: ids.slice(i * CHUNK, (i + 1) * CHUNK) }, status: from },
-          data: { status: to },
-        }),
-      ),
-    );
-    const results = await this.prisma.$transaction(updates);
-    const changed = results.reduce((n, r) => n + r.count, 0);
-    return { scanned: docs.length, changed };
-  }
-
-  /** Recomputes one file's document statuses after its risk rating changed. */
-  private async recomputeStatuses(fileId: string): Promise<void> {
-    const [file, docs] = await Promise.all([
-      this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } }),
-      this.prisma.agentDocument.findMany({ where: { ddFileId: fileId } }),
-    ]);
-    for (const doc of docs) {
-      if (doc.status === DD_DOC_STATUS.NA) continue;
-      const status = currentDocStatus(doc, file?.riskRating);
-      if (status !== doc.status) {
-        await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
-      }
-    }
   }
 
   // The onboarding pipeline is strictly ordered: a file cannot reach a later
@@ -733,35 +507,6 @@ export class DDService {
     }
 
     return blockers;
-  }
-
-  /** An admin setting the rating by hand; recorded even when it re-states the current rating. */
-  setRisk(id: string, dto: SetRiskDto, adminId: string) {
-    return this.applyRiskRating(id, dto.riskRating, adminId, { auditWhenUnchanged: true });
-  }
-
-  /**
-   * The one way a file's risk rating is written. A changed rating is audited
-   * and, because risk-based recheck cadences (e.g. the onsite review) follow
-   * it, the file's document statuses are re-derived straight away.
-   */
-  async applyRiskRating(id: string, riskRating: string, adminId: string, { auditWhenUnchanged = false } = {}) {
-    const file = await this.prisma.agentDDFile.findUnique({ where: { id } });
-    if (!file) throw new NotFoundException('DD file not found');
-    const changed = file.riskRating !== riskRating;
-    const updated = await this.prisma.agentDDFile.update({ where: { id }, data: { riskRating } });
-    if (changed || auditWhenUnchanged) {
-      this.audit.log({
-        action: 'agent.dd.risk.change',
-        adminId,
-        entity: 'AgentDDFile',
-        entityId: id,
-        before: { riskRating: file.riskRating },
-        after: { riskRating },
-      });
-    }
-    if (changed) await this.recomputeStatuses(id);
-    return updated;
   }
 
   async recordReview(id: string, dto: RecordReviewDto, adminId: string) {
