@@ -15,6 +15,8 @@ import type { Request } from 'express';
 import { FormService } from './form.service';
 import { SubmitFormDto, SetSubmissionStatusDto, SubmissionNoteDto, SubmissionReplyDto } from './dto/form.dto';
 import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
+import { AppConfig } from '../config/app-config';
+import { SignerMetadataDiagnostics } from '../common/signer-metadata.diagnostics';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
@@ -29,6 +31,8 @@ export class FormController {
   constructor(
     private forms: FormService,
     private humanVerification: HumanVerificationService,
+    private config: AppConfig,
+    private signerDiagnostics: SignerMetadataDiagnostics,
   ) {}
 
   // ── Admin: submissions inbox ───────────────────────────────────────────────
@@ -88,7 +92,7 @@ export class FormController {
     // `recaptcha` is the form's legacy "verification required" flag in the CMS.
     const form = await this.forms.getPublic(slug) as { recaptcha?: boolean };
     const action = dto.verificationAction || 'form_submit';
-    if (process.env.NODE_ENV !== 'production') {
+    if (!this.config.isProd) {
       this.logger.log(
         `form submit received: slug=${slug} action=${action} humanTokenPresent=${!!dto.humanVerificationToken}`,
       );
@@ -101,12 +105,7 @@ export class FormController {
       }
     }
 
-    // TEMP DIAGNOSTIC (SIGNER_METADATA_DEBUG): confirm the IP/UA recorded for
-    // public form submissions. Metadata only — no form contents/tokens. Remove
-    // once the user-agent forwarding fix is verified.
-    if (process.env.SIGNER_METADATA_DEBUG === '1') {
-      this.logger.warn(`[signer-metadata] form submit slug=${slug}  ip=${req.ip}  ua=${JSON.stringify(req.headers['user-agent'])}`);
-    }
+    this.signerDiagnostics.log(`form submit slug=${slug}`, req);
 
     return this.forms.submit(slug, dto.data, {
       ip: req.ip,

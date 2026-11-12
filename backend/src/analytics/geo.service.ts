@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import * as maxmind from 'maxmind';
+import { AppConfig } from '../config/app-config';
 
 interface GeoResult {
   country: string | null; // ISO 3166-1 alpha-2
@@ -12,30 +14,29 @@ const EMPTY: GeoResult = { country: null, region: null, city: null };
 // available even when no CDN/edge geo header is present (e.g. plain nginx).
 //
 // Enabled by pointing GEOIP_DB_PATH at a GeoLite2-Country.mmdb (or City) file.
-// The `maxmind` package and the DB file are BOTH optional: if either is missing
-// the service simply returns nulls and the collector falls back to header-based
-// country. We load lazily and require() dynamically so the app builds and runs
-// fine without the dependency installed.
+// Without it (or if the file cannot be read) lookups return nulls and the
+// collector falls back to header-based country. The database is opened lazily,
+// on the first lookup.
 @Injectable()
 export class GeoService {
   private readonly logger = new Logger(GeoService.name);
+  constructor(private config: AppConfig) {}
+
   private readerPromise: Promise<{ get: (ip: string) => any } | null> | null = null;
 
   private load(): Promise<{ get: (ip: string) => any } | null> {
     if (this.readerPromise) return this.readerPromise;
     this.readerPromise = (async () => {
-      const dbPath = process.env.GEOIP_DB_PATH;
+      const dbPath = this.config.geoipDbPath;
       if (!dbPath) return null;
       try {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const maxmind = require('maxmind');
         const reader = await maxmind.open(dbPath);
         this.logger.log(`GeoIP database loaded from ${dbPath}`);
         return reader;
       } catch (err) {
         this.logger.warn(
           `GeoIP disabled: could not load '${dbPath}' (${(err as Error).message}). ` +
-            `Install 'maxmind' and provide a GeoLite2 .mmdb to enable offline country lookup.`,
+            `Provide a GeoLite2 .mmdb to enable offline country lookup.`,
         );
         return null;
       }

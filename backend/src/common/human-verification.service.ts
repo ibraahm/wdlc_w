@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AppConfig } from '../config/app-config';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 
 interface ChallengePayload {
@@ -34,7 +35,6 @@ const MAX_ATTEMPTS = 5;
 @Injectable()
 export class HumanVerificationService {
   private readonly logger = new Logger(HumanVerificationService.name);
-  private readonly ttlMs = Number(process.env.HUMAN_VERIFICATION_TTL_SECONDS ?? '600') * 1000;
 
   // Replay/brute-force guard: nonce -> { exp, attempts, consumed }.
   // In-memory by design - challenges are short-lived and single-instance
@@ -43,18 +43,7 @@ export class HumanVerificationService {
   private readonly seen = new Map<string, { exp: number; attempts: number; consumed: boolean }>();
   private lastSweep = 0;
 
-  private get secret(): string {
-    const secret =
-      process.env.HUMAN_VERIFICATION_SECRET ||
-      process.env.ADMIN_JWT_SECRET ||
-      process.env.AGENT_JWT_SECRET ||
-      process.env.JWT_SECRET;
-
-    if (!secret) {
-      throw new Error('HUMAN_VERIFICATION_SECRET or JWT secret must be configured');
-    }
-    return secret;
-  }
+  constructor(private config: AppConfig) {}
 
   createChallenge(context: string): ChallengeResult {
     // Easy for anyone: adding two numbers from 1 to 9. Harder sums don't stop
@@ -69,7 +58,7 @@ export class HumanVerificationService {
       left,
       right,
       iat: now,
-      exp: now + this.ttlMs,
+      exp: now + this.config.humanVerificationTtlMs,
       nonce: randomBytes(12).toString('hex'),
     };
 
@@ -77,7 +66,7 @@ export class HumanVerificationService {
     const signature = this.sign(encoded);
     const question = `What is ${left} + ${right}?`;
 
-    if (process.env.NODE_ENV !== 'production') {
+    if (!this.config.isProd) {
       this.logger.log(`human verification challenge created: context=${context} expiresAt=${new Date(payload.exp).toISOString()}`);
     }
 
@@ -168,7 +157,7 @@ export class HumanVerificationService {
   }
 
   private sign(encodedPayload: string): string {
-    return createHmac('sha256', this.secret).update(encodedPayload).digest('base64url');
+    return createHmac('sha256', this.config.humanVerificationSecret).update(encodedPayload).digest('base64url');
   }
 
   private signatureMatches(encodedPayload: string, signature: string): boolean {

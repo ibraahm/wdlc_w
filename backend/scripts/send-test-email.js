@@ -3,6 +3,8 @@
  * Standalone SMTP test - proves a real email leaves the server.
  *   node backend/scripts/send-test-email.js recipient@example.com
  * Reads SMTP_* from backend/.env and sends a test message. No DB, no Nest.
+ * Keeps its own copy of the transport options (src/config/app-config.ts,
+ * src/common/mail.service.ts) so it runs without a build.
  */
 'use strict';
 const fs = require('fs');

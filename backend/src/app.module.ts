@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { ScheduleModule } from '@nestjs/schedule';
-import { envValidationSchema } from './config/env.validation';
+import { AppConfigModule } from './config/app-config.module';
+import { AppConfig } from './config/app-config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 
@@ -25,41 +25,36 @@ import { SystemModule } from './system/system.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      validationSchema: envValidationSchema,
-      validationOptions: { abortEarly: false },
-    }),
+    AppConfigModule,
 
     // Cron scheduling (nightly DD status recompute).
     ScheduleModule.forRoot(),
 
     // Structured JSON logging in prod; pretty-printed in dev. Redacts secrets
     // and PII so tokens/passwords never reach the logs.
-    LoggerModule.forRoot({
-      pinoHttp: {
-        level: process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
-        transport:
-          process.env.NODE_ENV === 'production'
-            ? undefined
-            : { target: 'pino-pretty', options: { singleLine: true } },
-        redact: {
-          paths: [
-            'req.headers.authorization',
-            'req.headers.cookie',
-            'req.body.password',
-            'req.body.newPassword',
-            'req.body.currentPassword',
-            'req.body.refreshToken',
-            'req.body.humanVerificationToken',
-            'req.body.humanVerificationAnswer',
-            'res.headers["set-cookie"]',
-          ],
-          remove: true,
+    LoggerModule.forRootAsync({
+      inject: [AppConfig],
+      useFactory: (config: AppConfig) => ({
+        pinoHttp: {
+          level: config.logLevel,
+          transport: config.isProd ? undefined : { target: 'pino-pretty', options: { singleLine: true } },
+          redact: {
+            paths: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'req.body.password',
+              'req.body.newPassword',
+              'req.body.currentPassword',
+              'req.body.refreshToken',
+              'req.body.humanVerificationToken',
+              'req.body.humanVerificationAnswer',
+              'res.headers["set-cookie"]',
+            ],
+            remove: true,
+          },
+          autoLogging: true,
         },
-        // Avoid logging full request bodies by default; keep the access log lean.
-        autoLogging: true,
-      },
+      }),
     }),
 
     // Global rate limiting: 100 req / 60s per IP.

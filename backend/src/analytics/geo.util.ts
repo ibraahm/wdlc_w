@@ -1,17 +1,11 @@
 import { createHash } from 'crypto';
 
 // Headers, in priority order, that a CDN / edge sets with the visitor's country
-// (ISO 3166-1 alpha-2). Cloudflare uses CF-IPCountry. The override env lets an
-// operator point at whatever their proxy actually sets. We NEVER guess a country
+// (ISO 3166-1 alpha-2). Cloudflare uses CF-IPCountry. GEO_COUNTRY_HEADER lets an
+// operator put whatever their proxy actually sets first. We NEVER guess a country
 // from anything other than a trusted edge header, so when none is present the
 // country is recorded as null rather than fabricated.
-const COUNTRY_HEADERS = [
-  process.env.GEO_COUNTRY_HEADER?.toLowerCase(),
-  'cf-ipcountry',
-  'x-vercel-ip-country',
-  'x-geo-country',
-  'x-country-code',
-].filter(Boolean) as string[];
+const COUNTRY_HEADERS = ['cf-ipcountry', 'x-vercel-ip-country', 'x-geo-country', 'x-country-code'];
 
 const REGION_HEADERS = ['cf-region', 'x-vercel-ip-country-region', 'x-geo-region'];
 const CITY_HEADERS = ['cf-ipcity', 'x-vercel-ip-city', 'x-geo-city'];
@@ -27,8 +21,8 @@ function firstHeader(headers: Headers, names: string[]): string | null {
   return null;
 }
 
-export function countryFromHeaders(headers: Headers): string | null {
-  const c = firstHeader(headers, COUNTRY_HEADERS);
+export function countryFromHeaders(headers: Headers, preferredHeader?: string): string | null {
+  const c = firstHeader(headers, preferredHeader ? [preferredHeader, ...COUNTRY_HEADERS] : COUNTRY_HEADERS);
   if (!c) return null;
   const code = c.toUpperCase();
   // Cloudflare emits "XX" (unknown) and "T1" (Tor); treat as unknown.
@@ -47,11 +41,9 @@ export function cityFromHeaders(headers: Headers): string | null {
 // Salted SHA-256 of the client IP. Lets us count coarse unique visitors without
 // ever storing (or being able to recover) the raw address. The salt is
 // per-deployment so hashes are not comparable across environments.
-const IP_SALT = process.env.ANALYTICS_IP_SALT || process.env.JWT_SECRET || 'wdlc-analytics';
-
-export function hashIp(ip: string | undefined | null): string | null {
+export function hashIp(ip: string | undefined | null, salt: string): string | null {
   if (!ip) return null;
-  return createHash('sha256').update(`${IP_SALT}:${ip}`).digest('hex').slice(0, 32);
+  return createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 32);
 }
 
 // Drop any query string / fragment so we never persist tokens or PII that may

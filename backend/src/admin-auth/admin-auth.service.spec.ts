@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { UnauthorizedException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { AppConfig } from '../config/app-config';
 import * as bcrypt from 'bcrypt';
 jest.mock('bcrypt', () => ({
   compare: jest.fn(),
@@ -38,7 +39,6 @@ describe('AdminAuthService', () => {
   };
 
   beforeEach(async () => {
-    process.env.ADMIN_JWT_SECRET = 'test-secret';
     prisma = {
       adminUser: {
         findUnique: jest.fn(),
@@ -70,6 +70,7 @@ describe('AdminAuthService', () => {
         { provide: AuditService, useValue: audit },
         { provide: MailService, useValue: mail },
         { provide: RefreshTokenService, useValue: tokens },
+        { provide: AppConfig, useValue: new AppConfig({ ADMIN_JWT_SECRET: 'test-secret' }) },
       ],
     }).compile();
 

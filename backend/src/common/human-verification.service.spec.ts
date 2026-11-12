@@ -1,3 +1,4 @@
+import { AppConfig } from '../config/app-config';
 import { HumanVerificationService } from './human-verification.service';
 
 describe('HumanVerificationService', () => {
@@ -5,11 +6,10 @@ describe('HumanVerificationService', () => {
   let now = 1_800_000_000_000;
   let svc: HumanVerificationService;
 
-  beforeAll(() => { process.env.HUMAN_VERIFICATION_SECRET = 'test-secret'; });
   beforeEach(() => {
     now = 1_800_000_000_000;
     Date.now = () => now;
-    svc = new HumanVerificationService();
+    svc = new HumanVerificationService(new AppConfig({ HUMAN_VERIFICATION_SECRET: 'test-secret' }));
   });
   afterAll(() => { Date.now = realNow; });
 

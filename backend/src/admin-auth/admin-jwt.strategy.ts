@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppConfig } from '../config/app-config';
 import { AdminRole } from '../auth/admin-roles';
 import { AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { ADMIN_JWT_STRATEGY } from '../auth/guards/jwt-auth.guards';
@@ -16,13 +17,11 @@ interface AdminJwtPayload {
 
 @Injectable()
 export class AdminJwtStrategy extends PassportStrategy(Strategy, ADMIN_JWT_STRATEGY) {
-  constructor(private prisma: PrismaService) {
-    const secret = process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
-    if (!secret) throw new Error('ADMIN_JWT_SECRET (or JWT_SECRET) env var is required');
+  constructor(private prisma: PrismaService, config: AppConfig) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: secret,
+      secretOrKey: config.adminJwtSecret,
       issuer: JWT_ISSUER,
       audience: JWT_AUDIENCE_ADMIN,
     });

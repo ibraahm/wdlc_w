@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppConfig } from '../config/app-config';
 
 const isSet = (v?: string) => !!(v && v.trim());
 
@@ -9,37 +10,36 @@ const isSet = (v?: string) => !!(v && v.trim());
 // as-is so admins can verify deployment without server access.
 @Injectable()
 export class SystemService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private config: AppConfig) {}
 
   async status() {
-    let dbOk = false;
-    try {
-      await this.prisma.$queryRaw`SELECT 1`;
-      dbOk = true;
-    } catch {
-      dbOk = false;
-    }
+    const c = this.config;
+    const dbOk = await this.prisma.isReachable();
 
-    const smtp = isSet(process.env.SMTP_HOST) && isSet(process.env.SMTP_USER) && isSet(process.env.SMTP_PASS);
-    const sendgrid = isSet(process.env.SENDGRID_API_KEY);
+    // The report calls SMTP configured only with credentials, although the
+    // mailer itself uses SMTP whenever a host is set.
+    const smtp = isSet(c.smtp?.host) && isSet(c.smtp?.user) && isSet(c.smtp?.pass);
+    const sendgrid = isSet(c.sendgridApiKey);
     const emailProvider = smtp ? 'SMTP' : sendgrid ? 'SendGrid' : 'None';
 
-    const adminSecret = isSet(process.env.ADMIN_JWT_SECRET) || isSet(process.env.JWT_SECRET);
-    const hvSecret = isSet(process.env.HUMAN_VERIFICATION_SECRET);
-    const googleAdmin = isSet(process.env.ADMIN_GOOGLE_CLIENT_ID) || isSet(process.env.GOOGLE_CLIENT_ID);
-    const signerDebug = isSet(process.env.SIGNER_METADATA_DEBUG);
+    const adminSecret = isSet(c.adminJwtSecretIfSet);
+    const hvSecret = isSet(c.humanVerificationOwnSecret);
+    const googleAdmin = isSet(c.adminGoogleClientId);
+    const signerDebug = c.signerMetadataDebug;
+    const geoip = isSet(c.geoipDbPath);
+    const ingestKey = isSet(c.analyticsIngestKey);
 
     type State = 'ok' | 'warn' | 'off' | 'info';
     const item = (label: string, state: State, value: string, hint?: string) => ({ label, state, value, hint });
 
     return {
       generatedAt: new Date().toISOString(),
-      environment: process.env.NODE_ENV || 'development',
+      environment: c.nodeEnv,
       groups: [
         {
           title: 'Core',
           items: [
-            item('Environment', process.env.NODE_ENV === 'production' ? 'ok' : 'warn', process.env.NODE_ENV || 'development'),
+            item('Environment', c.isProd ? 'ok' : 'warn', c.nodeEnv),
             item('Database', dbOk ? 'ok' : 'off', dbOk ? 'Connected' : 'Unreachable'),
             item('Admin JWT secret', adminSecret ? 'ok' : 'off', adminSecret ? 'Set' : 'Missing'),
             item('Human-verification secret', hvSecret ? 'ok' : 'warn', hvSecret ? 'Set' : 'Using fallback', hvSecret ? undefined : 'Set HUMAN_VERIFICATION_SECRET for production.'),
@@ -49,7 +49,7 @@ export class SystemService {
           title: 'Email',
           items: [
             item('Provider', emailProvider === 'None' ? 'off' : 'ok', emailProvider, emailProvider === 'None' ? 'No SMTP or SendGrid configured — emails are logged to console only.' : undefined),
-            item('From address', 'info', process.env.SMTP_FROM_EMAIL || process.env.SENDGRID_FROM_EMAIL || '—'),
+            item('From address', 'info', c.mailFromEmail || '—'),
           ],
         },
         {
@@ -61,16 +61,16 @@ export class SystemService {
         {
           title: 'URLs & notifications',
           items: [
-            item('Admin base URL', 'info', process.env.ADMIN_BASE_URL || '—'),
-            item('CORS origins', 'info', process.env.CORS_ORIGIN || '—'),
-            item('Application notify email', 'info', process.env.AGENT_APPLICATION_NOTIFY_EMAIL || process.env.APPLICATION_NOTIFY_EMAIL || '—'),
+            item('Admin base URL', 'info', c.adminBaseUrl || '—'),
+            item('CORS origins', 'info', c.corsOrigin || '—'),
+            item('Application notify email', 'info', c.applicationNotifyEmail || '—'),
           ],
         },
         {
           title: 'Analytics & geo',
           items: [
-            item('GeoIP database', isSet(process.env.GEOIP_DB_PATH) ? 'ok' : 'warn', isSet(process.env.GEOIP_DB_PATH) ? 'Configured' : 'CDN headers only'),
-            item('Analytics ingest key', isSet(process.env.ANALYTICS_INGEST_KEY) ? 'ok' : 'warn', isSet(process.env.ANALYTICS_INGEST_KEY) ? 'Set' : 'Open'),
+            item('GeoIP database', geoip ? 'ok' : 'warn', geoip ? 'Configured' : 'CDN headers only'),
+            item('Analytics ingest key', ingestKey ? 'ok' : 'warn', ingestKey ? 'Set' : 'Open'),
           ],
         },
         {

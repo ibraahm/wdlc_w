@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as sgMail from '@sendgrid/mail';
 import nodemailer, { type Transporter } from 'nodemailer';
+import { AppConfig } from '../config/app-config';
 
 type MailAttachment = {
   filename: string;
@@ -8,71 +9,45 @@ type MailAttachment = {
   contentType: string;
 };
 
-function hasSmtpConfig() {
-  return !!process.env.SMTP_HOST;
-}
-
-function hasSendGridConfig() {
-  return !!process.env.SENDGRID_API_KEY;
-}
-
-function boolEnv(value: string | undefined, fallback: boolean) {
-  if (value === undefined || value === '') return fallback;
-  return ['1', 'true', 'yes'].includes(value.toLowerCase());
-}
-
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private readonly smtpTransport: Transporter | null;
 
-  constructor() {
-    const port = parseInt(process.env.SMTP_PORT || '587', 10);
-    const secure = boolEnv(process.env.SMTP_SECURE, false);
-    this.smtpTransport = hasSmtpConfig()
+  constructor(private config: AppConfig) {
+    const smtp = config.smtp;
+    this.smtpTransport = smtp
       ? nodemailer.createTransport({
-          host: process.env.SMTP_HOST,
-          port,
-          secure, // true for 465; false for 587 (STARTTLS)
-          requireTLS: !secure, // force STARTTLS upgrade on 587 - many hosts (Yahoo) reject plain
-          auth: process.env.SMTP_USER
-            ? {
-                user: process.env.SMTP_USER,
-                pass: process.env.SMTP_PASS || '',
-              }
-            : undefined,
+          host: smtp.host,
+          port: smtp.port,
+          secure: smtp.secure, // true for 465; false for 587 (STARTTLS)
+          requireTLS: !smtp.secure, // force STARTTLS upgrade on 587 - many hosts (Yahoo) reject plain
+          auth: smtp.user ? { user: smtp.user, pass: smtp.pass } : undefined,
           connectionTimeout: 10_000,
           greetingTimeout: 10_000,
           socketTimeout: 20_000,
         })
       : null;
 
-    if (!this.smtpTransport && hasSendGridConfig()) {
-      sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
+    if (!smtp && config.sendgridApiKey) {
+      sgMail.setApiKey(config.sendgridApiKey);
     }
 
     // Verify SMTP credentials at boot so failures are visible immediately
     // (auth, host, port, TLS) instead of silently swallowed on first send.
-    if (this.smtpTransport) {
+    if (smtp && this.smtpTransport) {
       this.smtpTransport.verify()
-        .then(() => this.logger.log(`SMTP ready: ${process.env.SMTP_HOST}:${port} as ${process.env.SMTP_USER}`))
+        .then(() => this.logger.log(`SMTP ready: ${smtp.host}:${smtp.port} as ${smtp.user}`))
         .catch((err: Error) =>
-          this.logger.error(`SMTP verify FAILED (${process.env.SMTP_HOST}:${port} as ${process.env.SMTP_USER}): ${err.message}`),
+          this.logger.error(`SMTP verify FAILED (${smtp.host}:${smtp.port} as ${smtp.user}): ${err.message}`),
         );
     }
   }
 
-  private fromAddress() {
-    return {
-      email: process.env.SMTP_FROM_EMAIL || process.env.SENDGRID_FROM_EMAIL || 'info@worlddirectlink.com',
-      name: process.env.SMTP_FROM_NAME || 'World Direct Link',
-    };
-  }
-
   private async sendRaw(to: string, subject: string, html: string, attachments: MailAttachment[] = []) {
-    const from = this.fromAddress();
+    const from = this.config.mailFrom;
 
-    if (!this.smtpTransport && !hasSendGridConfig()) {
+    if (!this.smtpTransport && !this.config.sendgridApiKey) {
       const linkMatch = html.match(/href="(https?:\/\/[^"]+)"/);
       const link = linkMatch ? linkMatch[1] : '(no link found)';
       this.logger.log(
@@ -134,12 +109,11 @@ export class MailService {
   sendPortalWelcome(to: string, token: string, firstName: string, branchCode: string) {
     // The agent portal is retired (kept on the archive/portal branch). Don't
     // email agents a link to a site that isn't running.
-    if (process.env.AGENT_PORTAL_ENABLED !== 'true') {
+    if (!this.config.agentPortalEnabled) {
       this.logger.log(`Agent portal disabled - skipped portal welcome email to ${to}`);
       return Promise.resolve();
     }
-    const base = process.env.PORTAL_BASE_URL || 'http://localhost:3001';
-    const link = `${base}/reset-password?token=${token}&welcome=1`;
+    const link = `${this.config.portalUrl}/reset-password?token=${token}&welcome=1`;
     return this.sendRaw(
       to,
       'Your World Direct Link agent portal access',
@@ -157,10 +131,7 @@ export class MailService {
   }
 
   sendPasswordReset(to: string, token: string, portal: 'admin' | 'agent') {
-    const base =
-      portal === 'admin'
-        ? process.env.ADMIN_BASE_URL || 'http://localhost:3002'
-        : process.env.PORTAL_BASE_URL || 'http://localhost:3001';
+    const base = portal === 'admin' ? this.config.adminUrl : this.config.portalUrl;
     const link = `${base}/reset-password?token=${token}`;
     return this.sendRaw(
       to,
@@ -178,8 +149,7 @@ export class MailService {
   }
 
   sendAdminInvite(to: string, token: string, name: string) {
-    const base = process.env.ADMIN_BASE_URL || 'http://localhost:3002';
-    const link = `${base}/reset-password?token=${token}`;
+    const link = `${this.config.adminUrl}/reset-password?token=${token}`;
     return this.sendRaw(
       to,
       'You have been invited to the World Direct Link admin console',
@@ -197,7 +167,6 @@ export class MailService {
   }
 
   sendAgentApplicationNotification(params: {
-    to?: string;
     applicationId: string;
     applicantName: string;
     businessName?: string | null;
@@ -205,11 +174,7 @@ export class MailService {
     phone: string;
     pdf: Buffer;
   }) {
-    const to =
-      params.to ||
-      process.env.AGENT_APPLICATION_NOTIFY_EMAIL ||
-      process.env.APPLICATION_NOTIFY_EMAIL ||
-      'info@worlddirectlink.com';
+    const to = this.config.applicationNotifyTo;
     const subject = `Agent application received: ${params.businessName || params.applicantName}`;
     return this.sendRaw(
       to,

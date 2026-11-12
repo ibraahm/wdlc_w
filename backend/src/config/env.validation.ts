@@ -5,6 +5,10 @@ import Joi from 'joi';
  * required variable is missing or malformed, rather than surfacing as a runtime
  * 500 deep in a request. Production tightens several rules (real secrets, a
  * Postgres URL, distinct admin/agent secrets).
+ *
+ * `isProd` is decided when this file is first imported, which is before
+ * backend/.env is loaded - so the production rules apply only when NODE_ENV is
+ * set in the real process environment (pm2 does this).
  */
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -26,8 +30,12 @@ const secretField = isProd
   : Joi.string().min(8).optional();
 
 export const envValidationSchema = Joi.object({
-  NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
-  PORT: Joi.number().port().default(4000),
+  NODE_ENV: Joi.string().valid('development', 'test', 'production').optional(),
+  PORT: Joi.number().port().optional(),
+  // Loopback unless the API is intentionally exposed; see main.ts.
+  BIND_HOST: Joi.string().allow('').optional(),
+  // A hop count or an Express trust-proxy list; see main.ts.
+  TRUST_PROXY: Joi.string().allow('').optional(),
 
   DATABASE_URL: isProd
     ? Joi.string().uri({ scheme: ['postgres', 'postgresql'] }).required()
@@ -75,12 +83,26 @@ export const envValidationSchema = Joi.object({
   // disabled end-to-end and password login is unaffected.
   GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
   ADMIN_GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
+
+  ANALYTICS_INGEST_KEY: Joi.string().allow('').optional(),
+  ANALYTICS_IP_SALT: Joi.string().allow('').optional(),
+  GEO_COUNTRY_HEADER: Joi.string().allow('').optional(),
+  GEOIP_DB_PATH: Joi.string().allow('').optional(),
+
+  // "1" logs the IP / user agent received with each public signed submission.
+  SIGNER_METADATA_DEBUG: Joi.string().allow('').optional(),
 })
   // In production the admin & agent portals must each have their OWN secret -
   // a shared JWT_SECRET fallback is not accepted, so a token minted for one
   // portal can never be replayed against the other.
   .custom((value, helpers) => {
-    if (!isProd) return value;
+    if (!isProd) {
+      const shared = value.JWT_SECRET;
+      if (!(value.ADMIN_JWT_SECRET || shared) || !(value.AGENT_JWT_SECRET || shared)) {
+        return helpers.message({ custom: 'ADMIN_JWT_SECRET and AGENT_JWT_SECRET (or JWT_SECRET) must be set' });
+      }
+      return value;
+    }
     if (!value.ADMIN_JWT_SECRET || !value.AGENT_JWT_SECRET) {
       return helpers.message({
         custom: 'Set distinct ADMIN_JWT_SECRET and AGENT_JWT_SECRET in production (the shared JWT_SECRET fallback is not allowed)',

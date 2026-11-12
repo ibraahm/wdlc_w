@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, Logger, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
@@ -7,6 +7,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TellersService } from './tellers.service';
 import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
+import { SignerMetadataDiagnostics } from '../common/signer-metadata.diagnostics';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { COMPLIANCE, OPERATIONS } from '../auth/admin-roles';
 
@@ -36,8 +37,11 @@ class UpdateTellerDto {
 
 @Controller('agents/tellers')
 export class TellersPublicController {
-  private readonly logger = new Logger(TellersPublicController.name);
-  constructor(private tellers: TellersService, private humanVerification: HumanVerificationService) {}
+  constructor(
+    private tellers: TellersService,
+    private humanVerification: HumanVerificationService,
+    private signerDiagnostics: SignerMetadataDiagnostics,
+  ) {}
 
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
@@ -47,12 +51,7 @@ export class TellersPublicController {
       throw new ForbiddenException(HUMAN_CHECK_FAILED);
     if (!dto.signatureConsent) throw new ForbiddenException('Consent to the background check is required.');
     const { humanVerificationToken: _t, humanVerificationAnswer: _a, ...data } = dto;
-    // TEMP DIAGNOSTIC (SIGNER_METADATA_DEBUG): confirm what IP/UA actually get
-    // recorded for teller submissions, to validate the missing-user-agent fix.
-    // Logs only metadata — never form contents or tokens. Remove after verifying.
-    if (process.env.SIGNER_METADATA_DEBUG === '1') {
-      this.logger.warn(`[signer-metadata] teller apply  ip=${req.ip}  ua=${JSON.stringify(req.headers['user-agent'])}`);
-    }
+    this.signerDiagnostics.log('teller apply', req);
     return this.tellers.submit(data, { ip: req.ip, userAgent: req.headers['user-agent'] });
   }
 }

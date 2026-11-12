@@ -9,6 +9,7 @@ import * as bcrypt from 'bcrypt';
 import { OAuth2Client } from 'google-auth-library';
 import { addMinutes } from 'date-fns';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RefreshTokenService } from '../common/refresh-token.service';
@@ -26,8 +27,6 @@ import {
 import { AgentChangePasswordDto } from './dto/portal-auth.dto';
 
 const OWNER_KEY = 'agentId';
-const agentSecret = () => process.env.AGENT_JWT_SECRET || process.env.JWT_SECRET;
-const googleClientId = () => process.env.GOOGLE_CLIENT_ID || '';
 const safeAgent = (a: any) => ({
   id: a.id,
   email: a.email,
@@ -47,6 +46,7 @@ export class PortalAuthService {
     private audit: AuditService,
     private mail: MailService,
     private tokens: RefreshTokenService,
+    private config: AppConfig,
   ) {}
 
   private get rtDelegate() {
@@ -114,7 +114,7 @@ export class PortalAuthService {
   // lifecycle - a money-transmitter portal cannot let arbitrary Google users in.
   // Disabled entirely unless GOOGLE_CLIENT_ID is configured.
   async loginWithGoogle(credential: string, ip?: string, ua?: string) {
-    const clientId = googleClientId();
+    const clientId = this.config.agentGoogleClientId;
     if (!clientId) throw new BadRequestException('Google sign-in is not enabled');
     if (!credential) throw new BadRequestException('Missing Google credential');
 
@@ -165,7 +165,7 @@ export class PortalAuthService {
   private async issueTokens(agent: { id: string; email: string }, ip?: string, ua?: string) {
     const accessToken = await this.jwt.signAsync(
       { sub: agent.id, email: agent.email, portal: 'agent' },
-      { expiresIn: AGENT_AT_EXPIRES, secret: agentSecret(), issuer: JWT_ISSUER, audience: JWT_AUDIENCE_AGENT },
+      { expiresIn: AGENT_AT_EXPIRES, secret: this.config.agentJwtSecret, issuer: JWT_ISSUER, audience: JWT_AUDIENCE_AGENT },
     );
     const refreshToken = await this.tokens.issue(this.rtDelegate, OWNER_KEY, agent.id, AGENT_RT_DAYS, ip, ua);
     return { accessToken, refreshToken };

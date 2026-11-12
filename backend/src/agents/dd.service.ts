@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import * as bcrypt from 'bcrypt';
 import { addHours } from 'date-fns';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
@@ -95,8 +96,11 @@ const APPLICATION_LIST_SELECT = {
 export class DDService {
   constructor(
     private prisma: PrismaService,
-    private audit: AuditService, private mail: MailService,
-    private regional: RegionalService) {}
+    private audit: AuditService,
+    private mail: MailService,
+    private regional: RegionalService,
+    private config: AppConfig,
+  ) {}
 
   // ── Creation ────────────────────────────────────────────────────────────────
   /** Creates a DD file and seeds the catalog. Business-only docs become NA for individuals. */
@@ -292,7 +296,7 @@ export class DDService {
    * fresh single-use 48h token and re-sends the welcome email.
    */
   async resendPortalSetup(userId: string, adminId: string) {
-    if (process.env.AGENT_PORTAL_ENABLED !== 'true') {
+    if (!this.config.agentPortalEnabled) {
       throw new BadRequestException('The agent portal is retired, so there is no setup email to send.');
     }
     const user = await this.prisma.agentUser.findUnique({ where: { id: userId } });

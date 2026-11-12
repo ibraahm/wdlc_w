@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppConfig } from '../config/app-config';
 import { AgentAuthUser } from '../auth/decorators/current-user.decorator';
 import { PORTAL_JWT_STRATEGY } from '../auth/guards/jwt-auth.guards';
 import { JWT_ISSUER, JWT_AUDIENCE_AGENT } from '../common/security.constants';
@@ -14,13 +15,11 @@ interface AgentJwtPayload {
 
 @Injectable()
 export class PortalJwtStrategy extends PassportStrategy(Strategy, PORTAL_JWT_STRATEGY) {
-  constructor(private prisma: PrismaService) {
-    const secret = process.env.AGENT_JWT_SECRET || process.env.JWT_SECRET;
-    if (!secret) throw new Error('AGENT_JWT_SECRET (or JWT_SECRET) env var is required');
+  constructor(private prisma: PrismaService, config: AppConfig) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: secret,
+      secretOrKey: config.agentJwtSecret,
       issuer: JWT_ISSUER,
       audience: JWT_AUDIENCE_AGENT,
     });
