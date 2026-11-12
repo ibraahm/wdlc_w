@@ -1,31 +1,20 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, SectionHeading, FactTable, ButtonPrimary, CtaBand } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { activeJurisdictionCount, company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('about');
-  return cmsMetadata(page, {
+export const generateMetadata = () =>
+  pageMetadata(routes.about, {
     title: 'About Us | World Direct Link',
     description: 'World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS 1119263) headquartered in Stone Mountain, Georgia, operating since 1999.',
   });
-}
 
 export default async function AboutPage() {
-  const cmsPage = await getCmsPage('about');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0
-    ? cmsPage.blocks as { type: string; data: Record<string, unknown> }[]
-    : null;
-
-  if (cmsBlocks) {
-    return <BlockRenderer blocks={cmsBlocks} />;
-  }
 
   return (
-    <>
+    <CmsPage route={routes.about}>
       <PageHero
         eyebrow="About Us"
         title="About World Direct Link"
@@ -169,6 +158,6 @@ export default async function AboutPage() {
           Send Money
         </Link>
       </CtaBand>
-    </>
+    </CmsPage>
   );
 }

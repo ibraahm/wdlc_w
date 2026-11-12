@@ -1,31 +1,18 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('legal/electronic-communications');
-  return cmsMetadata(page, {
-    path: routes.electronicCommunications.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.electronicCommunications, {
     title: 'Electronic Communications Consent | World Direct Link',
     description:
       'Consent to receive disclosures and communications electronically from World Direct Link, Corp.',
   });
-}
 
 export default async function ElectronicCommunicationsPage() {
-  const cmsPage = await getCmsPage('legal/electronic-communications');
-  const cmsBlocks =
-    Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0
-      ? (cmsPage.blocks as { type: string; data: Record<string, unknown> }[])
-      : null;
   return (
-    <>
-      {cmsBlocks ? (
-        <BlockRenderer blocks={cmsBlocks} />
-      ) : (
-        <>
+    <CmsPage route={routes.electronicCommunications}>
           <PageHero title="Electronic Communications Consent" />
           <Section>
             <div className="max-w-3xl">
@@ -86,8 +73,6 @@ export default async function ElectronicCommunicationsPage() {
               </Prose>
             </div>
           </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

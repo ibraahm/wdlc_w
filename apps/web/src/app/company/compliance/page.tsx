@@ -1,23 +1,16 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Checklist, Callout, Card, EffectiveDate } from '@/components/ui';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('compliance');
-  return cmsMetadata(page, {
+export const generateMetadata = () =>
+  pageMetadata(routes.compliance, {
     title: 'Compliance & Anti-Money Laundering | World Direct Link',
     description: 'World Direct Link maintains a comprehensive, risk-based BSA/AML compliance program.',
   });
-}
 
 export default async function CompliancePage() {
-  const cmsPage = await getCmsPage('compliance');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.compliance}>
       <PageHero
         eyebrow="Compliance"
         title="Compliance & Anti-Money Laundering"
@@ -75,8 +68,6 @@ export default async function CompliancePage() {
           </Card>
         </div>
       </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

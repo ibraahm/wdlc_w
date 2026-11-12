@@ -1,6 +1,6 @@
+import { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import {
   company,
   licenses,
@@ -17,14 +17,12 @@ const FINCEN_MSB_URL = 'https://msb.fincen.gov/';
 
 const LAST_UPDATED = formatDate(routes.licenses.effectiveDate);
 
-export async function generateMetadata() {
-  const page = await getCmsPage('licenses');
-  return cmsMetadata(page, {
+export const generateMetadata = () =>
+  pageMetadata(routes.licenses, {
     title: 'Licenses & Regulatory Disclosures | World Direct Link',
     description:
       'World Direct Link is a FinCEN-registered Money Services Business and a state-licensed money transmitter (NMLS ID 1119263). View our licenses by state, regulator contacts, and required consumer disclosures.',
   });
-}
 
 const slug = (state: string) => state.toLowerCase().replace(/[^a-z]+/g, '-');
 

@@ -1,25 +1,17 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Steps, Callout } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('compliance/law-enforcement');
-  return cmsMetadata(page, {
-    path: routes.lawEnforcement.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.lawEnforcement, {
     title: 'Law Enforcement Requests | World Direct Link',
     description: 'How law enforcement agencies can submit lawful records requests to World Direct Link, Corp.',
   });
-}
 
 export default async function LawEnforcementPage() {
-  const cmsPage = await getCmsPage('compliance/law-enforcement');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.lawEnforcement}>
       <PageHero
         eyebrow="Compliance"
         title="Law Enforcement Requests"
@@ -52,8 +44,6 @@ export default async function LawEnforcementPage() {
           </div>
         </div>
       </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

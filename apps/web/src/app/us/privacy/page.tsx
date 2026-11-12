@@ -1,25 +1,17 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('privacy');
-  return cmsMetadata(page, {
-    path: routes.privacy.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.privacy, {
     title: 'Privacy Policy | World Direct Link',
     description: 'Privacy policy for World Direct Link, Corp.',
   });
-}
 
 export default async function PrivacyPage() {
-  const cmsPage = await getCmsPage('privacy');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.privacy}>
       <PageHero title="Privacy Policy" />
 
       <Section>
@@ -75,8 +67,6 @@ export default async function PrivacyPage() {
           </Prose>
         </div>
       </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/components/CmsPage';
 import { routes, corridorPath } from '@/lib/routes';
 import Link from 'next/link';
 import {
@@ -14,7 +15,6 @@ import {
 } from '@/components/ui';
 import { getCorridors } from '@/lib/corridors';
 import { company, licenses, activeJurisdictionCount } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
 import { jsonLdScript } from '@/lib/locations-seo';
 
@@ -23,15 +23,12 @@ import { jsonLdScript } from '@/lib/locations-seo';
 // World Direct Link does not take payments online, and fees and rates are
 // disclosed by the agent in writing before payment.
 
-export async function generateMetadata() {
-  const page = await getCmsPage('home');
-  return cmsMetadata(page, {
-    path: routes.home.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.home, {
     title: 'Find a Money Transfer Agent Near You | World Direct Link',
     description:
       'Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter since 1999 (NMLS 1119263).',
   });
-}
 
 const PAYOUT_OPTIONS = ['Cash pickup', 'Bank deposit', 'Mobile wallet'];
 

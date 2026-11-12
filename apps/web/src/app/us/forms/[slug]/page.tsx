@@ -1,6 +1,7 @@
+import { pageTitle } from '@/lib/site';
 import { notFound } from 'next/navigation';
 import { PageHero, Section } from '@/components/ui';
-import { getCmsForm, pageTitle } from '@/lib/cms';
+import { getCmsForm } from '@/lib/cms';
 import FormRenderer from '@/components/FormRenderer';
 
 const CANONICAL_PAGE_FORMS = new Set([

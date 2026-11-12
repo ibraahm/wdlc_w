@@ -1,25 +1,17 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary, Checklist } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('agents/resources');
-  return cmsMetadata(page, {
-    path: routes.agentResources.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.agentResources, {
     title: 'Agent Resources | World Direct Link',
     description: 'Tools and documents World Direct Link authorized delegates need to stay compliant and serve customers well.',
   });
-}
 
 export default async function AgentResourcesPage() {
-  const cmsPage = await getCmsPage('agents/resources');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.agentResources}>
       <PageHero eyebrow="Agents & Partners" title="Agent Resources" />
 
       <Section>
@@ -96,8 +88,6 @@ export default async function AgentResourcesPage() {
           </a>
         </Callout>
       </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

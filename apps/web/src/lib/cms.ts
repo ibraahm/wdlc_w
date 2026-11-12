@@ -1,17 +1,7 @@
 import { cache } from 'react';
 import { fetchJson } from './backend';
 import { defaultNetworkCountries } from './networkDefaults';
-import { SITE_URL } from './routes';
 import { decodeSettings, type SettingRow } from './settings';
-
-const BRAND = 'World Direct Link';
-
-// Titles carry the brand exactly once: the root layout sets no title template,
-// so a title that already includes the brand is used as-is and one that
-// doesn't gets the suffix. Kept as a helper for pages with static metadata.
-export function pageTitle(raw: string): string {
-  return raw.includes(BRAND) ? raw : `${raw} | ${BRAND}`;
-}
 
 export type CmsNavItem = {
   id: string;
@@ -135,25 +125,6 @@ export const getCmsPublicSettings = cache(async (): Promise<Record<string, unkno
 /** One public site setting by key, with a typed fallback. */
 export async function getCmsSetting<T>(key: string, fallback: T): Promise<T> {
   return ((await getCmsPublicSettings())[key] ?? fallback) as T;
-}
-
-// Build Next.js Metadata from a CMS page, with static fallbacks.
-//
-// Pass `path` (the page's route, e.g. '/us/privacy') to emit a self-referencing
-// canonical URL, so /us/privacy, /us/privacy/ and /us/privacy?utm=... all
-// consolidate onto the clean URL. Only `alternates` is set: Next replaces (not
-// deep-merges) a page's `openGraph`, so emitting one would drop the layout's.
-export function cmsMetadata(
-  page: CmsPage | null,
-  fallback: { title: string; description?: string; path?: string },
-) {
-  const title = page?.seoTitle ?? page?.title ?? fallback.title;
-  return {
-    // Admin-authored titles may omit the brand; every page title carries it.
-    title: pageTitle(title),
-    description: page?.seoDescription ?? page?.description ?? fallback.description,
-    ...(fallback.path ? { alternates: { canonical: `${SITE_URL}${fallback.path}` } } : {}),
-  };
 }
 
 export type NewsPostSummary = {

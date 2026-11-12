@@ -1,3 +1,4 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import {
   PageHero,
@@ -9,8 +10,6 @@ import {
   CtaBand,
   ButtonPrimary,
 } from '@/components/ui';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
 // Payout methods - formerly /services/cash-pickup, /bank-deposit and
 // /mobile-wallet (now redirected to these anchors). Copy and notes carried
@@ -37,21 +36,15 @@ const PAYOUT_METHODS = [
   },
 ];
 
-export async function generateMetadata() {
-  const page = await getCmsPage('services');
-  return cmsMetadata(page, {
+export const generateMetadata = () =>
+  pageMetadata(routes.services, {
     title: 'Our Services | World Direct Link',
     description: 'World Direct Link makes it simple to support family abroad. Choose the payout method that works best for your recipient: cash pickup, bank deposit, or mobile wallet.',
   });
-}
 
 export default async function ServicesPage() {
-  const cmsPage = await getCmsPage('services');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.services}>
       <PageHero
         eyebrow="Services"
         title="Our Services"
@@ -113,8 +106,6 @@ export default async function ServicesPage() {
       <CtaBand heading="Find an agent to get started">
         <ButtonPrimary href={routes.findAgent.path}>Find an Agent</ButtonPrimary>
       </CtaBand>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

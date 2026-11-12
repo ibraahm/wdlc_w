@@ -1,17 +1,13 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonPrimary } from '@/components/ui';
 import Link from 'next/link';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('support/help');
-  return cmsMetadata(page, {
-    path: routes.help.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.help, {
     title: 'Help Center | World Direct Link',
     description: 'Find answers about sending money, fees, refunds, and your consumer rights with World Direct Link.',
   });
-}
 
 const rights = [
   {
@@ -56,12 +52,8 @@ const faqs = [
 ];
 
 export default async function HelpPage() {
-  const cmsPage = await getCmsPage('support/help');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.help}>
       <PageHero
         eyebrow="News & Support"
         title="Help Center"
@@ -115,8 +107,6 @@ export default async function HelpPage() {
           Report or File a Complaint
         </Link>
       </CtaBand>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

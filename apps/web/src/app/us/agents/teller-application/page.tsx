@@ -1,8 +1,8 @@
+import { pageTitle } from '@/lib/site';
 import { routes, absoluteUrl } from '@/lib/routes';
 import type { Metadata } from 'next';
 import { PageHero, Section } from '@/components/ui';
 import TellerApplicationForm from '@/components/TellerApplicationForm';
-import { pageTitle } from '@/lib/cms';
 
 export const metadata: Metadata = {
   title: pageTitle('Teller Application | World Direct Link'),

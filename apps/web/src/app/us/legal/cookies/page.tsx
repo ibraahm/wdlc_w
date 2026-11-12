@@ -1,30 +1,17 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('legal/cookies');
-  return cmsMetadata(page, {
-    path: routes.cookies.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.cookies, {
     title: 'Cookie Policy | World Direct Link',
     description: 'How World Direct Link, Corp. uses cookies and similar technologies on this website.',
   });
-}
 
 export default async function CookiePolicyPage() {
-  const cmsPage = await getCmsPage('legal/cookies');
-  const cmsBlocks =
-    Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0
-      ? (cmsPage.blocks as { type: string; data: Record<string, unknown> }[])
-      : null;
   return (
-    <>
-      {cmsBlocks ? (
-        <BlockRenderer blocks={cmsBlocks} />
-      ) : (
-        <>
+    <CmsPage route={routes.cookies}>
           <PageHero title="Cookie Policy" />
           <Section>
             <div className="max-w-3xl">
@@ -94,8 +81,6 @@ export default async function CookiePolicyPage() {
               </Prose>
             </div>
           </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

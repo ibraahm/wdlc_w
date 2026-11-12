@@ -1,20 +1,16 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, SectionHeading, Callout } from '@/components/ui';
 import ContactForm, { type Field } from '@/components/ContactForm';
 import HQMap from '@/components/HQMap';
 import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('support/contact');
-  return cmsMetadata(page, {
-    path: routes.contact.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.contact, {
     title: 'Contact Us | World Direct Link',
     description: 'Contact World Direct Link headquarters, customer support, claims, or general support from one place.',
   });
-}
 
 const fields: Field[] = [
   { name: 'name', label: 'Full Name', type: 'text', required: true },
@@ -27,12 +23,8 @@ const fields: Field[] = [
 ];
 
 export default async function ContactPage() {
-  const cmsPage = await getCmsPage('support/contact');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.contact}>
           <PageHero
             eyebrow="Support"
             title="Contact Us"
@@ -138,8 +130,6 @@ export default async function ContactPage() {
               </div>
             </div>
           </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

@@ -30,6 +30,13 @@ export const company = {
   complianceFax: '404-751-2809',
 } as const;
 
+// Titles carry the brand exactly once: the root layout sets no title template,
+// so a title that already includes the brand is used as-is and one that doesn't
+// (an admin-authored CMS title, say) gets the suffix.
+export function pageTitle(raw: string): string {
+  return raw.includes(company.shortName) ? raw : `${raw} | ${company.shortName}`;
+}
+
 /** Format an ISO date or timestamp as "Month D, YYYY" without timezone drift. */
 export function formatDate(input: string): string {
   // Anchor at midday UTC so the calendar date never shifts across time zones.

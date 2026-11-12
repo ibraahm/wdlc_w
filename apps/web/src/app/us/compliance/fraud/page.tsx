@@ -1,24 +1,16 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('compliance/fraud');
-  return cmsMetadata(page, {
-    path: routes.fraud.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.fraud, {
     title: 'Protect Yourself from Fraud | World Direct Link',
     description: 'Stay alert to common money-transfer scams and learn how to protect yourself when sending money with World Direct Link.',
   });
-}
 
 export default async function FraudPage() {
-  const cmsPage = await getCmsPage('compliance/fraud');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.fraud}>
       <PageHero
         eyebrow="Compliance"
         title="Protect Yourself from Fraud"
@@ -85,8 +77,6 @@ export default async function FraudPage() {
           Contact Us
         </a>
       </CtaBand>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

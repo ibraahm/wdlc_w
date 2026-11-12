@@ -1,29 +1,22 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, FactTable, Steps } from '@/components/ui';
 import ContactForm from '@/components/ContactForm';
 import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
 const CFPB_COMPLAINT_URL = 'https://www.consumerfinance.gov/complaint/';
 const CFPB_REMITTANCE_URL =
   'https://www.consumerfinance.gov/ask-cfpb/what-is-a-remittance-transfer-and-what-are-my-rights-en-1161/';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('compliance/report');
-  return cmsMetadata(page, {
+export const generateMetadata = () =>
+  pageMetadata(routes.report, {
     title: 'Report Fraud or File a Complaint | World Direct Link',
     description: 'Report fraud or file a complaint with World Direct Link, learn your rights on money transfers sent abroad, and how to escalate to the CFPB or your state regulator.',
   });
-}
 
 export default async function ReportPage() {
-  const cmsPage = await getCmsPage('compliance/report');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
-    <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
+    <CmsPage route={routes.report}>
       <PageHero
         eyebrow="Compliance"
         title="Report Fraud or File a Complaint"
@@ -147,8 +140,6 @@ export default async function ReportPage() {
           <a href={routes.licenses.path} className="font-semibold underline">worlddirectlink.com/licenses</a>.
         </Callout>
       </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

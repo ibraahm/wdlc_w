@@ -2,8 +2,8 @@ import { routes, newsPostPath, absoluteUrl, SITE_URL } from '@/lib/routes';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Section } from '@/components/ui';
-import { company } from '@/lib/site';
-import { getCmsNewsPost, pageTitle } from '@/lib/cms';
+import { company, pageTitle } from '@/lib/site';
+import { getCmsNewsPost } from '@/lib/cms';
 import { jsonLdScript } from '@/lib/locations-seo';
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {

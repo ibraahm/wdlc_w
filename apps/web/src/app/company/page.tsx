@@ -10,8 +10,7 @@ import {
   CtaBand,
   ButtonPrimary,
 } from '@/components/ui';
-import { company, activeJurisdictionCount } from '@/lib/site';
-import { pageTitle } from '@/lib/cms';
+import { company, activeJurisdictionCount, pageTitle } from '@/lib/site';
 import { organizationJsonLd } from '@/lib/seo-schema';
 import { jsonLdScript } from '@/lib/locations-seo';
 

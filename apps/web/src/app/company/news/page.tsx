@@ -1,8 +1,8 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes, newsPostPath } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section } from '@/components/ui';
-import { getCmsPage, getCmsNewsPosts, cmsMetadata, type NewsPostSummary } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
+import { getCmsNewsPosts, type NewsPostSummary } from '@/lib/cms';
 
 type Filter = 'all' | 'news' | 'press';
 const FILTERS: { key: Filter; label: string }[] = [
@@ -13,9 +13,8 @@ const FILTERS: { key: Filter; label: string }[] = [
 const parseFilter = (v?: string): Filter => (v === 'news' || v === 'press' ? v : 'all');
 
 export async function generateMetadata({ searchParams }: { searchParams?: { type?: string } }) {
-  const page = await getCmsPage('news');
   const press = parseFilter(searchParams?.type) === 'press';
-  return cmsMetadata(page, press
+  return pageMetadata(routes.news, press
     ? { title: 'Press Releases | World Direct Link', description: 'Official announcements and press releases from World Direct Link, Corp.' }
     : { title: 'Newsroom | World Direct Link', description: 'Company news, press releases, community initiatives, and service updates from World Direct Link, Corp.' });
 }
@@ -130,18 +129,14 @@ function StoryCard({ post }: { post: NewsPostSummary }) {
 
 export default async function NewsroomPage({ searchParams }: { searchParams?: { type?: string } }) {
   const filter = parseFilter(searchParams?.type);
-  const [cmsPage, newsPosts, pressPosts] = await Promise.all([getCmsPage('news'), getCmsNewsPosts('NEWS'), getCmsNewsPosts('PRESS')]);
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage!.blocks.length > 0
-    ? cmsPage!.blocks as { type: string; data: Record<string, unknown> }[]
-    : null;
-  if (cmsBlocks) return <BlockRenderer blocks={cmsBlocks} />;
+  const [newsPosts, pressPosts] = await Promise.all([getCmsNewsPosts('NEWS'), getCmsNewsPosts('PRESS')]);
 
   const byDateDesc = (a: NewsPostSummary, b: NewsPostSummary) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '');
   const posts = filter === 'news' ? newsPosts : filter === 'press' ? pressPosts : [...newsPosts, ...pressPosts].sort(byDateDesc);
   const [featured, ...rest] = posts;
 
   return (
-    <>
+    <CmsPage route={routes.news}>
       <PageHero
         eyebrow="Newsroom"
         title="News & Updates"
@@ -189,6 +184,6 @@ export default async function NewsroomPage({ searchParams }: { searchParams?: { 
           </div>
         )}
       </Section>
-    </>
+    </CmsPage>
   );
 }

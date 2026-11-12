@@ -1,30 +1,17 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('accessibility');
-  return cmsMetadata(page, {
-    path: routes.accessibility.path,
+export const generateMetadata = () =>
+  pageMetadata(routes.accessibility, {
     title: 'Accessibility Statement | World Direct Link',
     description: 'World Direct Link, Corp. is committed to digital accessibility for all users.',
   });
-}
 
 export default async function AccessibilityPage() {
-  const cmsPage = await getCmsPage('accessibility');
-  const cmsBlocks =
-    Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0
-      ? (cmsPage.blocks as { type: string; data: Record<string, unknown> }[])
-      : null;
   return (
-    <>
-      {cmsBlocks ? (
-        <BlockRenderer blocks={cmsBlocks} />
-      ) : (
-        <>
+    <CmsPage route={routes.accessibility}>
           <PageHero title="Accessibility Statement" />
           <Section>
             <div className="max-w-3xl">
@@ -69,8 +56,6 @@ export default async function AccessibilityPage() {
               </Prose>
             </div>
           </Section>
-        </>
-      )}
-    </>
+    </CmsPage>
   );
 }

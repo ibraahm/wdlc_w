@@ -1,30 +1,24 @@
+import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { Section, PageHero, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import AgentApplicationForm from '@/components/AgentApplicationForm';
-import { getCmsPage, cmsMetadata, getCmsForm, getCmsSetting } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
+import { getCmsForm, getCmsSetting } from '@/lib/cms';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('agents/become-an-agent');
-  return cmsMetadata(page, {
+export const generateMetadata = () =>
+  pageMetadata(routes.becomeAgent, {
     title: 'Become an Agent | World Direct Link',
     description: 'Partner with World Direct Link to offer money transfer services, earn commissions, and serve your community with ongoing support.',
   });
-}
 
 export default async function BecomeAnAgentPage() {
-  const cmsPage = await getCmsPage('agents/become-an-agent');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
 
   const cmsForm = await getCmsForm('agent-application');
   const optionsFor = (name: string) => cmsForm?.fields.find((f) => f.name === name)?.options;
   const draftTimeoutMinutes = await getCmsSetting<number>('application.draftTimeoutMinutes', 30);
 
-  if (cmsBlocks) return <BlockRenderer blocks={cmsBlocks} />;
-
   return (
-    <>
+    <CmsPage route={routes.becomeAgent}>
       <PageHero
         eyebrow="Agents & Partners"
         title="Become a World Direct Link Agent"
@@ -108,6 +102,6 @@ export default async function BecomeAnAgentPage() {
 
         </div>
       </Section>
-    </>
+    </CmsPage>
   );
 }
