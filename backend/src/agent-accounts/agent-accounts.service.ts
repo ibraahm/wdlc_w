@@ -1,15 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AgentUser } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import { addHours } from 'date-fns';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppConfig } from '../config/app-config';
 import { MailService } from '../common/mail.service';
 import { agentRealm } from '../credential-auth/realm-facts';
-import { generateToken, hashToken } from '../common/crypto.util';
+import { setupLinkToken, unusablePasswordHash } from '../credential-auth/link-token';
 import { CLEAR_LOCKOUT } from '../common/lockout.util';
 import { branchHandoverPassword } from '../common/password.rules';
-import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
+import { BCRYPT_ROUNDS } from '../common/security.constants';
 import { AGENT_STATUS, AgentRole, VERIFIED_AND_ACTIVE } from './agent-account';
 
 export interface ProvisionRequest {
@@ -54,14 +53,14 @@ export class AgentAccountsService {
       return { user, created: false };
     }
 
-    const setup = newSetupToken();
+    const setup = setupLinkToken();
     const user = await this.prisma.agentUser.create({
       data: {
         ...person,
         status,
         active: true,
         emailVerified: true,
-        passwordHash: await bcrypt.hash(generateToken(32), BCRYPT_ROUNDS),
+        passwordHash: await unusablePasswordHash(),
         ...setup.columns,
       },
     });
@@ -76,7 +75,7 @@ export class AgentAccountsService {
 
   /** Replaces the setup link with a fresh one and emails it. A mail failure propagates; the new link stays stored. */
   async resendSetupLink(user: { id: string; email: string; firstName: string }, branchCode: string): Promise<void> {
-    const setup = newSetupToken();
+    const setup = setupLinkToken();
     await this.prisma.agentUser.update({ where: { id: user.id }, data: { ...setup.columns, active: true } });
     await this.mail.sendPortalWelcome(user.email, this.setupLink(setup.raw), user.firstName, branchCode);
   }
@@ -109,9 +108,4 @@ export class AgentAccountsService {
   async deactivateBranch(branchCode: string): Promise<void> {
     await this.prisma.agentUser.updateMany({ where: { branchCode }, data: { active: false } });
   }
-}
-
-function newSetupToken() {
-  const raw = generateToken(32);
-  return { raw, columns: { resetToken: hashToken(raw), resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS) } };
 }

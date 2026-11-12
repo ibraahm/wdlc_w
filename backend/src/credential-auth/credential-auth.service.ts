@@ -1,15 +1,15 @@
 import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { addMinutes } from 'date-fns';
 import { AuditEntry, AuditService } from '../audit/audit.service';
-import { generateToken, hashToken } from '../common/crypto.util';
+import { hashToken } from '../common/crypto.util';
 import { CLEAR_LOCKOUT, isLocked, nextFailedAttempt } from '../common/lockout.util';
 import { MailService } from '../common/mail.service';
 import { verifyPassword } from '../common/password.util';
 import { RequestMeta } from '../common/request-meta.decorator';
-import { BCRYPT_ROUNDS, PASSWORD_RESET_MINUTES } from '../common/security.constants';
+import { BCRYPT_ROUNDS } from '../common/security.constants';
 import { verifiedGoogleEmail } from './google-identity';
+import { resetLinkToken } from './link-token';
 import { RealmFacts } from './realm-facts';
 import { RefreshTokenStore } from './refresh-token.store';
 
@@ -148,12 +148,9 @@ export abstract class CredentialAuthService<U extends Account> {
     const user = await this.realm.accounts.findUnique({ where: { email } });
     if (!user || !user.active) return { ok: true };
 
-    const raw = generateToken(32);
-    await this.realm.accounts.update({
-      where: { id: user.id },
-      data: { resetToken: hashToken(raw), resetTokenExpiry: addMinutes(new Date(), PASSWORD_RESET_MINUTES) },
-    });
-    void this.mail.sendPasswordReset(email, this.realm.resetLink(raw));
+    const reset = resetLinkToken();
+    await this.realm.accounts.update({ where: { id: user.id }, data: reset.columns });
+    void this.mail.sendPasswordReset(email, this.realm.resetLink(reset.raw));
     this.record('password_reset.requested', user.id);
     return { ok: true };
   }

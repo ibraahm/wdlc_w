@@ -7,25 +7,21 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AdminUser } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
-import { addHours } from 'date-fns';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RequestMeta } from '../common/request-meta.decorator';
-import { generateToken, hashToken } from '../common/crypto.util';
 import { generateBase32Secret, verifyTotp, otpauthUrl } from './totp.util';
 import { isLocked, nextFailedAttempt, CLEAR_LOCKOUT } from '../common/lockout.util';
 import {
-  BCRYPT_ROUNDS,
   ADMIN_RT_DAYS,
   JWT_AUDIENCE_ADMIN_MFA,
   ADMIN_MFA_TICKET_EXPIRES,
-  SETUP_LINK_HOURS,
 } from '../common/security.constants';
 import { ACCOUNT_LOCKED_MESSAGE, CredentialAuthService } from '../credential-auth/credential-auth.service';
 import { adminRealm } from '../credential-auth/realm-facts';
+import { setupLinkToken, unusablePasswordHash } from '../credential-auth/link-token';
 import { RefreshTokenStore } from '../credential-auth/refresh-token.store';
 import { AdminInviteUserDto } from './dto/admin-auth.dto';
 
@@ -177,8 +173,7 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
     const existing = await this.prisma.adminUser.findUnique({ where: { email: dto.email } });
     if (existing) throw new ConflictException('Email already in use');
 
-    const passwordHash = await bcrypt.hash(generateToken(32), BCRYPT_ROUNDS); // unusable until set
-    const raw = generateToken(32);
+    const setup = setupLinkToken();
     // Only a regional officer is tied to an office.
     const regionalOfficeId = dto.role === 'REGIONAL_OFFICER' ? (dto.regionalOfficeId ?? null) : null;
     const accessExpiresAt = dto.accessExpiresAt ? new Date(dto.accessExpiresAt) : null;
@@ -186,16 +181,15 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
       data: {
         email: dto.email,
         name: dto.name,
-        passwordHash,
+        passwordHash: await unusablePasswordHash(),
         role: dto.role ?? 'EDITOR',
         regionalOfficeId,
         accessExpiresAt,
         mustChangePassword: false,
-        resetToken: hashToken(raw),
-        resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS),
+        ...setup.columns,
       },
     });
-    void this.mail.sendAdminInvite(dto.email, this.realm.setupLink(raw), dto.name);
+    void this.mail.sendAdminInvite(dto.email, this.realm.setupLink(setup.raw), dto.name);
     this.record('user.invite', actorId, { entity: 'AdminUser', entityId: user.id, after: { email: user.email, role: user.role, accessExpiresAt } });
     return publicUser(user);
   }
