@@ -37,6 +37,23 @@ export const analyticsPath = (days: number) => `${paths.analytics}?days=${days}`
 /** `query` holds the audit screen's filters and page number. */
 export const auditPath = (query: URLSearchParams) => `${paths.audit}${query.size ? `?${query}` : ''}`;
 
+/**
+ * Where a global-search result opens, from its kind and id. The backend also
+ * sends an href; it is ignored so console paths are defined only here.
+ */
+export function searchResultPath(result: { type: 'Application' | 'DD file' | 'Portal user' | 'Teller app'; id: string }): string {
+  switch (result.type) {
+    case 'Application':
+      return applicationPath(result.id);
+    case 'DD file':
+      return agentProfilePath(result.id);
+    case 'Portal user':
+      return paths.branches;
+    case 'Teller app':
+      return tellerApplicationsPath;
+  }
+}
+
 // Query strings one screen writes and another reads. Each has its builder and
 // its reader here so the two cannot drift apart.
 

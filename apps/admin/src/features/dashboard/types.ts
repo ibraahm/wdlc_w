@@ -13,5 +13,4 @@ export type SearchResult = {
   title: string;
   subtitle: string;
   badge: string;
-  href: string;
 };

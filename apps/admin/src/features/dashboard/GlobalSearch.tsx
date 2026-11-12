@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminSearchAction } from '@/features/dashboard/actions';
 import type { SearchResult } from '@/features/dashboard/types';
+import { searchResultPath } from '@/lib/routes';
 
 const TYPE_STYLE: Record<string, string> = {
   Application: 'bg-blue-50 text-blue-700',
@@ -72,7 +73,7 @@ export default function GlobalSearch() {
   function go(r: SearchResult) {
     setOpen(false);
     setQ('');
-    router.push(r.href);
+    router.push(searchResultPath(r));
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
