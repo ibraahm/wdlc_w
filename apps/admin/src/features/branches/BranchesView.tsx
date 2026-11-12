@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { useAction } from '@/lib/use-action';
 import Link from 'next/link';
 import type { AgentBranch, BranchUser } from '@/features/branches/types';
 import { resendBranchUserSetupAction, verifyBranchUserAction, generateBranchUserPasswordAction } from '@/features/branches/actions';
@@ -22,39 +22,26 @@ function fmtDateOnly(v?: string | null) {
 }
 
 function UserChip({ u }: { u: BranchUser }) {
-  const router = useRouter();
   const isPrincipal = u.role === 'PRINCIPAL';
   const notSetUp = !u.lastLoginAt; // never signed in → hasn't completed account setup
-  const [pending, start] = useTransition();
+  const { run, pending } = useAction();
   const [msg, setMsg] = useState('');
   const [cred, setCred] = useState<{ email: string; password: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   function resend() {
     setMsg(''); setCred(null);
-    start(async () => {
-      const res = await resendBranchUserSetupAction(u.id);
-      setMsg(res.ok ? 'Setup email sent ✓' : res.error ?? 'Failed');
-      if (res.ok) router.refresh();
-    });
+    run(() => resendBranchUserSetupAction(u.id), { onDone: () => setMsg('Setup email sent ✓'), onError: setMsg });
   }
 
   function verify() {
     setMsg(''); setCred(null);
-    start(async () => {
-      const res = await verifyBranchUserAction(u.id);
-      setMsg(res.ok ? 'Verified & activated ✓' : res.error ?? 'Failed');
-      if (res.ok) router.refresh();
-    });
+    run(() => verifyBranchUserAction(u.id), { onDone: () => setMsg('Verified & activated ✓'), onError: setMsg });
   }
 
   function generatePassword() {
     setMsg(''); setCred(null); setCopied(false);
-    start(async () => {
-      const res = await generateBranchUserPasswordAction(u.id);
-      if (res.ok) { setCred(res.data); router.refresh(); }
-      else setMsg(res.error);
-    });
+    run(() => generateBranchUserPasswordAction(u.id), { onDone: setCred, onError: setMsg });
   }
 
   function copyCred() {

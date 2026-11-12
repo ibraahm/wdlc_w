@@ -1,5 +1,6 @@
 'use client';
 
+import { readAsDataUrl } from '@/lib/image';
 import { useAction } from '@/lib/use-action';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -97,9 +98,7 @@ export default function CertificateDesigner({
     setError('');
     if (!/^image\/(png|jpe?g)$/.test(file.type)) { setError('Please choose a PNG or JPEG image.'); return; }
     if (file.size > max) { setError('Image is too large (max ~3 MB).'); return; }
-    const reader = new FileReader();
-    reader.onload = () => { onOk(reader.result as string); setSaved(false); };
-    reader.readAsDataURL(file);
+    readAsDataUrl(file, (dataUrl) => { onOk(dataUrl); setSaved(false); });
   }
 
   function save() {

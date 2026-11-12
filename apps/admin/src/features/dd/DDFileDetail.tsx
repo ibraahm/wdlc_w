@@ -1,10 +1,12 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import type { ActionResult } from '@/lib/action';
+import { useMemo, useState } from 'react';
+import { useAction } from '@/lib/use-action';
+import { isBranchCode } from '@/lib/validation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { DDFile, DDDocument } from '@/features/dd/types';
-import { setDDBranchCodeAction } from '@/features/dd/actions';
 import RiskAssessmentPanel from './RiskAssessmentPanel';
 import DDSignatureTracker from './DDSignatureTracker';
 import LifecyclePipeline from './LifecyclePipeline';
@@ -12,7 +14,7 @@ import DocRow from './DocRow';
 import CopyName from './CopyName';
 import { ddFolderName } from '@/features/dd/dd-file-names';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX } from './dd-checklist';
-import { setDDRiskAction, recordDDReviewAction } from '@/features/dd/actions';
+import { setDDBranchCodeAction, setDDRiskAction, recordDDReviewAction } from '@/features/dd/actions';
 
 const STAGE_LABELS: Record<string, string> = {
   APPLICATION: 'Application',
@@ -131,8 +133,7 @@ export default function DDFileDetail({
   canAssessRisk?: boolean;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState('');
+  const { run, pending: isPending, error } = useAction();
   const f = initialFile;
   const [nextReview, setNextReview] = useState(f.nextReviewDueAt?.slice(0, 10) ?? '');
   const [attentionOnly, setAttentionOnly] = useState(false);
@@ -165,15 +166,6 @@ export default function DDFileDetail({
     });
     return `/agents?${params.toString()}`;
   })();
-
-  function run(fn: () => Promise<{ ok: boolean; error?: string }>) {
-    setError('');
-    startTransition(async () => {
-      const res = await fn();
-      if (!res.ok) setError(res.error ?? 'Update failed');
-      else router.refresh();
-    });
-  }
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -511,7 +503,7 @@ function ChecklistSection({
   branchCode?: string | null;
   agentName: string;
   isPending: boolean;
-  onChange: (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
+  onChange: (action: () => Promise<ActionResult>) => void;
 }) {
   const applicable = sectionDocs.filter((doc) => doc.status !== 'NA');
   const okCount = applicable.filter((doc) => doc.status === 'OK').length;
@@ -573,11 +565,9 @@ function SummaryCard({ label, value, tone }: { label: string; value: number; ton
 }
 
 function BranchCodeChip({ id, branchCode, canEdit }: { id: string; branchCode: string | null; canEdit: boolean }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(branchCode ?? '');
-  const [err, setErr] = useState('');
-  const [pending, start] = useTransition();
+  const { run, pending, error: err, setError: setErr } = useAction();
 
   if (!editing) {
     return (
@@ -605,12 +595,8 @@ function BranchCodeChip({ id, branchCode, canEdit }: { id: string; branchCode: s
         type="button"
         disabled={pending}
         onClick={() => {
-          setErr('');
-          if (!/^[a-z0-9]{6}$/.test(value)) { setErr('6 lowercase letters/digits'); return; }
-          start(async () => {
-            const res = await setDDBranchCodeAction(id, value);
-            if (res.ok) { setEditing(false); router.refresh(); } else setErr(res.error ?? 'Failed');
-          });
+          if (!isBranchCode(value)) { setErr('6 lowercase letters/digits'); return; }
+          run(() => setDDBranchCodeAction(id, value), { onDone: () => setEditing(false) });
         }}
         className="rounded-lg bg-navy px-2 py-1 text-xs font-semibold text-white"
       >

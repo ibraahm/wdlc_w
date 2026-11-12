@@ -1,12 +1,15 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useState } from 'react';
+import { useBulkSelection } from '@/lib/use-bulk-selection';
+import { useToastAction } from '@/lib/use-toast-action';
+import { isUsPhone, usPhoneDigits } from '@/lib/validation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { AgentApplication, ApplicantFields, ApplicationAddress } from '@/features/applications/types';
 import { setApplicationStatusAction, deleteApplicationAction, archiveApplicationAction, unarchiveApplicationAction, forceDeleteApplicationAction, updateApplicationAddressAction, updateApplicationDetailsAction, updateApplicantAction, bulkArchiveApplicationsAction, bulkUnarchiveApplicationsAction } from '@/features/applications/actions';
 import { useToast, useConfirm } from '@/components/ui/Feedback';
-import { Button, EmptyState } from '@/components/ui-admin';
+import { Button, EmptyState, inputCls } from '@/components/ui-admin';
 import RowMenu from '@/components/RowMenu';
 
 const US_STATES = [
@@ -122,12 +125,10 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
 // Volume & locations: shows the stored value, or the current default marked
 // as such for legacy applications, with an inline editor for managers.
 function VolumeLocationsDetail({ a, canEdit }: { a: AgentApplication; canEdit: boolean }) {
-  const router = useRouter();
-  const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [vol, setVol] = useState(DOLLAR_VOLUMES.includes(a.anticipatedDollarVolume ?? '') ? a.anticipatedDollarVolume! : DEFAULT_DOLLAR_VOLUME);
   const [loc, setLoc] = useState(LOCATION_COUNTS.includes(a.totalLocations ?? '') ? a.totalLocations! : DEFAULT_LOCATIONS);
-  const [pending, start] = useTransition();
+  const { runWithToast, pending } = useToastAction();
 
   const storedVol = a.anticipatedDollarVolume || a.monthlyVolume;
   const display = (stored: string | null | undefined, fallback: string) =>
@@ -140,11 +141,7 @@ function VolumeLocationsDetail({ a, canEdit }: { a: AgentApplication; canEdit: b
     );
 
   function save() {
-    start(async () => {
-      const res = await updateApplicationDetailsAction(a.id, { anticipatedDollarVolume: vol, totalLocations: loc });
-      if (res.ok) { toast('Volume & locations updated', 'success'); setEditing(false); router.refresh(); }
-      else toast(res.error ?? 'Update failed', 'error');
-    });
+    runWithToast(() => updateApplicationDetailsAction(a.id, { anticipatedDollarVolume: vol, totalLocations: loc }), 'Volume & locations updated', () => setEditing(false));
   }
 
   if (editing) {
@@ -189,18 +186,12 @@ function VolumeLocationsDetail({ a, canEdit }: { a: AgentApplication; canEdit: b
 
 // Additional comments: read-only by default, inline textarea editor for managers.
 function EditableComments({ a, canEdit }: { a: AgentApplication; canEdit: boolean }) {
-  const router = useRouter();
-  const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(a.comments ?? '');
-  const [pending, start] = useTransition();
+  const { runWithToast, pending } = useToastAction();
 
   function save() {
-    start(async () => {
-      const res = await updateApplicationDetailsAction(a.id, { comments: text });
-      if (res.ok) { toast('Comments updated', 'success'); setEditing(false); router.refresh(); }
-      else toast(res.error ?? 'Update failed', 'error');
-    });
+    runWithToast(() => updateApplicationDetailsAction(a.id, { comments: text }), 'Comments updated', () => setEditing(false));
   }
 
   if (editing) {
@@ -262,9 +253,6 @@ function CountCard({ label, value, active, onClick }: {
 // Corrects the applicant's answers. The signature block and submission
 // metadata are not editable - they are the attested record. Only fields that
 // actually changed are sent, so the audit log shows real corrections.
-function phoneDigits(e164: string | null | undefined): string {
-  return (e164 ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-}
 function formatPhone(digits: string): string {
   const d = digits.slice(0, 10);
   if (d.length <= 3) return d;
@@ -288,7 +276,7 @@ function ApplicantEditor({
   const [lastName, setLastName] = useState(app.lastName);
   const [company, setCompany] = useState(app.company ?? '');
   const [email, setEmail] = useState(app.email);
-  const [phone, setPhone] = useState(phoneDigits(app.businessPhone));
+  const [phone, setPhone] = useState(usPhoneDigits(app.businessPhone));
   const [businessType, setBusinessType] = useState(app.businessType ?? '');
   const [businessTypeOther, setBusinessTypeOther] = useState(app.businessTypeOther ?? '');
   const [howFound, setHowFound] = useState(app.howFound ?? '');
@@ -305,7 +293,6 @@ function ApplicantEditor({
   const [declinedExplain, setDeclinedExplain] = useState(app.declinedExplain ?? '');
   const [err, setErr] = useState('');
 
-  const fieldCls = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30';
   const labelCls = 'mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500';
   const groupCls = 'mt-4 mb-2 border-t border-gray-200 pt-3 text-xs font-semibold text-gray-700';
 
@@ -313,7 +300,7 @@ function ApplicantEditor({
     setErr('');
     if (!firstName.trim() || !lastName.trim()) { setErr('First and last name are required.'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Enter a valid email address.'); return; }
-    if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(phone)) { setErr('Enter a valid 10-digit U.S. business phone.'); return; }
+    if (!isUsPhone(phone)) { setErr('Enter a valid 10-digit U.S. business phone.'); return; }
     if (currentlyProvides && !currentProvider.trim()) { setErr('Enter the current money transfer provider.'); return; }
     if (providedPast && !pastProvider.trim()) { setErr('Enter the past money transfer provider.'); return; }
     if (declinedBefore && !declinedExplain.trim()) { setErr('Briefly explain the decline or cancellation.'); return; }
@@ -327,7 +314,7 @@ function ApplicantEditor({
     if (lastName.trim() !== app.lastName) out.lastName = lastName.trim();
     if (changed(company.trim(), app.company)) out.company = company.trim();
     if (email.trim() !== app.email) out.email = email.trim();
-    if (phone !== phoneDigits(app.businessPhone)) out.businessPhone = `+1${phone}`;
+    if (phone !== usPhoneDigits(app.businessPhone)) out.businessPhone = `+1${phone}`;
     if (businessType && (businessType !== (app.businessType ?? '') || (businessType === 'Other' && changed(businessTypeOther.trim(), app.businessTypeOther)))) {
       out.businessType = businessType;
       out.businessTypeOther = businessType === 'Other' ? businessTypeOther.trim() : '';
@@ -361,7 +348,7 @@ function ApplicantEditor({
   const yesNo = (value: boolean, set: (v: boolean) => void, label: string) => (
     <label className="block">
       <span className={labelCls}>{label}</span>
-      <select value={value ? 'yes' : 'no'} onChange={(e) => set(e.target.value === 'yes')} className={fieldCls}>
+      <select value={value ? 'yes' : 'no'} onChange={(e) => set(e.target.value === 'yes')} className={inputCls}>
         <option value="no">No</option>
         <option value="yes">Yes</option>
       </select>
@@ -380,26 +367,26 @@ function ApplicantEditor({
       <div className="grid gap-3 md:grid-cols-2">
         <label className="block">
           <span className={labelCls}>Applying as</span>
-          <select value={applicantType} onChange={(e) => setApplicantType(e.target.value)} className={fieldCls}>
+          <select value={applicantType} onChange={(e) => setApplicantType(e.target.value)} className={inputCls}>
             <option value="BUSINESS">Business</option>
             <option value="INDIVIDUAL">Individual</option>
           </select>
         </label>
         <label className="block">
           <span className={labelCls}>Company / business name</span>
-          <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Leave empty for individual applicants" className={fieldCls} />
+          <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Leave empty for individual applicants" className={inputCls} />
         </label>
         <label className="block">
           <span className={labelCls}>First name</span>
-          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className={fieldCls} />
+          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className={inputCls} />
         </label>
         <label className="block">
           <span className={labelCls}>Last name</span>
-          <input value={lastName} onChange={(e) => setLastName(e.target.value)} className={fieldCls} />
+          <input value={lastName} onChange={(e) => setLastName(e.target.value)} className={inputCls} />
         </label>
         <label className="block">
           <span className={labelCls}>Email</span>
-          <input value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} />
+          <input value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
         </label>
         <label className="block">
           <span className={labelCls}>Business phone</span>
@@ -408,12 +395,12 @@ function ApplicantEditor({
             onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10))}
             inputMode="tel"
             placeholder="(404) 555-1234"
-            className={fieldCls}
+            className={inputCls}
           />
         </label>
         <label className="block">
           <span className={labelCls}>Business type</span>
-          <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={fieldCls}>
+          <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={inputCls}>
             <option value="">Keep unchanged</option>
             {BUSINESS_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
@@ -421,7 +408,7 @@ function ApplicantEditor({
         {businessType === 'Other' && (
           <label className="block">
             <span className={labelCls}>Other business type</span>
-            <input value={businessTypeOther} onChange={(e) => setBusinessTypeOther(e.target.value)} className={fieldCls} />
+            <input value={businessTypeOther} onChange={(e) => setBusinessTypeOther(e.target.value)} className={inputCls} />
           </label>
         )}
       </div>
@@ -430,7 +417,7 @@ function ApplicantEditor({
       <div className="grid gap-3 md:grid-cols-2">
         <label className="block">
           <span className={labelCls}>How they heard about us</span>
-          <select value={howFound} onChange={(e) => setHowFound(e.target.value)} className={fieldCls}>
+          <select value={howFound} onChange={(e) => setHowFound(e.target.value)} className={inputCls}>
             <option value="">Keep unchanged</option>
             {HOW_FOUND.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
@@ -438,19 +425,19 @@ function ApplicantEditor({
         {howFound === 'Other' && (
           <label className="block">
             <span className={labelCls}>Other source</span>
-            <input value={howFoundOther} onChange={(e) => setHowFoundOther(e.target.value)} className={fieldCls} />
+            <input value={howFoundOther} onChange={(e) => setHowFoundOther(e.target.value)} className={inputCls} />
           </label>
         )}
         <label className="block">
           <span className={labelCls}>Products offered</span>
-          <select value={productsOffered} onChange={(e) => setProductsOffered(e.target.value)} className={fieldCls}>
+          <select value={productsOffered} onChange={(e) => setProductsOffered(e.target.value)} className={inputCls}>
             <option value="">Keep unchanged</option>
             {PRODUCTS.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </label>
         <label className="block">
           <span className={labelCls}>Preferred language</span>
-          <select value={language} onChange={(e) => setLanguage(e.target.value)} className={fieldCls}>
+          <select value={language} onChange={(e) => setLanguage(e.target.value)} className={inputCls}>
             <option value="">Keep unchanged</option>
             {LANGUAGES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
@@ -458,12 +445,12 @@ function ApplicantEditor({
         {language === 'Other' && (
           <label className="block">
             <span className={labelCls}>Other language</span>
-            <input value={languageOther} onChange={(e) => setLanguageOther(e.target.value)} className={fieldCls} />
+            <input value={languageOther} onChange={(e) => setLanguageOther(e.target.value)} className={inputCls} />
           </label>
         )}
         <label className="block">
           <span className={labelCls}>Monthly transaction volume</span>
-          <input value={monthlyVolume} onChange={(e) => setMonthlyVolume(e.target.value)} className={fieldCls} />
+          <input value={monthlyVolume} onChange={(e) => setMonthlyVolume(e.target.value)} className={inputCls} />
         </label>
       </div>
 
@@ -473,21 +460,21 @@ function ApplicantEditor({
         {currentlyProvides ? (
           <label className="block">
             <span className={labelCls}>Current provider</span>
-            <input value={currentProvider} onChange={(e) => setCurrentProvider(e.target.value)} className={fieldCls} />
+            <input value={currentProvider} onChange={(e) => setCurrentProvider(e.target.value)} className={inputCls} />
           </label>
         ) : <div className="hidden md:block" />}
         {yesNo(providedPast, setProvidedPast, 'Offered money transfer in the past')}
         {providedPast ? (
           <label className="block">
             <span className={labelCls}>Past provider</span>
-            <input value={pastProvider} onChange={(e) => setPastProvider(e.target.value)} className={fieldCls} />
+            <input value={pastProvider} onChange={(e) => setPastProvider(e.target.value)} className={inputCls} />
           </label>
         ) : <div className="hidden md:block" />}
         {yesNo(declinedBefore, setDeclinedBefore, 'Previously declined or cancelled')}
         {declinedBefore && (
           <label className="block md:col-span-2">
             <span className={labelCls}>Explanation</span>
-            <textarea value={declinedExplain} onChange={(e) => setDeclinedExplain(e.target.value)} rows={2} className={fieldCls} />
+            <textarea value={declinedExplain} onChange={(e) => setDeclinedExplain(e.target.value)} rows={2} className={inputCls} />
           </label>
         )}
       </div>
@@ -520,11 +507,9 @@ function AddressEditor({
   const [phone, setPhone] = useState((app.businessPhone || '').replace(/^\+1/, ''));
   const [err, setErr] = useState('');
 
-  const fieldCls = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30';
-
   function submit() {
     setErr('');
-    const digits = phone.replace(/\D/g, '').replace(/^1/, '');
+    const digits = usPhoneDigits(phone);
     if (!street.trim() || !city.trim() || !stateField || !zip.trim()) {
       setErr('Street, city, state and ZIP are required.');
       return;
@@ -533,7 +518,7 @@ function AddressEditor({
       setErr('Enter a valid U.S. ZIP code.');
       return;
     }
-    if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(digits)) {
+    if (!isUsPhone(digits)) {
       setErr('Enter a valid 10-digit U.S. phone number.');
       return;
     }
@@ -553,26 +538,26 @@ function AddressEditor({
       <div className="grid gap-3 md:grid-cols-2">
         <label className="md:col-span-2 block">
           <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Street address</span>
-          <input value={street} onChange={(e) => setStreet(e.target.value)} className={fieldCls} placeholder="Business location, not a home address" />
+          <input value={street} onChange={(e) => setStreet(e.target.value)} className={inputCls} placeholder="Business location, not a home address" />
         </label>
         <label className="block">
           <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">City</span>
-          <input value={city} onChange={(e) => setCity(e.target.value)} className={fieldCls} />
+          <input value={city} onChange={(e) => setCity(e.target.value)} className={inputCls} />
         </label>
         <label className="block">
           <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">State</span>
-          <select value={stateField} onChange={(e) => setStateField(e.target.value)} className={fieldCls}>
+          <select value={stateField} onChange={(e) => setStateField(e.target.value)} className={inputCls}>
             <option value="">Select…</option>
             {US_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <label className="block">
           <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">ZIP</span>
-          <input value={zip} onChange={(e) => setZip(e.target.value)} className={fieldCls} />
+          <input value={zip} onChange={(e) => setZip(e.target.value)} className={inputCls} />
         </label>
         <label className="block">
           <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Phone</span>
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldCls} placeholder="(404) 555-0123" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="(404) 555-0123" />
         </label>
       </div>
       {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
@@ -611,15 +596,14 @@ export default function ApplicationsManager({
   const router = useRouter();
   const toast = useToast();
   const confirmDialog = useConfirm();
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState('');
+  const { run, runWithToast, pending: isPending, error } = useToastAction();
+  const { picked, toggle: togglePick, setAll, clear: clearPicked, runBulk, pending: bulkPending } = useBulkSelection('application');
   const [expanded, setExpanded] = useState<string | null>(initialExpandedId ?? null);
   const [statusFilter, setStatusFilter] = useState<'ALL' | typeof STATUSES[number]>('ALL');
   const [query, setQuery] = useState('');
   const [awaitingDdOnly, setAwaitingDdOnly] = useState(false);
   const [editingAddress, setEditingAddress] = useState<string | null>(null);
   const [editingApplicant, setEditingApplicant] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   // Switching views navigates (the archived list is server-fetched on demand).
   function setViewArchived(archived: boolean) {
@@ -660,12 +644,7 @@ export default function ApplicationsManager({
   }, [applications, archivedApplications, query, statusFilter, awaitingDdOnly, viewArchived]);
 
   function changeStatus(id: string, status: string) {
-    setError('');
-    startTransition(async () => {
-      const res = await setApplicationStatusAction(id, status);
-      if (!res.ok) setError(res.error ?? 'Update failed');
-      else router.refresh();
-    });
+    run(() => setApplicationStatusAction(id, status));
   }
 
   async function remove(a: AgentApplication) {
@@ -674,78 +653,29 @@ export default function ApplicationsManager({
       return;
     }
     if (!(await confirmDialog({ title: 'Delete application', message: `Delete the unapproved application for ${businessName(a)}? This keeps audit history but removes the lead from review.`, danger: true, confirmLabel: 'Delete' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await deleteApplicationAction(a.id);
-      if (res.ok) { toast('Application deleted', 'success'); router.refresh(); } else { setError(res.error ?? 'Delete failed'); toast(res.error ?? 'Delete failed', 'error'); }
-    });
+    runWithToast(() => deleteApplicationAction(a.id), 'Application deleted');
   }
 
   async function archive(a: AgentApplication) {
     if (!(await confirmDialog({ title: 'Archive application', message: `Hide ${businessName(a)} from the active queue${a.ddFile ? ' (with its DD file)' : ''}? It's kept on record and can be restored later.`, confirmLabel: 'Archive' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await archiveApplicationAction(a.id);
-      if (res.ok) { toast('Application archived', 'success'); router.refresh(); } else { setError(res.error ?? 'Archive failed'); toast(res.error ?? 'Archive failed', 'error'); }
-    });
+    runWithToast(() => archiveApplicationAction(a.id), 'Application archived');
   }
 
   function unarchive(a: AgentApplication) {
-    setError('');
-    startTransition(async () => {
-      const res = await unarchiveApplicationAction(a.id);
-      if (res.ok) { toast('Application restored', 'success'); router.refresh(); } else { setError(res.error ?? 'Restore failed'); toast(res.error ?? 'Restore failed', 'error'); }
-    });
+    runWithToast(() => unarchiveApplicationAction(a.id), 'Application restored');
   }
 
   async function forceDelete(a: AgentApplication) {
     if (!(await confirmDialog({ title: 'Permanently delete', message: `Permanently delete ${businessName(a)}${a.ddFile ? ', its DD file and any collected documents' : ''}? This cannot be undone. Consider Archive to keep the record.`, danger: true, confirmLabel: 'Delete forever' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await forceDeleteApplicationAction(a.id);
-      if (res.ok) { toast('Application permanently deleted', 'success'); router.refresh(); } else { setError(res.error ?? 'Delete failed'); toast(res.error ?? 'Delete failed', 'error'); }
-    });
+    runWithToast(() => forceDeleteApplicationAction(a.id), 'Application permanently deleted');
   }
 
   function saveAddress(id: string, address: ApplicationAddress) {
-    setError('');
-    startTransition(async () => {
-      const res = await updateApplicationAddressAction(id, address);
-      if (res.ok) { toast('Address updated', 'success'); setEditingAddress(null); router.refresh(); } else { setError(res.error ?? 'Update failed'); toast(res.error ?? 'Update failed', 'error'); }
-    });
+    runWithToast(() => updateApplicationAddressAction(id, address), 'Address updated', () => setEditingAddress(null));
   }
 
   function saveApplicant(id: string, fields: ApplicantFields) {
-    setError('');
-    startTransition(async () => {
-      const res = await updateApplicantAction(id, fields);
-      if (res.ok) { toast('Applicant updated', 'success'); setEditingApplicant(null); router.refresh(); } else { setError(res.error ?? 'Update failed'); toast(res.error ?? 'Update failed', 'error'); }
-    });
-  }
-
-  function togglePick(id: string) {
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-  async function runBulk(
-    action: (ids: string[]) => Promise<{ ok: boolean; error?: string }>,
-    verb: string,
-    confirmOpts?: { title?: string; message: string; confirmLabel?: string; danger?: boolean },
-  ) {
-    const ids = Array.from(picked);
-    if (!ids.length) return;
-    if (confirmOpts && !(await confirmDialog(confirmOpts))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await action(ids);
-      if (!res.ok) toast(res.error ?? 'Some items could not be updated', 'error');
-      else toast(`${verb} ${ids.length} application${ids.length === 1 ? '' : 's'}`, 'success');
-      setPicked(new Set());
-      router.refresh();
-    });
+    runWithToast(() => updateApplicantAction(id, fields), 'Applicant updated', () => setEditingApplicant(null));
   }
 
   if (applications.length === 0 && archivedApplications.length === 0) {
@@ -840,14 +770,7 @@ export default function ApplicationsManager({
             <input
               type="checkbox"
               checked={visible.every((a) => picked.has(a.id))}
-              onChange={(e) => {
-                setPicked((prev) => {
-                  const next = new Set(prev);
-                  if (e.target.checked) visible.forEach((a) => next.add(a.id));
-                  else visible.forEach((a) => next.delete(a.id));
-                  return next;
-                });
-              }}
+              onChange={(e) => setAll(visible.map((a) => a.id), e.target.checked)}
               className="h-3.5 w-3.5"
             />
             Select all
@@ -856,11 +779,11 @@ export default function ApplicationsManager({
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-navy/20 bg-navy/5 px-3 py-1.5">
               <span className="font-semibold text-navy">{picked.size} selected</span>
               {viewArchived ? (
-                <button onClick={() => runBulk(bulkUnarchiveApplicationsAction, 'Restored')} disabled={isPending} className="font-semibold text-navy hover:underline disabled:opacity-50">Restore</button>
+                <button onClick={() => runBulk(bulkUnarchiveApplicationsAction, 'Restored')} disabled={isPending || bulkPending} className="font-semibold text-navy hover:underline disabled:opacity-50">Restore</button>
               ) : (
-                <button onClick={() => runBulk(bulkArchiveApplicationsAction, 'Archived', { title: 'Archive applications', message: `Archive ${picked.size} application(s)? They move to the Archived view (DD files included).`, confirmLabel: 'Archive' })} disabled={isPending} className="font-semibold text-amber-700 hover:underline disabled:opacity-50">Archive</button>
+                <button onClick={() => runBulk(bulkArchiveApplicationsAction, 'Archived', { confirmFirst: { title: 'Archive applications', message: `Archive ${picked.size} application(s)? They move to the Archived view (DD files included).`, confirmLabel: 'Archive' } })} disabled={isPending} className="font-semibold text-amber-700 hover:underline disabled:opacity-50">Archive</button>
               )}
-              <button onClick={() => setPicked(new Set())} className="text-gray-500 hover:underline">Clear</button>
+              <button onClick={clearPicked} className="text-gray-500 hover:underline">Clear</button>
             </div>
           )}
         </div>

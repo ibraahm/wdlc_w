@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAction } from '@/lib/use-action';
 import type { AdminUser } from '@/lib/session';
 import type { RegionalOffice } from '@/features/branches/types';
 import { inviteUserAction, setUserActiveAction, resetUserMfaAction } from '@/features/users/actions';
@@ -11,24 +12,14 @@ import { useConfirm } from '@/components/ui/Feedback';
 interface UserRowProps {
   user: AdminUser;
   isSelf: boolean;
-  onToggle: (id: string, active: boolean) => void;
 }
 
-function UserRow({ user, isSelf, onToggle }: UserRowProps) {
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState('');
+function UserRow({ user, isSelf }: UserRowProps) {
+  const { run, pending: isPending, error } = useAction();
   const confirmDialog = useConfirm();
 
   function handleToggle() {
-    const newActive = !user.active;
-    startTransition(async () => {
-      const result = await setUserActiveAction(user.id, newActive);
-      if (result.ok) {
-        onToggle(user.id, newActive);
-      } else {
-        setError(result.error ?? 'Update failed');
-      }
-    });
+    run(() => setUserActiveAction(user.id, !user.active));
   }
 
   async function handleResetMfa() {
@@ -39,11 +30,7 @@ function UserRow({ user, isSelf, onToggle }: UserRowProps) {
       danger: true,
     });
     if (!ok) return;
-    setError('');
-    startTransition(async () => {
-      const result = await resetUserMfaAction(user.id);
-      if (!result.ok) setError(result.error ?? 'Reset failed');
-    });
+    run(() => resetUserMfaAction(user.id), { refresh: false });
   }
 
   const active = user.active !== false;
@@ -87,34 +74,19 @@ interface UsersManagerProps {
   offices?: RegionalOffice[];
 }
 
-export default function UsersManager({ initialUsers, currentUserId, offices = [] }: UsersManagerProps) {
-  const [users, setUsers] = useState<AdminUser[]>(initialUsers);
+export default function UsersManager({ initialUsers: users, currentUserId, offices = [] }: UsersManagerProps) {
   const [showAdd, setShowAdd] = useState(false);
-  const [addError, setAddError] = useState('');
   const [newRole, setNewRole] = useState('EDITOR');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error: addError } = useAction();
 
-  function handleToggle(id: string, active: boolean) {
-    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, active } : u)));
-  }
-
+  // Invite-only: the backend emails a link where the user sets their own
+  // password (they can also sign in with Google); no admin ever sets one.
   function handleAdd(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setAddError('');
     const fd = new FormData(e.currentTarget);
     const form = e.currentTarget;
-    startTransition(async () => {
-      // Invite-only: the user sets their own password via an emailed link and
-      // can also sign in with Google. No password is set by the admin.
-      const result = await inviteUserAction(fd);
-      if (result.ok) {
-        setShowAdd(false);
-        form.reset();
-        setNewRole('EDITOR');
-        window.location.reload();
-      } else {
-        setAddError(result.error ?? 'Invite failed');
-      }
+    run(() => inviteUserAction(fd), {
+      onDone: () => { setShowAdd(false); form.reset(); setNewRole('EDITOR'); },
     });
   }
 
@@ -136,7 +108,7 @@ export default function UsersManager({ initialUsers, currentUserId, offices = []
         ) : (
           <Table columns={[{ label: 'User' }, { label: 'Role' }, { label: 'Status' }, { label: 'Actions', align: 'right' }]}>
             {users.map((user) => (
-              <UserRow key={user.id} user={user} isSelf={user.id === currentUserId} onToggle={handleToggle} />
+              <UserRow key={user.id} user={user} isSelf={user.id === currentUserId} />
             ))}
           </Table>
         )}

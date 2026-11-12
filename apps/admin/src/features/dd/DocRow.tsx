@@ -1,5 +1,6 @@
 'use client';
 
+import type { ActionResult } from '@/lib/action';
 import { useState } from 'react';
 import type { DDDocument } from '@/features/dd/types';
 import { updateDDDocumentAction } from '@/features/dd/actions';
@@ -50,7 +51,7 @@ export default function DocRow({
   fileId: string;
   doc: DDDocument;
   disabled: boolean;
-  onChange: (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
+  onChange: (action: () => Promise<ActionResult>) => void;
   branchCode?: string | null;
   agentName?: string;
 }) {

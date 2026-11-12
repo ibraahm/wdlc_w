@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 
 type ToastVariant = 'success' | 'error' | 'info';
 type ToastItem = { id: number; message: string; variant: ToastVariant };
-type ConfirmOptions = {
+export type ConfirmOptions = {
   title?: string;
   message: string;
   confirmLabel?: string;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useAction } from '@/lib/use-action';
+import { isBranchCode } from '@/lib/validation';
 import { useState } from 'react';
 import type { TellerApplication } from '@/features/applications/types';
 import { updateTellerApplicationAction } from '@/features/applications/actions';
@@ -43,7 +44,7 @@ function Row({ t }: { t: TellerApplication }) {
         {code !== t.branchCode && (
           <button
             disabled={pending}
-            onClick={() => /^[a-z0-9]{6}$/.test(code) ? update({ branchCode: code }) : setError('Code must be 6 lowercase letters/digits')}
+            onClick={() => isBranchCode(code) ? update({ branchCode: code }) : setError('Code must be 6 lowercase letters/digits')}
             className="rounded-lg bg-navy px-3 py-1 text-xs font-semibold text-white"
           >
             Save code

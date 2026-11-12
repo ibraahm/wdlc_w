@@ -1,27 +1,19 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAction } from '@/lib/use-action';
 import Link from 'next/link';
 import { forgotPasswordAction } from '@/features/auth/actions';
 import MathChallengeField from '@/features/auth/MathChallengeField';
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error } = useAction();
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError('');
     const formData = new FormData(e.currentTarget);
-    startTransition(async () => {
-      const result = await forgotPasswordAction(formData);
-      if (result.ok) {
-        setSent(true);
-      } else {
-        setError(result.error ?? 'Something went wrong');
-      }
-    });
+    run(() => forgotPasswordAction(formData), { onDone: () => setSent(true), refresh: false });
   }
 
   if (sent) {

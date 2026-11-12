@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useRef, useState } from 'react';
+import { useAction } from '@/lib/use-action';
 import { useRouter } from 'next/navigation';
 import { changePasswordAction } from '@/features/auth/actions';
 import { inputCls } from '@/components/ui-admin';
@@ -13,30 +14,24 @@ export default function ChangePasswordForm({
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [error, setError] = useState('');
   const [done, setDone] = useState(false);
-  const [pending, start] = useTransition();
+  const { run, pending, error, setError } = useAction();
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError('');
     const fd = new FormData(e.currentTarget);
     if ((fd.get('newPassword') as string) !== (fd.get('confirmPassword') as string)) {
       setError('New passwords do not match.');
       return;
     }
-    start(async () => {
-      const res = await changePasswordAction(fd);
-      if (res.ok) {
+    run(() => changePasswordAction(fd), {
+      onDone: () => {
         setDone(true);
         formRef.current?.reset();
-        if (redirectTo) {
-          router.replace(redirectTo);
-          router.refresh();
-        }
-      } else {
-        setError(res.error ?? 'Change failed');
-      }
+        if (redirectTo) router.replace(redirectTo);
+      },
+      // After a forced change the session cookie has changed, so the destination must be refetched.
+      refresh: !!redirectTo,
     });
   }
 

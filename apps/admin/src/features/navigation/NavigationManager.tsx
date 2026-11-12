@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useAction } from '@/lib/use-action';
+import { useSavedFlash } from '@/lib/use-saved-flash';
 import type { NavItem } from '@/features/navigation/types';
 import { useConfirm } from '@/components/ui/Feedback';
 import { createNavItemAction, updateNavItemAction, deleteNavItemAction } from '@/features/navigation/actions';
@@ -19,21 +20,18 @@ const TABS: { id: Loc; label: string; blurb: string }[] = [
 function ItemEditor({
   item,
   showColumn,
-  onChanged,
   indent = false,
 }: {
   item: NavItem;
   showColumn: boolean;
-  onChanged: () => void;
   indent?: boolean;
 }) {
   const [label, setLabel] = useState(item.label);
   const [href, setHref] = useState(item.href);
   const [column, setColumn] = useState(item.column ?? '');
   const [order, setOrder] = useState(item.order);
-  const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
-  const [pending, start] = useTransition();
+  const [saved, flashSaved] = useSavedFlash();
+  const { run, pending, error, setError } = useAction();
   const confirmDialog = useConfirm();
 
   const dirty =
@@ -43,37 +41,25 @@ function ItemEditor({
     (showColumn && (column ?? '') !== (item.column ?? ''));
 
   function save() {
-    setError('');
-    start(async () => {
-      const res = await updateNavItemAction(item.id, {
-        label,
-        href,
-        order: Number(order) || 0,
-        ...(showColumn ? { column: column.trim() || null } : {}),
-      });
-      if (res.ok) {
-        setSaved(true);
-        setTimeout(() => setSaved(false), 1500);
-        onChanged();
-      } else setError(res.error ?? 'Save failed');
-    });
+    run(
+      () =>
+        updateNavItemAction(item.id, {
+          label,
+          href,
+          order: Number(order) || 0,
+          ...(showColumn ? { column: column.trim() || null } : {}),
+        }),
+      { onDone: flashSaved },
+    );
   }
 
   function toggleVisible() {
-    start(async () => {
-      const res = await updateNavItemAction(item.id, { visible: !item.visible });
-      if (res.ok) onChanged();
-      else setError(res.error ?? 'Update failed');
-    });
+    run(() => updateNavItemAction(item.id, { visible: !item.visible }));
   }
 
   async function remove() {
     if (!(await confirmDialog({ title: 'Delete menu item', message: `Delete "${item.label}"${item.children?.length ? ' and its sub-items' : ''}?`, danger: true, confirmLabel: 'Delete' }))) return;
-    start(async () => {
-      const res = await deleteNavItemAction(item.id);
-      if (res.ok) onChanged();
-      else setError(res.error ?? 'Delete failed');
-    });
+    run(() => deleteNavItemAction(item.id));
   }
 
   return (
@@ -141,20 +127,17 @@ function AddItemForm({
   location,
   parentId,
   showColumn,
-  onAdded,
   compact,
 }: {
   location: Loc;
   parentId?: string;
   showColumn: boolean;
-  onAdded: () => void;
   compact?: boolean;
 }) {
   const [label, setLabel] = useState('');
   const [href, setHref] = useState('');
   const [column, setColumn] = useState('');
-  const [error, setError] = useState('');
-  const [pending, start] = useTransition();
+  const { run, pending, error, setError } = useAction();
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -162,22 +145,17 @@ function AddItemForm({
       setError('Label and link are required.');
       return;
     }
-    setError('');
-    start(async () => {
-      const res = await createNavItemAction({
-        label: label.trim(),
-        href: href.trim(),
-        location,
-        parentId: parentId ?? null,
-        ...(showColumn ? { column: column.trim() || null } : {}),
-      });
-      if (res.ok) {
-        setLabel('');
-        setHref('');
-        setColumn('');
-        onAdded();
-      } else setError(res.error ?? 'Add failed');
-    });
+    run(
+      () =>
+        createNavItemAction({
+          label: label.trim(),
+          href: href.trim(),
+          location,
+          parentId: parentId ?? null,
+          ...(showColumn ? { column: column.trim() || null } : {}),
+        }),
+      { onDone: () => { setLabel(''); setHref(''); setColumn(''); } },
+    );
   }
 
   return (
@@ -209,9 +187,7 @@ function AddItemForm({
 }
 
 export default function NavigationManager({ items }: { items: NavItem[] }) {
-  const router = useRouter();
   const [tab, setTab] = useState<Loc>('HEADER');
-  const refresh = () => router.refresh();
 
   const current = TABS.find((t) => t.id === tab)!;
   const forLoc = items.filter((i) => i.location === tab).sort((a, b) => a.order - b.order);
@@ -245,13 +221,13 @@ export default function NavigationManager({ items }: { items: NavItem[] }) {
         )}
         {forLoc.map((item) => (
           <div key={item.id} className="space-y-2">
-            <ItemEditor item={item} showColumn={showColumn} onChanged={refresh} />
+            <ItemEditor item={item} showColumn={showColumn} />
             {allowChildren && (
               <>
                 {item.children?.map((child) => (
-                  <ItemEditor key={child.id} item={child} showColumn={false} onChanged={refresh} indent />
+                  <ItemEditor key={child.id} item={child} showColumn={false} indent />
                 ))}
-                <AddItemForm location={tab} parentId={item.id} showColumn={false} onAdded={refresh} compact />
+                <AddItemForm location={tab} parentId={item.id} showColumn={false} compact />
               </>
             )}
           </div>
@@ -263,7 +239,7 @@ export default function NavigationManager({ items }: { items: NavItem[] }) {
         <h3 className="text-sm font-semibold text-gray-900 mb-3">
           Add a new {tab === 'HEADER' ? 'top-level menu item' : tab === 'FOOTER' ? 'footer link' : 'utility link'}
         </h3>
-        <AddItemForm location={tab} showColumn={showColumn} onAdded={refresh} />
+        <AddItemForm location={tab} showColumn={showColumn} />
       </div>
 
       <p className="text-xs text-gray-400">

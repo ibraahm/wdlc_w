@@ -1,6 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { readAsDataUrl } from '@/lib/image';
+import { useAction } from '@/lib/use-action';
+import { useSavedFlash } from '@/lib/use-saved-flash';
 import { saveSettingsAction } from '@/features/settings/actions';
 import { LETTERHEAD_KEYS } from '@/features/settings/keys';
 
@@ -12,9 +15,8 @@ export default function LetterheadSettings({ logo: initialLogo, address: initial
   const [logo, setLogo] = useState(initialLogo);
   const [address, setAddress] = useState(initialAddress);
   const [saved, setSaved] = useState({ logo: initialLogo, address: initialAddress });
-  const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
-  const [pending, start] = useTransition();
+  const [done, flashDone] = useSavedFlash();
+  const { run, pending, error, setError } = useAction();
   const dirty = logo !== saved.logo || address !== saved.address;
 
   function pick(file?: File) {
@@ -22,23 +24,19 @@ export default function LetterheadSettings({ logo: initialLogo, address: initial
     if (!file) return;
     if (!/^image\/(png|jpeg)$/.test(file.type)) return setError('Use a PNG or JPEG image.');
     if (file.size > MAX_BYTES) return setError('Keep the logo under 500 KB.');
-    const reader = new FileReader();
-    reader.onload = () => setLogo(String(reader.result));
-    reader.readAsDataURL(file);
+    readAsDataUrl(file, setLogo);
   }
 
   function save() {
-    setError('');
-    start(async () => {
-      const res = await saveSettingsAction([
-        { key: LETTERHEAD_KEYS.logo, value: logo },
-        { key: LETTERHEAD_KEYS.address, value: address.trim() },
-      ]);
-      if (!res.ok) return setError(res.error ?? 'Save failed');
-      setSaved({ logo, address: address.trim() });
-      setDone(true);
-      setTimeout(() => setDone(false), 2000);
-    });
+    const next = { logo, address: address.trim() };
+    run(
+      () =>
+        saveSettingsAction([
+          { key: LETTERHEAD_KEYS.logo, value: next.logo },
+          { key: LETTERHEAD_KEYS.address, value: next.address },
+        ]),
+      { onDone: () => { setSaved(next); flashDone(); }, refresh: false },
+    );
   }
 
   return (

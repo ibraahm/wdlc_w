@@ -5,6 +5,8 @@ import type { ActionResult } from './action';
 type RunOptions<T> = {
   /** Runs after a successful call, before the page data is refreshed. */
   onDone?: (data: T) => void;
+  /** Takes the failure message instead of the hook's `error` (e.g. to show a toast). */
+  onError?: (message: string) => void;
   /** Set false when the caller updates its own state and the page needs no refetch. */
   refresh?: boolean;
 };
@@ -18,12 +20,12 @@ export function useAction() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
 
-  function run<T>(action: () => Promise<ActionResult<T>>, { onDone, refresh = true }: RunOptions<T> = {}) {
+  function run<T>(action: () => Promise<ActionResult<T>>, { onDone, onError = setError, refresh = true }: RunOptions<T> = {}) {
     setError('');
     startTransition(async () => {
       const res = await action();
       if (!res.ok) {
-        setError(res.error);
+        onError(res.error);
         return;
       }
       onDone?.(res.data);

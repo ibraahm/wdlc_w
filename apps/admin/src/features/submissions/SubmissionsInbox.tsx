@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import type { ActionResult } from '@/lib/action';
+import { useAction } from '@/lib/use-action';
+import { useBulkSelection } from '@/lib/use-bulk-selection';
 import type { InboxView, SubmissionRow as Row, WebsiteSubmission } from '@/features/submissions/types';
 import { SUBMISSION_STATUS, SUBMISSION_STATUSES as STATUSES } from '@/features/submissions/status';
 import { setSubmissionStatusAction, addSubmissionNoteAction, replySubmissionAction, archiveSubmissionAction, unarchiveSubmissionAction, deleteSubmissionAction, bulkArchiveSubmissionsAction, bulkUnarchiveSubmissionsAction, bulkDeleteSubmissionsAction } from '@/features/submissions/actions';
@@ -85,12 +87,8 @@ export default function SubmissionsInbox({
   counts: Partial<Record<InboxView, number>>;
   currentUser?: string;
 }) {
-  const router = useRouter();
-  const toast = useToast();
-  const confirmDialog = useConfirm();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [bulkPending, startBulk] = useTransition();
+  const { picked, toggle: togglePick, setAll, clear: clearPicked, runBulk, pending: bulkPending } = useBulkSelection('submission');
 
   // Likely duplicates: same form + same email (or identical data). The earliest
   // in each group is the original; later ones are flagged for archiving.
@@ -121,30 +119,6 @@ export default function SubmissionsInbox({
   const ids = list.map((r) => r.submission.id);
   const allPicked = ids.length > 0 && ids.every((id) => picked.has(id));
 
-  function togglePick(id: string) {
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-  async function runBulk(
-    action: (ids: string[]) => Promise<{ ok: boolean; error?: string }>,
-    targets: string[],
-    verb: string,
-    confirmOpts?: { title?: string; message: string; confirmLabel?: string; danger?: boolean },
-  ) {
-    if (targets.length === 0) return;
-    if (confirmOpts && !(await confirmDialog(confirmOpts))) return;
-    startBulk(async () => {
-      const res = await action(targets);
-      if (!res.ok) toast(res.error ?? 'Some items could not be updated', 'error');
-      else toast(`${verb} ${targets.length} submission${targets.length === 1 ? '' : 's'}`, 'success');
-      setPicked(new Set());
-      router.refresh();
-    });
-  }
-
   return (
     <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
       <div className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -169,22 +143,22 @@ export default function SubmissionsInbox({
               <>
                 <span className="font-semibold text-navy">{picked.size} selected</span>
                 {view === 'archived' ? (
-                  <button onClick={() => runBulk(bulkUnarchiveSubmissionsAction, Array.from(picked), 'Restored')} disabled={bulkPending} className="font-semibold text-navy hover:underline">Restore</button>
+                  <button onClick={() => runBulk(bulkUnarchiveSubmissionsAction, 'Restored')} disabled={bulkPending} className="font-semibold text-navy hover:underline">Restore</button>
                 ) : (
-                  <button onClick={() => runBulk(bulkArchiveSubmissionsAction, Array.from(picked), 'Archived')} disabled={bulkPending} className="font-semibold text-navy hover:underline">Archive</button>
+                  <button onClick={() => runBulk(bulkArchiveSubmissionsAction, 'Archived')} disabled={bulkPending} className="font-semibold text-navy hover:underline">Archive</button>
                 )}
                 <button
-                  onClick={() => runBulk(bulkDeleteSubmissionsAction, Array.from(picked), 'Deleted', { title: 'Delete submissions', message: `Permanently delete ${picked.size} submission(s)? This cannot be undone.`, danger: true, confirmLabel: 'Delete' })}
+                  onClick={() => runBulk(bulkDeleteSubmissionsAction, 'Deleted', { confirmFirst: { title: 'Delete submissions', message: `Permanently delete ${picked.size} submission(s)? This cannot be undone.`, danger: true, confirmLabel: 'Delete' } })}
                   disabled={bulkPending}
                   className="font-semibold text-red-700 hover:underline"
                 >
                   Delete
                 </button>
-                <button onClick={() => setPicked(new Set())} className="ml-auto text-gray-500 hover:underline">Clear</button>
+                <button onClick={clearPicked} className="ml-auto text-gray-500 hover:underline">Clear</button>
               </>
             ) : (
               <button
-                onClick={() => runBulk(bulkArchiveSubmissionsAction, Array.from(dupIds), 'Archived', { title: 'Archive duplicates', message: `Archive ${dupIds.size} duplicate submission(s)? The earliest of each is kept.`, confirmLabel: 'Archive' })}
+                onClick={() => runBulk(bulkArchiveSubmissionsAction, 'Archived', { ids: Array.from(dupIds), confirmFirst: { title: 'Archive duplicates', message: `Archive ${dupIds.size} duplicate submission(s)? The earliest of each is kept.`, confirmLabel: 'Archive' } })}
                 disabled={bulkPending}
                 className="font-semibold text-amber-800 hover:underline"
               >
@@ -202,7 +176,7 @@ export default function SubmissionsInbox({
         ) : (
           <>
             <label className="flex items-center gap-2 border-b border-gray-100 px-3 py-1.5 text-xs text-gray-500">
-              <input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(ids))} className="h-3.5 w-3.5" />
+              <input type="checkbox" checked={allPicked} onChange={() => (allPicked ? clearPicked() : setAll(ids, true))} className="h-3.5 w-3.5" />
               Select all
             </label>
             <ul className="max-h-[70vh] divide-y divide-gray-100 overflow-auto">
@@ -244,7 +218,6 @@ export default function SubmissionsInbox({
           row={selected}
           archived={view === 'archived'}
           currentUser={currentUser}
-          onChange={() => router.refresh()}
         />
       ) : (
         <p className="text-sm text-gray-400">Select a submission.</p>
@@ -253,12 +226,11 @@ export default function SubmissionsInbox({
   );
 }
 
-function Detail({ row, archived, currentUser, onChange }: { row: Row; archived: boolean; currentUser?: string; onChange: () => void }) {
+function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; currentUser?: string }) {
   const { form, submission } = row;
   const data = submission.data ?? {};
   const email = submitterEmail(data);
-  const [pending, start] = useTransition();
-  const [error, setError] = useState('');
+  const { run, pending, error } = useAction();
   const toast = useToast();
   const confirmDialog = useConfirm();
   const [tab, setTab] = useState<'reply' | 'note'>('reply');
@@ -268,23 +240,18 @@ function Detail({ row, archived, currentUser, onChange }: { row: Row; archived: 
   const [assignee, setAssignee] = useState(submission.assignee ?? '');
   const status = submission.status || 'NEW';
 
-  function run(action: () => Promise<{ ok: boolean; error?: string }>, success?: string, after?: () => void) {
-    setError('');
-    start(async () => {
-      const res = await action();
-      if (res.ok) { if (success) toast(success, 'success'); after?.(); onChange(); }
-      else setError(res.error ?? 'Something went wrong');
-    });
+  function act(action: () => Promise<ActionResult>, success?: string, after?: () => void) {
+    run(action, { onDone: () => { if (success) toast(success, 'success'); after?.(); } });
   }
-  const saveAssignee = (name: string) => run(() => setSubmissionStatusAction(submission.id, status, name));
+  const saveAssignee = (name: string) => act(() => setSubmissionStatusAction(submission.id, status, name));
   async function archive() {
     if (await confirmDialog({ title: 'Archive submission', message: 'It moves to the Archived view but is kept on record.', confirmLabel: 'Archive' })) {
-      run(() => archiveSubmissionAction(submission.id), 'Submission archived');
+      act(() => archiveSubmissionAction(submission.id), 'Submission archived');
     }
   }
   async function remove() {
     if (await confirmDialog({ title: 'Delete submission', message: 'Permanently delete this submission and its case history? This cannot be undone.', danger: true, confirmLabel: 'Delete' })) {
-      run(() => deleteSubmissionAction(submission.id), 'Submission deleted');
+      act(() => deleteSubmissionAction(submission.id), 'Submission deleted');
     }
   }
 
@@ -306,7 +273,7 @@ function Detail({ row, archived, currentUser, onChange }: { row: Row; archived: 
           <select
             value={status}
             disabled={pending}
-            onChange={(e) => run(() => setSubmissionStatusAction(submission.id, e.target.value, submission.assignee ?? undefined))}
+            onChange={(e) => act(() => setSubmissionStatusAction(submission.id, e.target.value, submission.assignee ?? undefined))}
             className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm"
             aria-label="Status"
           >
@@ -315,7 +282,7 @@ function Detail({ row, archived, currentUser, onChange }: { row: Row; archived: 
           <RowMenu
             items={[
               archived
-                ? { label: 'Restore from archive', onClick: () => run(() => unarchiveSubmissionAction(submission.id), 'Submission restored') }
+                ? { label: 'Restore from archive', onClick: () => act(() => unarchiveSubmissionAction(submission.id), 'Submission restored') }
                 : { label: 'Archive', onClick: archive },
               { label: 'Delete permanently', onClick: remove, danger: true },
             ]}
@@ -397,7 +364,7 @@ function Detail({ row, archived, currentUser, onChange }: { row: Row; archived: 
             <div className="space-y-2">
               <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
               <textarea value={replyBody} onChange={(e) => setReplyBody(e.target.value)} rows={6} placeholder={`Write your reply to ${email}…`} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-              <Button size="sm" onClick={() => run(() => replySubmissionAction(submission.id, subject, replyBody), 'Reply sent', () => setReplyBody(''))} disabled={pending || !replyBody.trim()}>
+              <Button size="sm" onClick={() => act(() => replySubmissionAction(submission.id, subject, replyBody), 'Reply sent', () => setReplyBody(''))} disabled={pending || !replyBody.trim()}>
                 {pending ? 'Sending…' : 'Send reply'}
               </Button>
             </div>
@@ -407,7 +374,7 @@ function Detail({ row, archived, currentUser, onChange }: { row: Row; archived: 
         ) : (
           <div className="space-y-2">
             <textarea value={noteBody} onChange={(e) => setNoteBody(e.target.value)} rows={3} placeholder="Internal note (not emailed)…" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-            <Button size="sm" variant="secondary" onClick={() => run(() => addSubmissionNoteAction(submission.id, noteBody), 'Note added', () => setNoteBody(''))} disabled={pending || !noteBody.trim()}>
+            <Button size="sm" variant="secondary" onClick={() => act(() => addSubmissionNoteAction(submission.id, noteBody), 'Note added', () => setNoteBody(''))} disabled={pending || !noteBody.trim()}>
               {pending ? 'Saving…' : 'Add note'}
             </Button>
           </div>

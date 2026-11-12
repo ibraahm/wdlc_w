@@ -1,6 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { readAsDataUrl } from '@/lib/image';
+import { useAction } from '@/lib/use-action';
+import { useSavedFlash } from '@/lib/use-saved-flash';
 import { saveSettingsAction } from '@/features/settings/actions';
 import { ANNOUNCEMENT_KEYS } from '@/features/settings/keys';
 import { inputCls } from '@/components/ui-admin';
@@ -55,9 +58,7 @@ function AnnouncementCard({
       setError('Image is too large (max ~1.5 MB). Use a smaller image or paste a hosted URL instead.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => set('imageUrl', reader.result as string);
-    reader.readAsDataURL(file);
+    readAsDataUrl(file, (dataUrl) => set('imageUrl', dataUrl));
   }
 
   return (
@@ -154,33 +155,27 @@ export default function AnnouncementSettings({ initial }: { initial: Partial<Ann
   const [list, setList] = useState<AnnouncementConfig[]>(
     initial && initial.length ? initial.map((a) => ({ ...DEFAULTS, ...a })) : [{ ...DEFAULTS }],
   );
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const [saved, flashSaved, clearSaved] = useSavedFlash();
+  const { run, pending: isPending, error } = useAction();
 
   function update(i: number, next: AnnouncementConfig) {
     setList((l) => l.map((a, j) => (j === i ? next : a)));
-    setSaved(false);
+    clearSaved();
   }
   function remove(i: number) {
     setList((l) => (l.length > 1 ? l.filter((_, j) => j !== i) : l));
-    setSaved(false);
+    clearSaved();
   }
   function add() {
     setList((l) => (l.length < MAX ? [...l, { ...DEFAULTS }] : l));
-    setSaved(false);
+    clearSaved();
   }
 
   function handleSave() {
-    setError('');
-    setSaved(false);
-    startTransition(async () => {
-      // Save the array to the new key. (The public site reads `announcements`
-      // first, falling back to the legacy single `announcement`.)
-      const res = await saveSettingsAction([{ key: ANNOUNCEMENT_KEYS.list, value: list }]);
-      if (res.ok) { setSaved(true); setTimeout(() => setSaved(false), 2500); }
-      else setError(res.error ?? 'Save failed');
-    });
+    clearSaved();
+    // The public site reads the list first and only falls back to the legacy
+    // single announcement, so saving the list is enough.
+    run(() => saveSettingsAction([{ key: ANNOUNCEMENT_KEYS.list, value: list }]), { onDone: flashSaved, refresh: false });
   }
 
   const liveCount = list.filter((a) => a.enabled && a.message.trim()).length;

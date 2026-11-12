@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAction } from '@/lib/use-action';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
@@ -10,22 +11,13 @@ function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token') ?? '';
   const [success, setSuccess] = useState(false);
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error } = useAction();
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError('');
     const formData = new FormData(e.currentTarget);
     formData.set('token', token);
-    startTransition(async () => {
-      const result = await resetPasswordAction(formData);
-      if (result.ok) {
-        setSuccess(true);
-      } else {
-        setError(result.error ?? 'Reset failed');
-      }
-    });
+    run(() => resetPasswordAction(formData), { onDone: () => setSuccess(true), refresh: false });
   }
 
   if (!token) {

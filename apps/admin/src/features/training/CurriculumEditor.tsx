@@ -60,7 +60,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
       if (res.ok) setCourse(res.data);
       else setError(res.error);
     });
-  }, [courseId]);
+  }, [courseId, setError]);
 
   useEffect(() => { reload(); }, [reload]);
 

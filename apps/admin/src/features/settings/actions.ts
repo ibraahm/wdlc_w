@@ -14,6 +14,6 @@ export async function saveSettingsAction(entries: { key: string; value: unknown 
 }
 
 /** A raw key/value pair from the advanced editor; not announced to the public site. */
-export async function addSettingAction(formData: FormData) {
-  return runAction(() => apiSetSetting(formData.get('key') as string, formData.get('value') as string), PATHS);
+export async function addSettingAction(key: string, value: string) {
+  return runAction(() => apiSetSetting(key, value), PATHS);
 }

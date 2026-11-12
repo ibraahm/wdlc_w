@@ -1,9 +1,8 @@
 'use client';
 
-import { useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useToastAction } from '@/lib/use-toast-action';
 import { setDDStageAction } from '@/features/dd/actions';
-import { useToast, useConfirm } from '@/components/ui/Feedback';
+import { useConfirm } from '@/components/ui/Feedback';
 
 const PIPELINE = ['APPLICATION', 'UNDER_REVIEW', 'DD_IN_PROGRESS', 'ACTIVE'] as const;
 
@@ -68,10 +67,8 @@ export default function LifecyclePipeline({
   onboardedAt?: string | null;
   canManage: boolean;
 }) {
-  const router = useRouter();
-  const toast = useToast();
   const confirmDialog = useConfirm();
-  const [pending, start] = useTransition();
+  const { runWithToast, pending } = useToastAction();
 
   const inPipeline = (PIPELINE as readonly string[]).includes(stage);
   const currentIndex = inPipeline ? PIPELINE.indexOf(stage as (typeof PIPELINE)[number]) : -1;
@@ -82,11 +79,7 @@ export default function LifecyclePipeline({
   async function go(target: string, desc: ActionDesc) {
     if (desc.gatedByBlockers && blockers.length > 0) return;
     if (desc.confirm && !(await confirmDialog(desc.confirm))) return;
-    start(async () => {
-      const res = await setDDStageAction(fileId, target);
-      if (res.ok) { toast(`Moved to ${LABEL[target] ?? target}`, 'success'); router.refresh(); }
-      else toast(res.error ?? 'Could not change stage', 'error');
-    });
+    runWithToast(() => setDDStageAction(fileId, target), `Moved to ${LABEL[target] ?? target}`);
   }
 
   const actions = allowedStages.map((t) => ({ target: t, desc: describe(t, stage) }));

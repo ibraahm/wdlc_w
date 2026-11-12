@@ -176,7 +176,7 @@ export default function AgentsManager({
   };
   const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
-  const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [adding, setAdding] = useState(hasPrefill);
   const [newLocationInitial, setNewLocationInitial] = useState<LocationInput>(
     hasPrefill ? initialPrefill : EMPTY_FORM,
@@ -206,7 +206,7 @@ export default function AgentsManager({
     if (!file) return;
     setError('');
     setImportResult(null);
-    setBusy(true);
+    setImporting(true);
     try {
       const body = new FormData();
       body.append('file', file);
@@ -218,29 +218,17 @@ export default function AgentsManager({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Import failed');
     } finally {
-      setBusy(false);
+      setImporting(false);
       if (fileRef.current) fileRef.current.value = '';
     }
   }
 
-  async function handleCreate(data: LocationInput) {
-    setError('');
-    setBusy(true);
-    const res = await createLocationAction(data);
-    setBusy(false);
-    if (!res.ok) { setError(res.error); return; }
-    setAdding(false);
-    router.refresh();
+  function handleCreate(data: LocationInput) {
+    run(() => createLocationAction(data), { onDone: () => setAdding(false) });
   }
 
-  async function handleUpdate(id: string, data: LocationInput) {
-    setError('');
-    setBusy(true);
-    const res = await updateLocationAction(id, data);
-    setBusy(false);
-    if (!res.ok) { setError(res.error); return; }
-    setEditingId(null);
-    router.refresh();
+  function handleUpdate(id: string, data: LocationInput) {
+    run(() => updateLocationAction(id, data), { onDone: () => setEditingId(null) });
   }
 
   function toggleActive(id: string, active: boolean) {
@@ -301,13 +289,13 @@ export default function AgentsManager({
               {adding ? 'Cancel' : 'Add location'}
             </button>
             <label className="cursor-pointer rounded-lg border border-blue-300 px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50">
-              {busy ? 'Working...' : 'Import CSV/XLSX'}
+              {importing ? 'Working...' : 'Import CSV/XLSX'}
               <input
                 ref={fileRef}
                 type="file"
                 accept=".xlsx,.xls,.csv"
                 className="hidden"
-                disabled={busy}
+                disabled={importing}
                 onChange={handleImport}
               />
             </label>
@@ -337,7 +325,7 @@ export default function AgentsManager({
           <LocationForm
             initial={newLocationInitial}
             submitLabel="Add location"
-            busy={busy}
+            busy={isPending}
             onSubmit={handleCreate}
             onCancel={() => setAdding(false)}
           />
@@ -388,7 +376,7 @@ export default function AgentsManager({
                             active: location.active,
                           }}
                           submitLabel="Save changes"
-                          busy={busy}
+                          busy={isPending}
                           onSubmit={(data) => handleUpdate(location.id, data)}
                           onCancel={() => setEditingId(null)}
                         />

@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState } from 'react';
+import { useAction } from '@/lib/use-action';
+import { useSavedFlash } from '@/lib/use-saved-flash';
 import { useRouter } from 'next/navigation';
 import type { Setting } from '@/features/settings/types';
 import { saveSettingsAction, addSettingAction } from '@/features/settings/actions';
@@ -12,25 +14,13 @@ import { inputCls } from '@/components/ui-admin';
 export function SettingRow({ setting, label, description }: { setting: Setting; label?: string; description?: string }) {
   const initial = editableSetting(setting.value);
   const [text, setText] = useState(initial.text);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const [saved, flashSaved] = useSavedFlash();
+  const { run, pending: isPending, error } = useAction();
 
   const longField = initial.text.length > 60 || setting.key === 'description' || setting.key === 'footerText';
 
   function handleSave() {
-    setError('');
-    setSaved(false);
-    const value = initial.encode(text);
-    startTransition(async () => {
-      const result = await saveSettingsAction([{ key: setting.key, value }]);
-      if (result.ok) {
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
-      } else {
-        setError(result.error ?? 'Save failed');
-      }
-    });
+    run(() => saveSettingsAction([{ key: setting.key, value: initial.encode(text) }]), { onDone: flashSaved, refresh: false });
   }
 
   return (
@@ -90,15 +80,12 @@ function FeatureText({
   maxLength?: number;
 }) {
   const [text, setText] = useState(value);
-  const [saved, setSaved] = useState(false);
-  const [pending, start] = useTransition();
+  const [saved, flashSaved] = useSavedFlash();
+  const { run, pending } = useAction();
   const dirty = text !== value;
 
   function save() {
-    start(async () => {
-      const res = await saveSettingsAction([{ key: settingKey, value: text }]);
-      if (res.ok) { setSaved(true); setTimeout(() => setSaved(false), 1800); }
-    });
+    run(() => saveSettingsAction([{ key: settingKey, value: text }]), { onDone: flashSaved, refresh: false });
   }
 
   return (
@@ -142,15 +129,16 @@ function FeatureToggle({
   onChanged?: (value: boolean) => void;
 }) {
   const [on, setOn] = useState(value);
-  const [pending, start] = useTransition();
+  const { run, pending } = useAction();
 
+  // Flips at once and reverts if the save fails.
   function toggle() {
     const next = !on;
     setOn(next);
-    start(async () => {
-      const res = await saveSettingsAction([{ key: settingKey, value: next }]);
-      if (res.ok) onChanged?.(next);
-      else setOn(!next); // revert on failure
+    run(() => saveSettingsAction([{ key: settingKey, value: next }]), {
+      onDone: () => onChanged?.(next),
+      onError: () => setOn(!next),
+      refresh: false,
     });
   }
 
@@ -194,22 +182,23 @@ function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteU
   const [until, setUntil] = useState('');
   // Local time is only known in the browser - fill after mount (no hydration mismatch).
   useEffect(() => { setUntil(savedUntil ? toLocalInput(savedUntil) : ''); }, [savedUntil]);
-  const [status, setStatus] = useState('');
-  const [pending, start] = useTransition();
+  const [saved, flashSaved] = useSavedFlash();
+  const { run, pending, error } = useAction();
+  const status = saved ? 'Saved' : error;
   const untilIso = until ? new Date(until).toISOString() : '';
   // Compared at the input's minute precision.
   const dirty = message.trim() !== savedMessage.trim() || until !== (savedUntil ? toLocalInput(savedUntil) : '');
   const past = !!untilIso && new Date(untilIso).getTime() <= Date.now();
 
   function saveNotice() {
-    start(async () => {
-      const res = await saveSettingsAction([
-        { key: MAINTENANCE_KEYS.message, value: message.trim() },
-        { key: MAINTENANCE_KEYS.until, value: untilIso },
-      ]);
-      setStatus(res.ok ? 'Saved' : res.error || 'Save failed');
-      if (res.ok) { router.refresh(); setTimeout(() => setStatus(''), 1800); }
-    });
+    run(
+      () =>
+        saveSettingsAction([
+          { key: MAINTENANCE_KEYS.message, value: message.trim() },
+          { key: MAINTENANCE_KEYS.until, value: untilIso },
+        ]),
+      { onDone: flashSaved },
+    );
   }
 
   return (
@@ -391,29 +380,19 @@ export function SiteFeatures({ settings, siteUrl }: { settings: Setting[]; siteU
 export function AdvancedSettings({ initialSettings }: { initialSettings: Setting[] }) {
   const [settings, setSettings] = useState<Setting[]>(initialSettings.filter((s) => isAdvancedKey(s.key)));
   const [showAdd, setShowAdd] = useState(false);
-  const [addError, setAddError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error: addError } = useAction();
   const sorted = [...settings].sort((a, b) => a.key.localeCompare(b.key));
   function handleAdd(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setAddError('');
-    const fd = new FormData(e.currentTarget);
     const form = e.currentTarget;
-    startTransition(async () => {
-      const result = await addSettingAction(fd);
-      if (result.ok) {
-        const key = fd.get('key') as string;
-        const value = fd.get('value') as string;
-        setSettings((prev) =>
-          prev.find((s) => s.key === key)
-            ? prev.map((s) => (s.key === key ? { key, value } : s))
-            : [...prev, { key, value }],
-        );
+    const added = { key: new FormData(form).get('key') as string, value: new FormData(form).get('value') as string };
+    run(() => addSettingAction(added.key, added.value), {
+      onDone: () => {
+        setSettings((prev) => [...prev.filter((s) => s.key !== added.key), added]);
         setShowAdd(false);
         form.reset();
-      } else {
-        setAddError(result.error ?? 'Add failed');
-      }
+      },
+      refresh: false,
     });
   }
 
