@@ -1,89 +1,89 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { TrainingService } from './training.service';
 import { CertificateService } from './certificate.service';
 import { UpsertCourseDto, UpsertResourceDto, UpsertSectionDto, UpsertLessonDto, CreateAssignmentDto, UpdateAssignmentDto, CreateExceptionDto, DecideExceptionDto } from './dto/training.dto';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { ANY_ADMIN, COMPLIANCE, CONTENT, FIELD, FIELD_AND_AUDIT, OPERATIONS } from '../auth/admin-roles';
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('admin/training')
 export class TrainingAdminController {
   constructor(private training: TrainingService, private certificate: CertificateService) {}
 
   // ── Courses ───────────────────────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'REGIONAL_OFFICER', 'AUDITOR')
+  @Roles(ANY_ADMIN)
   @Get('courses')
   listCourses() {
     return this.training.adminListCourses();
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Get('courses/:id')
   getCourse(@Param('id') id: string) {
     return this.training.adminGetCourse(id);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Post('courses')
   createCourse(@Body() dto: UpsertCourseDto, @CurrentUser('id') adminId: string) {
     return this.training.adminCreateCourse(dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('courses/:id')
   updateCourse(@Param('id') id: string, @Body() dto: UpsertCourseDto, @CurrentUser('id') adminId: string) {
     return this.training.adminUpdateCourse(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Delete('courses/:id')
   deleteCourse(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.training.adminDeleteCourse(id, adminId);
   }
 
   // ── Curriculum: sections ────────────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Post('courses/:courseId/sections')
   createSection(@Param('courseId') courseId: string, @Body() dto: UpsertSectionDto, @CurrentUser('id') adminId: string) {
     return this.training.adminCreateSection(courseId, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('sections/:id')
   updateSection(@Param('id') id: string, @Body() dto: UpsertSectionDto, @CurrentUser('id') adminId: string) {
     return this.training.adminUpdateSection(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Delete('sections/:id')
   deleteSection(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.training.adminDeleteSection(id, adminId);
   }
 
   // ── Curriculum: lessons ─────────────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Post('sections/:sectionId/lessons')
   createLesson(@Param('sectionId') sectionId: string, @Body() dto: UpsertLessonDto, @CurrentUser('id') adminId: string) {
     return this.training.adminCreateLesson(sectionId, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('lessons/:id')
   updateLesson(@Param('id') id: string, @Body() dto: UpsertLessonDto, @CurrentUser('id') adminId: string) {
     return this.training.adminUpdateLesson(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Delete('lessons/:id')
   deleteLesson(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.training.adminDeleteLesson(id, adminId);
   }
 
   // ── Assignments (Phase 3) ───────────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Get('assignments')
   listAssignments(
     @Query('courseId') courseId?: string,
@@ -99,32 +99,32 @@ export class TrainingAdminController {
     });
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Post('assignments')
   createAssignment(@Body() dto: CreateAssignmentDto, @CurrentUser('id') adminId: string) {
     return this.training.adminCreateAssignment(dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('assignments/:id')
   updateAssignment(@Param('id') id: string, @Body() dto: UpdateAssignmentDto, @CurrentUser('id') adminId: string) {
     return this.training.adminUpdateAssignment(id, dto, adminId);
   }
 
   // ── Certificate template + field placement (Phase: branding) ────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Get('certificate')
   certificateConfig() {
     return this.certificate.getCertificateConfig();
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Patch('certificate')
   saveCertificate(@Body() dto: any, @CurrentUser('id') adminId: string) {
     return this.certificate.saveCertificateConfig(dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Post('certificate/preview')
   async certificatePreview(@Body() dto: any, @Res() res: Response) {
     const pdf = await this.certificate.certificatePreviewPdf(dto);
@@ -136,25 +136,25 @@ export class TrainingAdminController {
     res.end(pdf);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Get('certificate/course/:id/config')
   courseCertConfig(@Param('id') id: string) {
     return this.certificate.getCourseCertConfig(id);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Patch('certificate/course/:id/config')
   saveCourseCertConfig(@Param('id') id: string, @Body() dto: any, @CurrentUser('id') adminId: string) {
     return this.certificate.saveCourseCertConfig(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Delete('certificate/course/:id/config')
   resetCourseCertConfig(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.certificate.deleteCourseCertConfig(id, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'REGIONAL_OFFICER', 'AUDITOR')
+  @Roles(ANY_ADMIN)
   @Get('certificate/course/:id/preview')
   async courseCertificatePreview(@Param('id') id: string, @Res() res: Response) {
     const pdf = await this.certificate.adminCourseCertificatePreview(id);
@@ -167,35 +167,35 @@ export class TrainingAdminController {
   }
 
   // ── Resources ──────────────────────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Get('resources')
   listResources() {
     return this.training.adminListResources();
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Post('resources')
   createResource(@Body() dto: UpsertResourceDto, @CurrentUser('id') adminId: string) {
     return this.training.adminCreateResource(dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('resources/:id')
   updateResource(@Param('id') id: string, @Body() dto: UpsertResourceDto, @CurrentUser('id') adminId: string) {
     return this.training.adminUpdateResource(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Delete('resources/:id')
   deleteResource(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.training.adminDeleteResource(id, adminId);
   }
 
   // ── Reporting / score tracking ─────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER', 'AUDITOR')
+  @Roles(FIELD_AND_AUDIT)
   @Get('completions')
   completions(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AdminAuthUser,
     @Query('state') state?: string,
     @Query('branchCode') branchCode?: string,
     @Query('courseId') courseId?: string,
@@ -209,14 +209,14 @@ export class TrainingAdminController {
     }, user.id, user.role);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER', 'AUDITOR')
+  @Roles(FIELD_AND_AUDIT)
   @Get('report')
-  report(@CurrentUser() user: AuthUser) {
+  report(@CurrentUser() user: AdminAuthUser) {
     return this.training.adminReportSummary(user.id, user.role);
   }
 
   // ── Exceptions workflow (Phase 5) ───────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER', 'AUDITOR')
+  @Roles(FIELD_AND_AUDIT)
   @Get('exceptions')
   listExceptions(
     @Query('courseId') courseId?: string,
@@ -226,28 +226,28 @@ export class TrainingAdminController {
     return this.training.adminListExceptions({ courseId, agentId, status });
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Roles(FIELD)
   @Post('exceptions')
   createException(@Body() dto: CreateExceptionDto, @CurrentUser('id') userId: string) {
     return this.training.adminCreateException(dto, userId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Patch('exceptions/:id/decision')
   decideException(@Param('id') id: string, @Body() dto: DecideExceptionDto, @CurrentUser('id') userId: string) {
     return this.training.adminDecideException(id, dto, userId);
   }
 
   // ── Compliance dashboard + evidence export (Phase 4) ────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER', 'AUDITOR')
+  @Roles(FIELD_AND_AUDIT)
   @Get('compliance')
-  compliance(@CurrentUser() user: AuthUser) {
+  compliance(@CurrentUser() user: AdminAuthUser) {
     return this.training.adminComplianceSummary(user.id, user.role);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER', 'AUDITOR')
+  @Roles(FIELD_AND_AUDIT)
   @Get('evidence.csv')
-  async evidenceCsv(@CurrentUser() user: AuthUser, @Query() q: any, @Res() res: Response) {
+  async evidenceCsv(@CurrentUser() user: AdminAuthUser, @Query() q: any, @Res() res: Response) {
     const { csv, filename } = await this.training.adminEvidenceCsv(this.evidenceFilter(q), user.id, user.role);
     res.set({
       'Content-Type': 'text/csv; charset=utf-8',
@@ -256,9 +256,9 @@ export class TrainingAdminController {
     res.end(csv);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER', 'AUDITOR')
+  @Roles(FIELD_AND_AUDIT)
   @Get('evidence.pdf')
-  async evidencePdf(@CurrentUser() user: AuthUser, @Query() q: any, @Res() res: Response) {
+  async evidencePdf(@CurrentUser() user: AdminAuthUser, @Query() q: any, @Res() res: Response) {
     const by = (user as any).name || (user as any).email || user.id;
     const { pdf, filename } = await this.training.adminEvidencePdf(this.evidenceFilter(q), by, user.id, user.role);
     res.set({

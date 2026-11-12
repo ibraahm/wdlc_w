@@ -1,11 +1,11 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Param, Put, UseGuards } from '@nestjs/common';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Put } from '@nestjs/common';
 import { SettingService } from './setting.service';
 import { UpsertSettingDto } from './dto/setting.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { CONTENT, OPERATIONS, SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 
 // Keys visible to anonymous requests; all other keys require admin auth
 const PUBLIC_SETTING_KEYS = new Set([
@@ -41,13 +41,13 @@ const PUBLIC_SETTING_KEYS = new Set([
   'feature.remittanceFacts',
 ]);
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('cms/settings')
 export class SettingController {
   constructor(private settings: SettingService) {}
 
   // Admin-only: full settings list (used by the admin settings page)
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Get()
   getAll() {
     return this.settings.getAll();
@@ -71,15 +71,15 @@ export class SettingController {
     return this.settings.get(key);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Put(':key')
-  set(@Param('key') key: string, @Body() dto: UpsertSettingDto, @CurrentUser() user: AuthUser) {
+  set(@Param('key') key: string, @Body() dto: UpsertSettingDto, @CurrentUser() user: AdminAuthUser) {
     return this.settings.set(key, dto.value, user.id);
   }
 
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Delete(':key')
-  delete(@Param('key') key: string, @CurrentUser() user: AuthUser) {
+  delete(@Param('key') key: string, @CurrentUser() user: AdminAuthUser) {
     return this.settings.delete(key, user.id);
   }
 }

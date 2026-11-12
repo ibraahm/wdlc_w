@@ -1,6 +1,6 @@
 import { IsEmail, IsString, MinLength, MaxLength, IsOptional, IsIn, IsBoolean, Matches } from 'class-validator';
 
-export const ADMIN_ROLES = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'REGIONAL_OFFICER', 'AUDITOR'] as const;
+import { ADMIN_ROLES, AdminRole } from '../../auth/admin-roles';
 
 export class MfaTicketDto {
   @IsString()
@@ -41,7 +41,7 @@ export class AdminInviteUserDto {
 
   @IsOptional()
   @IsIn(ADMIN_ROLES, { message: `role must be one of: ${ADMIN_ROLES.join(', ')}` })
-  role?: string;
+  role?: AdminRole;
 
   @IsOptional()
   @IsString()

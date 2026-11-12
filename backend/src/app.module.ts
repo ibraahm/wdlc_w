@@ -8,7 +8,7 @@ import { APP_GUARD } from '@nestjs/core';
 
 import { PrismaModule } from './prisma/prisma.module';
 import { CommonModule } from './common/common.module';
-import { DefaultDenyGuard } from './common/default-deny.guard';
+import { DefaultDenyGuard } from './auth/guards/default-deny.guard';
 import { AuditModule } from './audit/audit.module';
 import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { PortalAuthModule } from './portal-auth/portal-auth.module';

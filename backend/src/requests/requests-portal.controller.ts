@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { PortalJwtAuthGuard } from '../portal-auth/portal-jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequestsService } from './requests.service';
+import { PortalAccess } from '../auth/decorators/access.decorator';
 
 const TYPES = ['RISK_ASSESSMENT', 'LOCATION_DD', 'CHECKLIST', 'PHOTOS', 'OTHER'];
 
@@ -16,7 +16,7 @@ class MessageDto {
   @IsString() @MaxLength(5000) body: string;
 }
 
-@UseGuards(PortalJwtAuthGuard)
+@PortalAccess()
 @Controller('portal/requests')
 export class RequestsPortalController {
   constructor(private requests: RequestsService) {}

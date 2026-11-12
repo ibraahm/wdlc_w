@@ -1,16 +1,16 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { AuditService } from './audit.service';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { COMPLIANCE_AND_AUDIT } from '../auth/admin-roles';
 
 // Audit is admin-only
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('admin/audit')
 export class AuditController {
   constructor(private audit: AuditService) {}
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'AUDITOR')
+  @Roles(COMPLIANCE_AND_AUDIT)
   @Get()
   list(
     @Query('entity') entity?: string,

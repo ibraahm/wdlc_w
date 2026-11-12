@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { PortalAuthService } from './portal-auth.service';
@@ -12,12 +12,12 @@ import {
   GoogleLoginDto,
 } from './dto/portal-auth.dto';
 import { Public } from '../auth/decorators/public.decorator';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { PortalJwtAuthGuard } from './portal-jwt-auth.guard';
+import { CurrentUser, AgentAuthUser } from '../auth/decorators/current-user.decorator';
 import { HumanVerificationService } from '../common/human-verification.service';
 import { ForbiddenException } from '@nestjs/common';
+import { PortalAccess } from '../auth/decorators/access.decorator';
 
-@UseGuards(PortalJwtAuthGuard)
+@PortalAccess()
 @Controller('portal/auth')
 export class PortalAuthController {
   constructor(
@@ -81,7 +81,7 @@ export class PortalAuthController {
   // ── Authenticated ─────────────────────────────────────────────────────────
 
   @Get('me')
-  me(@CurrentUser() user: any) {
+  me(@CurrentUser() user: AgentAuthUser) {
     return user;
   }
 

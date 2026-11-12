@@ -1,13 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { PartnerService } from './partner.service';
 import { CreatePartnerDto, UpdatePartnerDto } from './dto/partner.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { CONTENT, SUPER_ADMIN_AND_MANAGER } from '../auth/admin-roles';
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('cms/partners')
 export class PartnerController {
   constructor(private partners: PartnerService) {}
@@ -18,27 +18,27 @@ export class PartnerController {
     return this.partners.listPublic();
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Get('admin')
   listAll() {
     return this.partners.listAll();
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Post()
-  create(@Body() dto: CreatePartnerDto, @CurrentUser() user: AuthUser) {
+  create(@Body() dto: CreatePartnerDto, @CurrentUser() user: AdminAuthUser) {
     return this.partners.create(dto, user.id);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdatePartnerDto, @CurrentUser() user: AuthUser) {
+  update(@Param('id') id: string, @Body() dto: UpdatePartnerDto, @CurrentUser() user: AdminAuthUser) {
     return this.partners.update(id, dto, user.id);
   }
 
-  @Roles('SUPER_ADMIN', 'MANAGER')
+  @Roles(SUPER_ADMIN_AND_MANAGER)
   @Delete(':id')
-  remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+  remove(@Param('id') id: string, @CurrentUser() user: AdminAuthUser) {
     return this.partners.remove(id, user.id);
   }
 }

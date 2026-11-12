@@ -10,19 +10,18 @@ import {
   Post,
   Query,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { FormService } from './form.service';
 import { SubmitFormDto, SetSubmissionStatusDto, SubmissionNoteDto, SubmissionReplyDto } from './dto/form.dto';
 import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { CONTENT, OPERATIONS } from '../auth/admin-roles';
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('cms/forms')
 export class FormController {
   private readonly logger = new Logger(FormController.name);
@@ -33,46 +32,46 @@ export class FormController {
   ) {}
 
   // ── Admin: submissions inbox ───────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Get('all-submissions')
   allSubmissions(@Query('archived') archived?: string) {
     return this.forms.listAllSubmissions(archived === 'true');
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('submissions/:submissionId/archive')
-  archiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AuthUser) {
+  archiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.archiveSubmission(submissionId, user.id, true);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('submissions/:submissionId/unarchive')
-  unarchiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AuthUser) {
+  unarchiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.archiveSubmission(submissionId, user.id, false);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Delete('submissions/:submissionId')
-  removeSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AuthUser) {
+  removeSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.deleteSubmission(submissionId, user.id);
   }
 
   // ── Submission case management ──────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Patch('submissions/:submissionId/status')
-  setSubmissionStatus(@Param('submissionId') submissionId: string, @Body() dto: SetSubmissionStatusDto, @CurrentUser() user: AuthUser) {
+  setSubmissionStatus(@Param('submissionId') submissionId: string, @Body() dto: SetSubmissionStatusDto, @CurrentUser() user: AdminAuthUser) {
     return this.forms.setSubmissionStatus(submissionId, dto.status, user.id, dto.assignee);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Post('submissions/:submissionId/note')
-  addSubmissionNote(@Param('submissionId') submissionId: string, @Body() dto: SubmissionNoteDto, @CurrentUser() user: AuthUser) {
+  addSubmissionNote(@Param('submissionId') submissionId: string, @Body() dto: SubmissionNoteDto, @CurrentUser() user: AdminAuthUser) {
     return this.forms.addNote(submissionId, dto.body, { id: user.id, name: user.email });
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Post('submissions/:submissionId/reply')
-  replySubmission(@Param('submissionId') submissionId: string, @Body() dto: SubmissionReplyDto, @CurrentUser() user: AuthUser) {
+  replySubmission(@Param('submissionId') submissionId: string, @Body() dto: SubmissionReplyDto, @CurrentUser() user: AdminAuthUser) {
     return this.forms.reply(submissionId, dto.subject, dto.body, { id: user.id, name: user.email });
   }
 

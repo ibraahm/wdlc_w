@@ -1,14 +1,14 @@
-import { Body, Controller, ForbiddenException, Get, Logger, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Logger, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TellersService } from './tellers.service';
 import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { COMPLIANCE, OPERATIONS } from '../auth/admin-roles';
 
 class SubmitTellerDto {
   @Matches(/^[a-z0-9]{6}$/, { message: 'Branch code must be 6 lowercase letters/digits (ask your agent)' })
@@ -57,18 +57,18 @@ export class TellersPublicController {
   }
 }
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('admin/teller-applications')
 export class TellersAdminController {
   constructor(private tellers: TellersService) {}
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Get()
   list(@Query('status') status?: string) {
     return this.tellers.list(status);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateTellerDto, @CurrentUser('id') adminId: string) {
     return this.tellers.update(id, dto, adminId);

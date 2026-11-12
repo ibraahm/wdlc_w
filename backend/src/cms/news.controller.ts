@@ -1,12 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { NewsService, CreateNewsPostDto, UpdateNewsPostDto } from './news.service';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { CONTENT, SUPER_ADMIN_AND_MANAGER } from '../auth/admin-roles';
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('cms/news')
 export class NewsController {
   constructor(private news: NewsService) {}
@@ -23,27 +23,27 @@ export class NewsController {
     return this.news.getPublished(slug);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Get('admin/all')
   listAll(@Query('category') category?: string) {
     return this.news.listAll(category);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Post()
-  create(@Body() dto: CreateNewsPostDto, @CurrentUser() user: AuthUser) {
+  create(@Body() dto: CreateNewsPostDto, @CurrentUser() user: AdminAuthUser) {
     return this.news.create(dto, user.id);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateNewsPostDto, @CurrentUser() user: AuthUser) {
+  update(@Param('id') id: string, @Body() dto: UpdateNewsPostDto, @CurrentUser() user: AdminAuthUser) {
     return this.news.update(id, dto, user.id);
   }
 
-  @Roles('SUPER_ADMIN', 'MANAGER')
+  @Roles(SUPER_ADMIN_AND_MANAGER)
   @Delete(':id')
-  remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+  remove(@Param('id') id: string, @CurrentUser() user: AdminAuthUser) {
     return this.news.remove(id, user.id);
   }
 }

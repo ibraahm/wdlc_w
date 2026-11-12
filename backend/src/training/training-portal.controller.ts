@@ -1,12 +1,12 @@
-import { Body, Controller, Get, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { PortalJwtAuthGuard } from '../portal-auth/portal-jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TrainingService } from './training.service';
 import { SubmitQuizDto, SetLanguageDto } from './dto/training.dto';
+import { PortalAccess } from '../auth/decorators/access.decorator';
 
 // Agent/teller-facing training portal. All routes require a valid portal JWT.
-@UseGuards(PortalJwtAuthGuard)
+@PortalAccess()
 @Controller('portal/training')
 export class TrainingPortalController {
   constructor(private training: TrainingService) {}

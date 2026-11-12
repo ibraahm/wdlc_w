@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { DDService } from './dd.service';
 import {
@@ -9,20 +9,19 @@ import {
   RecordReviewDto, SetBranchCodeDto,
   AddSignatureDocDto, UpdateSignatureDocDto,
 } from './dto/dd.dto';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { COMPLIANCE, FIELD, OPERATIONS } from '../auth/admin-roles';
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
-@Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+@AdminAccess(OPERATIONS)
 @Controller('admin/agent-dd')
 export class DDAdminController {
   constructor(private dd: DDService) {}
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Roles(FIELD)
   @Get()
-  list(@CurrentUser() user: AuthUser, @Query('stage') stage?: string) {
+  list(@CurrentUser() user: AdminAuthUser, @Query('stage') stage?: string) {
     return this.dd.list(stage, user.id, user.role);
   }
 
@@ -36,15 +35,15 @@ export class DDAdminController {
     return this.dd.listActiveBranches();
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Roles(FIELD)
   @Get(':id')
-  get(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+  get(@Param('id') id: string, @CurrentUser() user: AdminAuthUser) {
     return this.dd.get(id, user.id, user.role);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Roles(FIELD)
   @Get(':id/pdf')
-  async exportPdf(@Param('id') id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+  async exportPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
     const by = (user as any).name || (user as any).email || user.id;
     const { pdf, filename } = await this.dd.exportFilePdf(id, by, user.id, user.role);
     res.set({
@@ -55,9 +54,9 @@ export class DDAdminController {
     res.end(pdf);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Roles(FIELD)
   @Get(':id/application.pdf')
-  async exportApplicationPdf(@Param('id') id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+  async exportApplicationPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
     const { pdf, filename } = await this.dd.exportApplicationPdf(id, user.id, user.role);
     res.set({
       'Content-Type': 'application/pdf',
@@ -97,25 +96,25 @@ export class DDAdminController {
     return this.dd.updateDocument(id, code, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
 @Patch(':id/branch-code')
   setBranchCode(@Param('id') id: string, @Body() dto: SetBranchCodeDto, @CurrentUser('id') adminId: string) {
     return this.dd.setBranchCode(id, dto.branchCode, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Patch(':id/stage')
   setStage(@Param('id') id: string, @Body() dto: SetStageDto, @CurrentUser('id') adminId: string) {
     return this.dd.setStage(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Patch(':id/risk')
   setRisk(@Param('id') id: string, @Body() dto: SetRiskDto, @CurrentUser('id') adminId: string) {
     return this.dd.setRisk(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Patch(':id/review')
   recordReview(@Param('id') id: string, @Body() dto: RecordReviewDto, @CurrentUser('id') adminId: string) {
     return this.dd.recordReview(id, dto, adminId);

@@ -1,6 +1,8 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { ROLES_KEY } from '../decorators/roles.decorator';
+import { RolesGuard } from './roles.guard';
 
 // Matches Nest's internal GUARDS_METADATA constant ('__guards__'), the key under
 // which @UseGuards() records a route's guards. Declared locally to avoid a deep
@@ -12,30 +14,25 @@ const GUARDS_METADATA = '__guards__';
  * (@Public()) or explicitly protected by a route/controller guard (@UseGuards).
  * Anything else - e.g. a new controller where someone forgot the auth guard -
  * is denied by default, so a missing guard can never silently expose an
- * endpoint. This does NOT authenticate anything itself; the real JWT/role
- * guards still run for protected routes.
+ * endpoint. A route that declares @Roles() without RolesGuard is denied too,
+ * since the role list would otherwise be ignored. This does NOT authenticate
+ * anything itself; the real JWT/role guards still run for protected routes.
  */
 @Injectable()
 export class DefaultDenyGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    // Non-HTTP contexts (if any) are out of scope for this gate.
     if (context.getType() !== 'http') return true;
 
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (isPublic) return true;
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) return true;
 
-    // A route carrying its own guard (handler- or controller-level @UseGuards)
-    // is explicitly protected - let that guard enforce authentication.
-    const handlerGuards = Reflect.getMetadata(GUARDS_METADATA, context.getHandler());
-    const classGuards = Reflect.getMetadata(GUARDS_METADATA, context.getClass());
-    if ((handlerGuards?.length ?? 0) > 0 || (classGuards?.length ?? 0) > 0) return true;
+    const guards: unknown[] = targets.flatMap((t) => Reflect.getMetadata(GUARDS_METADATA, t) ?? []);
+    const roles = this.reflector.getAllAndOverride<unknown[]>(ROLES_KEY, targets);
+    const rolesEnforced = !roles?.length || guards.includes(RolesGuard);
+    if (guards.length > 0 && rolesEnforced) return true;
 
-    // Neither public nor guarded: refuse rather than expose it.
     throw new ForbiddenException('This endpoint is not accessible.');
   }
 }

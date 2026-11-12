@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { AdminAuthService } from './admin-auth.service';
@@ -16,15 +16,13 @@ import {
 } from './dto/admin-auth.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
-import { AdminJwtAuthGuard } from './admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { HumanVerificationService } from '../common/human-verification.service';
 import { ForbiddenException } from '@nestjs/common';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 
-// All routes use the admin JWT guard; RolesGuard enforces the @Roles() on
-// user-management endpoints (without it those decorators are inert).
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('admin/auth')
 export class AdminAuthController {
   constructor(
@@ -100,7 +98,7 @@ export class AdminAuthController {
   // ── Authenticated endpoints ───────────────────────────────────────────────
 
   @Get('me')
-  me(@CurrentUser() user: AuthUser) {
+  me(@CurrentUser() user: AdminAuthUser) {
     return user;
   }
 
@@ -124,19 +122,19 @@ export class AdminAuthController {
 
   // ── SUPER_ADMIN only ──────────────────────────────────────────────────────
 
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Get('users')
   listUsers() {
     return this.auth.listUsers();
   }
 
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Post('users/invite')
   inviteUser(@Body() dto: AdminInviteUserDto, @CurrentUser('id') id: string) {
     return this.auth.inviteUser(dto, id);
   }
 
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Patch('users/:id/active')
   setActive(
     @Param('id') targetId: string,
@@ -146,7 +144,7 @@ export class AdminAuthController {
     return this.auth.setUserActive(targetId, dto.active, id);
   }
 
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Post('users/:id/reset-2fa')
   resetMfa(@Param('id') targetId: string, @CurrentUser('id') id: string) {
     return this.auth.resetUserMfa(targetId, id);

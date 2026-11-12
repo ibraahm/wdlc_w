@@ -1,5 +1,6 @@
 import { SetMetadata } from '@nestjs/common';
+import { AdminRole } from '../admin-roles';
 
 export const ROLES_KEY = 'roles';
-/** Restricts a route to the listed role strings. */
-export const Roles = (...roles: string[]) => SetMetadata(ROLES_KEY, roles);
+/** Narrows a route inside an @AdminAccess() controller to the given roles. */
+export const Roles = (roles: readonly AdminRole[]) => SetMetadata(ROLES_KEY, roles);

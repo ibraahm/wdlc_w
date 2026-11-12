@@ -2,6 +2,9 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { AdminRole } from '../auth/admin-roles';
+import { AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { ADMIN_JWT_STRATEGY } from '../auth/guards/jwt-auth.guards';
 import { JWT_ISSUER, JWT_AUDIENCE_ADMIN } from '../common/security.constants';
 
 interface AdminJwtPayload {
@@ -12,7 +15,7 @@ interface AdminJwtPayload {
 }
 
 @Injectable()
-export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
+export class AdminJwtStrategy extends PassportStrategy(Strategy, ADMIN_JWT_STRATEGY) {
   constructor(private prisma: PrismaService) {
     const secret = process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
     if (!secret) throw new Error('ADMIN_JWT_SECRET (or JWT_SECRET) env var is required');
@@ -25,7 +28,7 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
     });
   }
 
-  async validate(payload: AdminJwtPayload) {
+  async validate(payload: AdminJwtPayload): Promise<AdminAuthUser> {
     // Reject tokens that were not issued for the admin portal
     if (payload.portal !== 'admin') {
       throw new UnauthorizedException('Invalid token portal');
@@ -41,6 +44,6 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
     if (user.accessExpiresAt && user.accessExpiresAt < new Date()) {
       throw new UnauthorizedException('Access period has expired');
     }
-    return { id: user.id, email: user.email, role: user.role, name: user.name, portal: 'admin' as const };
+    return { id: user.id, email: user.email, role: user.role as AdminRole, name: user.name, portal: 'admin' };
   }
 }

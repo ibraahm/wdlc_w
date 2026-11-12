@@ -1,10 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { RequestsService } from './requests.service';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { FIELD } from '../auth/admin-roles';
 
 const STATUSES = ['OPEN', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED', 'CLOSED'];
 
@@ -16,29 +15,28 @@ class MessageDto {
   @IsString() @MaxLength(5000) body: string;
 }
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
-@Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+@AdminAccess(FIELD)
 @Controller('admin/requests')
 export class RequestsAdminController {
   constructor(private requests: RequestsService) {}
 
   @Get()
-  list(@CurrentUser() user: AuthUser, @Query('status') status?: string) {
+  list(@CurrentUser() user: AdminAuthUser, @Query('status') status?: string) {
     return this.requests.listForOffice(user.id, user.role, status);
   }
 
   @Get(':id')
-  get(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  get(@CurrentUser() user: AdminAuthUser, @Param('id') id: string) {
     return this.requests.getForOffice(user.id, user.role, id);
   }
 
   @Patch(':id')
-  update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateRequestDto) {
+  update(@CurrentUser() user: AdminAuthUser, @Param('id') id: string, @Body() dto: UpdateRequestDto) {
     return this.requests.updateForOffice(user.id, user.role, id, dto);
   }
 
   @Post(':id/messages')
-  message(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: MessageDto) {
+  message(@CurrentUser() user: AdminAuthUser, @Param('id') id: string, @Body() dto: MessageDto) {
     return this.requests.officeMessage(user.id, user.role, id, dto.body, user.name);
   }
 }
