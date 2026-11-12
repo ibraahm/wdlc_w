@@ -2,7 +2,9 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res } from '@
 import type { Response } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
-import { TrainingService, type EvidenceFilter } from './training.service';
+import { CourseAdminService } from './course-admin.service';
+import { AssignmentsService } from './assignments.service';
+import { TrainingReportsService, type EvidenceFilter } from './training-reports.service';
 import { CertificateService, type CertificateConfigInput, type CourseCertificateInput } from './certificate.service';
 import { UpsertCourseDto, UpsertResourceDto, UpsertSectionDto, UpsertLessonDto, CreateAssignmentDto, UpdateAssignmentDto, CreateExceptionDto, DecideExceptionDto } from './dto/training.dto';
 import { AdminAccess } from '../auth/decorators/access.decorator';
@@ -15,72 +17,77 @@ const isFlagSet = (value?: string) => value === 'true' || value === '1';
 @AdminAccess()
 @Controller('admin/training')
 export class TrainingAdminController {
-  constructor(private training: TrainingService, private certificate: CertificateService) {}
+  constructor(
+    private courses: CourseAdminService,
+    private assignments: AssignmentsService,
+    private reports: TrainingReportsService,
+    private certificate: CertificateService,
+  ) {}
 
   @Roles(ANY_ADMIN)
   @Get('courses')
   listCourses() {
-    return this.training.adminListCourses();
+    return this.courses.adminListCourses();
   }
 
   @Roles(CONTENT)
   @Get('courses/:id')
   getCourse(@Param('id') id: string) {
-    return this.training.adminGetCourse(id);
+    return this.courses.adminGetCourse(id);
   }
 
   @Roles(OPERATIONS)
   @Post('courses')
   createCourse(@Body() dto: UpsertCourseDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminCreateCourse(dto, adminId);
+    return this.courses.adminCreateCourse(dto, adminId);
   }
 
   @Roles(OPERATIONS)
   @Patch('courses/:id')
   updateCourse(@Param('id') id: string, @Body() dto: UpsertCourseDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminUpdateCourse(id, dto, adminId);
+    return this.courses.adminUpdateCourse(id, dto, adminId);
   }
 
   @Roles(COMPLIANCE)
   @Delete('courses/:id')
   deleteCourse(@Param('id') id: string, @CurrentUser('id') adminId: string) {
-    return this.training.adminDeleteCourse(id, adminId);
+    return this.courses.adminDeleteCourse(id, adminId);
   }
 
   @Roles(OPERATIONS)
   @Post('courses/:courseId/sections')
   createSection(@Param('courseId') courseId: string, @Body() dto: UpsertSectionDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminCreateSection(courseId, dto, adminId);
+    return this.courses.adminCreateSection(courseId, dto, adminId);
   }
 
   @Roles(OPERATIONS)
   @Patch('sections/:id')
   updateSection(@Param('id') id: string, @Body() dto: UpsertSectionDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminUpdateSection(id, dto, adminId);
+    return this.courses.adminUpdateSection(id, dto, adminId);
   }
 
   @Roles(OPERATIONS)
   @Delete('sections/:id')
   deleteSection(@Param('id') id: string, @CurrentUser('id') adminId: string) {
-    return this.training.adminDeleteSection(id, adminId);
+    return this.courses.adminDeleteSection(id, adminId);
   }
 
   @Roles(OPERATIONS)
   @Post('sections/:sectionId/lessons')
   createLesson(@Param('sectionId') sectionId: string, @Body() dto: UpsertLessonDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminCreateLesson(sectionId, dto, adminId);
+    return this.courses.adminCreateLesson(sectionId, dto, adminId);
   }
 
   @Roles(OPERATIONS)
   @Patch('lessons/:id')
   updateLesson(@Param('id') id: string, @Body() dto: UpsertLessonDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminUpdateLesson(id, dto, adminId);
+    return this.courses.adminUpdateLesson(id, dto, adminId);
   }
 
   @Roles(OPERATIONS)
   @Delete('lessons/:id')
   deleteLesson(@Param('id') id: string, @CurrentUser('id') adminId: string) {
-    return this.training.adminDeleteLesson(id, adminId);
+    return this.courses.adminDeleteLesson(id, adminId);
   }
 
   @Roles(OPERATIONS)
@@ -91,7 +98,7 @@ export class TrainingAdminController {
     @Query('branchCode') branchCode?: string,
     @Query('activeOnly') activeOnly?: string,
   ) {
-    return this.training.adminListAssignments({
+    return this.assignments.adminListAssignments({
       courseId,
       agentId,
       branchCode,
@@ -102,13 +109,13 @@ export class TrainingAdminController {
   @Roles(OPERATIONS)
   @Post('assignments')
   createAssignment(@Body() dto: CreateAssignmentDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminCreateAssignment(dto, adminId);
+    return this.assignments.adminCreateAssignment(dto, adminId);
   }
 
   @Roles(OPERATIONS)
   @Patch('assignments/:id')
   updateAssignment(@Param('id') id: string, @Body() dto: UpdateAssignmentDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminUpdateAssignment(id, dto, adminId);
+    return this.assignments.adminUpdateAssignment(id, dto, adminId);
   }
 
   @Roles(COMPLIANCE)
@@ -158,25 +165,25 @@ export class TrainingAdminController {
   @Roles(CONTENT)
   @Get('resources')
   listResources() {
-    return this.training.adminListResources();
+    return this.courses.adminListResources();
   }
 
   @Roles(OPERATIONS)
   @Post('resources')
   createResource(@Body() dto: UpsertResourceDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminCreateResource(dto, adminId);
+    return this.courses.adminCreateResource(dto, adminId);
   }
 
   @Roles(OPERATIONS)
   @Patch('resources/:id')
   updateResource(@Param('id') id: string, @Body() dto: UpsertResourceDto, @CurrentUser('id') adminId: string) {
-    return this.training.adminUpdateResource(id, dto, adminId);
+    return this.courses.adminUpdateResource(id, dto, adminId);
   }
 
   @Roles(COMPLIANCE)
   @Delete('resources/:id')
   deleteResource(@Param('id') id: string, @CurrentUser('id') adminId: string) {
-    return this.training.adminDeleteResource(id, adminId);
+    return this.courses.adminDeleteResource(id, adminId);
   }
 
   @Roles(FIELD_AND_AUDIT)
@@ -188,7 +195,7 @@ export class TrainingAdminController {
     @Query('courseId') courseId?: string,
     @Query('passedOnly') passedOnly?: string,
   ) {
-    return this.training.adminCompletions({
+    return this.reports.adminCompletions({
       state,
       branchCode,
       courseId,
@@ -199,7 +206,7 @@ export class TrainingAdminController {
   @Roles(FIELD_AND_AUDIT)
   @Get('report')
   report(@CurrentUser() user: AdminAuthUser) {
-    return this.training.adminReportSummary(user);
+    return this.reports.adminReportSummary(user);
   }
 
   @Roles(FIELD_AND_AUDIT)
@@ -209,31 +216,31 @@ export class TrainingAdminController {
     @Query('agentId') agentId?: string,
     @Query('status') status?: string,
   ) {
-    return this.training.adminListExceptions({ courseId, agentId, status });
+    return this.assignments.adminListExceptions({ courseId, agentId, status });
   }
 
   @Roles(FIELD)
   @Post('exceptions')
   createException(@Body() dto: CreateExceptionDto, @CurrentUser('id') userId: string) {
-    return this.training.adminCreateException(dto, userId);
+    return this.assignments.adminCreateException(dto, userId);
   }
 
   @Roles(COMPLIANCE)
   @Patch('exceptions/:id/decision')
   decideException(@Param('id') id: string, @Body() dto: DecideExceptionDto, @CurrentUser('id') userId: string) {
-    return this.training.adminDecideException(id, dto, userId);
+    return this.assignments.adminDecideException(id, dto, userId);
   }
 
   @Roles(FIELD_AND_AUDIT)
   @Get('compliance')
   compliance(@CurrentUser() user: AdminAuthUser) {
-    return this.training.adminComplianceSummary(user);
+    return this.reports.adminComplianceSummary(user);
   }
 
   @Roles(FIELD_AND_AUDIT)
   @Get('evidence.csv')
   async evidenceCsv(@CurrentUser() user: AdminAuthUser, @Query() q: Record<string, string | undefined>, @Res() res: Response) {
-    const { csv, filename } = await this.training.adminEvidenceCsv(this.evidenceFilter(q), user);
+    const { csv, filename } = await this.reports.adminEvidenceCsv(this.evidenceFilter(q), user);
     sendFile(res, { body: csv, filename, contentType: CSV });
   }
 
@@ -241,7 +248,7 @@ export class TrainingAdminController {
   @Get('evidence.pdf')
   async evidencePdf(@CurrentUser() user: AdminAuthUser, @Query() q: Record<string, string | undefined>, @Res() res: Response) {
     const by = displayName(user) || user.id;
-    const { pdf, filename } = await this.training.adminEvidencePdf(this.evidenceFilter(q), by, user);
+    const { pdf, filename } = await this.reports.adminEvidencePdf(this.evidenceFilter(q), by, user);
     sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 

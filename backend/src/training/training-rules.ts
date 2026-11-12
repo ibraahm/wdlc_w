@@ -1,0 +1,57 @@
+import { BadRequestException } from '@nestjs/common';
+import { csvList } from '../common/text.util';
+
+export interface Question {
+  q: string;
+  options: string[];
+  answer: number;
+}
+
+export const parseQuestions = (json: string): Question[] => {
+  try {
+    const parsed = JSON.parse(json || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * The form a branch code takes wherever training targets a branch (course and
+ * resource `targetBranches`, assignment and exception `branchCode`): upper-case,
+ * unlike the lower-case codes on agents and DD files.
+ */
+export const branchTarget = (branchCode: string): string => branchCode.toUpperCase();
+
+export function matchesAudience(
+  item: { audience: string; targetStates: string | null; targetBranches: string | null },
+  branchCode: string | null,
+  states: string[],
+): boolean {
+  if (item.audience === 'ALL') return true;
+  if (item.audience === 'STATE') return csvList(item.targetStates).some((s) => states.includes(s));
+  if (item.audience === 'AGENT') return !!branchCode && csvList(item.targetBranches).includes(branchTarget(branchCode));
+  return false;
+}
+
+/** Assignments and exceptions target either one agent or a whole branch. */
+export function targeting(agentId: string, branchCode: string | null) {
+  return { OR: [{ agentId }, ...(branchCode ? [{ branchCode: branchTarget(branchCode) }] : [])] };
+}
+
+/** Translations of one course share a group; a course without one is its own group. */
+export const translationGroupKey = (c: { translationGroup: string | null; id: string }): string => c.translationGroup || c.id;
+
+// WAIVER/EQUIVALENCY excuse the learner; EXTENSION moves the deadline to expiresAt.
+export function isExceptionActive(e: { status: string; expiresAt: Date | null }, now: Date): boolean {
+  return e.status === 'APPROVED' && (!e.expiresAt || e.expiresAt > now);
+}
+
+/** `undefined` = not supplied, `null` = cleared. */
+export function parseDueAt(v: unknown): Date | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null || v === '') return null;
+  const d = new Date(v as string);
+  if (isNaN(d.getTime())) throw new BadRequestException('Invalid due date');
+  return d;
+}
