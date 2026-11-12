@@ -93,7 +93,7 @@ export class FormService {
       where: { id: submissionId },
       data: { archivedAt: archived ? new Date() : null, archivedBy: archived ? adminId : null },
     });
-    await this.audit.log({
+    this.audit.log({
       action: archived ? 'form.submission.archive' : 'form.submission.unarchive',
       adminId,
       entity: 'FormSubmission',
@@ -145,14 +145,14 @@ export class FormService {
       where: { id: submissionId },
       data: { status: 'RESPONDED', updatedAt: new Date() },
     });
-    await this.audit.log({ action: 'form.submission.reply', adminId: admin.id, entity: 'FormSubmission', entityId: submissionId, after: { to, emailError } });
+    this.audit.log({ action: 'form.submission.reply', adminId: admin.id, entity: 'FormSubmission', entityId: submissionId, after: { to, emailError } });
     if (emailError) throw new BadRequestException(`Reply saved but email failed to send: ${emailError}`);
     return msg;
   }
 
   async deleteSubmission(submissionId: string, adminId: string) {
     await this.prisma.formSubmission.delete({ where: { id: submissionId } });
-    await this.audit.log({ action: 'form.submission.delete', adminId, entity: 'FormSubmission', entityId: submissionId });
+    this.audit.log({ action: 'form.submission.delete', adminId, entity: 'FormSubmission', entityId: submissionId });
     return { ok: true };
   }
 

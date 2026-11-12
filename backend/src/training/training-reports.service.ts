@@ -302,7 +302,7 @@ export class TrainingReportsService {
     const range = `${filter.from ?? 'start'} → ${filter.to ?? 'today'}`;
     const filterSummary = `Course: ${courseTitle} · Branch: ${filter.branchCode ?? 'All'} · State: ${filter.state ?? 'All'} · ${range}`;
     const pdf = await buildEvidencePacketPdf({ generatedAt: new Date(), generatedBy, filterSummary, rows });
-    await this.audit.log({ action: 'training.evidence.export', adminId: admin.id, entity: 'Course', entityId: filter.courseId ?? 'all', after: { records: rows.length, filterSummary } });
+    this.audit.log({ action: 'training.evidence.export', adminId: admin.id, entity: 'Course', entityId: filter.courseId ?? 'all', after: { records: rows.length, filterSummary } });
     return { pdf, filename: `training-evidence-${new Date().toISOString().slice(0, 10)}.pdf` };
   }
 }

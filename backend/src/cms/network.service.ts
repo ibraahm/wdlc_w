@@ -35,7 +35,7 @@ export class NetworkService {
         active: dto.active ?? true,
       },
     });
-    await this.audit.log({ action: 'network.create', adminId, entity: 'NetworkCountry', entityId: row.id, after: { name: dto.name } });
+    this.audit.log({ action: 'network.create', adminId, entity: 'NetworkCountry', entityId: row.id, after: { name: dto.name } });
     return this.serialize(row);
   }
 
@@ -52,7 +52,7 @@ export class NetworkService {
         ...(dto.active !== undefined ? { active: dto.active } : {}),
       },
     });
-    await this.audit.log({ action: 'network.update', adminId, entity: 'NetworkCountry', entityId: id, after: dto });
+    this.audit.log({ action: 'network.update', adminId, entity: 'NetworkCountry', entityId: id, after: dto });
     return this.serialize(updated);
   }
 
@@ -60,7 +60,7 @@ export class NetworkService {
     const existing = await this.prisma.networkCountry.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Country ${id} not found`);
     await this.prisma.networkCountry.delete({ where: { id } });
-    await this.audit.log({ action: 'network.delete', adminId, entity: 'NetworkCountry', entityId: id });
+    this.audit.log({ action: 'network.delete', adminId, entity: 'NetworkCountry', entityId: id });
     return { ok: true };
   }
 }

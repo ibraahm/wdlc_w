@@ -70,7 +70,7 @@ export class RegionalService {
         active: dto.active ?? true,
       },
     });
-    await this.audit.log({ action: 'regional.office.create', adminId, entity: 'RegionalOffice', entityId: office.id, after: { code, name: office.name } });
+    this.audit.log({ action: 'regional.office.create', adminId, entity: 'RegionalOffice', entityId: office.id, after: { code, name: office.name } });
     return office;
   }
 
@@ -90,7 +90,7 @@ export class RegionalService {
       data.code = code;
     }
     const office = await this.prisma.regionalOffice.update({ where: { id }, data });
-    await this.audit.log({ action: 'regional.office.update', adminId, entity: 'RegionalOffice', entityId: id, after: data });
+    this.audit.log({ action: 'regional.office.update', adminId, entity: 'RegionalOffice', entityId: id, after: data });
     return office;
   }
 
@@ -101,7 +101,7 @@ export class RegionalService {
     await this.prisma.agentDDFile.updateMany({ where: { regionalOfficeId: id }, data: { regionalOfficeId: null } });
     await this.prisma.adminUser.updateMany({ where: { regionalOfficeId: id }, data: { regionalOfficeId: null } });
     await this.prisma.regionalOffice.delete({ where: { id } });
-    await this.audit.log({ action: 'regional.office.delete', adminId, entity: 'RegionalOffice', entityId: id, before: { code: existing.code } });
+    this.audit.log({ action: 'regional.office.delete', adminId, entity: 'RegionalOffice', entityId: id, before: { code: existing.code } });
     return { deleted: true };
   }
 }

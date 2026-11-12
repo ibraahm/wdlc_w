@@ -83,7 +83,7 @@ export class CertificateService {
     if (dto.layout !== undefined) {
       await this.settings.set(LAYOUT_KEY, dto.layout);
     }
-    await this.audit.log({
+    this.audit.log({
       action: 'training.certificate.config', adminId, entity: 'SiteSetting', entityId: 'cert',
       after: { hasTemplate: dto.templateImage !== undefined ? !!dto.templateImage : undefined, hasLogo: dto.brandLogo !== undefined ? !!dto.brandLogo : undefined, layoutUpdated: dto.layout !== undefined },
     });
@@ -114,7 +114,7 @@ export class CertificateService {
       templateImage: dto.templateImage ?? null,
       layout: dto.layout ?? DEFAULT_CERT_LAYOUT,
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.certificate.course.config', adminId, entity: 'Course', entityId: courseId,
       after: { hasTemplate: !!dto.templateImage },
     });
@@ -123,7 +123,7 @@ export class CertificateService {
 
   async deleteCourseCertConfig(courseId: string, adminId: string) {
     await this.settings.unset(courseOverrideKey(courseId));
-    await this.audit.log({ action: 'training.certificate.course.reset', adminId, entity: 'Course', entityId: courseId });
+    this.audit.log({ action: 'training.certificate.course.reset', adminId, entity: 'Course', entityId: courseId });
     return this.getCourseCertConfig(courseId);
   }
 

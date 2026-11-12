@@ -153,7 +153,7 @@ export class ApplicationsService {
         data: { archivedAt: now, archivedBy: adminId },
       });
     }
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.archive',
       adminId,
       entity: 'AgentApplication',
@@ -180,7 +180,7 @@ export class ApplicationsService {
         data: { archivedAt: null, archivedBy: null },
       });
     }
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.unarchive',
       adminId,
       entity: 'AgentApplication',
@@ -214,7 +214,7 @@ export class ApplicationsService {
     }
 
     await this.prisma.agentApplication.delete({ where: { id } });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.force_delete',
       adminId,
       entity: 'AgentApplication',
@@ -266,7 +266,7 @@ export class ApplicationsService {
         businessPhone: dto.businessPhone,
       },
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.address.update',
       adminId,
       entity: 'AgentApplication',
@@ -359,7 +359,7 @@ export class ApplicationsService {
       ddRenamed = true;
     }
 
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.applicant.update',
       adminId,
       entity: 'AgentApplication',
@@ -390,7 +390,7 @@ export class ApplicationsService {
     if (Object.keys(data).length === 0) return existing;
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.details.update',
       adminId,
       entity: 'AgentApplication',
@@ -428,7 +428,7 @@ export class ApplicationsService {
     const updated = await this.prisma.agentApplication.update({ where: { id }, data: { status } });
 
     // Audit every transition (previously unlogged - compliance gap).
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.status.change',
       adminId,
       entity: 'AgentApplication',
@@ -450,7 +450,7 @@ export class ApplicationsService {
     if (!app) throw new NotFoundException('Application not found');
     const pdf = await buildAgentApplicationPdf(app, await this.brand.load());
     const safe = slug(applicantContactName(app)) || 'applicant';
-    await this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
+    this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
     return { pdf, filename: `application-${safe}.pdf` };
   }
 
@@ -499,7 +499,7 @@ export class ApplicationsService {
       });
     }
 
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.export_excel',
       adminId: admin.id,
       entity: 'AgentApplication',
@@ -519,7 +519,7 @@ export class ApplicationsService {
     }
 
     await this.prisma.agentApplication.delete({ where: { id } });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.delete',
       adminId,
       entity: 'AgentApplication',

@@ -184,7 +184,7 @@ export class DDService {
       include: { documents: true },
     });
 
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.dd.file.create',
       adminId,
       entity: 'AgentDDFile',
@@ -298,7 +298,7 @@ export class DDService {
     } catch (err) {
       throw new BadRequestException(`Could not send email: ${(err as Error).message}`);
     }
-    await this.audit.log({ action: 'agent.portal.resend_setup', adminId, entity: 'AgentUser', entityId: userId, after: { email: user.email } });
+    this.audit.log({ action: 'agent.portal.resend_setup', adminId, entity: 'AgentUser', entityId: userId, after: { email: user.email } });
     return { ok: true };
   }
 
@@ -307,7 +307,7 @@ export class DDService {
     const user = await this.prisma.agentUser.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('Portal user not found');
     await this.accounts.verifyAndActivate(userId);
-    await this.audit.log({ action: 'agent.portal.verify_activate', adminId, entity: 'AgentUser', entityId: userId, after: { email: user.email } });
+    this.audit.log({ action: 'agent.portal.verify_activate', adminId, entity: 'AgentUser', entityId: userId, after: { email: user.email } });
     return { ok: true };
   }
 
@@ -323,7 +323,7 @@ export class DDService {
     if (!user.branchCode) throw new BadRequestException('User is not assigned to a branch');
 
     const password = await this.accounts.setHandoverPassword(userId, user.branchCode);
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.portal.password_generated', adminId, entity: 'AgentUser', entityId: userId,
       after: { email: user.email, role: user.role, branchCode: user.branchCode },
     });
@@ -429,7 +429,7 @@ export class DDService {
     const app = file.application;
     if (!app) throw new BadRequestException('No application is linked to this DD file');
     const pdf = await buildAgentApplicationPdf(app, await this.brand.load());
-    await this.audit.log({ action: 'agent.application.export', adminId: admin.id, entity: 'AgentApplication', entityId: app.id });
+    this.audit.log({ action: 'agent.application.export', adminId: admin.id, entity: 'AgentApplication', entityId: app.id });
     return { pdf, filename: `application-${slug(file.agentName) || 'agent'}.pdf` };
   }
 
@@ -470,7 +470,7 @@ export class DDService {
       },
       await this.brand.load(),
     );
-    await this.audit.log({ action: 'agent.dd.file.export', adminId: admin.id, entity: 'AgentDDFile', entityId: id, after: { records: documents.length } });
+    this.audit.log({ action: 'agent.dd.file.export', adminId: admin.id, entity: 'AgentDDFile', entityId: id, after: { records: documents.length } });
     return { pdf, filename: `dd-checklist-${slug(file.agentName) || 'agent'}.pdf` };
   }
 
@@ -538,7 +538,7 @@ export class DDService {
     // Touch the parent so list ordering reflects activity.
     await this.prisma.agentDDFile.update({ where: { id: fileId }, data: { updatedAt: new Date() } });
 
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.dd.document.update',
       adminId,
       entity: 'AgentDocument',
@@ -626,7 +626,7 @@ export class DDService {
     const clash = await this.prisma.agentDDFile.findUnique({ where: { branchCode } });
     if (clash && clash.id !== id) throw new BadRequestException(`Branch code ${branchCode} is already assigned to ${clash.agentName}`);
     const updated = await this.prisma.agentDDFile.update({ where: { id }, data: { branchCode } });
-    await this.audit.log({ action: 'agent.dd.branch_code.set', adminId, entity: 'AgentDDFile', entityId: id, before: { branchCode: file.branchCode }, after: { branchCode } });
+    this.audit.log({ action: 'agent.dd.branch_code.set', adminId, entity: 'AgentDDFile', entityId: id, before: { branchCode: file.branchCode }, after: { branchCode } });
     return updated;
   }
 
@@ -651,7 +651,7 @@ export class DDService {
       role: 'PRINCIPAL',
       existingAccountTakesRole: false,
     });
-    await this.audit.log({
+    this.audit.log({
       action: created ? 'agent.portal.provisioned' : 'agent.portal.relinked',
       adminId,
       entity: 'AgentUser',
@@ -688,7 +688,7 @@ export class DDService {
     } else if ((dto.stage === 'SUSPENDED' || dto.stage === 'TERMINATED') && updated.branchCode) {
       await this.accounts.deactivateBranch(updated.branchCode);
     }
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.dd.stage.change',
       adminId,
       entity: 'AgentDDFile',
@@ -741,7 +741,7 @@ export class DDService {
       where: { id },
       data: { riskRating: dto.riskRating },
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.dd.risk.change',
       adminId,
       entity: 'AgentDDFile',
@@ -773,7 +773,7 @@ export class DDService {
       where: { id },
       data: { lastReviewedAt: new Date(), reviewedBy, nextReviewDueAt },
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.dd.review.record',
       adminId,
       entity: 'AgentDDFile',

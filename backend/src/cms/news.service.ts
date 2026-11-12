@@ -49,7 +49,7 @@ export class NewsService {
         publishedAt: dto.publishedAt ? new Date(dto.publishedAt) : null,
       },
     });
-    await this.audit.log({ action: 'news.create', adminId, entity: 'NewsPost', entityId: post.id, after: { title: dto.title } });
+    this.audit.log({ action: 'news.create', adminId, entity: 'NewsPost', entityId: post.id, after: { title: dto.title } });
     return post;
   }
 
@@ -71,7 +71,7 @@ export class NewsService {
     if (dto.status !== undefined) data.status = dto.status;
     if ('publishedAt' in dto) data.publishedAt = dto.publishedAt ? new Date(dto.publishedAt as string) : null;
     const updated = await this.prisma.newsPost.update({ where: { id }, data });
-    await this.audit.log({ action: 'news.update', adminId, entity: 'NewsPost', entityId: id, after: dto });
+    this.audit.log({ action: 'news.update', adminId, entity: 'NewsPost', entityId: id, after: dto });
     return updated;
   }
 
@@ -79,7 +79,7 @@ export class NewsService {
     const existing = await this.prisma.newsPost.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Post ${id} not found`);
     await this.prisma.newsPost.delete({ where: { id } });
-    await this.audit.log({ action: 'news.delete', adminId, entity: 'NewsPost', entityId: id });
+    this.audit.log({ action: 'news.delete', adminId, entity: 'NewsPost', entityId: id });
     return { ok: true };
   }
 }

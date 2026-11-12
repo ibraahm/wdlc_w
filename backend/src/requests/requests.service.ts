@@ -54,7 +54,7 @@ export class RequestsService {
         status: 'OPEN',
       },
     });
-    await this.audit.log({ action: 'request.create', agentId, entity: 'AgentRequest', entityId: request.id, after: { type: request.type } });
+    this.audit.log({ action: 'request.create', agentId, entity: 'AgentRequest', entityId: request.id, after: { type: request.type } });
     return request;
   }
 
@@ -128,7 +128,7 @@ export class RequestsService {
     if (dto.status !== undefined) data.status = dto.status;
     if (dto.assignee !== undefined) data.assignee = dto.assignee || null;
     const updated = await this.prisma.agentRequest.update({ where: { id }, data });
-    await this.audit.log({ action: 'request.update', adminId: admin.id, entity: 'AgentRequest', entityId: id, after: data });
+    this.audit.log({ action: 'request.update', adminId: admin.id, entity: 'AgentRequest', entityId: id, after: data });
     return updated;
   }
 
@@ -140,7 +140,7 @@ export class RequestsService {
     const msg = await this.prisma.agentRequestMessage.create({
       data: { requestId: id, authorType: 'office', authorName: authorName ?? null, body: body.trim().slice(0, 5000) },
     });
-    await this.audit.log({ action: 'request.message', adminId: admin.id, entity: 'AgentRequest', entityId: id });
+    this.audit.log({ action: 'request.message', adminId: admin.id, entity: 'AgentRequest', entityId: id });
     return msg;
   }
 }

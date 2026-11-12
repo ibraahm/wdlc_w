@@ -64,7 +64,7 @@ export class RiskService {
     // Write the computed rating back onto the DD file.
     await this.prisma.agentDDFile.update({ where: { id: ddFileId }, data: { riskRating: rating } });
 
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.dd.risk_assessment', adminId: admin.id, entity: 'AgentDDFile', entityId: ddFileId,
       after: { rating, score },
     });

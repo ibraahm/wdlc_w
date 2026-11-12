@@ -63,7 +63,7 @@ export class AssignmentsService {
         assignedBy: adminId,
       },
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.assignment.create', adminId, entity: 'Course', entityId: dto.courseId,
       after: { assignmentId: assignment.id, agentId: assignment.agentId, branchCode: assignment.branchCode, reason, dueAt: assignment.dueAt },
     });
@@ -80,7 +80,7 @@ export class AssignmentsService {
     const due = parseDueAt(dto.dueAt);
     if (due !== undefined) data.dueAt = due;
     const assignment = await this.prisma.trainingAssignment.update({ where: { id }, data });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.assignment.update', adminId, entity: 'Course', entityId: existing.courseId,
       after: { assignmentId: id, ...data },
     });
@@ -148,7 +148,7 @@ export class AssignmentsService {
         requestedBy: userId,
       },
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.exception.request', adminId: userId, entity: 'Course', entityId: dto.courseId,
       after: { exceptionId: exception.id, type, agentId: exception.agentId, branchCode: exception.branchCode, expiresAt },
     });
@@ -168,7 +168,7 @@ export class AssignmentsService {
         ...(dto.note?.trim() ? { note: dto.note.trim() } : {}),
       },
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.exception.decide', adminId: userId, entity: 'Course', entityId: existing.courseId,
       after: { exceptionId: id, status },
     });

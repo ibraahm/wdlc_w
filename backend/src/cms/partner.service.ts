@@ -34,7 +34,7 @@ export class PartnerService {
         order: dto.order ?? 0,
       },
     });
-    await this.audit.log({ action: 'partner.create', adminId, entity: 'Partner', entityId: partner.id, after: { name: dto.name } });
+    this.audit.log({ action: 'partner.create', adminId, entity: 'Partner', entityId: partner.id, after: { name: dto.name } });
     return partner;
   }
 
@@ -55,7 +55,7 @@ export class PartnerService {
         ...(dto.order !== undefined ? { order: dto.order } : {}),
       },
     });
-    await this.audit.log({ action: 'partner.update', adminId, entity: 'Partner', entityId: id, after: dto });
+    this.audit.log({ action: 'partner.update', adminId, entity: 'Partner', entityId: id, after: dto });
     return updated;
   }
 
@@ -63,7 +63,7 @@ export class PartnerService {
     const existing = await this.prisma.partner.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Partner ${id} not found`);
     await this.prisma.partner.delete({ where: { id } });
-    await this.audit.log({ action: 'partner.delete', adminId, entity: 'Partner', entityId: id, before: { name: existing.name } });
+    this.audit.log({ action: 'partner.delete', adminId, entity: 'Partner', entityId: id, before: { name: existing.name } });
     return { ok: true };
   }
 }

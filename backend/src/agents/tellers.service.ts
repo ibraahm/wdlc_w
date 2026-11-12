@@ -57,7 +57,7 @@ export class TellersService {
         existingAccountTakesRole: true,
       });
       if (created) {
-        await this.audit.log({ action: 'teller.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode } });
+        this.audit.log({ action: 'teller.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode } });
       }
     }
 
@@ -65,7 +65,7 @@ export class TellersService {
       where: { id },
       data: { ...(data.branchCode ? { branchCode: data.branchCode } : {}), ...(data.status ? { status: data.status } : {}) },
     });
-    await this.audit.log({ action: 'teller.application.update', adminId, entity: 'TellerApplication', entityId: id, before: { status: app.status, branchCode: app.branchCode }, after: data });
+    this.audit.log({ action: 'teller.application.update', adminId, entity: 'TellerApplication', entityId: id, before: { status: app.status, branchCode: app.branchCode }, after: data });
     return updated;
   }
 }

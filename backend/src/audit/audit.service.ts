@@ -23,8 +23,7 @@ export class AuditService {
 
   // Best-effort and non-blocking: the write runs in the background so it never
   // delays or fails the calling operation. A failed write is alerted via the
-  // logger (never the before/after payloads, which may be sensitive). Callers
-  // may still `await` this — it resolves immediately.
+  // logger (never the before/after payloads, which may be sensitive).
   log(entry: AuditEntry): void {
     const actorType = entry.adminId ? 'admin' : entry.agentId ? 'agent' : undefined;
     this.prisma.auditLog

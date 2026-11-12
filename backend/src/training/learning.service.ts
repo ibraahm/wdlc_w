@@ -270,7 +270,7 @@ export class LearningService {
       },
       update: {},
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.policy.acknowledge', agentId, entity: 'Course', entityId: course.id,
       after: { version: version.version, statement }, ip: meta.ip, userAgent: meta.userAgent,
     });
@@ -385,7 +385,7 @@ export class LearningService {
     });
     // Audit only the first completion so the lifecycle log isn't noisy on revisits.
     if (!existing) {
-      await this.audit.log({
+      this.audit.log({
         action: 'training.lesson.complete', agentId, entity: 'Lesson', entityId: lessonId,
         ip: meta.ip, userAgent: meta.userAgent,
       });
@@ -442,7 +442,7 @@ export class LearningService {
         courseVersionId: version.id, versionNumber: version.version,
       },
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.quiz.submit', agentId, entity: 'Course', entityId: course.id,
       after: { score, passed, attempt: prior + 1 }, ip: meta.ip, userAgent: meta.userAgent,
     });
@@ -477,7 +477,7 @@ export class LearningService {
       branchCode: completion.branchCode,
       certificateId: completion.id.slice(-10).toUpperCase(),
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.certificate.download', agentId, entity: 'Course', entityId: course.id,
       after: { completionId: completion.id, score: completion.score }, ip: meta.ip, userAgent: meta.userAgent,
     });
@@ -536,7 +536,7 @@ export class LearningService {
       create: { resourceId, agentId, branchCode },
       update: {},
     });
-    await this.audit.log({
+    this.audit.log({
       action: 'training.resource.ack', agentId, entity: 'Resource', entityId: resourceId,
       ip: meta.ip, userAgent: meta.userAgent,
     });

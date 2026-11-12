@@ -89,7 +89,7 @@ export class CourseAdminService {
         policyStatement: dto.policyStatement?.trim() || null,
       },
     });
-    await this.audit.log({ action: 'training.course.create', adminId, entity: 'Course', entityId: course.id, after: { title: course.title } });
+    this.audit.log({ action: 'training.course.create', adminId, entity: 'Course', entityId: course.id, after: { title: course.title } });
     return course;
   }
 
@@ -117,7 +117,7 @@ export class CourseAdminService {
       data.slug = slug;
     }
     const course = await this.prisma.course.update({ where: { id }, data });
-    await this.audit.log({ action: 'training.course.update', adminId, entity: 'Course', entityId: id, after: data });
+    this.audit.log({ action: 'training.course.update', adminId, entity: 'Course', entityId: id, after: data });
     return course;
   }
 
@@ -141,7 +141,7 @@ export class CourseAdminService {
       this.prisma.courseVersion.deleteMany({ where: { courseId: id } }),
       this.prisma.course.delete({ where: { id } }),
     ]);
-    await this.audit.log({ action: 'training.course.delete', adminId, entity: 'Course', entityId: id, before: { title: existing.title } });
+    this.audit.log({ action: 'training.course.delete', adminId, entity: 'Course', entityId: id, before: { title: existing.title } });
     return { deleted: true };
   }
 
@@ -152,7 +152,7 @@ export class CourseAdminService {
     const section = await this.prisma.courseSection.create({
       data: { courseId, title: dto.title.trim(), order: dto.order ?? 0 },
     });
-    await this.audit.log({ action: 'training.section.create', adminId, entity: 'CourseSection', entityId: section.id });
+    this.audit.log({ action: 'training.section.create', adminId, entity: 'CourseSection', entityId: section.id });
     return section;
   }
 
@@ -163,7 +163,7 @@ export class CourseAdminService {
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.order !== undefined) data.order = dto.order;
     const section = await this.prisma.courseSection.update({ where: { id }, data });
-    await this.audit.log({ action: 'training.section.update', adminId, entity: 'CourseSection', entityId: id });
+    this.audit.log({ action: 'training.section.update', adminId, entity: 'CourseSection', entityId: id });
     return section;
   }
 
@@ -171,7 +171,7 @@ export class CourseAdminService {
     const existing = await this.prisma.courseSection.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Section not found');
     await this.prisma.courseSection.delete({ where: { id } });
-    await this.audit.log({ action: 'training.section.delete', adminId, entity: 'CourseSection', entityId: id });
+    this.audit.log({ action: 'training.section.delete', adminId, entity: 'CourseSection', entityId: id });
     return { deleted: true };
   }
 
@@ -189,7 +189,7 @@ export class CourseAdminService {
         durationMinutes: dto.durationMinutes ?? null,
       },
     });
-    await this.audit.log({ action: 'training.lesson.create', adminId, entity: 'Lesson', entityId: lesson.id });
+    this.audit.log({ action: 'training.lesson.create', adminId, entity: 'Lesson', entityId: lesson.id });
     return lesson;
   }
 
@@ -203,7 +203,7 @@ export class CourseAdminService {
     if (dto.videoUrl !== undefined) data.videoUrl = normalizeVideoUrl(dto.videoUrl);
     if (dto.durationMinutes !== undefined) data.durationMinutes = dto.durationMinutes;
     const lesson = await this.prisma.lesson.update({ where: { id }, data });
-    await this.audit.log({ action: 'training.lesson.update', adminId, entity: 'Lesson', entityId: id });
+    this.audit.log({ action: 'training.lesson.update', adminId, entity: 'Lesson', entityId: id });
     return lesson;
   }
 
@@ -211,7 +211,7 @@ export class CourseAdminService {
     const existing = await this.prisma.lesson.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Lesson not found');
     await this.prisma.lesson.delete({ where: { id } });
-    await this.audit.log({ action: 'training.lesson.delete', adminId, entity: 'Lesson', entityId: id });
+    this.audit.log({ action: 'training.lesson.delete', adminId, entity: 'Lesson', entityId: id });
     return { deleted: true };
   }
 
@@ -231,7 +231,7 @@ export class CourseAdminService {
         targetBranches: dto.targetBranches ?? null, status: dto.status || 'DRAFT', order: dto.order ?? 0,
       },
     });
-    await this.audit.log({ action: 'training.resource.create', adminId, entity: 'Resource', entityId: resource.id, after: { title: resource.title } });
+    this.audit.log({ action: 'training.resource.create', adminId, entity: 'Resource', entityId: resource.id, after: { title: resource.title } });
     return resource;
   }
 
@@ -248,7 +248,7 @@ export class CourseAdminService {
       data.url = url;
     }
     const resource = await this.prisma.resource.update({ where: { id }, data });
-    await this.audit.log({ action: 'training.resource.update', adminId, entity: 'Resource', entityId: id, after: data });
+    this.audit.log({ action: 'training.resource.update', adminId, entity: 'Resource', entityId: id, after: data });
     return resource;
   }
 
@@ -260,7 +260,7 @@ export class CourseAdminService {
       throw new BadRequestException(`This resource has ${acks} acknowledgement(s) on record and cannot be deleted. Unpublish it instead.`);
     }
     await this.prisma.resource.delete({ where: { id } });
-    await this.audit.log({ action: 'training.resource.delete', adminId, entity: 'Resource', entityId: id, before: { title: existing.title } });
+    this.audit.log({ action: 'training.resource.delete', adminId, entity: 'Resource', entityId: id, before: { title: existing.title } });
     return { deleted: true };
   }
 }
