@@ -3,7 +3,7 @@ import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
 import { IsBranchCode } from '../branch-code';
 import { enumOf } from '../../common/enum-of';
 
-export const TELLER_STATUSES = ['NEW', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'] as const;
+const TELLER_STATUSES = ['NEW', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'] as const;
 export type TellerStatus = (typeof TELLER_STATUSES)[number];
 export const TELLER_STATUS = enumOf(TELLER_STATUSES);
 

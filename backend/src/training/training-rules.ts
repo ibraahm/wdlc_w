@@ -1,7 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
-import { csvList } from '../common/text.util';
+import { csvList, isoDate } from '../common/text.util';
 import { parseJsonColumnLenient } from '../common/json-column';
 import { enumOf } from '../common/enum-of';
+
+/** The language a course is in, and a learner reads, unless they say otherwise. */
+export const DEFAULT_LANGUAGE = 'en';
 
 export const AUDIENCES = ['ALL', 'STATE', 'AGENT'] as const;
 export const AUDIENCE = enumOf(AUDIENCES);
@@ -53,6 +56,17 @@ export function targeting(agentId: string, branchCode: string | null) {
 
 /** Translations of one course share a group; a course without one is its own group. */
 export const translationGroupKey = (c: { translationGroup: string | null; id: string }): string => c.translationGroup || c.id;
+
+/** What a learner attests to when acknowledging a course version: the course's own statement, else the standard one. */
+export function ackStatement(
+  course: { title: string; policyStatement: string | null },
+  version: { version: number; effectiveAt: Date },
+): string {
+  return (
+    course.policyStatement?.trim() ||
+    `I have reviewed and understood the training and policy content of "${course.title}" (version ${version.version}, effective ${isoDate(version.effectiveAt)}).`
+  );
+}
 
 export function isExceptionActive(e: { status: string; expiresAt: Date | null }, now: Date): boolean {
   return e.status === EXCEPTION_STATUS.APPROVED && (!e.expiresAt || e.expiresAt > now);

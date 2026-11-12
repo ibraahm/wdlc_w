@@ -61,8 +61,8 @@ export class FormController {
 
   @Roles(CONTENT)
   @Patch('submissions/:submissionId/status')
-  setSubmissionStatus(@Param('submissionId') submissionId: string, @Body() dto: SetSubmissionStatusDto, @CurrentUser() user: AdminAuthUser) {
-    return this.forms.setSubmissionStatus(submissionId, dto.status, user.id, dto.assignee);
+  setSubmissionStatus(@Param('submissionId') submissionId: string, @Body() dto: SetSubmissionStatusDto) {
+    return this.forms.setSubmissionStatus(submissionId, dto.status, dto.assignee);
   }
 
   @Roles(CONTENT)

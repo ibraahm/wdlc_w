@@ -7,6 +7,7 @@ import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.deco
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { COMPLIANCE, FIELD, OPERATIONS, SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 import { PDF, XLSX, sendFile } from '../common/download.util';
+import { isoDate } from '../common/text.util';
 
 @AdminAccess(OPERATIONS)
 @Controller('admin/agent-applications')
@@ -29,7 +30,7 @@ export class ApplicationsAdminController {
   @Get('export.xlsx')
   async exportExcel(@CurrentUser() user: AdminAuthUser, @Query('archived') archived: string | undefined, @Res() res: Response) {
     const buf = await this.applications.exportExcel(user, archived === 'true');
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = isoDate(new Date());
     sendFile(res, { body: buf, filename: `agent-applications-${stamp}.xlsx`, contentType: XLSX });
   }
 

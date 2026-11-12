@@ -78,7 +78,7 @@ export class SetBranchCodeDto {
   branchCode: string;
 }
 
-export const SIGNATURE_DOC_STATUSES = ['PENDING', 'SENT', 'SIGNED', 'DECLINED'] as const;
+const SIGNATURE_DOC_STATUSES = ['PENDING', 'SENT', 'SIGNED', 'DECLINED'] as const;
 export const SIGNATURE_DOC_STATUS = enumOf(SIGNATURE_DOC_STATUSES);
 
 export class AddSignatureDocDto {

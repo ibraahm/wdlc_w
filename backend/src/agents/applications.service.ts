@@ -4,17 +4,30 @@ import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DDService } from './dd.service';
-import { APPLICATION_STATUS, APPLICATION_STATUSES, ApplicationStatus, CreateApplicationDto, UpdateApplicantDto } from './dto/application.dto';
+import {
+  APPLICATION_STATUS,
+  APPLICATION_STATUSES,
+  ApplicationStatus,
+  CreateApplicationDto,
+  UpdateApplicantDto,
+  UpdateApplicationAddressDto,
+  UpdateApplicationDetailsDto,
+} from './dto/application.dto';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { buildAgentApplicationPdf } from './application-pdf';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
-import { slug } from '../common/text.util';
+import { isoDate, slug } from '../common/text.util';
 import { BrandAssets } from '../common/brand-assets.service';
 import { ENTITY_TYPE, applicantContactName, applicantDisplayName } from './applicant.util';
 import { DD_STAGE } from './dd-catalog';
+
+const ADDRESS_FIELDS = ['businessStreet', 'businessCity', 'businessState', 'businessZip', 'businessCountry', 'businessPhone'] as const;
+type Address = Record<(typeof ADDRESS_FIELDS)[number], string | null>;
+const addressOf = <T extends Address>(source: T) =>
+  Object.fromEntries(ADDRESS_FIELDS.map((k) => [k, source[k]])) as Pick<T, (typeof ADDRESS_FIELDS)[number]>;
 
 @Injectable()
 export class ApplicationsService {
@@ -91,7 +104,7 @@ export class ApplicationsService {
       const pdf = await buildAgentApplicationPdf(app);
       await this.mail.sendAgentApplicationNotification({
         applicationId: app.id,
-        applicantName: `${app.firstName} ${app.lastName}`.trim(),
+        applicantName: applicantContactName(app),
         businessName: app.company,
         email: app.email,
         phone: app.businessPhone,
@@ -205,9 +218,6 @@ export class ApplicationsService {
     });
     if (!existing) throw new NotFoundException('Application not found');
 
-    // SUPER_ADMIN-only force delete (enforced at the controller). Evidence no
-    // longer blocks it - the linked DD file and its documents are removed too.
-    // The deletion itself is always audited so there's a record of what went.
     const hadEvidence = !!existing.ddFile?.documents.some(
       (d) => d.present || (d.dropboxUrl && d.dropboxUrl.trim()),
     );
@@ -225,7 +235,7 @@ export class ApplicationsService {
       entityId: id,
       before: {
         status: existing.status,
-        applicant: `${existing.firstName} ${existing.lastName}`.trim(),
+        applicant: applicantContactName(existing),
         company: existing.company,
         hadDdFile: !!existing.ddFile,
         hadEvidence,
@@ -236,54 +246,19 @@ export class ApplicationsService {
 
   // Correct the business/service address on an application (e.g. a home address
   // was entered). Allowed even when locked; the DD file reads address from here.
-  async updateAddress(
-    id: string,
-    dto: {
-      businessStreet: string;
-      businessCountry: string;
-      businessState: string;
-      businessCity: string;
-      businessZip: string;
-      businessPhone: string;
-    },
-    adminId: string,
-  ) {
+  async updateAddress(id: string, dto: UpdateApplicationAddressDto, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Application not found');
 
-    const before = {
-      businessStreet: existing.businessStreet,
-      businessCity: existing.businessCity,
-      businessState: existing.businessState,
-      businessZip: existing.businessZip,
-      businessCountry: existing.businessCountry,
-      businessPhone: existing.businessPhone,
-    };
-    const updated = await this.prisma.agentApplication.update({
-      where: { id },
-      data: {
-        businessStreet: dto.businessStreet,
-        businessCountry: dto.businessCountry,
-        businessState: dto.businessState,
-        businessCity: dto.businessCity,
-        businessZip: dto.businessZip,
-        businessPhone: dto.businessPhone,
-      },
-    });
+    const after = addressOf(dto);
+    const updated = await this.prisma.agentApplication.update({ where: { id }, data: after });
     this.audit.log({
       action: 'agent.application.address.update',
       adminId,
       entity: 'AgentApplication',
       entityId: id,
-      before,
-      after: {
-        businessStreet: dto.businessStreet,
-        businessCity: dto.businessCity,
-        businessState: dto.businessState,
-        businessZip: dto.businessZip,
-        businessCountry: dto.businessCountry,
-        businessPhone: dto.businessPhone,
-      },
+      before: addressOf(existing),
+      after,
     });
     return updated;
   }
@@ -378,11 +353,7 @@ export class ApplicationsService {
   // Admin correction of anticipated volume / locations (legacy applications
   // predate the fixed selections). Audited with before/after values - the
   // stored application record only changes through an explicit, logged edit.
-  async updateDetails(
-    id: string,
-    dto: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
-    adminId: string,
-  ) {
+  async updateDetails(id: string, dto: UpdateApplicationDetailsDto, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Application not found');
 
@@ -431,7 +402,6 @@ export class ApplicationsService {
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data: { status } });
 
-    // Audit every transition (previously unlogged - compliance gap).
     this.audit.log({
       action: 'agent.application.status.change',
       adminId,
@@ -496,8 +466,8 @@ export class ApplicationsService {
     for (const a of apps) {
       ws.addRow({
         ...a,
-        createdAt: a.createdAt.toISOString().slice(0, 10),
-        signatureAcceptedAt: a.signatureAcceptedAt ? a.signatureAcceptedAt.toISOString().slice(0, 10) : '',
+        createdAt: isoDate(a.createdAt),
+        signatureAcceptedAt: a.signatureAcceptedAt ? isoDate(a.signatureAcceptedAt) : '',
         declinedBefore: a.declinedBefore ? 'Yes' : 'No',
         ddStage: a.ddFile?.stage ?? '',
       });
@@ -530,7 +500,7 @@ export class ApplicationsService {
       entityId: id,
       before: {
         status: existing.status,
-        applicant: `${existing.firstName} ${existing.lastName}`.trim(),
+        applicant: applicantContactName(existing),
         company: existing.company,
       },
     });

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Portal } from './dto/collect.dto';
+import { isoDate } from '../common/text.util';
 
 interface RecordVisitInput {
   portal: Portal;
@@ -70,7 +71,7 @@ export class AnalyticsService {
 
     const dailyMap = new Map<string, number>();
     for (const r of rows) {
-      const key = r.createdAt.toISOString().slice(0, 10);
+      const key = isoDate(r.createdAt);
       dailyMap.set(key, (dailyMap.get(key) ?? 0) + 1);
     }
     const daily = Array.from(dailyMap.entries())

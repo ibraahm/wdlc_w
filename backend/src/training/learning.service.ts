@@ -1,23 +1,19 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CertificateService } from './certificate.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { csvList } from '../common/text.util';
-import { EXCEPTION_STATUS, EXCEPTION_TYPE, excuses, isExceptionActive, matchesAudience, parseQuestions, targeting, translationGroupKey } from './training-rules';
+import { DEFAULT_LANGUAGE, EXCEPTION_STATUS, EXCEPTION_TYPE, ackStatement, excuses, isExceptionActive, matchesAudience, parseQuestions, targeting, translationGroupKey } from './training-rules';
 import { PUBLISH_STATUS } from '../common/publish-status';
 
-type CourseWithCurriculum = {
-  id: string; slug: string; title: string; category: string; description: string | null;
-  contentHtml: string; questions: string; passingScore: number; audience: string;
-  targetStates: string | null; targetBranches: string | null; status: string; order: number;
-  language: string; translationGroup: string | null; dueAt: Date | null; requireLessons: boolean;
-  requireAck: boolean; policyStatement: string | null;
-  sections: { id: string; title: string; order: number; lessons: {
-    id: string; title: string; order: number; contentHtml: string; videoUrl: string | null; durationMinutes: number | null;
-  }[] }[];
-};
+/** A course with its sections and lessons in display order. */
+const CURRICULUM = {
+  sections: { orderBy: { order: 'asc' }, include: { lessons: { orderBy: { order: 'asc' } } } },
+} satisfies Prisma.CourseInclude;
+type CourseWithCurriculum = Prisma.CourseGetPayload<{ include: typeof CURRICULUM }>;
 
 /** What an agent or teller does in the portal: take courses, acknowledge policies, read resources. */
 @Injectable()
@@ -35,14 +31,14 @@ export class LearningService {
       const file = await this.prisma.agentDDFile.findUnique({ where: { branchCode }, select: { states: true } });
       states = csvList(file?.states);
     }
-    return { branchCode, states, language: user?.preferredLanguage || 'en' };
+    return { branchCode, states, language: user?.preferredLanguage || DEFAULT_LANGUAGE };
   }
 
   // Pick the best language variant of a course group for a given preference.
   private pickVariant<T extends { language: string; order: number }>(group: T[], pref: string): T {
     return (
       group.find((c) => c.language === pref) ||
-      group.find((c) => c.language === 'en') ||
+      group.find((c) => c.language === DEFAULT_LANGUAGE) ||
       [...group].sort((a, b) => a.order - b.order)[0]
     );
   }
@@ -74,9 +70,11 @@ export class LearningService {
     return !!a;
   }
 
-  // A course is accessible to an agent if the audience matches OR it is
-  // explicitly assigned to them or their branch.
-  /** The course, if it is published and this agent may take it; otherwise a 404 that does not say which. */
+  /**
+   * The course, if it is published and this agent may take it (the audience
+   * matches, or it is assigned to them or their branch); otherwise a 404 that
+   * does not say which.
+   */
   private async openCourse<C extends { id: string; status: string; audience: string; targetStates: string | null; targetBranches: string | null }>(
     agentId: string,
     course: C | null,
@@ -101,11 +99,11 @@ export class LearningService {
 
   async listCoursesForAgent(agentId: string) {
     const { branchCode, states, language } = await this.resolveAudience(agentId);
-    const courses = (await this.prisma.course.findMany({
+    const courses = await this.prisma.course.findMany({
       where: { status: PUBLISH_STATUS.PUBLISHED },
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-      include: { sections: { orderBy: { order: 'asc' }, include: { lessons: { orderBy: { order: 'asc' } } } } },
-    })) as unknown as CourseWithCurriculum[];
+      include: CURRICULUM,
+    });
 
     // Explicit assignments (additive). A course is shown if the
     // audience matches OR an active assignment targets the agent or branch.
@@ -253,10 +251,7 @@ export class LearningService {
     const found = await this.prisma.course.findUnique({ where: { slug } });
     const course = await this.openCourse(agentId, found, branchCode, states);
     const version = await this.ensureVersion(course.id);
-    const effective = version.effectiveAt.toISOString().slice(0, 10);
-    const statement =
-      (course.policyStatement && course.policyStatement.trim()) ||
-      `I have reviewed and understood the training and policy content of "${course.title}" (version ${version.version}, effective ${effective}).`;
+    const statement = ackStatement(course, version);
     const ack = await this.prisma.policyAcknowledgment.upsert({
       where: { agentId_courseVersionId: { agentId, courseVersionId: version.id } },
       create: {
@@ -280,10 +275,7 @@ export class LearningService {
 
   async getCourseForAgent(agentId: string, slug: string) {
     const { branchCode, states } = await this.resolveAudience(agentId);
-    const found = (await this.prisma.course.findUnique({
-      where: { slug },
-      include: { sections: { orderBy: { order: 'asc' }, include: { lessons: { orderBy: { order: 'asc' } } } } },
-    })) as unknown as CourseWithCurriculum | null;
+    const found = await this.prisma.course.findUnique({ where: { slug }, include: CURRICULUM });
     const course = await this.openCourse(agentId, found, branchCode, states);
 
     const progress = await this.prisma.lessonProgress.findMany({ where: { agentId } });
@@ -330,8 +322,6 @@ export class LearningService {
           where: { agentId_courseVersionId: { agentId, courseVersionId: version.id } },
         })
       : null;
-    const effective = version.effectiveAt.toISOString().slice(0, 10);
-    const defaultStatement = `I have reviewed and understood the training and policy content of "${course.title}" (version ${version.version}, effective ${effective}).`;
 
     return {
       slug: course.slug,
@@ -353,7 +343,7 @@ export class LearningService {
       requireAck: course.requireAck,
       version: version.version,
       versionEffectiveAt: version.effectiveAt,
-      policyStatement: (course.policyStatement && course.policyStatement.trim()) || defaultStatement,
+      policyStatement: ackStatement(course, version),
       acknowledgedVersion: ack ? version.version : null,
       acknowledgedAt: ack?.acknowledgedAt ?? null,
     };
@@ -486,7 +476,7 @@ export class LearningService {
   }
 
   async setLanguage(agentId: string, language: string) {
-    const lang = (language || 'en').slice(0, 8);
+    const lang = (language || DEFAULT_LANGUAGE).slice(0, 8);
     await this.prisma.agentUser.update({ where: { id: agentId }, data: { preferredLanguage: lang } });
     return { ok: true, language: lang };
   }

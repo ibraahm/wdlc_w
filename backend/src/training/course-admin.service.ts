@@ -6,7 +6,7 @@ import { sanitizeRichHtml, safeHttpUrl } from '../common/sanitize';
 import { slug } from '../common/text.util';
 import { normalizeVideoUrl } from './video.util';
 import { UpsertCourseDto, UpsertLessonDto, UpsertResourceDto, UpsertSectionDto } from './dto/training.dto';
-import { AUDIENCE, Question, parseDueAt, parseQuestions } from './training-rules';
+import { AUDIENCE, DEFAULT_LANGUAGE, Question, parseDueAt, parseQuestions } from './training-rules';
 import { PUBLISH_STATUS } from '../common/publish-status';
 
 const courseSlug = (text: string) => slug(text).slice(0, 80);
@@ -87,7 +87,7 @@ export class CourseAdminService {
         targetBranches: dto.targetBranches ?? null,
         status: dto.status || PUBLISH_STATUS.DRAFT,
         order: dto.order ?? 0,
-        language: dto.language || 'en',
+        language: dto.language || DEFAULT_LANGUAGE,
         translationGroup: dto.translationGroup || null,
         dueAt: parseDueAt(dto.dueAt) ?? null,
         requireLessons: !!dto.requireLessons,

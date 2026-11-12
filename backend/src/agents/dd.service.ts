@@ -5,7 +5,7 @@ import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
 import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 import { RegionalService } from '../regional/regional.service';
-import { DD_CATALOG, DD_DOC_STATUS, DD_STAGE, STAGE_TRANSITIONS, allowedNextStages, docPolicy } from './dd-catalog';
+import { DD_CATALOG, DD_DOC_STATUS, DD_STAGE, DDStage, allowedNextStages, docPolicy } from './dd-catalog';
 import { assertPlausibleDate, computeDocStatus, currentDocStatus, effectiveDueDate, summarizeDocStatuses } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
@@ -611,12 +611,12 @@ export class DDService {
   // step without completing the earlier ones (you can't get to step 2 - DD - or
   // beyond without going through the application/review step first). Backward
   // moves, suspension, and termination remain available.
-  private assertStageTransition(from: string, to: string) {
+  private assertStageTransition(from: string, to: DDStage) {
     if (from === to) return;
     if (from === DD_STAGE.TERMINATED) {
       throw new BadRequestException('A terminated file cannot be reopened - create a new file');
     }
-    if (!STAGE_TRANSITIONS[from as keyof typeof STAGE_TRANSITIONS]?.includes(to as never)) {
+    if (!allowedNextStages(from).includes(to)) {
       throw new BadRequestException(`Cannot move from ${from} to ${to}`);
     }
   }

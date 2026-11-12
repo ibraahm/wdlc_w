@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
-import { csvList } from '../common/text.util';
+import { csvList, isoDate } from '../common/text.util';
 import { buildEvidencePacketPdf } from './evidence';
 import { EXCEPTION_STATUS, EXCEPTION_TYPE, branchTarget, excuses, matchesAudience, translationGroupKey } from './training-rules';
 import { PUBLISH_STATUS } from '../common/publish-status';
@@ -294,7 +294,7 @@ export class TrainingReportsService {
       r.learnerName, r.email, r.courseTitle, r.category, r.score, r.passed ? 'PASS' : 'FAIL',
       r.attempt, r.branchCode, r.agentState, r.completedAt.toISOString(), r.acknowledgedAt ? r.acknowledgedAt.toISOString() : '',
     ]);
-    return { csv: this.toCsv(headers, body), filename: `training-evidence-${new Date().toISOString().slice(0, 10)}.csv` };
+    return { csv: this.toCsv(headers, body), filename: `training-evidence-${isoDate(new Date())}.csv` };
   }
 
   async evidencePdf(filter: EvidenceFilter, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
@@ -306,6 +306,6 @@ export class TrainingReportsService {
     const filterSummary = `Course: ${courseTitle} · Branch: ${filter.branchCode ?? 'All'} · State: ${filter.state ?? 'All'} · ${range}`;
     const pdf = await buildEvidencePacketPdf({ generatedAt: new Date(), generatedBy, filterSummary, rows });
     this.audit.log({ action: 'training.evidence.export', adminId: admin.id, entity: 'Course', entityId: filter.courseId ?? 'all', after: { records: rows.length, filterSummary } });
-    return { pdf, filename: `training-evidence-${new Date().toISOString().slice(0, 10)}.pdf` };
+    return { pdf, filename: `training-evidence-${isoDate(new Date())}.pdf` };
   }
 }

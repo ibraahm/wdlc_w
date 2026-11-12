@@ -111,7 +111,7 @@ export class FormService {
     return typeof v === 'string' && v.includes('@') ? v : null;
   }
 
-  async setSubmissionStatus(submissionId: string, status: string, adminId: string, assignee?: string) {
+  async setSubmissionStatus(submissionId: string, status: string, assignee?: string) {
     // Routine inbox triage — not audited (low-value, high-frequency).
     const updated = await this.prisma.formSubmission.update({
       where: { id: submissionId },

@@ -8,7 +8,7 @@ import {
 import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
 import { enumOf } from '../../common/enum-of';
 
-export const SUBMISSION_STATUSES = ['NEW', 'IN_PROGRESS', 'RESPONDED', 'CLOSED'] as const;
+const SUBMISSION_STATUSES = ['NEW', 'IN_PROGRESS', 'RESPONDED', 'CLOSED'] as const;
 export const SUBMISSION_STATUS = enumOf(SUBMISSION_STATUSES);
 
 export class SubmitFormDto extends HumanVerifiedDto {

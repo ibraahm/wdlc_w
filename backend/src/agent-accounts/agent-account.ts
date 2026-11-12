@@ -3,8 +3,7 @@ import { enumOf } from '../common/enum-of';
 export const AGENT_ROLES = ['PRINCIPAL', 'TELLER'] as const;
 export type AgentRole = (typeof AGENT_ROLES)[number];
 
-export const AGENT_STATUSES = ['PENDING', 'ACTIVE', 'SUSPENDED'] as const;
-export type AgentStatus = (typeof AGENT_STATUSES)[number];
+const AGENT_STATUSES = ['PENDING', 'ACTIVE', 'SUSPENDED'] as const;
 export const AGENT_STATUS = enumOf(AGENT_STATUSES);
 
 /**

@@ -9,7 +9,7 @@ import { enumOf } from '../common/enum-of';
  * this catalog drives the in-app register that tracks presence, expiry, status,
  * notes, and a Dropbox reference per document.
  *
- * `hasExpiry: false` mirrors the source form, where the Signed Application,
+ * `dateBasis: 'NONE'` mirrors the source form, where the Signed Application,
  * EIN/Taxpayer ID, and Anticipated Volume Form have no expiry column.
  * `businessOnly: true` items are not required for INDIVIDUAL agents.
  */
@@ -78,14 +78,14 @@ export const DD_CATALOG: DDCatalogItem[] = [
 // Risk-based recheck cadence (months) for items flagged `riskBased`. Derived
 // from the checklist legend ("risk-based; high/medium every 3-6 months"); LOW
 // defaults to annual. Adjustable by compliance without touching status logic.
-export const RISK_RECHECK_MONTHS: Record<RiskRating, number> = { HIGH: 3, MEDIUM: 6, LOW: 12 };
+const RISK_RECHECK_MONTHS: Record<RiskRating, number> = { HIGH: 3, MEDIUM: 6, LOW: 12 };
 
 /**
  * Effective recheck cadence for an item given the file's risk rating. Risk-based
  * items resolve their interval from the rating; everything else uses the fixed
  * catalog cadence. Falls back to the fixed cadence when the file is unrated.
  */
-export function recheckMonthsFor(
+function recheckMonthsFor(
   item: Pick<DDCatalogItem, 'riskBased' | 'recheckMonths'> | undefined,
   riskRating?: string | null,
 ): number | undefined {
@@ -128,7 +128,7 @@ export const DD_STAGE = enumOf(DD_STAGES);
 // Valid stage transitions. Drives both server validation and the guided
 // next-step actions in the UI. ACTIVE additionally requires activation blockers
 // to be cleared (enforced separately).
-export const STAGE_TRANSITIONS: Record<DDStage, DDStage[]> = {
+const STAGE_TRANSITIONS: Record<DDStage, DDStage[]> = {
   APPLICATION: ['UNDER_REVIEW', 'REJECTED'],
   UNDER_REVIEW: ['DD_IN_PROGRESS', 'APPLICATION', 'REJECTED'],
   DD_IN_PROGRESS: ['ACTIVE', 'UNDER_REVIEW', 'SUSPENDED', 'REJECTED'],
