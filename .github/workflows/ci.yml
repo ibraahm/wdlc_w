@@ -48,7 +48,7 @@ jobs:
         run: node deploy/render-env.js --check
 
   frontend:
-    name: Frontend (lint · typecheck · build)
+    name: Frontend (lint · typecheck · test · build)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -74,6 +74,11 @@ jobs:
       - name: Typecheck
         working-directory: apps/${{ matrix.app }}
         run: npx tsc --noEmit
+
+      # One suite for both apps and packages/shared, so it runs in one leg of the matrix.
+      - name: Test
+        if: matrix.app == 'web'
+        run: npm test
 
       - name: Build
         working-directory: apps/${{ matrix.app }}

@@ -20,7 +20,7 @@ export type Corridor = NetworkCountry & { slug: string };
 const ORIGIN_SLUG = 'usa';
 const SLUG_PREFIX = `${ORIGIN_SLUG}-to-`;
 
-/** URL-safe slug for a country name, e.g. "Côte d'Ivoire" → "cote-divoire". */
+/** URL-safe slug for a country name, e.g. "Côte d'Ivoire" → "cote-d-ivoire". */
 function countrySlug(name: string): string {
   return name
     .normalize('NFD')

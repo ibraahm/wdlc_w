@@ -12,6 +12,8 @@ const app = (name: string) => ({
 
 export default defineConfig({
   test: {
+    // West of Greenwich on purpose: date-only values must not slip a day there.
+    env: { TZ: 'America/Los_Angeles' },
     projects: [
       app('admin'),
       app('web'),
