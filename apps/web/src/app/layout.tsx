@@ -4,7 +4,7 @@ import Script from 'next/script';
 import VisitBeacon from '@/components/VisitBeacon';
 import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 import { SITE_URL } from '@/lib/routes';
 import { getCmsSetting } from '@/lib/cms';
 import localFont from 'next/font/local';
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   // No title template: every page title already ends with the brand.
   title: `${company.legalName} - ${company.tagline}`,
   description:
-    'World Direct Link, Corp. is a licensed U.S. money transmitter (NMLS 1119263) helping customers support their families abroad since 1999.',
+    `World Direct Link, Corp. is a licensed U.S. money transmitter (NMLS ${company.nmls}) helping customers support their families abroad since 1999.`,
   metadataBase: new URL(SITE_URL),
   openGraph: { siteName: company.legalName, type: 'website' },
   // The file-based opengraph-image is auto-used for both og:image and

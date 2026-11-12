@@ -3,12 +3,13 @@ import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, SectionHeading, FactTable, ButtonPrimary, CtaBand } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
-import { activeJurisdictionCount, company } from '@/lib/site';
+import { company } from '@/lib/company';
+import { activeJurisdictionCount } from '@/lib/site';
 
 export const generateMetadata = () =>
   pageMetadata(routes.about, {
     title: 'About Us | World Direct Link',
-    description: 'World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS 1119263) headquartered in Stone Mountain, Georgia, operating since 1999.',
+    description: `World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS ${company.nmls}) headquartered in Stone Mountain, Georgia, operating since 1999.`,
   });
 
 export default async function AboutPage() {

@@ -8,7 +8,7 @@ import {
   CtaBand,
   ButtonPrimary,
 } from '@/components/ui';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.track, {

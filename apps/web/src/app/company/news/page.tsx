@@ -1,3 +1,4 @@
+import { formatPublishedDate } from '@/lib/format';
 import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes, newsPostPath } from '@/lib/routes';
 import Link from 'next/link';
@@ -17,12 +18,6 @@ export async function generateMetadata({ searchParams }: { searchParams?: { type
   return pageMetadata(routes.news, press
     ? { title: 'Press Releases | World Direct Link', description: 'Official announcements and press releases from World Direct Link, Corp.' }
     : { title: 'Newsroom | World Direct Link', description: 'Company news, press releases, community initiatives, and service updates from World Direct Link, Corp.' });
-}
-
-function fmtDate(value?: string) {
-  return value
-    ? new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-    : '';
 }
 
 function FeaturedStory({ post }: { post: NewsPostSummary }) {
@@ -45,7 +40,7 @@ function FeaturedStory({ post }: { post: NewsPostSummary }) {
         <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#b8860b]">Featured</span>
         <h2 className="mt-3 font-display text-2xl font-medium leading-tight text-primary-strong md:text-3xl">{post.title}</h2>
         <p className="mt-2 text-xs uppercase tracking-wide text-muted">
-          {fmtDate(post.publishedAt)}{post.author ? ` · ${post.author}` : ''}
+          {formatPublishedDate(post.publishedAt)}{post.author ? ` · ${post.author}` : ''}
         </p>
         {post.summary && <p className="mt-4 text-[15px] leading-relaxed text-ink/75 line-clamp-3">{post.summary}</p>}
         <span className="mt-5 inline-flex items-center text-sm font-semibold text-[#13325f] group-hover:underline">
@@ -84,7 +79,7 @@ function PressList({ posts }: { posts: NewsPostSummary[] }) {
                   className="group flex flex-col gap-1 py-5 transition-colors hover:bg-[#f8fafc] sm:flex-row sm:items-baseline sm:gap-6"
                 >
                   <time className="shrink-0 text-xs uppercase tracking-wide text-muted sm:w-32 sm:pt-0.5">
-                    {post.publishedAt ? fmtDate(post.publishedAt) : 'Undated'}
+                    {post.publishedAt ? formatPublishedDate(post.publishedAt) : 'Undated'}
                   </time>
                   <div className="min-w-0 flex-1">
                     <h3 className="font-display text-lg font-medium leading-snug text-primary-strong group-hover:text-[#13325f]">{post.title}</h3>
@@ -118,7 +113,7 @@ function StoryCard({ post }: { post: NewsPostSummary }) {
         )}
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <p className="text-[11px] uppercase tracking-wide text-muted">{fmtDate(post.publishedAt)}</p>
+        <p className="text-[11px] uppercase tracking-wide text-muted">{formatPublishedDate(post.publishedAt)}</p>
         <h3 className="mt-1.5 font-display text-lg font-medium leading-snug text-primary-strong">{post.title}</h3>
         {post.summary && <p className="mt-2 text-sm leading-relaxed text-ink/70 line-clamp-3">{post.summary}</p>}
         <span className="mt-4 inline-block text-sm font-semibold text-[#13325f] group-hover:underline">Read more →</span>

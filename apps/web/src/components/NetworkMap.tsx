@@ -1,22 +1,12 @@
 'use client';
 
+import type { NetworkCountry } from '@/lib/network';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as LeafletMap, GeoJSON as LeafletGeoJSON, LayerGroup as LeafletLayerGroup } from 'leaflet';
 import type * as D3 from 'd3';
 
-export type PayoutDetails = {
-  mobileMoney?: string[];
-  cashPartner?: string;
-  bankName?: string;
-};
-
-export type NetworkCountryData = {
-  name: string;
-  payoutTypes: string[];
-  payoutDetails?: PayoutDetails;
-  flagUrl?: string;
-};
+type NetworkCountryData = Pick<NetworkCountry, 'name' | 'payoutTypes' | 'payoutDetails' | 'flagUrl'>;
 
 const PAYOUT_COLORS: Record<string, string> = {
   'Bank Transfer': 'bg-blue-100 text-blue-700',

@@ -1,4 +1,4 @@
-import { pageTitle } from '@/lib/site';
+import { pageTitle } from '@/lib/company';
 import { notFound } from 'next/navigation';
 import { PageHero, Section } from '@/components/ui';
 import { getCmsForm } from '@/lib/cms';

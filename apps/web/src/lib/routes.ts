@@ -14,6 +14,9 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirect
 export const absoluteUrl = (path: string) => `${SITE_URL}${path}`;
 
 // The public site is two sites: the customer site and the corporate site.
+/** Which of the two sites a piece of chrome (header, footer) belongs to. */
+export type SiteVariant = 'us' | 'company';
+
 const US = '/us';
 const COMPANY = '/company';
 const LEGAL = `${US}/legal`;

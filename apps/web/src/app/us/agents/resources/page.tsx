@@ -1,7 +1,7 @@
 import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary, Checklist } from '@/components/ui';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.agentResources, {

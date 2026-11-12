@@ -1,11 +1,13 @@
+import { payoutMethods } from '@/lib/network';
+import JsonLd from '@/components/JsonLd';
 import { routes, corridorPath, agentStatePath, agentLocationPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, Callout, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
-import { locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
-import { getCorridors, payoutMethods } from '@/lib/corridors';
+import { locationDisplayName, fullAddress, networkJsonLd } from '@/lib/locations-seo';
+import { getCorridors } from '@/lib/corridors';
 import { usState, type UsState } from '@/lib/us-states';
 
 export const metadata = {
@@ -48,12 +50,7 @@ export default async function FindAnAgentPage({
   return (
     <>
       {agents.length > 0 && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: jsonLdScript(networkJsonLd(agents, absoluteUrl(routes.findAgent.path))),
-          }}
-        />
+        <JsonLd data={networkJsonLd(agents, absoluteUrl(routes.findAgent.path))} />
       )}
 
       <PageHero

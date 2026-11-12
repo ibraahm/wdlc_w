@@ -1,10 +1,12 @@
+import JsonLd from '@/components/JsonLd';
+import { company } from '@/lib/company';
 import { routes, corridorPath, regionPath, agentStatePath, agentLocationPath, absoluteUrl, SITE_URL } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb } from '@/components/ui';
 import { getAgentLocations, locationSlug, type AgentLocation } from '@/lib/agents';
-import { locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
+import { locationDisplayName, fullAddress, networkJsonLd } from '@/lib/locations-seo';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { getCorridors } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
@@ -32,7 +34,7 @@ export async function generateMetadata({ params }: { params: { state: string } }
   const { st, agents } = found;
   const cities = Array.from(new Set(agents.map((a) => a.city).filter(Boolean))).slice(0, 3).join(', ');
   const title = `Money Transfer Agents in ${st.name} | Send Money to Somalia, Kenya & Africa | World Direct Link`;
-  const description = `${agents.length} World Direct Link agent location${agents.length === 1 ? '' : 's'} in ${st.name}${cities ? ` (${cities})` : ''}. Send money from ${st.name} to Somalia, Kenya, East Africa and worldwide with a licensed money transmitter (NMLS 1119263).`;
+  const description = `${agents.length} World Direct Link agent location${agents.length === 1 ? '' : 's'} in ${st.name}${cities ? ` (${cities})` : ''}. Send money from ${st.name} to Somalia, Kenya, East Africa and worldwide with a licensed money transmitter (NMLS ${company.nmls}).`;
   const url = absoluteUrl(agentStatePath(st.slug));
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website' } };
 }
@@ -55,12 +57,12 @@ export default async function StateAgentsPage({ params }: { params: { state: str
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(networkJsonLd(agents, `${SITE_URL}${path}`)) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
+      <JsonLd data={networkJsonLd(agents, `${SITE_URL}${path}`)} />
+      <JsonLd data={breadcrumbJsonLd([
         { name: 'Home', path: routes.home.path },
         { name: 'Find an Agent', path: routes.findAgent.path },
         { name: st.name, path },
-      ])) }} />
+      ])} />
 
       <Section>
         <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Find an Agent', href: routes.findAgent.path }, { label: st.name }]} />

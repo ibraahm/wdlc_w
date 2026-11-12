@@ -1,11 +1,13 @@
+import { payoutMethods } from '@/lib/network';
+import JsonLd from '@/components/JsonLd';
+import { company } from '@/lib/company';
 import { routes, corridorPath, regionPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb, Callout, Checklist } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { jsonLdScript } from '@/lib/locations-seo';
-import { getCorridors, payoutMethods, toWidgetCountries } from '@/lib/corridors';
+import { getCorridors, toWidgetCountries } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { groupByRegion, type RegionKey } from '@/lib/regions';
@@ -13,7 +15,7 @@ import { groupByRegion, type RegionKey } from '@/lib/regions';
 export const metadata: Metadata = {
   title: 'Send Money to Somalia, Kenya, Africa & Worldwide from the USA | World Direct Link',
   description:
-    'Send money from the United States to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.',
+    `Send money from the United States to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.`,
   alternates: { canonical: absoluteUrl(routes.sendMoney.path) },
 };
 
@@ -78,11 +80,11 @@ export default async function SendMoneyHub() {
 
   return (
     <>
-      {enabled && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(itemListJsonLd) }} />}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
+      {enabled && <JsonLd data={itemListJsonLd} />}
+      <JsonLd data={breadcrumbJsonLd([
         { name: 'Home', path: routes.home.path },
         { name: 'Send Money', path: routes.sendMoney.path },
-      ])) }} />
+      ])} />
 
       <Section>
         <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Send Money' }]} />
@@ -91,7 +93,7 @@ export default async function SendMoneyHub() {
             <div className="eyebrow"><span /><p>Money transfer from the USA</p></div>
             <h1 className="page-title">Send Money from the USA, Worldwide</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
-              World Direct Link is a licensed U.S. money transmitter (NMLS 1119263) helping
+              World Direct Link is a licensed U.S. money transmitter (NMLS {company.nmls}) helping
               families send money home since 1999.{' '}
               {enabled
                 ? 'Choose a destination country to see how your recipient can be paid - cash pickup, bank deposit, or mobile wallet.'

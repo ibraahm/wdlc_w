@@ -1,4 +1,4 @@
-import { pageTitle } from '@/lib/site';
+import { pageTitle } from '@/lib/company';
 import { routes, absoluteUrl } from '@/lib/routes';
 import type { Metadata } from 'next';
 import { PageHero, Section } from '@/components/ui';

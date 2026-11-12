@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 import { isOpenDuringMaintenance } from '@/lib/routes';
 import { BYPASS_COOKIE, VIEWING_COOKIE, isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, retryAfter } from '@/lib/maintenance';
 

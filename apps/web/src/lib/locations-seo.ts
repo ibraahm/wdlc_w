@@ -7,7 +7,8 @@
 // all of Africa, and the Middle East) WITHOUT keyword-stuffing or naming
 // competitors (which violates map-listing policies and trademark law).
 
-import { company } from './site';
+import { company } from './company';
+import { companyPostalAddress } from './seo-schema';
 import { SITE_URL } from './routes';
 import type { AgentLocation } from './agents';
 
@@ -70,13 +71,6 @@ export function fullAddress(loc: AgentLocation): string {
   return [loc.addressLine, loc.city, loc.state, loc.zip].filter(Boolean).join(', ');
 }
 
-// Serialize JSON-LD safely for embedding in a <script> tag. Escaping "<"
-// prevents a "</script>" sequence inside any business name from breaking out
-// of the script element (stored-XSS defense in depth for semi-trusted data).
-export function jsonLdScript(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
-}
-
 const parentOrganization = {
   '@type': 'FinancialService',
   name: company.legalName,
@@ -134,14 +128,7 @@ export function networkJsonLd(locations: AgentLocation[], pageUrl: string) {
     identifier: { '@type': 'PropertyValue', name: 'NMLS ID', value: company.nmls },
     serviceType: [...MONEY_SERVICES],
     areaServed,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: company.address.line1,
-      addressLocality: company.address.city,
-      addressRegion: company.address.state,
-      postalCode: company.address.zip,
-      addressCountry: 'USA',
-    },
+    address: companyPostalAddress('USA'),
     location: locations.slice(0, 100).map((loc) => ({
       '@type': 'FinancialService',
       name: locationDisplayName(loc),

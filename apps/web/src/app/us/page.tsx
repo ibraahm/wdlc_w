@@ -1,3 +1,4 @@
+import JsonLd from '@/components/JsonLd';
 import { pageMetadata } from '@/components/CmsPage';
 import { routes, corridorPath } from '@/lib/routes';
 import Link from 'next/link';
@@ -14,9 +15,9 @@ import {
   ButtonPrimary,
 } from '@/components/ui';
 import { getCorridors } from '@/lib/corridors';
-import { company, licenses, activeJurisdictionCount } from '@/lib/site';
+import { company } from '@/lib/company';
+import { licenses, activeJurisdictionCount } from '@/lib/site';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
-import { jsonLdScript } from '@/lib/locations-seo';
 
 // Customer homepage. One job: guide a customer to an authorized agent (and a
 // business to the agent application). Nothing here sells or quotes a transfer:
@@ -27,7 +28,7 @@ export const generateMetadata = () =>
   pageMetadata(routes.home, {
     title: 'Find a Money Transfer Agent Near You | World Direct Link',
     description:
-      'Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter since 1999 (NMLS 1119263).',
+      `Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter since 1999 (NMLS ${company.nmls}).`,
   });
 
 const PAYOUT_OPTIONS = ['Cash pickup', 'Bank deposit', 'Mobile wallet'];
@@ -38,8 +39,8 @@ export default async function UsHomePage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd()) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteJsonLd()) }} />
+      <JsonLd data={organizationJsonLd()} />
+      <JsonLd data={websiteJsonLd()} />
 
       {/* Hero: the locator is the page's task card. Plain GET form, no client JS. */}
       <section className="page-hero page-hero-light" id="find">

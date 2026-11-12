@@ -1,4 +1,4 @@
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 
 // Google's keyless `output=embed` map: free, no API key required.
 export default function HQMap() {

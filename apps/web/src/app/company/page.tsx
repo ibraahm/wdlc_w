@@ -1,3 +1,4 @@
+import JsonLd from '@/components/JsonLd';
 import { routes, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -10,9 +11,9 @@ import {
   CtaBand,
   ButtonPrimary,
 } from '@/components/ui';
-import { company, activeJurisdictionCount, pageTitle } from '@/lib/site';
+import { company, pageTitle } from '@/lib/company';
+import { activeJurisdictionCount } from '@/lib/site';
 import { organizationJsonLd } from '@/lib/seo-schema';
-import { jsonLdScript } from '@/lib/locations-seo';
 
 // Corporate homepage: who we are, mission and vision, how we grow, how we
 // govern, newsroom and contact. Every fact comes from the company's own
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
 export default function CompanyHomePage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd()) }} />
+      <JsonLd data={organizationJsonLd()} />
 
       <section className="page-hero page-hero-light">
         <div className="shell home-hero-grid" style={{ alignItems: 'end' }}>

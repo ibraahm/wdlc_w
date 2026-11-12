@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 import { BYPASS_COOKIE, BYPASS_DAYS, VIEWING_COOKIE, bypassToken, constantTimeEqual, loadConfig, maintenanceHtml, maintenancePassword } from '@/lib/maintenance';
 
 // Team unlock for maintenance mode (see lib/maintenance.ts). POST with the

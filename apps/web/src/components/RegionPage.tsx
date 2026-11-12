@@ -1,15 +1,16 @@
+import { payoutMethods } from '@/lib/network';
+import JsonLd from '@/components/JsonLd';
 import { routes, corridorPath, regionPath, absoluteUrl, SITE_ROOT } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb, Card } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
-import { jsonLdScript } from '@/lib/locations-seo';
-import { getCorridors, payoutMethods } from '@/lib/corridors';
+import { getCorridors } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
-import { breadcrumbJsonLd } from '@/lib/seo-schema';
+import { breadcrumbJsonLd, faqJsonLd } from '@/lib/seo-schema';
 import { REGION_PAGES, regionCorridors, type RegionPageSlug } from '@/lib/regions';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 
 // Regional landing page (e.g. /send-money/east-africa): every corridor we serve
 // in the region, with its payout methods. Built only from the network map, so
@@ -54,22 +55,18 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript({
+      <JsonLd data={{
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: `Send money to ${region.name} from the USA`,
         itemListElement: list.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: `Send money to ${c.name}`, url: absoluteUrl(corridorPath(c.slug)) })),
-      }) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript({
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-      }) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
+      }} />
+      <JsonLd data={faqJsonLd(faqs)} />
+      <JsonLd data={breadcrumbJsonLd([
         { name: 'Home', path: SITE_ROOT },
         { name: 'Send Money', path: routes.sendMoney.path },
         { name: region.name, path },
-      ])) }} />
+      ])} />
 
       <Section>
         <Breadcrumb items={[{ label: 'Home', href: SITE_ROOT }, { label: 'Send Money', href: routes.sendMoney.path }, { label: region.name }]} />

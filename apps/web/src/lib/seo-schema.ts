@@ -1,5 +1,5 @@
 import { SITE_URL } from './routes';
-import { company, NMLS_RECORD_URL } from './site';
+import { company, NMLS_RECORD_URL } from './company';
 
 // Site-wide structured data built ONLY from real company facts in site.ts -
 // no invented data. The Organization/WebSite nodes give search engines a single
@@ -12,6 +12,22 @@ const ORG_ID = `${SITE_URL}/#organization`;
 function e164(number: string): string {
   const digits = number.replace(/\D/g, '');
   return digits.length === 10 ? `+1${digits}` : `+${digits}`;
+}
+
+/**
+ * The company's head-office address. The two call sites have always written
+ * the country differently ("US" on the Organization node, "USA" on the agent
+ * network node); each keeps its own until one form is chosen.
+ */
+export function companyPostalAddress(addressCountry: 'US' | 'USA') {
+  return {
+    '@type': 'PostalAddress',
+    streetAddress: company.address.line1,
+    addressLocality: company.address.city,
+    addressRegion: company.address.state,
+    postalCode: company.address.zip,
+    addressCountry,
+  };
 }
 
 /** Authoritative Organization node for World Direct Link (money transmitter).
@@ -29,15 +45,8 @@ export function organizationJsonLd(profiles: string[] = []) {
     slogan: company.tagline,
     email: company.email,
     telephone: e164(company.tollFree),
-    foundingDate: '1999-11-02',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: company.address.line1,
-      addressLocality: company.address.city,
-      addressRegion: company.address.state,
-      postalCode: company.address.zip,
-      addressCountry: 'US',
-    },
+    foundingDate: company.founded,
+    address: companyPostalAddress('US'),
     areaServed: { '@type': 'Country', name: 'United States' },
     identifier: { '@type': 'PropertyValue', propertyID: 'NMLS', value: company.nmls },
     sameAs: [NMLS_RECORD_URL, ...profiles],
@@ -53,6 +62,19 @@ export function websiteJsonLd() {
     url: SITE_URL,
     name: company.legalName,
     publisher: { '@id': ORG_ID },
+  };
+}
+
+/** FAQPage for a list of questions and answers (rich-result eligible). */
+export function faqJsonLd(faqs: { q: string; a: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
   };
 }
 

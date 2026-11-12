@@ -1,11 +1,13 @@
 'use client';
 
+import { payoutMethods } from '@/lib/network';
+import { company } from '@/lib/company';
 import { routes } from '@/lib/routes';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useVisitorCountry } from '@/lib/visitor-country';
 
-export type WidgetCountry = {
+type WidgetCountry = {
   name: string;
   slug: string;
   payoutTypes: string[];
@@ -19,24 +21,10 @@ export type WidgetCountry = {
   payoutCurrency?: string; // defaults to 'USD'
 };
 
-const PAYOUT_LABELS: Record<string, string> = {
-  'Cash Collection': 'Cash Pickup',
-  'Cash Pickup': 'Cash Pickup',
-  'Mobile Money': 'Mobile Wallet',
-  'Mobile Wallet': 'Mobile Wallet',
-  'Bank Transfer': 'Bank Deposit',
-  'Bank Deposit': 'Bank Deposit',
-};
-
 // Opens on the flagship corridor rather than whatever sorts first alphabetically,
 // and on later visits on the destination the visitor last chose.
 const DEFAULT_SLUG = 'usa-to-djibouti';
 const LAST_SLUG_KEY = 'wdl.sendMoney.lastSlug';
-
-function methodsFor(c?: WidgetCountry): string[] {
-  if (!c) return [];
-  return Array.from(new Set(c.payoutTypes.map((t) => PAYOUT_LABELS[t] ?? t)));
-}
 
 // Flags are served from /public/flags (flag-icons 7.2.3, MIT; see LICENSE.txt
 // there) - one per country in lib/country-facts.ts.
@@ -54,13 +42,13 @@ function flagUrl(iso2?: string): string | null {
 export default function SendMoneyWidget({
   countries,
   presetSlug,
-  transferTime = 'Typically within minutes',
-  feeNote = 'Confirmed at your agent',
+  transferTime,
+  feeNote,
 }: {
   countries: WidgetCountry[];
   presetSlug?: string;
-  transferTime?: string;
-  feeNote?: string;
+  transferTime: string;
+  feeNote: string;
 }) {
   const router = useRouter();
   // Preselect the page's corridor if given, else the flagship corridor, else the
@@ -94,7 +82,7 @@ export default function SendMoneyWidget({
   }
 
   const country = useMemo(() => countries.find((c) => c.slug === slug), [countries, slug]);
-  const methods = methodsFor(country);
+  const methods = country ? payoutMethods(country) : [];
   const [method, setMethod] = useState('');
   const activeMethod = methods.includes(method) ? method : methods[0] ?? '';
   // A flag that fails to load is dropped rather than shown
@@ -168,7 +156,7 @@ export default function SendMoneyWidget({
         Find an agent →
       </button>
 
-      <p className="mt-3 text-center text-[11px] text-ink/45">Licensed U.S. money transmitter · NMLS&nbsp;1119263</p>
+      <p className="mt-3 text-center text-[11px] text-ink/45">Licensed U.S. money transmitter · NMLS&nbsp;{company.nmls}</p>
     </div>
   );
 }

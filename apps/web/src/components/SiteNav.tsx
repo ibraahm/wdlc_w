@@ -1,17 +1,9 @@
-import { routes, hiddenPaths } from '@/lib/routes';
+import { routes, hiddenPaths, type SiteVariant } from '@/lib/routes';
 import Link from 'next/link';
-import {
-  headerNav,
-  utilityNav,
-  companyHeaderNav,
-  companyUtilityNav,
-  company,
-  type NavNode,
-} from '@/lib/site';
+import { company } from '@/lib/company';
+import { headerNav, utilityNav, companyHeaderNav, companyUtilityNav, type NavNode } from '@/lib/site';
 import { getCmsNav, getCmsUtilityNav, type CmsNavItem } from '@/lib/cms';
 import { getFeatures } from '@/lib/site-features';
-
-export type SiteVariant = 'us' | 'company';
 
 function toNavNodes(items: CmsNavItem[]): NavNode[] {
   return items.map((item) => ({

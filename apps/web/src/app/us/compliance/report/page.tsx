@@ -2,7 +2,7 @@ import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, FactTable, Steps } from '@/components/ui';
 import ContactForm from '@/components/ContactForm';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 
 const CFPB_COMPLAINT_URL = 'https://www.consumerfinance.gov/complaint/';
 const CFPB_REMITTANCE_URL =

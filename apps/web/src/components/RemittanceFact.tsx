@@ -1,5 +1,6 @@
 'use client';
 
+import { company } from '@/lib/company';
 import { useEffect, useMemo, useState } from 'react';
 import { marketFor, useVisitorCountry, type Market } from '@/lib/visitor-country';
 
@@ -13,7 +14,7 @@ const FACTS: Fact[] = [
   {
     stat: '1999',
     text: 'World Direct Link has been a licensed money transmitter helping families send money from the United States since 1999.',
-    source: 'NMLS #1119263',
+    source: `NMLS #${company.nmls}`,
     markets: ['US'],
   },
   {

@@ -1,3 +1,7 @@
+import { countryFacts } from '@/lib/country-facts';
+import { payoutMethods } from '@/lib/network';
+import JsonLd from '@/components/JsonLd';
+import { company } from '@/lib/company';
 import { routes, corridorPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -5,26 +9,22 @@ import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonPrimary, ButtonSecondary, Breadcrumb, Card, Checklist } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { jsonLdScript } from '@/lib/locations-seo';
 import {
   getCorridors,
   getCorridor,
-  payoutMethods,
   payoutMethodsWithPartners,
   payoutPartner,
   relatedCorridors,
   PAYOUT_BLURB,
   RECIPIENT_NEEDS,
   corridorJsonLd,
-  corridorFaqJsonLd,
   corridorFaqs,
   corridorOverview,
-  countryFacts,
   toWidgetCountries,
 } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { getFeatures } from '@/lib/site-features';
-import { breadcrumbJsonLd } from '@/lib/seo-schema';
+import { breadcrumbJsonLd, faqJsonLd } from '@/lib/seo-schema';
 
 // Statically generate a page for every network-map country at build time.
 export async function generateStaticParams() {
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: { country: string }
   const facts = countryFacts(c.name);
   const title = `Send Money to ${c.name} from the USA | World Direct Link`;
   const currencyBit = facts ? ` ${c.name}'s currency is the ${facts.currency} (${facts.code}).` : '';
-  const description = `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Payout by ${methods.join(', ')}.${currencyBit} Find an agent near you.`;
+  const description = `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}). Payout by ${methods.join(', ')}.${currencyBit} Find an agent near you.`;
   const url = absoluteUrl(corridorPath(c.slug));
   return {
     title,
@@ -67,13 +67,13 @@ export default async function CorridorPage({ params }: { params: { country: stri
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(corridorJsonLd(c)) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(corridorFaqJsonLd(c, faqs)) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
+      <JsonLd data={corridorJsonLd(c)} />
+      <JsonLd data={faqJsonLd(faqs)} />
+      <JsonLd data={breadcrumbJsonLd([
         { name: 'Home', path: routes.home.path },
         { name: 'Send Money', path: routes.sendMoney.path },
         { name: c.name, path: corridorPath(c.slug) },
-      ])) }} />
+      ])} />
 
       <Section>
         <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Send Money', href: routes.sendMoney.path }, { label: c.name }]} />

@@ -1,3 +1,4 @@
+import { company } from '@/lib/company';
 import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonPrimary } from '@/components/ui';
@@ -39,7 +40,7 @@ const faqs = [
   },
   {
     q: 'How do I track a transfer?',
-    a: 'Contact the agent location where you sent it (their details are on your receipt), or call 800-939-7185 with your receipt. If something is wrong, you can report it on our complaint page - see Check on a Transfer for the steps.',
+    a: `Contact the agent location where you sent it (their details are on your receipt), or call ${company.tollFree} with your receipt. If something is wrong, you can report it on our complaint page - see Check on a Transfer for the steps.`,
   },
   {
     q: 'Why might my recipient get less than I sent?',
@@ -47,7 +48,7 @@ const faqs = [
   },
   {
     q: 'How do I cancel or get a refund?',
-    a: 'You may cancel within 30 minutes of payment for a full refund, as long as the funds have not already been picked up. Contact the authorized delegate location where you sent the transfer or call 800-939-7185.',
+    a: `You may cancel within 30 minutes of payment for a full refund, as long as the funds have not already been picked up. Contact the authorized delegate location where you sent the transfer or call ${company.tollFree}.`,
   },
 ];
 

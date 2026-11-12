@@ -1,5 +1,7 @@
+import { company } from './company';
 import { corridorPath, absoluteUrl, SITE_URL } from '@/lib/routes';
-import { getCmsNetworkCountries, type CmsNetworkCountry } from './cms';
+import { getCmsNetworkCountries } from './cms';
+import { payoutMethods, type NetworkCountry } from './network';
 import { countryFacts, displayCountryName, isOriginCountry } from './country-facts';
 
 // ── Corridor SEO model ───────────────────────────────────────────────────────
@@ -10,7 +12,7 @@ import { countryFacts, displayCountryName, isOriginCountry } from './country-fac
 // no remittance-disclosure exposure - the pages advertise coverage and payout
 // methods, not quotes.
 
-export type Corridor = CmsNetworkCountry & { slug: string };
+export type Corridor = NetworkCountry & { slug: string };
 
 // Every corridor URL names both ends: /send-money/usa-to-djibouti.
 export const ORIGIN_SLUG = 'usa';
@@ -25,16 +27,6 @@ export function countrySlug(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
-
-// Canonical payout types stored in the network map → customer-friendly display.
-export const PAYOUT_LABELS: Record<string, string> = {
-  'Cash Collection': 'Cash Pickup',
-  'Cash Pickup': 'Cash Pickup',
-  'Mobile Money': 'Mobile Wallet',
-  'Mobile Wallet': 'Mobile Wallet',
-  'Bank Transfer': 'Bank Deposit',
-  'Bank Deposit': 'Bank Deposit',
-};
 
 export const PAYOUT_BLURB: Record<string, string> = {
   'Cash Pickup': 'Your recipient collects the funds in cash at an authorized payout location.',
@@ -60,17 +52,8 @@ export const RECIPIENT_NEEDS: Record<string, string[]> = {
   ],
 };
 
-export function payoutLabel(type: string): string {
-  return PAYOUT_LABELS[type] ?? type;
-}
-
-/** De-duplicated, friendly payout labels available for a country. */
-export function payoutMethods(country: Pick<CmsNetworkCountry, 'payoutTypes'>): string[] {
-  return Array.from(new Set((country.payoutTypes ?? []).map(payoutLabel)));
-}
-
 /** The admin-entered payout partner(s) behind one payout method, if any. */
-export function payoutPartner(c: Pick<CmsNetworkCountry, 'payoutDetails'>, method: string): string | null {
+export function payoutPartner(c: Pick<NetworkCountry, 'payoutDetails'>, method: string): string | null {
   const d = c.payoutDetails ?? {};
   const value =
     method === 'Cash Pickup' ? d.cashPartner
@@ -146,9 +129,6 @@ export function toWidgetCountries(corridors: Corridor[]) {
   });
 }
 
-// Re-export so pages import corridor helpers + facts from one place.
-export { countryFacts } from './country-facts';
-
 export async function getCorridor(slug: string): Promise<Corridor | null> {
   const corridors = await getCorridors();
   return corridors.find((c) => c.slug === slug) ?? null;
@@ -163,7 +143,7 @@ export function corridorJsonLd(c: Corridor) {
     name: `Send money from the USA to ${c.name}`,
     provider: {
       '@type': 'FinancialService',
-      name: 'World Direct Link, Corp.',
+      name: company.legalName,
       url: SITE_URL,
     },
     areaServed: [
@@ -178,19 +158,6 @@ export function corridorJsonLd(c: Corridor) {
   };
 }
 
-/** JSON-LD FAQPage for the common corridor questions (rich-result eligible). */
-export function corridorFaqJsonLd(c: Corridor, faqs: { q: string; a: string }[]) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqs.map((f) => ({
-      '@type': 'Question',
-      name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
-    })),
-  };
-}
-
 // `requirements` adds the what-to-bring FAQs (switchable in admin).
 export function corridorFaqs(c: Corridor, requirements = true): { q: string; a: string }[] {
   const methods = payoutMethodsWithPartners(c);
@@ -198,7 +165,7 @@ export function corridorFaqs(c: Corridor, requirements = true): { q: string; a: 
   return [
     {
       q: `How can I send money from the USA to ${c.name}?`,
-      a: `Visit an authorized World Direct Link agent location in the United States to send money to ${c.name}. World Direct Link is a licensed U.S. money transmitter (NMLS ID 1119263) serving families since 1999.`,
+      a: `Visit an authorized World Direct Link agent location in the United States to send money to ${c.name}. World Direct Link is a licensed U.S. money transmitter (NMLS ID ${company.nmls}) serving families since 1999.`,
     },
     {
       q: `How is money received in ${c.name}?`,
@@ -220,7 +187,7 @@ export function corridorFaqs(c: Corridor, requirements = true): { q: string; a: 
       : []),
     {
       q: `Is World Direct Link licensed to send money to ${c.name}?`,
-      a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID 1119263). See our licenses page for state-by-state details.`,
+      a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID ${company.nmls}). See our licenses page for state-by-state details.`,
     },
     {
       q: `Can I become a World Direct Link agent for the ${c.name} corridor?`,

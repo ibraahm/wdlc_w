@@ -1,4 +1,5 @@
-import { company, activeJurisdictionCount, NMLS_RECORD_URL } from '@/lib/site';
+import { company, NMLS_RECORD_URL } from '@/lib/company';
+import { activeJurisdictionCount } from '@/lib/site';
 import { getFeatures } from '@/lib/site-features';
 
 // The same verifiable facts, worded the same way, on every key page. Every

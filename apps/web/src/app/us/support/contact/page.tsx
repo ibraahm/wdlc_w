@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { PageHero, Section, SectionHeading, Callout } from '@/components/ui';
 import ContactForm, { type Field } from '@/components/ContactForm';
 import HQMap from '@/components/HQMap';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.contact, {

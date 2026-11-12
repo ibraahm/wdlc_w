@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { formatDate } from '@/lib/site';
+import { formatDate } from '@/lib/format';
 import type { SiteRoute } from '@/lib/routes';
 
 export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {

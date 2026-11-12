@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { fetchJson } from './backend';
+import type { NetworkCountry } from './network';
 import { defaultNetworkCountries } from './networkDefaults';
 import { decodeSettings, type SettingRow } from './settings';
 
@@ -89,28 +90,12 @@ export type CmsForm = {
 export const getCmsForm = cache((slug: string) =>
   fetchJson<CmsForm | null>(`/cms/forms/${slug}`, { fallback: null, revalidate: 60, missingOk: true }));
 
-export type CmsNetworkCountry = {
-  id: string;
-  name: string;
-  payoutTypes: string[];
-  payoutDetails?: {
-    mobileMoney?: string[];
-    cashPartner?: string;
-    bankName?: string;
-    overview?: string;
-    payoutCurrency?: string;
-  };
-  flagUrl?: string;
-  active: boolean;
-  updatedAt?: string;
-};
-
 // Tagged so an admin change to the network map (adding a country, toggling one
 // Active/Hidden) refreshes the map, the Send Money widget, the hub and the
 // corridor pages on the live site at once, via /api/revalidate
 // { tag: 'cms-network' } - instead of waiting out the 60s cache.
-export const getCmsNetworkCountries = cache(async (): Promise<CmsNetworkCountry[]> => {
-  const countries = await fetchJson<CmsNetworkCountry[]>('/cms/network', { fallback: [], revalidate: 60, tags: ['cms-network'] });
+export const getCmsNetworkCountries = cache(async (): Promise<NetworkCountry[]> => {
+  const countries = await fetchJson<NetworkCountry[]>('/cms/network', { fallback: [], revalidate: 60, tags: ['cms-network'] });
   return countries.length > 0 ? countries : defaultNetworkCountries;
 });
 

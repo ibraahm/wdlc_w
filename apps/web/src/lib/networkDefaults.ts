@@ -1,4 +1,4 @@
-import type { CmsNetworkCountry } from './cms';
+import type { NetworkCountry } from './network';
 
 const countryRows = [
   { name: 'Angola', payoutTypes: ['Cash Collection'] },
@@ -56,7 +56,7 @@ function countryId(name: string) {
   return `seed-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`;
 }
 
-export const defaultNetworkCountries: CmsNetworkCountry[] = countryRows.map((country) => ({
+export const defaultNetworkCountries: NetworkCountry[] = countryRows.map((country) => ({
   id: countryId(country.name),
   name: country.name,
   payoutTypes: country.payoutTypes,

@@ -1,9 +1,10 @@
+import JsonLd from '@/components/JsonLd';
 import { routes, absoluteUrl } from '@/lib/routes';
 import type { Metadata } from 'next';
 import { PageHero, Section, SectionHeading, Card, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
-import { company, activeJurisdictionCount, NMLS_RECORD_URL } from '@/lib/site';
-import { jsonLdScript } from '@/lib/locations-seo';
+import { company, NMLS_RECORD_URL } from '@/lib/company';
+import { activeJurisdictionCount } from '@/lib/site';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { notFound } from 'next/navigation';
 import { getFeatures } from '@/lib/site-features';
@@ -31,10 +32,10 @@ export default async function TrustPage() {
   if (!(await getFeatures())[routes.trust.feature]) notFound();
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
+      <JsonLd data={breadcrumbJsonLd([
         { name: 'Home', path: routes.home.path },
         { name: 'Trust & Safety', path: routes.trust.path },
-      ])) }} />
+      ])} />
       <PageHero
         eyebrow="Trust & Safety"
         title="Trust & Safety"

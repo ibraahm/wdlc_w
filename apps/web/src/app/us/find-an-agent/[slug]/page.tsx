@@ -1,3 +1,4 @@
+import JsonLd from '@/components/JsonLd';
 import { routes, agentLocationPath, absoluteUrl } from '@/lib/routes';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -11,9 +12,9 @@ import {
   ButtonPrimary,
   ButtonSecondary,
 } from '@/components/ui';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 import { getAgentLocations, getAgentLocationBySlug, locationSlug, type AgentLocation } from '@/lib/agents';
-import { MONEY_SERVICES, FEATURED_CORRIDORS, locationDisplayName, fullAddress, locationJsonLd, jsonLdScript } from '@/lib/locations-seo';
+import { MONEY_SERVICES, FEATURED_CORRIDORS, locationDisplayName, fullAddress, locationJsonLd } from '@/lib/locations-seo';
 
 // New locations appear without a redeploy; pages are revalidated periodically.
 export const revalidate = 300;
@@ -70,10 +71,7 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdScript(locationJsonLd(loc, url)) }}
-      />
+      <JsonLd data={locationJsonLd(loc, url)} />
 
       <PageHero
         eyebrow="World Direct Link, Corp. - Authorized Money Transmission Location"

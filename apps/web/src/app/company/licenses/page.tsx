@@ -1,16 +1,10 @@
+import { formatDate } from '@/lib/format';
+import JsonLd from '@/components/JsonLd';
 import { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';
-import {
-  company,
-  licenses,
-  regulators,
-  stateDisclosures,
-  licenseDisclosureGeneral,
-  activeJurisdictionCount,
-  NMLS_RECORD_URL,
-  formatDate,
-} from '@/lib/site';
+import { company, NMLS_RECORD_URL } from '@/lib/company';
+import { licenses, regulators, stateDisclosures, licenseDisclosureGeneral, activeJurisdictionCount } from '@/lib/site';
 
 // Verification + regulator links (researched, canonical URLs).
 const FINCEN_MSB_URL = 'https://msb.fincen.gov/';
@@ -21,7 +15,7 @@ export const generateMetadata = () =>
   pageMetadata(routes.licenses, {
     title: 'Licenses & Regulatory Disclosures | World Direct Link',
     description:
-      'World Direct Link is a FinCEN-registered Money Services Business and a state-licensed money transmitter (NMLS ID 1119263). View our licenses by state, regulator contacts, and required consumer disclosures.',
+      `World Direct Link is a FinCEN-registered Money Services Business and a state-licensed money transmitter (NMLS ID ${company.nmls}). View our licenses by state, regulator contacts, and required consumer disclosures.`,
   });
 
 const slug = (state: string) => state.toLowerCase().replace(/[^a-z]+/g, '-');
@@ -60,7 +54,7 @@ export default async function LicensesPage() {
     name: company.legalName,
     url: 'https://worlddirectlink.com',
     telephone: company.tollFree,
-    foundingDate: '1999-11-02',
+    foundingDate: company.founded,
     areaServed: 'US',
     identifier: { '@type': 'PropertyValue', propertyID: 'NMLS', value: company.nmls },
     sameAs: [NMLS_RECORD_URL, FINCEN_MSB_URL],
@@ -75,7 +69,7 @@ export default async function LicensesPage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={jsonLd} />
 
       <PageHero
         eyebrow="Regulatory information"

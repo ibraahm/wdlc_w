@@ -1,13 +1,13 @@
-import { routes, corridorPath, regionPath, hiddenPaths } from '@/lib/routes';
+import { routes, corridorPath, regionPath, hiddenPaths, type SiteVariant } from '@/lib/routes';
 import Link from 'next/link';
-import { footerNav, companyFooterNav, company, NMLS_RECORD_URL } from '@/lib/site';
+import { company, NMLS_RECORD_URL } from '@/lib/company';
+import { footerNav, companyFooterNav } from '@/lib/site';
 import { getCmsFooterNav } from '@/lib/cms';
 import { getCorridors } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { regionCorridors } from '@/lib/regions';
 import { getSocialLinks } from '@/lib/social';
 import { getFeatures } from '@/lib/site-features';
-import type { SiteVariant } from './SiteNav';
 
 export default async function Footer({ variant = 'us' }: { variant?: SiteVariant }) {
   const year = new Date().getFullYear();

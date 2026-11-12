@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import BlockRenderer from '@/components/BlockRenderer';
 import { getCmsPage } from '@/lib/cms';
 import { absoluteUrl, type SiteRoute } from '@/lib/routes';
-import { pageTitle } from '@/lib/site';
+import { pageTitle } from '@/lib/company';
 
 // A page whose metadata and content the CMS can override. The page file states
 // its route, its default title/description and its built-in content; these two

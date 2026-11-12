@@ -1,10 +1,11 @@
+import { formatPublishedDate } from '@/lib/format';
+import JsonLd from '@/components/JsonLd';
 import { routes, newsPostPath, absoluteUrl, SITE_URL } from '@/lib/routes';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Section } from '@/components/ui';
-import { company, pageTitle } from '@/lib/site';
+import { company, pageTitle } from '@/lib/company';
 import { getCmsNewsPost } from '@/lib/cms';
-import { jsonLdScript } from '@/lib/locations-seo';
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const post = await getCmsNewsPost(params.slug);
@@ -26,12 +27,6 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       ...(post.imageUrl ? { images: [post.imageUrl] } : {}),
     },
   };
-}
-
-function fmtDate(value?: string) {
-  return value
-    ? new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-    : '';
 }
 
 export default async function NewsPostPage({ params }: { params: { slug: string } }) {
@@ -67,7 +62,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
 
   return (
     <article>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(articleJsonLd) }} />
+      <JsonLd data={articleJsonLd} />
       {/* Editorial header */}
       <header className="border-b border-[#e2e8f0] bg-[#f8fafc]">
         <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
@@ -81,7 +76,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
             {post.title}
           </h1>
           <p className="mt-4 text-sm text-muted">
-            {fmtDate(post.publishedAt)}{post.author ? ` · ${post.author}` : ''}
+            {formatPublishedDate(post.publishedAt)}{post.author ? ` · ${post.author}` : ''}
           </p>
           {post.summary && (
             <p className="mt-5 border-l-2 border-[#b8860b] pl-4 font-display text-lg italic leading-relaxed text-ink/80">
