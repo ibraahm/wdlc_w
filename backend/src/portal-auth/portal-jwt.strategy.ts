@@ -1,17 +1,17 @@
-import { Injectable, UnauthorizedException, OnModuleInit } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { JWT_ISSUER, JWT_AUDIENCE_AGENT } from '../common/security.constants';
 
-export interface AgentJwtPayload {
+interface AgentJwtPayload {
   sub: string;
   email: string;
   portal: 'agent';
 }
 
 @Injectable()
-export class PortalJwtStrategy extends PassportStrategy(Strategy, 'portal-jwt') implements OnModuleInit {
+export class PortalJwtStrategy extends PassportStrategy(Strategy, 'portal-jwt') {
   constructor(private prisma: PrismaService) {
     const secret = process.env.AGENT_JWT_SECRET || process.env.JWT_SECRET;
     if (!secret) throw new Error('AGENT_JWT_SECRET (or JWT_SECRET) env var is required');
@@ -23,8 +23,6 @@ export class PortalJwtStrategy extends PassportStrategy(Strategy, 'portal-jwt') 
       audience: JWT_AUDIENCE_AGENT,
     });
   }
-
-  onModuleInit() {}
 
   async validate(payload: AgentJwtPayload) {
     if (payload.portal !== 'agent') {

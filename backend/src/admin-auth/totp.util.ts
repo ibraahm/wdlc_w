@@ -6,11 +6,11 @@ import { createHmac, randomBytes } from 'crypto';
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-export function generateBase32Secret(bytes = 20): string {
+export function generateBase32Secret(): string {
   let bits = 0;
   let value = 0;
   let out = '';
-  for (const byte of randomBytes(bytes)) {
+  for (const byte of randomBytes(20)) {
     value = (value << 8) | byte;
     bits += 8;
     while (bits >= 5) {
@@ -61,20 +61,24 @@ function safeEqual(a: string, b: string): boolean {
   return r === 0;
 }
 
-// Verify a 6-digit token, allowing ±`window` 30s steps for clock skew.
-export function verifyTotp(token: string | undefined, base32Secret: string | null | undefined, window = 1, step = 30): boolean {
+const STEP_SECONDS = 30;
+const SKEW_STEPS = 1;
+const ISSUER = 'World Direct Link';
+
+// Verify a 6-digit token, allowing ±SKEW_STEPS steps for clock skew.
+export function verifyTotp(token: string | undefined, base32Secret: string | null | undefined): boolean {
   if (!token || !base32Secret || !/^\d{6}$/.test(token.trim())) return false;
   const secret = fromBase32(base32Secret);
   if (secret.length === 0) return false;
-  const counter = Math.floor(Date.now() / 1000 / step);
-  for (let w = -window; w <= window; w++) {
+  const counter = Math.floor(Date.now() / 1000 / STEP_SECONDS);
+  for (let w = -SKEW_STEPS; w <= SKEW_STEPS; w++) {
     if (safeEqual(hotp(secret, counter + w), token.trim())) return true;
   }
   return false;
 }
 
-export function otpauthUrl(secret: string, account: string, issuer = 'World Direct Link'): string {
-  const label = encodeURIComponent(`${issuer}:${account}`);
-  const params = new URLSearchParams({ secret, issuer, algorithm: 'SHA1', digits: '6', period: '30' });
+export function otpauthUrl(secret: string, account: string): string {
+  const label = encodeURIComponent(`${ISSUER}:${account}`);
+  const params = new URLSearchParams({ secret, issuer: ISSUER, algorithm: 'SHA1', digits: '6', period: String(STEP_SECONDS) });
   return `otpauth://totp/${label}?${params.toString()}`;
 }

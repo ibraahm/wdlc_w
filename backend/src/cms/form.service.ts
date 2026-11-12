@@ -63,11 +63,11 @@ export class FormService {
 
   // All submissions across every form in one query (for the unified inbox),
   // newest first and capped. Avoids the per-form request fan-out.
-  async listAllSubmissions(archived = false, take = 1000) {
+  async listAllSubmissions(archived: boolean) {
     const subs = await this.prisma.formSubmission.findMany({
       where: { archivedAt: archived ? { not: null } : null },
       orderBy: { createdAt: 'desc' },
-      take,
+      take: 1000,
       include: {
         form: { select: { id: true, name: true } },
         messages: { orderBy: { createdAt: 'asc' } },
@@ -89,7 +89,7 @@ export class FormService {
   }
 
   // ── Admin: submissions ─────────────────────────────────────────────────────
-  async archiveSubmission(submissionId: string, adminId: string, archived = true) {
+  async archiveSubmission(submissionId: string, adminId: string, archived: boolean) {
     await this.prisma.formSubmission.update({
       where: { id: submissionId },
       data: { archivedAt: archived ? new Date() : null, archivedBy: archived ? adminId : null },

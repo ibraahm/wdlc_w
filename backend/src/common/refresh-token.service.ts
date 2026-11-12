@@ -13,7 +13,7 @@ export interface RefreshTokenDelegate {
   updateMany(args: any): Promise<any>;
 }
 
-export interface RotateOutcome {
+interface RotateOutcome {
   valid: boolean;
   reuseDetected: boolean;
   ownerId?: string;

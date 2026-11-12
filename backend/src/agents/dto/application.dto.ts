@@ -84,12 +84,12 @@ const BUSINESS_TYPES = [
 // they are the attested record. Every edit is audited with before/after.
 // Choice lists mirrored from the public form (agent-application-utils.ts), so
 // admin corrections stay within the answers applicants could give.
-export const HOW_FOUND_OPTIONS = [
+const HOW_FOUND_OPTIONS = [
   'Advertisement in newspaper / publication', 'Social media (eg Facebook)', 'Word of mouth',
   'World Direct Link sales representative', 'World Direct Link website', 'Other',
 ];
-export const PRODUCT_OPTIONS = ['Money Transmission'];
-export const LANGUAGE_OPTIONS = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
+const PRODUCT_OPTIONS = ['Money Transmission'];
+const LANGUAGE_OPTIONS = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
 
 export class UpdateApplicantDto {
   @IsOptional() @IsIn(['INDIVIDUAL', 'BUSINESS']) applicantType?: string;
@@ -119,11 +119,11 @@ export class UpdateApplicantDto {
 
 // Selection lists mirrored from the public form (agent-application-utils.ts).
 // Admin edits are constrained to the same choices applicants get.
-export const DOLLAR_VOLUME_OPTIONS = [
+const DOLLAR_VOLUME_OPTIONS = [
   '$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,000',
   '$250,000 - $500,000', '$500,000 - $1,000,000', 'Over $1,000,000',
 ];
-export const LOCATION_COUNT_OPTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
+const LOCATION_COUNT_OPTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
 
 // Admin correction of volume/locations - legacy applications predate these
 // selections (free text or absent), so admins can set them during review.

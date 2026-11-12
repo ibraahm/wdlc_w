@@ -16,9 +16,9 @@ export interface CertificateData {
 // Admins can upload a background image and position the dynamic fields on it.
 // Positions are percentages of the page so they survive any page size and map
 // 1:1 to the admin's live HTML preview.
-export type CertAlign = 'left' | 'center' | 'right';
+type CertAlign = 'left' | 'center' | 'right';
 
-export interface CertField {
+interface CertField {
   show: boolean;
   yPct: number; // vertical anchor, 0–100
   xPct?: number; // horizontal anchor for left/right align, 0–100

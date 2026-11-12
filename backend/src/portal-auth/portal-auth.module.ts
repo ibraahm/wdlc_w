@@ -12,6 +12,5 @@ import { PortalJwtStrategy } from './portal-jwt.strategy';
   ],
   controllers: [PortalAuthController],
   providers: [PortalAuthService, PortalJwtStrategy],
-  exports: [PortalAuthService],
 })
 export class PortalAuthModule {}

@@ -31,32 +31,6 @@ export class AdminLoginDto {
   humanVerificationAnswer?: string;
 }
 
-export class AdminCreateUserDto {
-  @IsEmail()
-  email: string;
-
-  @IsString()
-  @MinLength(2)
-  name: string;
-
-  @IsString()
-  @MinLength(12, { message: 'Admin passwords must be at least 12 characters' })
-  password: string;
-
-  @IsOptional()
-  @IsIn(ADMIN_ROLES, { message: `role must be one of: ${ADMIN_ROLES.join(', ')}` })
-  role?: string;
-
-  @IsOptional()
-  @IsString()
-  regionalOfficeId?: string;
-
-  // ISO date/time after which a time-bound role (e.g. AUDITOR) loses access.
-  @IsOptional()
-  @IsString()
-  accessExpiresAt?: string;
-}
-
 export class AdminInviteUserDto {
   @IsEmail()
   email: string;

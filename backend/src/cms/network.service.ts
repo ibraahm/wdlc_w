@@ -4,7 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { IsArray, IsBoolean, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
-export class PayoutDetailsDto {
+class PayoutDetailsDto {
   @IsOptional() @IsArray() mobileMoney?: string[];
   @IsOptional() @IsString() @MaxLength(200) cashPartner?: string;
   @IsOptional() @IsString() @MaxLength(200) bankName?: string;

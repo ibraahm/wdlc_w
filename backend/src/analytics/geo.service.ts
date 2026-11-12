@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-export interface GeoResult {
+interface GeoResult {
   country: string | null; // ISO 3166-1 alpha-2
   region: string | null;
   city: string | null;

@@ -1,6 +1,4 @@
 import { Module } from '@nestjs/common';
-import { PassportModule } from '@nestjs/passport';
-import { AuditModule } from '../audit/audit.module';
 import { AgentsService } from './agents.service';
 import { GeocodeService } from './geocode.service';
 import { LocationsService } from './locations.service';
@@ -18,7 +16,7 @@ import { TellersPublicController, TellersAdminController } from './tellers.contr
 import { RegionalModule } from '../regional/regional.module';
 
 @Module({
-  imports: [PassportModule, AuditModule, RegionalModule],
+  imports: [RegionalModule],
   controllers: [
     AgentsPublicController,
     AgentsAdminController,

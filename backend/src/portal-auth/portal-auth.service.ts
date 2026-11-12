@@ -254,7 +254,7 @@ export class PortalAuthService {
   }
 
   // ── Login history ─────────────────────────────────────────────────────────────
-  private logHistory(agentId: string, ip?: string, ua?: string, success = true, failReason?: string) {
+  private logHistory(agentId: string, ip: string | undefined, ua: string | undefined, success: boolean, failReason?: string) {
     return this.prisma.agentLoginHistory.create({ data: { agentId, ip, userAgent: ua, success, failReason } });
   }
 }

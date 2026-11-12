@@ -4,7 +4,7 @@ import { GeocodeService } from './geocode.service';
 import { Readable } from 'stream';
 import ExcelJS from 'exceljs';
 
-export interface ImportRow {
+interface ImportRow {
   businessName: string;
   addressLine?: string;
   city: string;

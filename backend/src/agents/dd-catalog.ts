@@ -11,7 +11,7 @@
  * EIN/Taxpayer ID, and Anticipated Volume Form have no expiry column.
  * `businessOnly: true` items are not required for INDIVIDUAL agents.
  */
-export type DDSection = 'DOCUMENTATION' | 'COMPLIANCE' | 'ONGOING';
+type DDSection = 'DOCUMENTATION' | 'COMPLIANCE' | 'ONGOING';
 
 // How the date stored against a document is interpreted:
 //   EXPIRY   - the document's own expiration date (e.g. a government ID,
@@ -23,7 +23,7 @@ export type DDSection = 'DOCUMENTATION' | 'COMPLIANCE' | 'ONGOING';
 //   NONE     - no date applies; present = complete (e.g. signed application).
 export type DDDateBasis = 'EXPIRY' | 'RECEIVED' | 'NONE';
 
-export interface DDCatalogItem {
+interface DDCatalogItem {
   code: string; // stable row key r0..r18
   section: DDSection;
   label: string;

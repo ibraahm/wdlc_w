@@ -1,14 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 
-type Operator = '+' | '-' | '×';
-
 interface ChallengePayload {
   v: 2;
   context: string;
   left: number;
   right: number;
-  operator: Operator;
   iat: number;
   exp: number;
   nonce: string;
@@ -26,7 +23,7 @@ export const HUMAN_CHECK_FAILED = "The quick check answer wasn't right. We've lo
 // Answers may be typed as words ("eleven"); the sums never exceed 18.
 const NUMBER_WORDS = [
   'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen',
 ];
 
 /** Reject answers submitted faster than a human could read the question. */
@@ -59,10 +56,9 @@ export class HumanVerificationService {
     return secret;
   }
 
-  createChallenge(context = 'default'): ChallengeResult {
+  createChallenge(context: string): ChallengeResult {
     // Easy for anyone: adding two numbers from 1 to 9. Harder sums don't stop
     // bots; the signed token, minimum solve time, single use and attempt limit do.
-    const operator: Operator = '+';
     const left = randomInt(1, 10);
     const right = randomInt(1, 10);
 
@@ -72,7 +68,6 @@ export class HumanVerificationService {
       context,
       left,
       right,
-      operator,
       iat: now,
       exp: now + this.ttlMs,
       nonce: randomBytes(12).toString('hex'),
@@ -80,7 +75,7 @@ export class HumanVerificationService {
 
     const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
     const signature = this.sign(encoded);
-    const question = `What is ${left} ${operator} ${right}?`;
+    const question = `What is ${left} + ${right}?`;
 
     if (process.env.NODE_ENV !== 'production') {
       this.logger.log(`human verification challenge created: context=${context} expiresAt=${new Date(payload.exp).toISOString()}`);
@@ -93,7 +88,7 @@ export class HumanVerificationService {
     };
   }
 
-  verify(token: string | undefined, answer: string | undefined, context = 'default'): boolean {
+  verify(token: string | undefined, answer: string | undefined, context: string): boolean {
     if (!token || !answer) {
       this.logger.warn(`human verification missing: context=${context} tokenPresent=${!!token} answerPresent=${!!answer}`);
       return false;
@@ -145,15 +140,14 @@ export class HumanVerificationService {
     const raw = answer.trim().toLowerCase().replace(/[.,!\s]+$/g, '');
     const word = NUMBER_WORDS.indexOf(raw);
     const normalized = word >= 0 ? String(word) : raw;
-    if (!/^-?\d+$/.test(normalized)) {
+    if (!/^\d+$/.test(normalized)) {
       state.attempts += 1;
       this.seen.set(payload.nonce, state);
       this.logger.warn(`human verification answer format invalid: context=${context}`);
       return false;
     }
 
-    const expected = this.answerFor(payload);
-    const ok = Number(normalized) === expected;
+    const ok = Number(normalized) === payload.left + payload.right;
     if (ok) {
       state.consumed = true; // single use - a correct token cannot be replayed
     } else {
@@ -162,14 +156,6 @@ export class HumanVerificationService {
     }
     this.seen.set(payload.nonce, state);
     return ok;
-  }
-
-  private answerFor(payload: ChallengePayload): number {
-    switch (payload.operator) {
-      case '+': return payload.left + payload.right;
-      case '-': return payload.left - payload.right;
-      case '×': return payload.left * payload.right;
-    }
   }
 
   /** Drop expired nonce records (at most once every 60s). */

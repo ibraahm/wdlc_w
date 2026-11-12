@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Portal } from './dto/collect.dto';
 
-export interface RecordVisitInput {
+interface RecordVisitInput {
   portal: Portal;
   path: string;
   country: string | null;

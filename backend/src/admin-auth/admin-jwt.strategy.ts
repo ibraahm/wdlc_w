@@ -1,10 +1,10 @@
-import { Injectable, UnauthorizedException, OnModuleInit } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { JWT_ISSUER, JWT_AUDIENCE_ADMIN } from '../common/security.constants';
 
-export interface AdminJwtPayload {
+interface AdminJwtPayload {
   sub: string;
   email: string;
   role: string;
@@ -12,7 +12,7 @@ export interface AdminJwtPayload {
 }
 
 @Injectable()
-export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') implements OnModuleInit {
+export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
   constructor(private prisma: PrismaService) {
     const secret = process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
     if (!secret) throw new Error('ADMIN_JWT_SECRET (or JWT_SECRET) env var is required');
@@ -24,8 +24,6 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') im
       audience: JWT_AUDIENCE_ADMIN,
     });
   }
-
-  onModuleInit() {}
 
   async validate(payload: AdminJwtPayload) {
     // Reject tokens that were not issued for the admin portal

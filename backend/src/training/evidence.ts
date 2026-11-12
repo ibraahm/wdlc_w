@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 
-export interface EvidenceRow {
+interface EvidenceRow {
   learnerName: string;
   email: string;
   courseTitle: string;
@@ -14,7 +14,7 @@ export interface EvidenceRow {
   acknowledgedAt: Date | null;
 }
 
-export interface EvidencePacketData {
+interface EvidencePacketData {
   generatedAt: Date;
   generatedBy: string; // admin name/email who exported
   filterSummary: string; // human description of the filters

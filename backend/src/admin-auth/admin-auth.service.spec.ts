@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { UnauthorizedException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { UnauthorizedException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 jest.mock('bcrypt', () => ({
@@ -267,16 +267,6 @@ describe('AdminAuthService', () => {
 
       expect(tokens.revokeAll).toHaveBeenCalledWith(prisma.adminRefreshToken, 'adminId', 'admin-1');
       expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'admin.password_reset.completed' }));
-    });
-  });
-
-  describe('createUser', () => {
-    it('rejects a duplicate email', async () => {
-      prisma.adminUser.findUnique.mockResolvedValue(baseUser);
-
-      await expect(
-        service.createUser({ email: 'admin@wdlc.test', name: 'X', password: 'longpassword12', role: 'EDITOR' }, 'actor'),
-      ).rejects.toThrow(ConflictException);
     });
   });
 

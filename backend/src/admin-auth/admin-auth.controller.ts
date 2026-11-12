@@ -4,7 +4,6 @@ import { Request } from 'express';
 import { AdminAuthService } from './admin-auth.service';
 import {
   AdminLoginDto,
-  AdminCreateUserDto,
   AdminRefreshDto,
   AdminForgotPasswordDto,
   AdminResetPasswordDto,
@@ -135,12 +134,6 @@ export class AdminAuthController {
   @Post('users/invite')
   inviteUser(@Body() dto: AdminInviteUserDto, @CurrentUser('id') id: string) {
     return this.auth.inviteUser(dto, id);
-  }
-
-  @Roles('SUPER_ADMIN')
-  @Post('users')
-  createUser(@Body() dto: AdminCreateUserDto, @CurrentUser('id') id: string) {
-    return this.auth.createUser(dto, id);
   }
 
   @Roles('SUPER_ADMIN')

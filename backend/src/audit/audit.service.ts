@@ -5,7 +5,6 @@ export interface AuditEntry {
   action: string;
   adminId?: string;
   agentId?: string;
-  actorType?: 'admin' | 'agent';
   entity?: string;
   entityId?: string;
   before?: unknown;
@@ -27,7 +26,7 @@ export class AuditService {
   // logger (never the before/after payloads, which may be sensitive). Callers
   // may still `await` this — it resolves immediately.
   log(entry: AuditEntry): void {
-    const actorType = entry.actorType ?? (entry.adminId ? 'admin' : entry.agentId ? 'agent' : undefined);
+    const actorType = entry.adminId ? 'admin' : entry.agentId ? 'agent' : undefined;
     this.prisma.auditLog
       .create({
         data: {

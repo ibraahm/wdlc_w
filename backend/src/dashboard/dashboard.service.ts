@@ -65,16 +65,12 @@ export class DashboardService {
       this.prisma.courseCompletion.count({ where: { ...completionWhere, passed: true } }),
     ]);
 
-    const countBy = (rows: { _count: { _all: number } }[], key: string, match: (r: any) => boolean) =>
-      rows.filter(match).reduce((n, r) => n + r._count._all, 0);
-
     const appStatus = (s: string) => appsByStatus.find((r) => r.status === s)?._count._all ?? 0;
     const stage = (s: string) => ddByStage.find((r) => r.stage === s)?._count._all ?? 0;
     const docStatus = (s: string) => docsByStatus.find((r) => r.status === s)?._count._all ?? 0;
     const roleCount = (r: string) => agentUsers.find((u) => u.role === r)?._count._all ?? 0;
 
     const applicationsTotal = appsByStatus.reduce((n, r) => n + r._count._all, 0);
-    void countBy;
 
     return {
       applications: {
@@ -283,7 +279,7 @@ export class DashboardService {
   }
 }
 
-export type SearchResult = {
+type SearchResult = {
   type: 'Application' | 'DD file' | 'Portal user' | 'Teller app';
   id: string;
   title: string;

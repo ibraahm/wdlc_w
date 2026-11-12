@@ -12,6 +12,5 @@ import { AdminJwtStrategy } from './admin-jwt.strategy';
   ],
   controllers: [AdminAuthController],
   providers: [AdminAuthService, AdminJwtStrategy],
-  exports: [AdminAuthService],
 })
 export class AdminAuthModule {}

@@ -58,8 +58,8 @@ export class SetRiskDto {
 }
 
 export class RecordReviewDto {
-  // Reviewer is derived server-side from the signed-in admin; kept optional for
-  // backward compatibility but ignored in favour of the authenticated identity.
+  // Reviewer is the signed-in admin; this is only a fallback label when that
+  // admin row has neither a name nor an email.
   @IsOptional()
   @IsString()
   @MaxLength(200)

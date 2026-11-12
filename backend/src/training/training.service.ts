@@ -230,7 +230,7 @@ export class TrainingService {
 
   // Returns the current content version, minting a new append-only snapshot when
   // the acknowledgeable content (title/overview/quiz/outline) has changed.
-  private async ensureVersion(courseId: string, adminId?: string, note?: string) {
+  private async ensureVersion(courseId: string) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: {
@@ -247,8 +247,7 @@ export class TrainingService {
       where: { courseId },
       orderBy: { version: 'desc' },
     });
-    if (latest && latest.contentHash === hash && !note) return latest;
-    if (latest && latest.contentHash === hash && note) return latest; // no content change → don't fork
+    if (latest && latest.contentHash === hash) return latest;
     const nextNum = (latest?.version ?? 0) + 1;
     try {
       return await this.prisma.courseVersion.create({
@@ -260,8 +259,8 @@ export class TrainingService {
           questions: course.questions,
           outline: JSON.stringify(outline),
           contentHash: hash,
-          note: note ?? null,
-          createdBy: adminId ?? null,
+          note: null,
+          createdBy: null,
         },
       });
     } catch {

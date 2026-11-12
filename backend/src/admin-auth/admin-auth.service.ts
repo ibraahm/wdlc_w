@@ -27,11 +27,10 @@ import {
   JWT_AUDIENCE_ADMIN_MFA,
   ADMIN_MFA_TICKET_EXPIRES,
 } from '../common/security.constants';
-import { AdminCreateUserDto } from './dto/admin-auth.dto';
 
 // 'mfa' = enrolled, must enter a code; 'enroll' = 2FA is mandatory but not yet set up.
 type MfaStage = 'mfa' | 'enroll';
-export type MfaStepUp = { mfaRequired: true; ticket: string } | { mfaSetupRequired: true; ticket: string };
+type MfaStepUp = { mfaRequired: true; ticket: string } | { mfaSetupRequired: true; ticket: string };
 
 const OWNER_KEY = 'adminId';
 const adminSecret = () => process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
@@ -274,29 +273,6 @@ export class AdminAuthService {
     await this.tokens.revokeAll(this.rtDelegate, OWNER_KEY, adminId);
     await this.audit.log({ action: 'admin.password_change', adminId });
     return { ok: true };
-  }
-
-  // ── User management (SUPER_ADMIN only) ────────────────────────────────────────
-  async createUser(dto: AdminCreateUserDto, actorId: string) {
-    const existing = await this.prisma.adminUser.findUnique({ where: { email: dto.email } });
-    if (existing) throw new ConflictException('Email already in use');
-
-    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
-    // A regional officer must be tied to an office; ignore the office for other roles.
-    const regionalOfficeId = dto.role === 'REGIONAL_OFFICER' ? (dto.regionalOfficeId ?? null) : null;
-    const accessExpiresAt = (dto as any).accessExpiresAt ? new Date((dto as any).accessExpiresAt) : null;
-    const user = await this.prisma.adminUser.create({
-      // Password was set by another admin - require the user to change it on first login.
-      data: { email: dto.email, name: dto.name, passwordHash, role: dto.role ?? 'EDITOR', regionalOfficeId, accessExpiresAt, mustChangePassword: true },
-    });
-    await this.audit.log({
-      action: 'admin.user.create',
-      adminId: actorId,
-      entity: 'AdminUser',
-      entityId: user.id,
-      after: { email: user.email, role: user.role, regionalOfficeId, accessExpiresAt },
-    });
-    return publicUser(user);
   }
 
   // Invite: create the account with no usable password and email a one-time

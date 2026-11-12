@@ -3,18 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
 
-// The standard agent risk factors (BSA/AML). The UI presents these; the score
-// is the mean rating (1=Low, 2=Medium, 3=High) mapped to an overall rating.
-export const RISK_FACTORS = [
-  { key: 'geography', label: 'Geographic risk (states / corridors served)' },
-  { key: 'businessType', label: 'Business type' },
-  { key: 'volume', label: 'Transaction volume' },
-  { key: 'customerBase', label: 'Customer base' },
-  { key: 'products', label: 'Products & services' },
-  { key: 'ownership', label: 'Ownership / PEP exposure' },
-  { key: 'history', label: 'Compliance history / adverse media' },
-];
-
 type Factor = { key: string; label: string; rating: number };
 
 function ratingFromScore(avg: number): string {
