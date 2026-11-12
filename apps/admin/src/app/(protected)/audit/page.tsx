@@ -1,7 +1,7 @@
 import { load, requireSession } from '@/lib/page';
 import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiGetAuditLog } from '@/features/audit/api';
-import type { AuditFilters } from '@/features/audit/types';
+import { auditLogQuery, readAuditFilters } from '@/features/audit/query';
 import AuditLogViewer from '@/features/audit/AuditLogViewer';
 import { paths, canOpen } from '@/lib/routes';
 
@@ -11,26 +11,11 @@ export default async function AuditPage({ searchParams }: { searchParams?: Recor
   const { user } = await requireSession();
   if (!canOpen(user, paths.audit)) return <AccessDenied user={user} />;
 
-  const filters: AuditFilters = {
-    action: searchParams?.action ?? '',
-    entity: searchParams?.entity ?? '',
-    actorType: searchParams?.actorType ?? '',
-    from: searchParams?.from ?? '',
-    to: searchParams?.to ?? '',
-  };
+  const filters = readAuditFilters(searchParams);
   const page = Math.max(0, parseInt(searchParams?.page ?? '0', 10) || 0);
 
   const { data, error } = await load(() =>
-    apiGetAuditLog({
-      action: filters.action,
-      entity: filters.entity,
-      actorType: filters.actorType,
-      // The filter is in whole days; the backend compares instants.
-      from: filters.from && `${filters.from}T00:00:00.000Z`,
-      to: filters.to && `${filters.to}T23:59:59.999Z`,
-      take: PAGE_SIZE,
-      skip: page * PAGE_SIZE,
-    }),
+    apiGetAuditLog(auditLogQuery(filters, { take: PAGE_SIZE, skip: page * PAGE_SIZE })),
   );
 
   return (

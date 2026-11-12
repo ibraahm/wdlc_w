@@ -21,6 +21,3 @@ export type AuditLogQuery = {
   take?: number;
   skip?: number;
 };
-
-/** The audit screen's filter form; dates are `YYYY-MM-DD` or ''. */
-export type AuditFilters = { action: string; entity: string; actorType: string; from: string; to: string };

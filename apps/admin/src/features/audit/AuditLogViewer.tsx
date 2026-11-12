@@ -4,7 +4,7 @@ import { useAction } from '@/lib/use-action';
 import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AuditLogEntry } from '@/features/audit/types';
-import type { AuditFilters } from '@/features/audit/types';
+import { AUDIT_FILTER_KEYS, NO_AUDIT_FILTERS, type AuditFilters } from '@/features/audit/query';
 import { exportAuditCsvAction } from '@/features/audit/actions';
 import { auditActor as actorOf } from '@/features/audit/labels';
 import { downloadText } from '@/lib/download';
@@ -160,7 +160,7 @@ export default function AuditLogViewer({
   function go(params: Partial<AuditFilters & { page: number }>) {
     const merged = { ...f, page: 0, ...params };
     const qs = new URLSearchParams();
-    (['action', 'entity', 'actorType', 'from', 'to'] as const).forEach((k) => {
+    AUDIT_FILTER_KEYS.forEach((k) => {
       const v = merged[k];
       if (v) qs.set(k, v);
     });
@@ -177,7 +177,7 @@ export default function AuditLogViewer({
 
   const from = page * pageSize + 1;
   const to = Math.min(total, (page + 1) * pageSize);
-  const hasActive = !!(f.action || f.entity || f.actorType || f.from || f.to);
+  const hasActive = AUDIT_FILTER_KEYS.some((k) => f[k]);
 
   return (
     <div className="space-y-4">
@@ -198,7 +198,7 @@ export default function AuditLogViewer({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button onClick={() => go({})} className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:opacity-90">Apply filters</button>
           {hasActive && (
-            <button onClick={() => { setF({ action: '', entity: '', actorType: '', from: '', to: '' }); router.push(paths.audit); }} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Clear</button>
+            <button onClick={() => { setF(NO_AUDIT_FILTERS); router.push(paths.audit); }} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Clear</button>
           )}
           <span className="ml-auto text-xs text-gray-500">{total.toLocaleString()} event{total === 1 ? '' : 's'}</span>
           <button onClick={exportCsv} disabled={exporting} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
