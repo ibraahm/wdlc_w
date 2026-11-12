@@ -232,12 +232,6 @@ accounts by verified email and never creates accounts.
 
 **Visitor country without a CDN.** See `GEOIP_DB_PATH` in `backend/.env.example`.
 
-**Agent portal.** The portal app was retired and is kept on the `archive/portal` branch.
-The API still serves `/api/portal/*`. To bring the portal back, restore `apps/portal` from
-that branch, add it to `ecosystem.config.js` and nginx, and set `AGENT_PORTAL_ENABLED=true`
-and `PORTAL_BASE_URL` in `backend/.env`; without the flag, portal welcome and setup emails
-are not sent.
-
 ## 10. Hardening checklist
 
 - [ ] HTTPS on every hostname. The admin login does not work without it: its cookies are

@@ -11,7 +11,7 @@ public website, and an admin back-office for content, compliance and operations.
 ## Repository structure
 
 ```
-backend/              NestJS API (auth, CMS, agents and due diligence, training, analytics, audit)
+backend/              NestJS API (auth, CMS, agents and due diligence, analytics, audit)
   prisma/             schema.prisma, migrations, seed and one-off data scripts
 apps/
   web/                Public website (Next.js)
@@ -31,7 +31,7 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
 | Frontends | Next.js 14 App Router, TypeScript, Tailwind CSS |
 | Auth | JWT with separate admin and agent signing secrets, rotating refresh tokens in httpOnly cookies, bcrypt; optional Google sign-in for admins |
 | Email | SMTP, or SendGrid when SMTP is not configured; logged to the console when neither is |
-| Documents | `pdfkit` (agent application PDFs, training certificates), `exceljs` (location import) |
+| Documents | `pdfkit` (agent application and due-diligence PDFs), `exceljs` (location import) |
 | Bot protection | Server-signed math challenge on logins and public forms; `@nestjs/throttler` rate limits |
 | Processes | PM2 behind nginx |
 
@@ -52,14 +52,10 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
   log, and site settings including maintenance mode.
   A saved site setting or network-map change asks the website to refresh at once; news,
   menus, pages and agent locations appear when the website's own cache expires (1-2 minutes).
-- **The agent portal** was retired and its app removed from this repo. The API still serves
-  its `/api/portal/*` routes; portal welcome and setup emails are sent only when
-  `AGENT_PORTAL_ENABLED=true`.
 
 ## Auth
 
-Admin and agent tokens are separate systems on the same API, told apart by a `portal` claim
-and signed with different secrets (`ADMIN_JWT_SECRET`, `AGENT_JWT_SECRET`).
+Only admins sign in. Tokens are signed with `ADMIN_JWT_SECRET`.
 
 - **Admin** - roles `SUPER_ADMIN`, `COMPLIANCE_OFFICER`, `MANAGER`, `EDITOR`,
   `REGIONAL_OFFICER`, `AUDITOR`. No sign-up;
@@ -81,7 +77,6 @@ All under `/api`. The controllers in `backend/src/**` are the reference.
 | Public forms | `/cms/forms`, `/agents`, `/agents/tellers`, `/human-verification` |
 | Analytics ingest | `/analytics` |
 | Admin | `/admin/auth`, `/admin/*` |
-| Agent portal | `/portal/auth`, `/portal/training`, `/portal/requests` |
 
 ## Database
 

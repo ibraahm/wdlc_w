@@ -66,8 +66,6 @@ npm run db:seed               # first SUPER_ADMIN and starter content
 cd ..
 ```
 
-`npm run db:seed:training` (also in `backend/`) adds sample training courses.
-
 ## 6. Run
 
 One terminal per service, from the repo root:
