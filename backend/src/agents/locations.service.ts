@@ -15,9 +15,19 @@ interface ImportRow {
   importKey?: string;
 }
 
+const DEFAULT_COUNTRY = 'USA';
+
+type Address = Partial<Record<'addressLine' | 'city' | 'state' | 'zip' | 'country', string | null>>;
+
 @Injectable()
 export class LocationsService {
   constructor(private prisma: PrismaService, private geocode: GeocodeService) {}
+
+  /** The coordinate columns for an address; both null when it cannot be located. */
+  private async coordinatesFor({ addressLine, city, state, zip, country }: Address) {
+    const coords = await this.geocode.geocode({ addressLine, city, state, zip, country });
+    return { latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null };
+  }
 
   async listPublic() {
     const select = {
@@ -135,7 +145,7 @@ export class LocationsService {
         city,
         state,
         zip: col(r, 'zip', 'zipcode', 'postalcode') || undefined,
-        country: col(r, 'country') || 'USA',
+        country: col(r, 'country') || DEFAULT_COUNTRY,
         publicPhone: col(r, 'phone', 'publicphone', 'telephone') || undefined,
         importKey: col(r, 'id', 'importkey', 'key') || undefined,
       };
@@ -148,14 +158,8 @@ export class LocationsService {
     let geocoded = 0;
 
     for (const row of rows) {
-      const coords = await this.geocode.geocode({
-        addressLine: row.addressLine,
-        city: row.city,
-        state: row.state,
-        zip: row.zip,
-        country: row.country,
-      });
-      if (coords) geocoded++;
+      const coords = await this.coordinatesFor(row);
+      if (coords.latitude !== null) geocoded++;
 
       const data = {
         businessName: row.businessName,
@@ -163,10 +167,9 @@ export class LocationsService {
         city: row.city,
         state: row.state,
         zip: row.zip ?? null,
-        country: row.country ?? 'USA',
+        country: row.country ?? DEFAULT_COUNTRY,
         publicPhone: row.publicPhone ?? null,
-        latitude: coords?.latitude ?? null,
-        longitude: coords?.longitude ?? null,
+        ...coords,
         active: true,
       };
 
@@ -200,13 +203,7 @@ export class LocationsService {
     publicPhone?: string;
     active?: boolean;
   }) {
-    const coords = await this.geocode.geocode({
-      addressLine: dto.addressLine,
-      city: dto.city,
-      state: dto.state,
-      zip: dto.zip,
-      country: dto.country,
-    });
+    const coords = await this.coordinatesFor(dto);
     return this.prisma.agentLocation.create({
       data: {
         businessName: dto.businessName,
@@ -214,10 +211,9 @@ export class LocationsService {
         city: dto.city,
         state: dto.state,
         zip: dto.zip ?? null,
-        country: dto.country ?? 'USA',
+        country: dto.country ?? DEFAULT_COUNTRY,
         publicPhone: dto.publicPhone ?? null,
-        latitude: coords?.latitude ?? null,
-        longitude: coords?.longitude ?? null,
+        ...coords,
         active: dto.active ?? true,
       },
     });
@@ -246,16 +242,15 @@ export class LocationsService {
       (dto.zip !== undefined && dto.zip !== existing.zip) ||
       (dto.country !== undefined && dto.country !== existing.country);
 
-    let coords: { latitude: number; longitude: number } | null | undefined;
-    if (addressChanged) {
-      coords = await this.geocode.geocode({
-        addressLine: dto.addressLine ?? existing.addressLine,
-        city: dto.city ?? existing.city,
-        state: dto.state ?? existing.state,
-        zip: dto.zip ?? existing.zip,
-        country: dto.country ?? existing.country,
-      });
-    }
+    const coords = addressChanged
+      ? await this.coordinatesFor({
+          addressLine: dto.addressLine ?? existing.addressLine,
+          city: dto.city ?? existing.city,
+          state: dto.state ?? existing.state,
+          zip: dto.zip ?? existing.zip,
+          country: dto.country ?? existing.country,
+        })
+      : {};
 
     return this.prisma.agentLocation.update({
       where: { id },
@@ -265,12 +260,10 @@ export class LocationsService {
         ...(dto.city !== undefined ? { city: dto.city } : {}),
         ...(dto.state !== undefined ? { state: dto.state } : {}),
         ...(dto.zip !== undefined ? { zip: dto.zip || null } : {}),
-        ...(dto.country !== undefined ? { country: dto.country || 'USA' } : {}),
+        ...(dto.country !== undefined ? { country: dto.country || DEFAULT_COUNTRY } : {}),
         ...(dto.publicPhone !== undefined ? { publicPhone: dto.publicPhone || null } : {}),
         ...(dto.active !== undefined ? { active: dto.active } : {}),
-        ...(addressChanged
-          ? { latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null }
-          : {}),
+        ...coords,
       },
     });
   }
