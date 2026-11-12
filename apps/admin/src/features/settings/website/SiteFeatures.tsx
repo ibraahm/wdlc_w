@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   MAINTENANCE_DEFAULT_MESSAGE,
+  MAINTENANCE_DEFAULTS,
   MAINTENANCE_KEYS,
   MAINTENANCE_MESSAGE_MAX,
   SEND_MONEY_DEFAULTS,
@@ -29,7 +30,7 @@ function toLocalInput(iso: string): string {
 /** Maintenance mode: the switch, the notice's wording and return time, and a preview. */
 function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteUrl: string }) {
   const router = useRouter();
-  const [on, setOn] = useState(settingFlag(settings, MAINTENANCE_KEYS.on, false));
+  const [on, setOn] = useState(settingFlag(settings, MAINTENANCE_KEYS.on, MAINTENANCE_DEFAULTS.on));
   const savedMessage = settingText(settings, MAINTENANCE_KEYS.message, '');
   const savedUntil = settingText(settings, MAINTENANCE_KEYS.until, '');
   const [message, setMessage] = useState(savedMessage);
@@ -117,7 +118,7 @@ function MaintenanceSettings({ settings, siteUrl }: { settings: Setting[]; siteU
           settingKey={MAINTENANCE_KEYS.formsOpen}
           label="Keep forms open during maintenance"
           description="Agent and teller applications, Contact us, Report a problem and the legal pages they link to stay reachable. Turn off to close the whole site."
-          value={settingFlag(settings, MAINTENANCE_KEYS.formsOpen, true)}
+          value={settingFlag(settings, MAINTENANCE_KEYS.formsOpen, MAINTENANCE_DEFAULTS.formsOpen)}
         />
       </div>
     </div>
@@ -136,7 +137,7 @@ export default function SiteFeatures({ settings, siteUrl }: { settings: Setting[
           settingKey={SEND_MONEY_KEYS.enabled}
           label="Send Money widget & corridor pages"
           description="The transfer widget on the homepage and the /send-money country pages. Off hides the widget and returns the corridor pages to Not Found."
-          value={settingFlag(settings, SEND_MONEY_KEYS.enabled, true)}
+          value={settingFlag(settings, SEND_MONEY_KEYS.enabled, SEND_MONEY_DEFAULTS.enabled)}
         />
         <FeatureText
           settingKey={SEND_MONEY_KEYS.transferTime}

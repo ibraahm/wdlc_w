@@ -1,6 +1,5 @@
-import { FEATURE_DEFAULTS, type FeatureKey } from '@wdlc/shared/public-site/settings';
+import { FEATURE_DEFAULTS, settingFlag, type FeatureKey } from '@wdlc/shared/public-site/settings';
 import { getCmsPublicSettings } from './cms';
-import { settingFlag } from './settings';
 
 type Features = Record<FeatureKey, boolean>;
 

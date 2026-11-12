@@ -5,12 +5,19 @@
 // their browser via the notice's form, which sets a signed cookie. Changing the
 // password signs everyone out.
 
-import { MAINTENANCE_DEFAULT_MESSAGE, MAINTENANCE_KEYS, MAINTENANCE_MESSAGE_MAX, PUBLIC_SETTINGS_PATH } from '@wdlc/shared/public-site/settings';
+import {
+  MAINTENANCE_DEFAULT_MESSAGE,
+  MAINTENANCE_DEFAULTS,
+  MAINTENANCE_KEYS,
+  MAINTENANCE_MESSAGE_MAX,
+  PUBLIC_SETTINGS_PATH,
+  settingFlag,
+} from '@wdlc/shared/public-site/settings';
 import { MAINTENANCE_ENDPOINT } from '@wdlc/shared/public-site/maintenance';
 import { backendUrl, logBackendFailure } from './backend';
 import { MAINTENANCE_PASSWORD } from './env';
 import { routes } from './routes';
-import { decodeSettings, settingFlag, type SettingRow } from './settings';
+import { decodeSettings, type SettingRow } from './settings';
 
 /** Admin settings that shape the maintenance page. */
 type MaintenanceConfig = {
@@ -26,10 +33,10 @@ function readConfig(rows: SettingRow[]): MaintenanceConfig {
   const message = settings[MAINTENANCE_KEYS.message];
   const until = settings[MAINTENANCE_KEYS.until];
   return {
-    on: settingFlag(settings[MAINTENANCE_KEYS.on], false),
+    on: settingFlag(settings[MAINTENANCE_KEYS.on], MAINTENANCE_DEFAULTS.on),
     message: typeof message === 'string' && message.trim() ? message.trim().slice(0, MAINTENANCE_MESSAGE_MAX) : MAINTENANCE_DEFAULT_MESSAGE,
     until: typeof until === 'string' && until && !Number.isNaN(Date.parse(until)) ? until : null,
-    formsOpen: settingFlag(settings[MAINTENANCE_KEYS.formsOpen], true),
+    formsOpen: settingFlag(settings[MAINTENANCE_KEYS.formsOpen], MAINTENANCE_DEFAULTS.formsOpen),
   };
 }
 

@@ -3,14 +3,14 @@ import { FeedbackProvider } from '@/components/ui/Feedback';
 import { requireSession } from '@/lib/page';
 import { apiGetPublicSettings } from '@/features/settings/api';
 import { settingFlag } from '@/features/settings/codec';
-import { MAINTENANCE_KEYS } from '@wdlc/shared/public-site/settings';
+import { MAINTENANCE_DEFAULTS, MAINTENANCE_KEYS } from '@wdlc/shared/public-site/settings';
 
 /** Public-site maintenance switch, for the reminder banner on every admin page. */
 async function maintenanceOn(): Promise<boolean> {
   try {
-    return settingFlag(await apiGetPublicSettings(), MAINTENANCE_KEYS.on, false);
+    return settingFlag(await apiGetPublicSettings(), MAINTENANCE_KEYS.on, MAINTENANCE_DEFAULTS.on);
   } catch {
-    return false;
+    return MAINTENANCE_DEFAULTS.on;
   }
 }
 

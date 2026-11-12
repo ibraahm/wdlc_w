@@ -5,20 +5,30 @@
 /** Backend path of the unauthenticated subset of settings (rows of { key, value }). */
 export const PUBLIC_SETTINGS_PATH = '/cms/settings/public';
 
-// The backend keeps each value as JSON text. Some rows written by old seeds
-// hold raw text instead, and some older admin saves were JSON-encoded twice.
-function decode(raw: string, passes: number): unknown {
+/**
+ * Decodes a stored setting. The backend keeps each value as JSON text; rows
+ * written by old seeds hold raw text instead (returned as it is), and some
+ * older admin saves were JSON-encoded twice (unwrapped).
+ */
+export function decodeSetting(raw: string): unknown {
   let value: unknown = raw;
-  for (let i = 0; i < passes && typeof value === 'string'; i++) {
+  for (let pass = 0; pass < 2 && typeof value === 'string'; pass++) {
     try { value = JSON.parse(value); } catch { break; }
   }
   return value;
 }
 
-/** The value exactly as stored: what the console edits, so a double-encoded value stays visible as one. */
-export const decodeStoredSetting = (raw: string) => decode(raw, 1);
-/** The value as the public site uses it: a double-encoded one is unwrapped. */
-export const decodeSettingUnwrapped = (raw: string) => decode(raw, 2);
+/**
+ * An on/off setting from its decoded value. Stored as a boolean, or as the
+ * text "true"/"false" by the raw editor; anything else, including a missing
+ * row, reads as the setting's default.
+ */
+export function settingFlag(value: unknown, defaultValue: boolean): boolean {
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : value;
+  if (text === true || text === 'true') return true;
+  if (text === false || text === 'false') return false;
+  return defaultValue;
+}
 
 export const ANNOUNCEMENT_KEYS = { list: 'announcements', legacySingle: 'announcement' } as const;
 export const MAX_ANNOUNCEMENTS = 3;
@@ -29,6 +39,9 @@ export const MAINTENANCE_KEYS = {
   until: 'maintenance.until',
   formsOpen: 'maintenance.formsOpen',
 } as const;
+
+/** Until a switch is saved the site is open, and its forms stay open during maintenance. */
+export const MAINTENANCE_DEFAULTS = { on: false, formsOpen: true } as const;
 
 export const MAINTENANCE_DEFAULT_MESSAGE =
   'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
@@ -41,6 +54,7 @@ export const SEND_MONEY_KEYS = {
 } as const;
 
 export const SEND_MONEY_DEFAULTS = {
+  enabled: true,
   transferTime: 'Typically within minutes',
   feeNote: 'Confirmed at your agent',
 } as const;
