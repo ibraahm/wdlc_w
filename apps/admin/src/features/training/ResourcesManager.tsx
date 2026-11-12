@@ -6,6 +6,7 @@ import type { Resource, ResourceInput } from '@/features/training/types';
 import { createResourceAction, updateResourceAction, deleteResourceAction } from '@/features/training/actions';
 import { useConfirm } from '@/components/ui/Feedback';
 import { inputCls, labelCls } from '@/components/ui-admin';
+import { ErrorBox } from '@/components/page';
 
 
 const EMPTY: ResourceInput = {
@@ -147,7 +148,7 @@ export default function ResourcesManager({ resources }: { resources: Resource[] 
 
   return (
     <div className="space-y-4">
-      {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <ErrorBox>{error}</ErrorBox>
 
       {!creating && (
         <div className="flex justify-end">

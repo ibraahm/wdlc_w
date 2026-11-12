@@ -6,6 +6,7 @@ import type { RegionalOffice, RegionalOfficeInput } from '@/features/branches/ty
 import { createRegionalOfficeAction, updateRegionalOfficeAction, deleteRegionalOfficeAction } from '@/features/branches/actions';
 import { useConfirm } from '@/components/ui/Feedback';
 import { inputCls, labelCls } from '@/components/ui-admin';
+import { ErrorBox } from '@/components/page';
 
 
 const EMPTY: RegionalOfficeInput = { code: '', name: '', states: '', contactEmail: '', contactPhone: '', active: true };
@@ -81,7 +82,7 @@ export default function RegionalOfficesManager({ offices, canManage }: { offices
 
   return (
     <div className="space-y-4">
-      {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <ErrorBox>{error}</ErrorBox>
 
       {canManage && !creating && (
         <div className="flex justify-end">

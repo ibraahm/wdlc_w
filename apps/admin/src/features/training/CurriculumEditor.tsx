@@ -8,6 +8,7 @@ import { getCourseCurriculumAction, createSectionAction, updateSectionAction, de
 import RichTextEditor from '@/components/RichTextEditor';
 import { useConfirm } from '@/components/ui/Feedback';
 import { inputCls, labelCls } from '@/components/ui-admin';
+import { ErrorBox } from '@/components/page';
 
 
 const EMPTY_LESSON: LessonInput = { title: '', contentHtml: '', videoUrl: '', durationMinutes: null, order: 0 };
@@ -77,7 +78,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
 
   return (
     <div className="space-y-4">
-      {error && <div className="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
+      <ErrorBox>{error}</ErrorBox>
 
       {sections.length === 0 && (
         <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded p-3">

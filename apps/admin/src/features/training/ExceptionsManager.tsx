@@ -7,6 +7,8 @@ import type { TrainingException } from '@/features/training/types';
 import type { AgentOption, CourseOption } from '@/features/training/targets';
 import { AgentOrBranchField, CourseField, NO_TARGET, targetInput, targetProblem } from '@/features/training/TargetFields';
 import { inputCls, labelCls } from '@/components/ui-admin';
+import { ErrorBox } from '@/components/page';
+import { formatDate } from '@/lib/format';
 
 const TYPES = [
   { value: 'WAIVER', label: 'Waiver (excuse entirely)' },
@@ -15,9 +17,6 @@ const TYPES = [
 ];
 
 
-function fmtDate(d: string | null) {
-  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
-}
 
 function statusBadge(s: string, expired: boolean) {
   if (s === 'APPROVED' && expired) return <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">Expired</span>;
@@ -70,7 +69,7 @@ export default function ExceptionsManager({
       {canRequest && (
       <form onSubmit={submit} className="bg-gray-100 border border-gray-200 rounded-lg p-4 space-y-3">
         <h2 className="font-semibold text-gray-900 text-sm">Request an exception</h2>
-        {error && <div role="alert" className="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
+        <ErrorBox>{error}</ErrorBox>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <CourseField id="exc-course" value={target} onChange={setTarget} courses={courses} />
           <div>
@@ -118,7 +117,7 @@ export default function ExceptionsManager({
                 <td className="p-3 text-gray-600">{x.agentName ?? (x.branchCode ? `Branch ${x.branchCode}` : '-')}</td>
                 <td className="p-3 text-gray-600">{x.type.charAt(0) + x.type.slice(1).toLowerCase()}</td>
                 <td className="p-3 text-gray-500 max-w-xs">{x.reason}</td>
-                <td className="p-3 text-gray-600">{fmtDate(x.expiresAt)}</td>
+                <td className="p-3 text-gray-600">{formatDate(x.expiresAt) ?? '-'}</td>
                 <td className="p-3">{statusBadge(x.status, x.expired)}</td>
                 <td className="p-3 text-right whitespace-nowrap">
                   {canDecide && x.status === 'PENDING' ? (

@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveCertificateAction, saveCourseCertAction, resetCourseCertAction } from '@/features/training/actions';
 import type { CertField, CertLayout } from '@/features/training/types';
+import { ErrorBox } from '@/components/page';
 
 // LETTER landscape is 792 x 612 pt. The preview is drawn at a fixed width so
 // font sizes (in pt for the PDF) scale 1:1 with the real output.
@@ -201,7 +202,7 @@ export default function CertificateDesigner({
 
       {/* ── Controls ────────────────────────────────────────────────────────── */}
       <div className="space-y-4">
-        {error && <div role="alert" className="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
+        <ErrorBox>{error}</ErrorBox>
         {saved && <div role="status" className="rounded bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">Saved.</div>}
         {scope === 'course' && (
           <div className={`rounded px-3 py-2 text-sm border ${hasOverride ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-gray-50 border-gray-200 text-gray-600'}`}>

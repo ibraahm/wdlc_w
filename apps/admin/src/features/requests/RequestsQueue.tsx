@@ -5,11 +5,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { REQUEST_STATUSES as STATUSES, REQUEST_STATUS_TONE as STATUS_COLOR } from '@/features/requests/status';
 import type { OfficeRequest } from '@/features/requests/types';
 import { loadOfficeRequestAction, updateOfficeRequestAction, officeRequestMessageAction } from '@/features/requests/actions';
+import { formatDateTime } from '@/lib/format';
 
 const TYPE_LABEL: Record<string, string> = {
   RISK_ASSESSMENT: 'Risk assessment', LOCATION_DD: 'Location DD', CHECKLIST: 'Checklist', PHOTOS: 'Photos', OTHER: 'Other',
 };
-function when(s: string) { return new Date(s).toLocaleString(); }
 
 export default function RequestsQueue({ rows }: { rows: OfficeRequest[] }) {
   const [filter, setFilter] = useState('ALL');
@@ -83,7 +83,7 @@ export default function RequestsQueue({ rows }: { rows: OfficeRequest[] }) {
                 <h2 className="text-lg font-bold text-gray-900">{detail.subject}</h2>
                 <p className="text-xs text-gray-500 mt-0.5">
                   {TYPE_LABEL[detail.type] ?? detail.type} · {detail.agent ? `${detail.agent.firstName} ${detail.agent.lastName} (${detail.agent.email})` : 'agent'}
-                  {detail.branchCode ? ` · ${detail.branchCode}` : ''} · {when(detail.createdAt)}
+                  {detail.branchCode ? ` · ${detail.branchCode}` : ''} · {formatDateTime(detail.createdAt)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-1">
@@ -117,7 +117,7 @@ export default function RequestsQueue({ rows }: { rows: OfficeRequest[] }) {
                 <ol className="space-y-2">
                   {(detail.messages ?? []).map((m) => (
                     <li key={m.id} className={`rounded-lg border p-3 text-sm ${m.authorType === 'office' ? 'border-blue-200 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}>
-                      <div className="text-[11px] text-gray-500">{m.authorType === 'office' ? 'Office' : 'Agent'}{m.authorName ? ` · ${m.authorName}` : ''} · {when(m.createdAt)}</div>
+                      <div className="text-[11px] text-gray-500">{m.authorType === 'office' ? 'Office' : 'Agent'}{m.authorName ? ` · ${m.authorName}` : ''} · {formatDateTime(m.createdAt)}</div>
                       <p className="mt-1 whitespace-pre-wrap text-gray-800">{m.body}</p>
                     </li>
                   ))}

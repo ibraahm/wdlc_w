@@ -11,6 +11,7 @@ import { setSubmissionStatusAction, addSubmissionNoteAction, replySubmissionActi
 import { useToast, useConfirm } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui-admin';
 import RowMenu from '@/components/RowMenu';
+import { formatDateTime, formatNumericDate } from '@/lib/format';
 
 // Service-level targets: how long an open case may sit before it's overdue.
 const SLA_HOURS: Record<string, number> = { NEW: 24, IN_PROGRESS: 72 };
@@ -57,13 +58,12 @@ function heading(d: Record<string, unknown>, fallback: string) {
   const subj = fmt(d.subject ?? d.reason ?? d.topic);
   return [name !== '-' ? name : null, subj !== '-' ? subj : null].filter(Boolean).join(' - ') || fallback;
 }
-function when(s: string) { return new Date(s).toLocaleString(); }
 function ago(s: string) {
   const m = Math.round((Date.now() - new Date(s).getTime()) / 60000);
   if (m < 60) return `${Math.max(m, 1)}m`;
   if (m < 1440) return `${Math.round(m / 60)}h`;
   if (m < 43200) return `${Math.round(m / 1440)}d`;
-  return new Date(s).toLocaleDateString();
+  return formatNumericDate(s);
 }
 
 const TABS: { view: InboxView; label: string; href: string }[] = [
@@ -265,7 +265,7 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-gray-900">{heading(data, form.name)}</h2>
           <p className="mt-0.5 text-xs text-gray-500">
-            {form.name} · {when(submission.createdAt)}{email ? ` · ${email}` : ' · no email on file'}
+            {form.name} · {formatDateTime(submission.createdAt)}{email ? ` · ${email}` : ' · no email on file'}
             {overdue(submission) && <span className="font-semibold text-red-700"> · Overdue</span>}
           </p>
         </div>
@@ -329,7 +329,7 @@ function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; c
                     {m.kind === 'REPLY' ? `Email reply${m.toEmail ? ` to ${m.toEmail}` : ''}` : 'Internal note'}
                     {m.authorName ? ` · ${m.authorName}` : ''}
                   </span>
-                  <span>{when(m.createdAt)}</span>
+                  <span>{formatDateTime(m.createdAt)}</span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap text-gray-800">{m.body}</p>
                 {m.emailError && <p className="mt-1 text-xs text-red-600">Email failed: {m.emailError}</p>}

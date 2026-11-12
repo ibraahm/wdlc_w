@@ -11,6 +11,8 @@ import { setApplicationStatusAction, deleteApplicationAction, archiveApplication
 import { useToast, useConfirm } from '@/components/ui/Feedback';
 import { Button, EmptyState, inputCls } from '@/components/ui-admin';
 import RowMenu from '@/components/RowMenu';
+import { ErrorBox } from '@/components/page';
+import { formatDateTime } from '@/lib/format';
 
 const US_STATES = [
   'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
@@ -72,9 +74,6 @@ function yesNo(value: boolean, detail?: string | null) {
   return detail ? `Yes - ${detail}` : 'Yes';
 }
 
-function formatDateTime(value?: string | null) {
-  return value ? new Date(value).toLocaleString() : null;
-}
 
 function signatureLine(a: AgentApplication) {
   if (!a.signatureName) return null;
@@ -362,7 +361,7 @@ function ApplicantEditor({
         Corrections are audited with before/after values. The electronic signature, consent, and submission details cannot be changed.
         {app.ddFile ? ' If the DD file was named after this applicant, its name follows the correction.' : ''}
       </p>
-      {err && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{err}</div>}
+      <ErrorBox className="mb-3">{err}</ErrorBox>
 
       <div className="grid gap-3 md:grid-cols-2">
         <label className="block">
@@ -692,9 +691,7 @@ export default function ApplicationsManager({
 
   return (
     <div className="space-y-5">
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
-      )}
+      <ErrorBox>{error}</ErrorBox>
 
       <div className="grid gap-3 md:grid-cols-5">
         <CountCard label="All applications" value={counts.ALL} active={!viewArchived && statusFilter === 'ALL'} onClick={() => { setViewArchived(false); setStatusFilter('ALL'); }} />
@@ -934,7 +931,7 @@ export default function ApplicationsManager({
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h4 className="text-sm font-semibold text-gray-900">Full application packet</h4>
-                      <p className="text-xs text-gray-400">Received {new Date(a.createdAt).toLocaleString()}</p>
+                      <p className="text-xs text-gray-400">Received {formatDateTime(a.createdAt)}</p>
                     </div>
                     {a.ddFile && (
                       <Link href={`/agent-dd/${a.ddFile.id}`} className="rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white hover:opacity-90">

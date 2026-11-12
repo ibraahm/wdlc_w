@@ -5,6 +5,7 @@ import { isBranchCode } from '@/lib/validation';
 import { useState } from 'react';
 import type { TellerApplication } from '@/features/applications/types';
 import { updateTellerApplicationAction } from '@/features/applications/actions';
+import { formatNumericDate } from '@/lib/format';
 
 const STATUS_COLOR: Record<string, string> = {
   NEW: 'bg-blue-100 text-blue-700',
@@ -26,7 +27,7 @@ function Row({ t }: { t: TellerApplication }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-semibold text-gray-900">{t.firstName} {t.lastName}</p>
-          <p className="text-xs text-gray-500">{t.email} · {t.phone} · applied {new Date(t.createdAt).toLocaleDateString()}</p>
+          <p className="text-xs text-gray-500">{t.email} · {t.phone} · applied {formatNumericDate(t.createdAt)}</p>
           {(t.city || t.state) && <p className="text-xs text-gray-400">{[t.addressLine, t.city, t.state, t.zip].filter(Boolean).join(', ')}</p>}
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_COLOR[t.status] ?? 'bg-gray-100 text-gray-600'}`}>

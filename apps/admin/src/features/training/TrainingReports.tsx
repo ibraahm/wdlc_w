@@ -8,6 +8,7 @@ import type { CompletionFilter } from '@/features/training/api';
 import { toCsv } from '@/lib/csv';
 import { downloadText } from '@/lib/download';
 import { inlineInputCls } from '@/components/ui-admin';
+import { formatDateTime, formatNumericDate } from '@/lib/format';
 
 
 const CSV_HEADER = ['Completed', 'Name', 'Email', 'Role', 'Branch', 'State', 'Course', 'Category', 'Score', 'Pass mark', 'Passed', 'Attempt'];
@@ -67,7 +68,7 @@ export default function TrainingReports({
                   <span className="text-gray-700 truncate pr-2">
                     {c.title}
                     {c.overdue && <span className="ml-1 text-xs font-semibold text-red-600">• overdue</span>}
-                    {c.dueAt && !c.overdue && <span className="ml-1 text-xs text-gray-400">• due {new Date(c.dueAt).toLocaleDateString()}</span>}
+                    {c.dueAt && !c.overdue && <span className="ml-1 text-xs text-gray-400">• due {formatNumericDate(c.dueAt)}</span>}
                   </span>
                   <span className="font-semibold text-gray-900">{c.passedLearners}</span>
                 </div>
@@ -169,7 +170,7 @@ export default function TrainingReports({
               <tbody className="divide-y divide-gray-100">
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td className="px-4 py-2 text-gray-500 whitespace-nowrap">{new Date(r.completedAt).toLocaleString()}</td>
+                    <td className="px-4 py-2 text-gray-500 whitespace-nowrap">{formatDateTime(r.completedAt)}</td>
                     <td className="px-4 py-2">
                       <div className="text-gray-900">{r.agent.firstName} {r.agent.lastName}</div>
                       <div className="text-xs text-gray-400">{r.agent.email} · {r.agent.role}</div>

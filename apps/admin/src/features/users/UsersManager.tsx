@@ -8,6 +8,7 @@ import { inviteUserAction, setUserActiveAction, resetUserMfaAction } from '@/fea
 import { ADMIN_ROLES, roleLabel } from '@/lib/permissions';
 import { Badge, Button, Table, inputCls } from '@/components/ui-admin';
 import { useConfirm } from '@/components/ui/Feedback';
+import { ErrorBox } from '@/components/page';
 
 interface UserRowProps {
   user: AdminUser;
@@ -196,11 +197,7 @@ export default function UsersManager({ initialUsers: users, currentUserId, offic
               We&apos;ll email this person a secure link to set their own password. They can also sign in with Google using this email - no password is set by you.
             </p>
 
-            {addError && (
-              <div role="alert" className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-                {addError}
-              </div>
-            )}
+            <ErrorBox>{addError}</ErrorBox>
 
             <div className="flex gap-3">
               <Button type="submit" disabled={isPending}>

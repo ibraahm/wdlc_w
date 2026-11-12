@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { DDSignatureDoc } from '@/features/dd/types';
 import { addDDSignatureAction, updateDDSignatureAction, deleteDDSignatureAction } from '@/features/dd/actions';
 import { useConfirm } from '@/components/ui/Feedback';
+import { formatDate } from '@/lib/format';
 
 const STATUS_META: Record<DDSignatureDoc['status'], { label: string; cls: string }> = {
   PENDING: { label: 'Not sent', cls: 'bg-gray-100 text-gray-600' },
@@ -15,9 +16,6 @@ const STATUS_META: Record<DDSignatureDoc['status'], { label: string; cls: string
 const STATUSES: DDSignatureDoc['status'][] = ['PENDING', 'SENT', 'SIGNED', 'DECLINED'];
 const PRESETS = ['Authorized Agent Agreement', 'Agent Application'];
 
-function fmt(iso: string | null) {
-  return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
-}
 
 export default function DDSignatureTracker({
   fileId,
@@ -77,8 +75,8 @@ export default function DDSignatureTracker({
                   {s.method && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500">{s.method}</span>}
                 </div>
                 <p className="mt-1 text-[11px] text-gray-400">
-                  {fmt(s.sentAt) ? `Sent ${fmt(s.sentAt)}` : 'Not sent'}
-                  {fmt(s.signedAt) ? ` · Signed ${fmt(s.signedAt)}` : ''}
+                  {formatDate(s.sentAt) ? `Sent ${formatDate(s.sentAt)}` : 'Not sent'}
+                  {formatDate(s.signedAt) ? ` · Signed ${formatDate(s.signedAt)}` : ''}
                 </p>
                 {canEdit ? (
                   <input

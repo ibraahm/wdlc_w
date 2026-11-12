@@ -6,6 +6,7 @@ import type { Partner } from '@/features/partners/types';
 import { createPartnerAction, updatePartnerAction, deletePartnerAction } from '@/features/partners/actions';
 import { useConfirm } from '@/components/ui/Feedback';
 import { inputCls, labelCls } from '@/components/ui-admin';
+import { ErrorBox } from '@/components/page';
 
 const TYPES = ['CORRESPONDENT', 'BANKING', 'TECHNOLOGY', 'OTHER'];
 
@@ -55,9 +56,7 @@ export default function PartnersManager({ partners }: { partners: Partner[] }) {
 
   return (
     <div className="space-y-4">
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
-      )}
+      <ErrorBox>{error}</ErrorBox>
 
       <div className="flex justify-end">
         <button onClick={openNew} className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:opacity-90">

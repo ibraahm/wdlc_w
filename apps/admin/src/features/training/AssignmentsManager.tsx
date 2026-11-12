@@ -18,11 +18,10 @@ const REASONS = [
 const REASON_LABEL: Record<string, string> = Object.fromEntries(REASONS.map((r) => [r.value, r.label]));
 
 import { inputCls, labelCls } from '@/components/ui-admin';
+import { ErrorBox } from '@/components/page';
+import { formatDate } from '@/lib/format';
 
 
-function fmtDate(d: string | null) {
-  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
-}
 
 export default function AssignmentsManager({
   initialAssignments,
@@ -58,7 +57,7 @@ export default function AssignmentsManager({
     <div className="space-y-6">
       <form onSubmit={submit} className="bg-gray-100 border border-gray-200 rounded-lg p-4 space-y-3">
         <h2 className="font-semibold text-gray-900 text-sm">New assignment</h2>
-        {error && <div role="alert" className="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
+        <ErrorBox>{error}</ErrorBox>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <CourseField id="asn-course" value={target} onChange={setTarget} courses={courses} />
           <div>
@@ -103,7 +102,7 @@ export default function AssignmentsManager({
                 <td className="p-3 text-gray-800">{a.courseTitle}</td>
                 <td className="p-3 text-gray-600">{a.agentName ? `${a.agentName}` : a.branchCode ? `Branch ${a.branchCode}` : '-'}</td>
                 <td className="p-3 text-gray-600">{REASON_LABEL[a.reason] ?? a.reason}</td>
-                <td className="p-3 text-gray-600">{fmtDate(a.dueAt)}</td>
+                <td className="p-3 text-gray-600">{formatDate(a.dueAt) ?? '-'}</td>
                 <td className="p-3">
                   <span className={`text-xs px-2 py-0.5 rounded-full ${a.active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
                     {a.active ? 'Active' : 'Inactive'}

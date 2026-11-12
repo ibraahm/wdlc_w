@@ -5,21 +5,16 @@ import { useAction } from '@/lib/use-action';
 import Link from 'next/link';
 import type { AgentBranch, BranchUser } from '@/features/branches/types';
 import { resendBranchUserSetupAction, verifyBranchUserAction, generateBranchUserPasswordAction } from '@/features/branches/actions';
+import { formatDate, formatDateOnly } from '@/lib/format';
 
 const STAGE_COLOR: Record<string, string> = {
   ACTIVE: 'bg-green-100 text-green-700',
   SUSPENDED: 'bg-amber-100 text-amber-700',
 };
 
-function fmtDate(v?: string | null) {
-  return v ? new Date(v).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
-}
 
 // Date-only fields (e.g. review-due dates) are stored at UTC midnight; format
 // them in UTC so they don't shift back a day in western timezones.
-function fmtDateOnly(v?: string | null) {
-  return v ? new Date(v).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '-';
-}
 
 function UserChip({ u }: { u: BranchUser }) {
   const isPrincipal = u.role === 'PRINCIPAL';
@@ -68,7 +63,7 @@ function UserChip({ u }: { u: BranchUser }) {
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${notSetUp ? 'bg-amber-100 text-amber-700' : u.active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}`}>
             {notSetUp ? 'Pending setup' : u.active ? u.status : 'Inactive'}
           </span>
-          <p className="mt-0.5 text-[10px] text-gray-400">{u.lastLoginAt ? `Last in ${fmtDate(u.lastLoginAt)}` : 'Never signed in'}</p>
+          <p className="mt-0.5 text-[10px] text-gray-400">{u.lastLoginAt ? `Last in ${(formatDate(u.lastLoginAt) ?? '-')}` : 'Never signed in'}</p>
         </div>
       </div>
       <div className="mt-2 flex items-center gap-2">
@@ -141,9 +136,9 @@ function BranchCard({ b }: { b: AgentBranch }) {
         </div>
         <div className="text-right text-xs">
           <p className={b.reviewDue ? 'font-semibold text-amber-700' : 'text-gray-500'}>
-            {b.reviewDue ? '⚠ Review due' : 'Next review'}: {fmtDateOnly(b.nextReviewDueAt)}
+            {b.reviewDue ? '⚠ Review due' : 'Next review'}: {(formatDateOnly(b.nextReviewDueAt) ?? '-')}
           </p>
-          <p className="text-gray-400">Last reviewed {fmtDate(b.lastReviewedAt)}</p>
+          <p className="text-gray-400">Last reviewed {(formatDate(b.lastReviewedAt) ?? '-')}</p>
           <Link href={`/agent-dd/${b.id}`} className="mt-1 inline-block font-semibold text-navy hover:underline">Open DD file →</Link>
         </div>
       </div>

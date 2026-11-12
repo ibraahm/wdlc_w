@@ -4,6 +4,8 @@ import { useAction } from '@/lib/use-action';
 import { useEffect, useState, useCallback } from 'react';
 import type { RiskAssessment, RiskFactor } from '@/features/dd/types';
 import { loadRiskAssessmentsAction, createRiskAssessmentAction } from '@/features/dd/actions';
+import { ErrorBox } from '@/components/page';
+import { formatDate } from '@/lib/format';
 
 // Mirrors backend RISK_FACTORS.
 const FACTORS: { key: string; label: string }[] = [
@@ -18,7 +20,6 @@ const FACTORS: { key: string; label: string }[] = [
 const RATING_COLOR: Record<string, string> = {
   LOW: 'bg-green-100 text-green-700', MEDIUM: 'bg-amber-100 text-amber-700', HIGH: 'bg-red-100 text-red-700',
 };
-function fmt(d: string) { return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }); }
 
 export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId: string; canAssess: boolean }) {
   const [rows, setRows] = useState<RiskAssessment[]>([]);
@@ -56,7 +57,7 @@ export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId:
       ) : (
         <>
           {latest && (
-            <p className="text-xs text-gray-500 mb-3">Last assessed {fmt(latest.createdAt)}{latest.assessedBy ? ` by ${latest.assessedBy}` : ''}.</p>
+            <p className="text-xs text-gray-500 mb-3">Last assessed {formatDate(latest.createdAt)}{latest.assessedBy ? ` by ${latest.assessedBy}` : ''}.</p>
           )}
 
           {canAssess && !form && (
@@ -67,7 +68,7 @@ export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId:
 
           {form && (
             <div className="space-y-3">
-              {error && <div className="rounded bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">{error}</div>}
+              <ErrorBox>{error}</ErrorBox>
               {FACTORS.map((f) => (
                 <div key={f.key} className="flex items-center justify-between gap-3">
                   <span className="text-sm text-gray-700">{f.label}</span>
@@ -93,7 +94,7 @@ export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId:
             <div className="mt-3 border-t border-gray-100 pt-3 space-y-1.5 max-h-48 overflow-auto">
               {rows.map((r) => (
                 <div key={r.id} className="flex items-center justify-between text-xs">
-                  <span className="text-gray-500">{fmt(r.createdAt)}{r.assessedBy ? ` · ${r.assessedBy}` : ''}</span>
+                  <span className="text-gray-500">{formatDate(r.createdAt)}{r.assessedBy ? ` · ${r.assessedBy}` : ''}</span>
                   <span className={`rounded-full px-2 py-0.5 font-semibold ${RATING_COLOR[r.rating] ?? 'bg-gray-100'}`}>{r.rating} · {r.score}</span>
                 </div>
               ))}

@@ -6,6 +6,7 @@ import type { NetworkCountry, PayoutDetails } from '@/features/network/types';
 import { createNetworkCountryAction, updateNetworkCountryAction, deleteNetworkCountryAction } from '@/features/network/actions';
 import { useConfirm } from '@/components/ui/Feedback';
 import { inputCls, labelCls } from '@/components/ui-admin';
+import { ErrorBox } from '@/components/page';
 
 const PAYOUT_TYPES = ['Cash Collection', 'Mobile Money', 'Bank Transfer'];
 const MOBILE_MONEY_PROVIDERS = ['M-Pesa', 'MTN Mobile Money', 'Airtel Money', 'Orange Money', 'Tigo Pesa', 'Wave', 'EcoCash', 'Telebirr'];
@@ -65,7 +66,7 @@ export default function NetworkManager({ countries }: { countries: NetworkCountr
 
   return (
     <div className="space-y-4">
-      {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <ErrorBox>{error}</ErrorBox>
 
       <div className="flex items-center gap-3">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search countries…" className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900" />

@@ -3,6 +3,7 @@
 import { useToastAction } from '@/lib/use-toast-action';
 import { setDDStageAction } from '@/features/dd/actions';
 import { useConfirm } from '@/components/ui/Feedback';
+import { formatDate } from '@/lib/format';
 
 const PIPELINE = ['APPLICATION', 'UNDER_REVIEW', 'DD_IN_PROGRESS', 'ACTIVE'] as const;
 
@@ -91,7 +92,7 @@ export default function LifecyclePipeline({
     <section className="rounded-xl border border-gray-200 bg-white p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-gray-900">Agent lifecycle</h2>
-        {onboardedAt && <span className="text-xs text-gray-400">Onboarded {new Date(onboardedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
+        {onboardedAt && <span className="text-xs text-gray-400">Onboarded {formatDate(onboardedAt)}</span>}
       </div>
 
       {/* Stepper */}

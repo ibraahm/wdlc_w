@@ -12,6 +12,7 @@ import {
 } from '@/features/locations/actions';
 import { EmptyState } from '@/components/ui-admin';
 import { useConfirm } from '@/components/ui/Feedback';
+import { ErrorBox } from '@/components/page';
 
 const EMPTY_FORM: LocationInput = {
   businessName: '',
@@ -311,9 +312,7 @@ export default function AgentsManager({
           Import complete: {importResult.created} created, {importResult.updated} updated, {importResult.geocoded} geocoded.
         </div>
       )}
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
-      )}
+      <ErrorBox>{error}</ErrorBox>
 
       {adding && (
         <div className="space-y-2">

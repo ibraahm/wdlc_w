@@ -9,6 +9,8 @@ import RichTextEditor from '@/components/RichTextEditor';
 import CurriculumEditor from './CurriculumEditor';
 import { Badge, Button, inputCls, labelCls } from '@/components/ui-admin';
 import RowMenu from '@/components/RowMenu';
+import { ErrorBox } from '@/components/page';
+import { formatNumericDate } from '@/lib/format';
 
 const LANGUAGES = [
   { code: 'en', name: 'English' }, { code: 'es', name: 'Español' }, { code: 'fr', name: 'Français' },
@@ -344,7 +346,7 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
 
   return (
     <div className="space-y-4">
-      {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <ErrorBox>{error}</ErrorBox>
 
       {!creating && (
         <div className="flex justify-end">
@@ -380,7 +382,7 @@ export default function CoursesManager({ courses, canEditCert = false }: { cours
                     <span>· {c.sectionCount ?? 0} sections, {c.lessonCount ?? 0} lessons</span>
                     <span>· {c.questionCount ?? 0} questions</span>
                     <span>· {c.passedCount ?? 0} passed</span>
-                    {c.dueAt && <span>· due {new Date(c.dueAt).toLocaleDateString()}</span>}
+                    {c.dueAt && <span>· due {formatNumericDate(c.dueAt)}</span>}
                     {c.audience === 'STATE' && c.targetStates && <span>· {c.targetStates}</span>}
                     {c.audience === 'AGENT' && c.targetBranches && <span>· {c.targetBranches}</span>}
                   </div>

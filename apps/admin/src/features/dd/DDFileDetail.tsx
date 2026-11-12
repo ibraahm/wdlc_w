@@ -15,6 +15,8 @@ import CopyName from './CopyName';
 import { ddFolderName } from '@/features/dd/dd-file-names';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX } from './dd-checklist';
 import { setDDBranchCodeAction, setDDRiskAction, recordDDReviewAction } from '@/features/dd/actions';
+import { ErrorBox } from '@/components/page';
+import { formatDate, formatDateOnly, formatDateTime } from '@/lib/format';
 
 const STAGE_LABELS: Record<string, string> = {
   APPLICATION: 'Application',
@@ -90,13 +92,7 @@ function Detail({ label, value, wide = false }: { label: string; value?: string 
   );
 }
 
-function formatDate(value?: string | null) {
-  return value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
-}
 
-function formatDateTime(value?: string | null) {
-  return value ? new Date(value).toLocaleString() : null;
-}
 
 function buildActivationBlockers(file: DDFile) {
   const docs = file.documents ?? [];
@@ -228,7 +224,7 @@ export default function DDFileDetail({
         </div>
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-600">{error}</p>}
+      <ErrorBox>{error}</ErrorBox>
       {!canManageLifecycle && (
         <p className="rounded-lg bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-700">
           Compliance approval is required to change lifecycle stage, risk rating, or review status.
@@ -373,7 +369,7 @@ export default function DDFileDetail({
               Risk: {f.riskRating ? <span className="font-medium text-gray-700">{f.riskRating}</span> : <span className="font-medium text-amber-700">not set</span>}
               {' · '}
               {f.lastReviewedAt ? `Last reviewed ${formatDate(f.lastReviewedAt)}` : <span className="text-amber-700">not yet reviewed</span>}
-              {f.nextReviewDueAt ? ` · Next due ${formatDate(f.nextReviewDueAt)}` : ''}
+              {f.nextReviewDueAt ? ` · Next due ${formatDateOnly(f.nextReviewDueAt)}` : ''}
             </p>
           </div>
           <span className="rounded-lg border border-gray-300 px-2 py-1 text-[11px] font-semibold text-gray-500 group-hover:bg-gray-50">

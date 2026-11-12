@@ -5,6 +5,8 @@ import { useState } from 'react';
 import type { NewsPost, NewsPostInput } from '@/features/news/types';
 import { createNewsPostAction, updateNewsPostAction, deleteNewsPostAction } from '@/features/news/actions';
 import { useConfirm } from '@/components/ui/Feedback';
+import { ErrorBox } from '@/components/page';
+import { formatNumericDate } from '@/lib/format';
 
 function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -189,9 +191,7 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
 
   return (
     <div className="space-y-4">
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
-      )}
+      <ErrorBox>{error}</ErrorBox>
 
       {!creating && (
         <div className="flex justify-end">
@@ -255,7 +255,7 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
                   <div className="text-xs text-gray-400 mt-0.5 space-x-2">
                     <span>/{post.slug}</span>
                     {post.author && <span>· {post.author}</span>}
-                    {post.publishedAt && <span>· {new Date(post.publishedAt).toLocaleDateString()}</span>}
+                    {post.publishedAt && <span>· {formatNumericDate(post.publishedAt)}</span>}
                   </div>
                   {post.summary && <p className="text-sm text-gray-500 mt-1 line-clamp-1">{post.summary}</p>}
                 </div>

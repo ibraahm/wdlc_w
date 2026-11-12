@@ -7,6 +7,7 @@ import { updateDDDocumentAction } from '@/features/dd/actions';
 import { ONBOARDING_SECTIONS, ATTENTION, DATE_MIN, DATE_MAX, DATE_MAX_YEAR } from './dd-checklist';
 import CopyName from './CopyName';
 import { ddDocFileName } from '@/features/dd/dd-file-names';
+import { formatDateOnly } from '@/lib/format';
 
 // Readable status pill (dot + label) and a left-edge accent for fast scanning.
 const STATUS_META: Record<string, { label: string; dot: string; pill: string; accent: string }> = {
@@ -21,11 +22,6 @@ function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function fmtDate(iso?: string | null): string {
-  if (!iso) return '';
-  const d = iso.slice(0, 10);
-  return new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-}
 
 // Human "in N days" / "N days ago", by UTC calendar date (no off-by-one).
 function relativeDate(iso?: string | null): string {
@@ -109,11 +105,11 @@ export default function DocRow({
       if (recheck && doc.dueDate) {
         return (
           <span className="text-[11px] text-gray-400">
-            Recheck due {fmtDate(doc.dueDate)} ({relativeDate(doc.dueDate)})
+            Recheck due {formatDateOnly(doc.dueDate)} ({relativeDate(doc.dueDate)})
           </span>
         );
       }
-      return <span className="text-[11px] text-gray-400">Received {fmtDate(dateVal)}</span>;
+      return <span className="text-[11px] text-gray-400">Received {formatDateOnly(dateVal)}</span>;
     }
     return <span className="text-[11px] text-gray-400">Expires {relativeDate(dateVal)}</span>;
   }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { googleLoginAction } from '@/features/auth/actions';
 import type { MfaStage } from '@/features/auth/types';
+import { ErrorBox } from '@/components/page';
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_ADMIN_GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
@@ -60,7 +61,7 @@ export default function GoogleSignInButton({ onStepUp }: { onStepUp: (stage: Mfa
         <div ref={ref} aria-label="Sign in with Google" style={{ opacity: busy ? 0.5 : 1, pointerEvents: busy ? 'none' : 'auto' }} />
       </div>
       {busy && <p className="mt-2 text-center text-xs text-gray-500">Signing in…</p>}
-      {error && <div className="mt-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
+      <ErrorBox className="mt-3">{error}</ErrorBox>
       <div className="my-4 flex items-center gap-3">
         <span className="h-px flex-1 bg-gray-200" />
         <span className="text-xs uppercase tracking-wide text-gray-400">or</span>

@@ -7,6 +7,8 @@ import Link from 'next/link';
 import type { DDFile, DDDashboard } from '@/features/dd/types';
 import { createDDFileAction } from '@/features/dd/actions';
 import { EmptyState } from '@/components/ui-admin';
+import { ErrorBox } from '@/components/page';
+import { formatDateOnly, formatNumericDate } from '@/lib/format';
 
 const STAGES = ['APPLICATION', 'UNDER_REVIEW', 'DD_IN_PROGRESS', 'ACTIVE', 'SUSPENDED', 'TERMINATED', 'REJECTED'];
 
@@ -47,9 +49,6 @@ function addressLine(f: DDFile) {
 
 // Used for the review-due date, a date-only value stored at UTC midnight —
 // format in UTC so it doesn't shift back a day in western timezones.
-function formatDate(value?: string | null) {
-  return value ? new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'Not set';
-}
 
 function matchesQuery(file: DDFile, query: string) {
   if (!query) return true;
@@ -244,9 +243,7 @@ export default function DDFilesManager({
         )}
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
-      )}
+      <ErrorBox>{error}</ErrorBox>
 
       {initialFiles.length === 0 ? (
         <EmptyState
@@ -299,7 +296,7 @@ export default function DDFilesManager({
                             Application
                           </Link>
                           <div className="mt-1 text-gray-400">
-                            {file.application.status} - {new Date(file.application.createdAt).toLocaleDateString()}
+                            {file.application.status} - {formatNumericDate(file.application.createdAt)}
                           </div>
                         </>
                       ) : (
@@ -320,7 +317,7 @@ export default function DDFilesManager({
                       <SummaryBadges file={file} />
                     </td>
                     <td className="px-4 py-3 align-top text-xs text-gray-600">
-                      {formatDate(file.nextReviewDueAt)}
+                      {(formatDateOnly(file.nextReviewDueAt) ?? 'Not set')}
                     </td>
                   </tr>
                 ))}
