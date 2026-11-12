@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res } from '@
 import type { Response } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
-import { TrainingService } from './training.service';
+import { TrainingService, type EvidenceFilter } from './training.service';
 import { CertificateService, type CertificateConfigInput, type CourseCertificateInput } from './certificate.service';
 import { UpsertCourseDto, UpsertResourceDto, UpsertSectionDto, UpsertLessonDto, CreateAssignmentDto, UpdateAssignmentDto, CreateExceptionDto, DecideExceptionDto } from './dto/training.dto';
 import { AdminAccess } from '../auth/decorators/access.decorator';
@@ -10,12 +10,13 @@ import { ANY_ADMIN, COMPLIANCE, CONTENT, FIELD, FIELD_AND_AUDIT, OPERATIONS } fr
 import { CSV, PDF, sendFile } from '../common/download.util';
 import { displayName } from '../common/text.util';
 
+const isFlagSet = (value?: string) => value === 'true' || value === '1';
+
 @AdminAccess()
 @Controller('admin/training')
 export class TrainingAdminController {
   constructor(private training: TrainingService, private certificate: CertificateService) {}
 
-  // ── Courses ───────────────────────────────────────────────────────────────
   @Roles(ANY_ADMIN)
   @Get('courses')
   listCourses() {
@@ -46,7 +47,6 @@ export class TrainingAdminController {
     return this.training.adminDeleteCourse(id, adminId);
   }
 
-  // ── Curriculum: sections ────────────────────────────────────────────────────
   @Roles(OPERATIONS)
   @Post('courses/:courseId/sections')
   createSection(@Param('courseId') courseId: string, @Body() dto: UpsertSectionDto, @CurrentUser('id') adminId: string) {
@@ -65,7 +65,6 @@ export class TrainingAdminController {
     return this.training.adminDeleteSection(id, adminId);
   }
 
-  // ── Curriculum: lessons ─────────────────────────────────────────────────────
   @Roles(OPERATIONS)
   @Post('sections/:sectionId/lessons')
   createLesson(@Param('sectionId') sectionId: string, @Body() dto: UpsertLessonDto, @CurrentUser('id') adminId: string) {
@@ -84,7 +83,6 @@ export class TrainingAdminController {
     return this.training.adminDeleteLesson(id, adminId);
   }
 
-  // ── Assignments (Phase 3) ───────────────────────────────────────────────────
   @Roles(OPERATIONS)
   @Get('assignments')
   listAssignments(
@@ -97,7 +95,7 @@ export class TrainingAdminController {
       courseId,
       agentId,
       branchCode,
-      activeOnly: activeOnly === 'true' || activeOnly === '1',
+      activeOnly: isFlagSet(activeOnly),
     });
   }
 
@@ -113,7 +111,6 @@ export class TrainingAdminController {
     return this.training.adminUpdateAssignment(id, dto, adminId);
   }
 
-  // ── Certificate template + field placement (Phase: branding) ────────────────
   @Roles(COMPLIANCE)
   @Get('certificate')
   certificateConfig() {
@@ -158,7 +155,6 @@ export class TrainingAdminController {
     sendFile(res, { body: pdf, filename: 'certificate-preview.pdf', contentType: PDF, inline: true });
   }
 
-  // ── Resources ──────────────────────────────────────────────────────────────
   @Roles(CONTENT)
   @Get('resources')
   listResources() {
@@ -183,7 +179,6 @@ export class TrainingAdminController {
     return this.training.adminDeleteResource(id, adminId);
   }
 
-  // ── Reporting / score tracking ─────────────────────────────────────────────
   @Roles(FIELD_AND_AUDIT)
   @Get('completions')
   completions(
@@ -197,7 +192,7 @@ export class TrainingAdminController {
       state,
       branchCode,
       courseId,
-      passedOnly: passedOnly === 'true' || passedOnly === '1',
+      passedOnly: isFlagSet(passedOnly),
     }, user);
   }
 
@@ -207,7 +202,6 @@ export class TrainingAdminController {
     return this.training.adminReportSummary(user);
   }
 
-  // ── Exceptions workflow (Phase 5) ───────────────────────────────────────────
   @Roles(FIELD_AND_AUDIT)
   @Get('exceptions')
   listExceptions(
@@ -230,7 +224,6 @@ export class TrainingAdminController {
     return this.training.adminDecideException(id, dto, userId);
   }
 
-  // ── Compliance dashboard + evidence export (Phase 4) ────────────────────────
   @Roles(FIELD_AND_AUDIT)
   @Get('compliance')
   compliance(@CurrentUser() user: AdminAuthUser) {
@@ -239,27 +232,27 @@ export class TrainingAdminController {
 
   @Roles(FIELD_AND_AUDIT)
   @Get('evidence.csv')
-  async evidenceCsv(@CurrentUser() user: AdminAuthUser, @Query() q: any, @Res() res: Response) {
+  async evidenceCsv(@CurrentUser() user: AdminAuthUser, @Query() q: Record<string, string | undefined>, @Res() res: Response) {
     const { csv, filename } = await this.training.adminEvidenceCsv(this.evidenceFilter(q), user);
     sendFile(res, { body: csv, filename, contentType: CSV });
   }
 
   @Roles(FIELD_AND_AUDIT)
   @Get('evidence.pdf')
-  async evidencePdf(@CurrentUser() user: AdminAuthUser, @Query() q: any, @Res() res: Response) {
+  async evidencePdf(@CurrentUser() user: AdminAuthUser, @Query() q: Record<string, string | undefined>, @Res() res: Response) {
     const by = displayName(user) || user.id;
     const { pdf, filename } = await this.training.adminEvidencePdf(this.evidenceFilter(q), by, user);
     sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
-  private evidenceFilter(q: any) {
+  private evidenceFilter(q: Record<string, string | undefined>): EvidenceFilter {
     return {
       courseId: q.courseId || undefined,
       branchCode: q.branchCode || undefined,
       state: q.state || undefined,
       from: q.from || undefined,
       to: q.to || undefined,
-      passedOnly: q.passedOnly === 'true' || q.passedOnly === '1',
+      passedOnly: isFlagSet(q.passedOnly),
     };
   }
 }

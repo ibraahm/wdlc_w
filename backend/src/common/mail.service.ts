@@ -3,6 +3,7 @@ import * as sgMail from '@sendgrid/mail';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { AppConfig } from '../config/app-config';
 import { PASSWORD_RESET_MINUTES, SETUP_LINK_HOURS } from './security.constants';
+import { COMPANY_LEGAL_NAME, COMPANY_NMLS } from './company';
 
 type MailAttachment = {
   filename: string;
@@ -49,10 +50,8 @@ export class MailService {
     const from = this.config.mailFrom;
 
     if (!this.smtpTransport && !this.config.sendgridApiKey) {
-      const linkMatch = html.match(/href="(https?:\/\/[^"]+)"/);
-      const link = linkMatch ? linkMatch[1] : '(no link found)';
       this.logger.log(
-        `DEV MAIL | To: ${to} | Subject: ${subject} | Link: ${link} | Attachments: ${attachments.length}`,
+        `DEV MAIL | To: ${to} | Subject: ${subject} | Link: ${firstLink(html) ?? '(no link found)'} | Attachments: ${attachments.length}`,
       );
       return;
     }
@@ -84,10 +83,10 @@ export class MailService {
     } catch (err) {
       // Surface the real reason (auth, connection, sender not allowed) and, so a
       // credential/reset email is never lost during setup, log the recovery link.
-      const linkMatch = html.match(/href="(https?:\/\/[^"]+)"/);
+      const link = firstLink(html);
       this.logger.error(
         `Email send FAILED | To: ${to} | Subject: ${subject} | Reason: ${(err as Error).message}` +
-          (linkMatch ? ` | Recovery link: ${linkMatch[1]}` : ''),
+          (link ? ` | Recovery link: ${link}` : ''),
       );
       throw err;
     }
@@ -95,7 +94,7 @@ export class MailService {
 
   /** A staff reply to a public form submission (contact / claim / support). */
   sendSubmissionReply(to: string, subject: string, message: string) {
-    const safe = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+    const safe = escapeHtml(message).replace(/\n/g, '<br/>');
     return this.sendRaw(
       to,
       subject,
@@ -122,10 +121,7 @@ export class MailService {
         <p>Hello ${escapeHtml(firstName)},</p>
         <p>Your agent account has been approved. Your branch code is <strong>${escapeHtml(branchCode)}</strong> - keep it for all correspondence.</p>
         <p>Set your password to access the agent portal (training and resources). This link expires in <strong>${SETUP_LINK_HOURS} hours</strong>.</p>
-        <p style="text-align:center;margin:32px 0">
-          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Set Up My Account</a>
-        </p>
-        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>
+        ${actionButton(link, 'Set Up My Account')}
         <p style="font-size:13px;color:#6b7280">If this wasn't expected, contact compliance before using the link.</p>
       `),
     );
@@ -140,10 +136,7 @@ export class MailService {
       emailLayout('Password reset request', `
         <p>We received a request to reset the password for your <strong>World Direct Link</strong> account.</p>
         <p>Click the button below to choose a new password. This link expires in <strong>${PASSWORD_RESET_MINUTES} minutes</strong>.</p>
-        <p style="text-align:center;margin:32px 0">
-          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Reset Password</a>
-        </p>
-        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>
+        ${actionButton(link, 'Reset Password')}
         <p style="font-size:13px;color:#6b7280">If you did not request a password reset, ignore this email. Your password will not change.</p>
       `),
     );
@@ -158,10 +151,7 @@ export class MailService {
         <p>Hello ${escapeHtml(name)},</p>
         <p>You have been invited to the <strong>World Direct Link</strong> admin console.
         Click the button below to set your password. This link expires in <strong>${SETUP_LINK_HOURS} hours</strong>.</p>
-        <p style="text-align:center;margin:32px 0">
-          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Set Your Password</a>
-        </p>
-        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>
+        ${actionButton(link, 'Set Your Password')}
         <p style="font-size:13px;color:#6b7280">After setting your password you can also sign in with Google using this email address.</p>
       `),
     );
@@ -202,6 +192,18 @@ export class MailService {
   }
 }
 
+/** The first link in an email body - logged so a setup/reset link is never lost when mail cannot be sent. */
+function firstLink(html: string): string | null {
+  return html.match(/href="(https?:\/\/[^"]+)"/)?.[1] ?? null;
+}
+
+function actionButton(link: string, label: string): string {
+  return `<p style="text-align:center;margin:32px 0">
+          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">${label}</a>
+        </p>
+        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>`;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -221,7 +223,7 @@ function emailLayout(heading: string, body: string): string {
       <tr><td style="height:4px;background:${gold};line-height:4px;font-size:0">&nbsp;</td></tr>
       <tr><td style="background:${navy};padding:30px 36px;text-align:center">
         <div style="color:#ffffff;font-size:23px;font-weight:700;letter-spacing:.5px">WORLD DIRECT LINK</div>
-        <div style="color:${gold};font-size:11px;letter-spacing:4px;text-transform:uppercase;margin-top:7px">Corp. &bull; NMLS #1119263</div>
+        <div style="color:${gold};font-size:11px;letter-spacing:4px;text-transform:uppercase;margin-top:7px">Corp. &bull; ${COMPANY_NMLS}</div>
       </td></tr>
       <tr><td style="padding:36px">
         <h1 style="margin:0 0 18px;color:${navy};font-size:21px;font-weight:700">${heading}</h1>
@@ -229,10 +231,10 @@ function emailLayout(heading: string, body: string): string {
       </td></tr>
       <tr><td style="background:#f7f6f2;padding:22px 36px;border-top:1px solid #ece9e1">
         <div style="font-size:12px;color:#6b7280;line-height:1.6">
-          <strong style="color:${navy}">World Direct Link, Corp.</strong> &bull; NMLS #1119263<br>
+          <strong style="color:${navy}">${COMPANY_LEGAL_NAME}</strong> &bull; ${COMPANY_NMLS}<br>
           This is an automated message — please don't reply directly to it.
         </div>
-        <div style="font-size:11px;color:#9ca3af;margin-top:10px">&copy; ${new Date().getFullYear()} World Direct Link, Corp. All rights reserved.</div>
+        <div style="font-size:11px;color:#9ca3af;margin-top:10px">&copy; ${new Date().getFullYear()} ${COMPANY_LEGAL_NAME} All rights reserved.</div>
       </td></tr>
     </table>
   </td></tr></table>

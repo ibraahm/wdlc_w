@@ -98,8 +98,7 @@ export class ApplicationsAdminController {
     return this.applications.remove(id, adminId);
   }
 
-  // Permanent removal incl. an empty linked DD file. SUPER_ADMIN only; the
-  // service refuses if any evidence has been collected.
+  // Permanent removal incl. the linked DD file and its evidence.
   @Roles(SUPER_ADMIN_ONLY)
   @Delete(':id/force')
   forceRemove(@Param('id') id: string, @CurrentUser('id') adminId: string) {

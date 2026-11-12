@@ -35,7 +35,6 @@ export class FormController {
     private signerDiagnostics: SignerMetadataDiagnostics,
   ) {}
 
-  // ── Admin: submissions inbox ───────────────────────────────────────────────
   @Roles(CONTENT)
   @Get('all-submissions')
   allSubmissions(@Query('archived') archived?: string) {
@@ -60,7 +59,6 @@ export class FormController {
     return this.forms.deleteSubmission(submissionId, user.id);
   }
 
-  // ── Submission case management ──────────────────────────────────────────────
   @Roles(CONTENT)
   @Patch('submissions/:submissionId/status')
   setSubmissionStatus(@Param('submissionId') submissionId: string, @Body() dto: SetSubmissionStatusDto, @CurrentUser() user: AdminAuthUser) {
@@ -79,7 +77,6 @@ export class FormController {
     return this.forms.reply(submissionId, dto.subject, dto.body, { id: user.id, name: user.email });
   }
 
-  // ── Public: render + submit ────────────────────────────────────────────────
   @Public()
   @Get(':slug')
   getPublic(@Param('slug') slug: string) {

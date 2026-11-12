@@ -111,7 +111,6 @@ export class DDService {
     private brand: BrandAssets,
   ) {}
 
-  // ── Creation ────────────────────────────────────────────────────────────────
   /** Creates a DD file and seeds the catalog. Business-only docs become NA for individuals. */
   async createFile(dto: CreateDDFileDto, adminId: string) {
     let entityType = dto.entityType ?? 'BUSINESS';
@@ -222,7 +221,6 @@ export class DDService {
     }
   }
 
-  // ── Reads ─────────────────────────────────────────────────────────────────
   async list(stage: string | undefined, admin: ActingAdmin) {
     const scope = await this.regional.scopeFor(admin);
     const where: any = { archivedAt: null, ...scope.officeWhere() };
@@ -456,7 +454,7 @@ export class DDService {
   // Professional one-page PDF of the agent's application form (no IP / user-agent).
   async exportApplicationPdf(id: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
     const file = await this.get(id, admin);
-    const app = (file as any).application;
+    const app = file.application;
     if (!app) throw new BadRequestException('No application is linked to this DD file');
     const pdf = await buildAgentApplicationPdf(app, await this.brand.load());
     await this.audit.log({ action: 'agent.application.export', adminId: admin.id, entity: 'AgentApplication', entityId: app.id });
@@ -466,7 +464,7 @@ export class DDService {
   // Branded, regulator-presentable PDF of the whole DD file.
   async exportFilePdf(id: string, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
     const file = await this.get(id, admin);
-    const app = (file as any).application;
+    const app = file.application;
     const documents: DdFileDocRow[] = (file.documents ?? []).map((d) => {
       const { item: cat, dateBasis, recheckMonths } = docPolicy(d.code, file.riskRating);
       return {
@@ -517,7 +515,6 @@ export class DDService {
     return { expiring, expired, missing, reviewsDue };
   }
 
-  // ── Document mutations ──────────────────────────────────────────────────────
   async updateDocument(fileId: string, code: string, dto: UpdateDocumentDto, adminId: string) {
     const doc = await this.prisma.agentDocument.findUnique({
       where: { ddFileId_code: { ddFileId: fileId, code } },
@@ -636,7 +633,6 @@ export class DDService {
     return this.detail(fileId);
   }
 
-  // ── File-level mutations ────────────────────────────────────────────────────
   // The onboarding pipeline is strictly ordered: a file cannot reach a later
   // step without completing the earlier ones (you can't get to step 2 - DD - or
   // beyond without going through the application/review step first). Backward

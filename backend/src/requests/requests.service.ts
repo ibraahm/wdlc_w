@@ -28,7 +28,6 @@ function parseAttachments(input: unknown): string {
 export class RequestsService {
   constructor(private prisma: PrismaService, private audit: AuditService, private regional: RegionalService) {}
 
-  // ── Agent (portal) side ────────────────────────────────────────────────────
   private async resolveAgentRouting(agentId: string) {
     const user = await this.prisma.agentUser.findUnique({ where: { id: agentId }, select: { branchCode: true } });
     const branchCode = user?.branchCode ?? null;
@@ -83,7 +82,6 @@ export class RequestsService {
     return msg;
   }
 
-  // ── Office / admin side ─────────────────────────────────────────────────────
   // Attach agent name/email to a set of requests (no FK relation defined).
   private async withAgents<R extends { agentId: string; attachments: string }>(rows: R[]) {
     const ids = Array.from(new Set(rows.map((r) => r.agentId)));

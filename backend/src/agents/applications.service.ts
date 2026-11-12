@@ -189,9 +189,9 @@ export class ApplicationsService {
     return { ok: true };
   }
 
-  // Hard delete, including a linked DD file - but ONLY when no evidence has been
-  // collected, so compliance records are never destroyed. SUPER_ADMIN only
-  // (enforced at the controller). Use archive for everything else.
+  // Hard delete, including a linked DD file and any evidence on it. SUPER_ADMIN
+  // only (enforced at the controller); the audit entry records whether evidence
+  // was destroyed. Use archive for everything else.
   async forceRemove(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },

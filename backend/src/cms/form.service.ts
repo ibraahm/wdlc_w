@@ -12,7 +12,6 @@ import { RequestMeta } from '../common/request-meta.decorator';
 export class FormService {
   constructor(private prisma: PrismaService, private audit: AuditService, private mail: MailService) {}
 
-  // ── Public ────────────────────────────────────────────────────────────────
   // Returns a published form by slug with its parsed field definitions.
   async getPublic(slug: string) {
     const form = await this.prisma.form.findUnique({ where: { slug } });
@@ -89,7 +88,6 @@ export class FormService {
     }));
   }
 
-  // ── Admin: submissions ─────────────────────────────────────────────────────
   async archiveSubmission(submissionId: string, adminId: string, archived: boolean) {
     await this.prisma.formSubmission.update({
       where: { id: submissionId },
@@ -104,7 +102,6 @@ export class FormService {
     return { ok: true };
   }
 
-  // ── Case management: status, internal notes, emailed replies ──────────────
   private submitterEmail(data: unknown): string | null {
     const d = (data ?? {}) as Record<string, unknown>;
     const v = d.email ?? d.emailAddress ?? d.Email;
@@ -159,7 +156,6 @@ export class FormService {
     return { ok: true };
   }
 
-  // ── helpers ─────────────────────────────────────────────────────────────
   private serialize(form: { fields: string } & Record<string, unknown>) {
     return { ...form, fields: this.safeParse(form.fields) };
   }

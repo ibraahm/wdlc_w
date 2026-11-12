@@ -112,7 +112,6 @@ export class DDAdminController {
     return this.dd.recordReview(id, dto, adminId);
   }
 
-  // ── Manual document-signature tracking ──────────────────────────────────────
   @Post(':id/signatures')
   addSignature(@Param('id') id: string, @Body() dto: AddSignatureDocDto) {
     return this.dd.addSignatureDoc(id, dto);

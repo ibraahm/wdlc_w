@@ -47,13 +47,21 @@ type CourseWithCurriculum = {
   }[] }[];
 };
 
+export interface EvidenceFilter {
+  courseId?: string;
+  branchCode?: string;
+  state?: string;
+  from?: string;
+  to?: string;
+  passedOnly?: boolean;
+}
+
 const courseSlug = (text: string) => slug(text).slice(0, 80);
 
 @Injectable()
 export class TrainingService {
   constructor(private prisma: PrismaService, private audit: AuditService, private regional: RegionalService, private certificate: CertificateService) {}
 
-  // ── Audience resolution ─────────────────────────────────────────────────
   private async resolveAudience(agentId: string): Promise<{ branchCode: string | null; states: string[]; language: string }> {
     const user = await this.prisma.agentUser.findUnique({
       where: { id: agentId },
@@ -92,14 +100,11 @@ export class TrainingService {
     );
   }
 
-  // ── Phase 3: assignment access (additive on audience) ──────────────────────
   // Map of courseId -> the most specific active assignment for this agent
   // (agent-specific beats branch; earlier deadline wins among equals).
   private async assignmentsForAgent(agentId: string, branchCode: string | null) {
-    // Branch targets are stored upper-cased; normalise the agent's branch to match.
-    const bc = branchCode ? branchCode.toUpperCase() : null;
     const rows = await this.prisma.trainingAssignment.findMany({
-      where: { active: true, OR: [{ agentId }, ...(bc ? [{ branchCode: bc }] : [])] },
+      where: { active: true, ...this.targeting(agentId, branchCode) },
     });
     const byCourse = new Map<string, (typeof rows)[number]>();
     const specificity = (a: (typeof rows)[number]) => (a.agentId ? 2 : 1);
@@ -114,10 +119,15 @@ export class TrainingService {
     return byCourse;
   }
 
+  // Assignments and exceptions target either one agent or a whole branch.
+  // Branch targets are stored upper-cased, unlike branch codes elsewhere.
+  private targeting(agentId: string, branchCode: string | null) {
+    return { OR: [{ agentId }, ...(branchCode ? [{ branchCode: branchCode.toUpperCase() }] : [])] };
+  }
+
   private async hasActiveAssignment(agentId: string, courseId: string, branchCode: string | null): Promise<boolean> {
-    const bc = branchCode ? branchCode.toUpperCase() : null;
     const a = await this.prisma.trainingAssignment.findFirst({
-      where: { courseId, active: true, OR: [{ agentId }, ...(bc ? [{ branchCode: bc }] : [])] },
+      where: { courseId, active: true, ...this.targeting(agentId, branchCode) },
       select: { id: true },
     });
     return !!a;
@@ -125,6 +135,19 @@ export class TrainingService {
 
   // A course is accessible to an agent if the audience matches OR it is
   // explicitly assigned to them or their branch.
+  /** The course, if it is published and this agent may take it; otherwise a 404 that does not say which. */
+  private async openCourse<C extends { id: string; status: string; audience: string; targetStates: string | null; targetBranches: string | null }>(
+    agentId: string,
+    course: C | null,
+    branchCode: string | null,
+    states: string[],
+  ): Promise<C> {
+    if (!course || course.status !== 'PUBLISHED' || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
+      throw new NotFoundException('Course not found or not assigned to you');
+    }
+    return course;
+  }
+
   private async agentCanAccess(
     agentId: string,
     course: { id: string; audience: string; targetStates: string | null; targetBranches: string | null },
@@ -135,7 +158,6 @@ export class TrainingService {
     return this.hasActiveAssignment(agentId, course.id, branchCode);
   }
 
-  // ── PORTAL: course catalogue ──────────────────────────────────────────────
   async listCoursesForAgent(agentId: string) {
     const { branchCode, states, language } = await this.resolveAudience(agentId);
     const courses = (await this.prisma.course.findMany({
@@ -144,10 +166,10 @@ export class TrainingService {
       include: { sections: { orderBy: { order: 'asc' }, include: { lessons: { orderBy: { order: 'asc' } } } } },
     })) as unknown as CourseWithCurriculum[];
 
-    // Phase 3: explicit assignments (additive). A course is shown if the
+    // Explicit assignments (additive). A course is shown if the
     // audience matches OR an active assignment targets the agent or branch.
     const assignmentByCourse = await this.assignmentsForAgent(agentId, branchCode);
-    // Phase 5: approved, unexpired exceptions (waive or extend the deadline).
+    // Approved, unexpired exceptions (waive or extend the deadline).
     const exceptionByCourse = await this.activeExceptionsForAgent(agentId, branchCode);
     const shown = courses.filter((c) => this.matches(c, branchCode, states) || assignmentByCourse.has(c.id));
     const shownIds = shown.map((c) => c.id);
@@ -214,8 +236,6 @@ export class TrainingService {
     return cards.sort((a, b) => a.order - b.order);
   }
 
-  // ── PORTAL: course detail (curriculum + quiz, no answer key) ───────────────
-  // ── Phase 2: content versioning (append-only) ──────────────────────────────
   private buildOutline(sections: { title: string; lessons: { title: string }[] }[]) {
     return sections.map((s) => ({ title: s.title, lessons: s.lessons.map((l) => l.title) }));
   }
@@ -360,10 +380,8 @@ export class TrainingService {
 
   private async activeExceptionsForAgent(agentId: string, branchCode: string | null) {
     const now = new Date();
-    // Branch targets are stored upper-cased; normalise the agent's branch to match.
-    const bc = branchCode ? branchCode.toUpperCase() : null;
     const rows = await this.prisma.trainingException.findMany({
-      where: { status: 'APPROVED', OR: [{ agentId }, ...(bc ? [{ branchCode: bc }] : [])] },
+      where: { status: 'APPROVED', ...this.targeting(agentId, branchCode) },
     });
     const byCourse = new Map<string, (typeof rows)[number]>();
     for (const e of rows) {
@@ -463,13 +481,10 @@ export class TrainingService {
     return exception;
   }
 
-  // ── PORTAL: policy acknowledgment ──────────────────────────────────────────
   async acknowledgePolicy(agentId: string, slug: string, meta: RequestMeta) {
     const { branchCode, states } = await this.resolveAudience(agentId);
-    const course = await this.prisma.course.findUnique({ where: { slug } });
-    if (!course || course.status !== 'PUBLISHED' || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
-      throw new NotFoundException('Course not found or not assigned to you');
-    }
+    const found = await this.prisma.course.findUnique({ where: { slug } });
+    const course = await this.openCourse(agentId, found, branchCode, states);
     const version = await this.ensureVersion(course.id);
     const effective = version.effectiveAt.toISOString().slice(0, 10);
     const statement =
@@ -498,13 +513,11 @@ export class TrainingService {
 
   async getCourseForAgent(agentId: string, slug: string) {
     const { branchCode, states } = await this.resolveAudience(agentId);
-    const course = (await this.prisma.course.findUnique({
+    const found = (await this.prisma.course.findUnique({
       where: { slug },
       include: { sections: { orderBy: { order: 'asc' }, include: { lessons: { orderBy: { order: 'asc' } } } } },
     })) as unknown as CourseWithCurriculum | null;
-    if (!course || course.status !== 'PUBLISHED' || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
-      throw new NotFoundException('Course not found or not assigned to you');
-    }
+    const course = await this.openCourse(agentId, found, branchCode, states);
 
     const progress = await this.prisma.lessonProgress.findMany({ where: { agentId } });
     const doneLessons = new Set(progress.map((p) => p.lessonId));
@@ -543,7 +556,7 @@ export class TrainingService {
       orderBy: [{ passed: 'desc' }, { score: 'desc' }, { completedAt: 'desc' }],
     });
 
-    // Phase 2: current content version + this agent's acknowledgment of it.
+    // Current content version + this agent's acknowledgment of it.
     const version = await this.ensureVersion(course.id);
     const ack = course.requireAck
       ? await this.prisma.policyAcknowledgment.findUnique({
@@ -570,7 +583,6 @@ export class TrainingService {
       questions,
       lastAttempt: last ? { score: last.score, passed: last.passed, completedAt: last.completedAt } : null,
       certificateAvailable: !!last?.passed,
-      // Phase 2 acknowledgment fields
       requireAck: course.requireAck,
       version: version.version,
       versionEffectiveAt: version.effectiveAt,
@@ -615,16 +627,13 @@ export class TrainingService {
     return { ok: true };
   }
 
-  // ── PORTAL: quiz ───────────────────────────────────────────────────────────
   async submitQuiz(agentId: string, slug: string, answers: number[], meta: RequestMeta) {
     const { branchCode, states } = await this.resolveAudience(agentId);
-    const course = (await this.prisma.course.findUnique({
+    const found = (await this.prisma.course.findUnique({
       where: { slug },
       include: { sections: { include: { lessons: { select: { id: true } } } } },
     })) as any;
-    if (!course || course.status !== 'PUBLISHED' || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
-      throw new NotFoundException('Course not found or not assigned to you');
-    }
+    const course = await this.openCourse(agentId, found, branchCode, states);
     const questions = parseQuestions(course.questions);
     if (questions.length === 0) throw new BadRequestException('This course has no quiz questions');
     if (!Array.isArray(answers) || answers.length !== questions.length) {
@@ -641,7 +650,7 @@ export class TrainingService {
       }
     }
 
-    // Phase 2: gate completion on policy acknowledgment, and stamp the exact
+    // Gate completion on policy acknowledgment, and stamp the exact
     // content version this attempt was assessed against.
     const version = await this.ensureVersion(course.id);
     if (course.requireAck) {
@@ -680,7 +689,6 @@ export class TrainingService {
     };
   }
 
-  // ── PORTAL: certificate ────────────────────────────────────────────────────
   async getCertificate(agentId: string, slug: string, meta: RequestMeta): Promise<{ pdf: Buffer; filename: string }> {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const course = await this.prisma.course.findUnique({ where: { slug } });
@@ -710,14 +718,12 @@ export class TrainingService {
     return { pdf, filename: `certificate-${course.slug}.pdf` };
   }
 
-  // ── PORTAL: language preference ────────────────────────────────────────────
   async setLanguage(agentId: string, language: string) {
     const lang = (language || 'en').slice(0, 8);
     await this.prisma.agentUser.update({ where: { id: agentId }, data: { preferredLanguage: lang } });
     return { ok: true, language: lang };
   }
 
-  // ── PORTAL: resources ─────────────────────────────────────────────────────
   async listResourcesForAgent(agentId: string) {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const resources = await this.prisma.resource.findMany({
@@ -771,7 +777,6 @@ export class TrainingService {
     return { acknowledged: true, acknowledgedAt: ack.acknowledgedAt };
   }
 
-  // ── ADMIN: courses ──────────────────────────────────────────────────────────
   async adminListCourses() {
     const courses = await this.prisma.course.findMany({
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
@@ -911,7 +916,6 @@ export class TrainingService {
     return { deleted: true };
   }
 
-  // ── ADMIN: sections ─────────────────────────────────────────────────────────
   async adminCreateSection(courseId: string, dto: UpsertSectionDto, adminId: string) {
     const course = await this.prisma.course.findUnique({ where: { id: courseId } });
     if (!course) throw new NotFoundException('Course not found');
@@ -942,7 +946,6 @@ export class TrainingService {
     return { deleted: true };
   }
 
-  // ── ADMIN: lessons ──────────────────────────────────────────────────────────
   async adminCreateLesson(sectionId: string, dto: UpsertLessonDto, adminId: string) {
     const section = await this.prisma.courseSection.findUnique({ where: { id: sectionId } });
     if (!section) throw new NotFoundException('Section not found');
@@ -983,7 +986,6 @@ export class TrainingService {
     return { deleted: true };
   }
 
-  // ── ADMIN: resources ──────────────────────────────────────────────────────
   async adminListResources() {
     return this.prisma.resource.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] });
   }
@@ -1033,7 +1035,6 @@ export class TrainingService {
     return { deleted: true };
   }
 
-  // ── ADMIN: reporting / score tracking ────────────────────────────────────
   async adminCompletions(filter: { state?: string; branchCode?: string; courseId?: string; passedOnly?: boolean }, admin: ActingAdmin) {
     const where: any = {};
     if (filter.branchCode) where.branchCode = filter.branchCode;
@@ -1093,7 +1094,6 @@ export class TrainingService {
     };
   }
 
-  // ── ADMIN: compliance dashboard (Phase 4) ──────────────────────────────────
   // Content older than this many days is flagged for review.
   private readonly STALE_DAYS = 365;
 
@@ -1237,9 +1237,8 @@ export class TrainingService {
     };
   }
 
-  // ── ADMIN: evidence export (Phase 4) ───────────────────────────────────────
   private async adminEvidenceRows(
-    filter: { courseId?: string; branchCode?: string; state?: string; from?: string; to?: string; passedOnly?: boolean },
+    filter: EvidenceFilter,
     admin: ActingAdmin,
   ) {
     const where: any = {};
@@ -1300,7 +1299,7 @@ export class TrainingService {
     return [headers, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
   }
 
-  async adminEvidenceCsv(filter: any, admin: ActingAdmin): Promise<{ csv: string; filename: string }> {
+  async adminEvidenceCsv(filter: EvidenceFilter, admin: ActingAdmin): Promise<{ csv: string; filename: string }> {
     const rows = await this.adminEvidenceRows(filter, admin);
     const headers = ['Learner', 'Email', 'Course', 'Category', 'Score', 'Result', 'Attempt', 'Branch', 'State', 'Completed', 'Acknowledged'];
     const body = rows.map((r) => [
@@ -1310,7 +1309,7 @@ export class TrainingService {
     return { csv: this.toCsv(headers, body), filename: `training-evidence-${new Date().toISOString().slice(0, 10)}.csv` };
   }
 
-  async adminEvidencePdf(filter: any, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
+  async adminEvidencePdf(filter: EvidenceFilter, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
     const rows = await this.adminEvidenceRows(filter, admin);
     const courseTitle = filter.courseId
       ? (await this.prisma.course.findUnique({ where: { id: filter.courseId }, select: { title: true } }))?.title ?? filter.courseId
