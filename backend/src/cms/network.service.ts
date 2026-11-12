@@ -2,17 +2,18 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateNetworkCountryDto, PayoutDetailsDto, UpdateNetworkCountryDto } from './dto/network.dto';
+import { parseJsonColumnLenient } from '../common/json-column';
 
 @Injectable()
 export class NetworkService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
   private serialize(row: Record<string, unknown>) {
-    let payoutTypes: string[] = [];
-    let payoutDetails: PayoutDetailsDto = {};
-    try { payoutTypes = JSON.parse(row.payoutTypes as string); } catch { payoutTypes = []; }
-    try { payoutDetails = JSON.parse((row.payoutDetails as string) ?? '{}'); } catch { payoutDetails = {}; }
-    return { ...row, payoutTypes, payoutDetails };
+    return {
+      ...row,
+      payoutTypes: parseJsonColumnLenient<string[]>(row.payoutTypes as string, []),
+      payoutDetails: parseJsonColumnLenient<PayoutDetailsDto>(row.payoutDetails as string, {}),
+    };
   }
 
   async listPublic() {

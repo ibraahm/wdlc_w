@@ -5,6 +5,7 @@ import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { displayName } from '../common/text.util';
 import { CreateRiskDto } from './dto/risk.dto';
+import { parseJsonColumn } from '../common/json-column';
 
 function ratingFromScore(avg: number): string {
   if (avg >= 2.4) return 'HIGH';
@@ -30,7 +31,7 @@ export class RiskService {
   async listForFile(ddFileId: string, admin: ActingAdmin) {
     await this.fileInScope(ddFileId, admin);
     const rows = await this.prisma.riskAssessment.findMany({ where: { ddFileId }, orderBy: { createdAt: 'desc' } });
-    return rows.map((r) => ({ ...r, factors: JSON.parse(r.factors || '[]') }));
+    return rows.map((r) => ({ ...r, factors: parseJsonColumn<unknown[]>(r.factors, []) }));
   }
 
   async create(ddFileId: string, dto: CreateRiskDto, admin: ActingAdmin) {

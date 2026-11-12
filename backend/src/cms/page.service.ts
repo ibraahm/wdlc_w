@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseJsonColumn } from '../common/json-column';
 
 @Injectable()
 export class PageService {
@@ -8,6 +9,6 @@ export class PageService {
   async findPublished(slug: string) {
     const page = await this.prisma.page.findUnique({ where: { slug } });
     if (!page || page.status !== 'PUBLISHED') throw new NotFoundException(`Page "${slug}" not found`);
-    return { ...page, blocks: JSON.parse(page.blocks || '[]') };
+    return { ...page, blocks: parseJsonColumn<unknown[]>(page.blocks, []) };
   }
 }

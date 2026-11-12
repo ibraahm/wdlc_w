@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RequestMeta } from '../common/request-meta.decorator';
+import { parseJsonColumnLenient } from '../common/json-column';
 
 @Injectable()
 export class FormService {
@@ -79,7 +80,7 @@ export class FormService {
         id: s.id,
         status: s.status,
         assignee: s.assignee,
-        data: this.safeParse(s.data),
+        data: parseJsonColumnLenient<unknown>(s.data, []),
         archivedAt: s.archivedAt,
         createdAt: s.createdAt,
         updatedAt: s.updatedAt,
@@ -129,7 +130,7 @@ export class FormService {
   async reply(submissionId: string, subject: string, body: string, admin: { id: string; name?: string }) {
     const sub = await this.prisma.formSubmission.findUnique({ where: { id: submissionId } });
     if (!sub) throw new NotFoundException('Submission not found');
-    const to = this.submitterEmail(this.safeParse(sub.data));
+    const to = this.submitterEmail(parseJsonColumnLenient<unknown>(sub.data, []));
     if (!to) throw new BadRequestException('This submission has no email address to reply to.');
 
     let emailError: string | null = null;
@@ -157,19 +158,11 @@ export class FormService {
   }
 
   private serialize(form: { fields: string } & Record<string, unknown>) {
-    return { ...form, fields: this.safeParse(form.fields) };
+    return { ...form, fields: parseJsonColumnLenient<unknown>(form.fields, []) };
   }
 
   private parseFields(raw: string): Array<{ name: string; label?: string; type?: string; required?: boolean }> {
-    const parsed = this.safeParse(raw);
+    const parsed = parseJsonColumnLenient<unknown>(raw, []);
     return Array.isArray(parsed) ? parsed : [];
-  }
-
-  private safeParse(raw: string): unknown {
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return [];
-    }
   }
 }

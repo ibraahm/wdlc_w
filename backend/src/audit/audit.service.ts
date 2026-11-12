@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseJsonColumn } from '../common/json-column';
 
 export interface AuditEntry {
   action: string;
@@ -90,8 +91,8 @@ export class AuditService {
     ]);
     const items = raw.map((r) => ({
       ...r,
-      before: r.before ? JSON.parse(r.before) : null,
-      after: r.after ? JSON.parse(r.after) : null,
+      before: parseJsonColumn<unknown>(r.before, null),
+      after: parseJsonColumn<unknown>(r.after, null),
     }));
     return { items, total };
   }

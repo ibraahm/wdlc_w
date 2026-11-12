@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { csvList } from '../common/text.util';
+import { parseJsonColumnLenient } from '../common/json-column';
 
 export interface Question {
   q: string;
@@ -8,12 +9,8 @@ export interface Question {
 }
 
 export const parseQuestions = (json: string): Question[] => {
-  try {
-    const parsed = JSON.parse(json || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = parseJsonColumnLenient<unknown>(json, []);
+  return Array.isArray(parsed) ? parsed : [];
 };
 
 /**

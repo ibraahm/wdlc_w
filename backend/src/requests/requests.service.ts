@@ -5,6 +5,7 @@ import { RegionalService } from '../regional/regional.service';
 import { safeHttpUrl } from '../common/sanitize';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { CreateRequestDto, REQUEST_STATUSES, UpdateRequestDto } from './dto/requests.dto';
+import { parseJsonColumn } from '../common/json-column';
 
 type Attachment = { name: string; url: string; kind?: string };
 
@@ -60,13 +61,13 @@ export class RequestsService {
 
   async listForAgent(agentId: string) {
     const rows = await this.prisma.agentRequest.findMany({ where: { agentId }, orderBy: { updatedAt: 'desc' } });
-    return rows.map((r) => ({ ...r, attachments: JSON.parse(r.attachments || '[]') }));
+    return rows.map((r) => ({ ...r, attachments: parseJsonColumn<unknown[]>(r.attachments, []) }));
   }
 
   async getForAgent(agentId: string, id: string) {
     const r = await this.prisma.agentRequest.findUnique({ where: { id }, include: { messages: { orderBy: { createdAt: 'asc' } } } });
     if (!r || r.agentId !== agentId) throw new NotFoundException('Request not found');
-    return { ...r, attachments: JSON.parse(r.attachments || '[]') };
+    return { ...r, attachments: parseJsonColumn<unknown[]>(r.attachments, []) };
   }
 
   async agentMessage(agentId: string, id: string, body: string) {
@@ -91,7 +92,7 @@ export class RequestsService {
     const byId = new Map(agents.map((a) => [a.id, a]));
     return rows.map((r) => ({
       ...r,
-      attachments: JSON.parse(r.attachments || '[]'),
+      attachments: parseJsonColumn<unknown[]>(r.attachments, []),
       agent: byId.get(r.agentId) ?? null,
     }));
   }
