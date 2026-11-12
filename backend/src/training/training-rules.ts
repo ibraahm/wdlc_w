@@ -1,6 +1,21 @@
 import { BadRequestException } from '@nestjs/common';
 import { csvList } from '../common/text.util';
 import { parseJsonColumnLenient } from '../common/json-column';
+import { enumOf } from '../common/enum-of';
+
+export const AUDIENCES = ['ALL', 'STATE', 'AGENT'] as const;
+export const AUDIENCE = enumOf(AUDIENCES);
+
+export const ASSIGN_REASONS = ['NEW_HIRE', 'ANNUAL', 'HAZARD', 'ROLE', 'REMEDIATION', 'OTHER'] as const;
+
+export const EXCEPTION_TYPES = ['WAIVER', 'EXTENSION', 'EQUIVALENCY'] as const;
+export const EXCEPTION_TYPE = enumOf(EXCEPTION_TYPES);
+/** WAIVER and EQUIVALENCY take the learner out of the requirement; EXTENSION only moves the deadline to `expiresAt`. */
+export const excuses = (exception: { type: string }): boolean =>
+  exception.type === EXCEPTION_TYPE.WAIVER || exception.type === EXCEPTION_TYPE.EQUIVALENCY;
+
+export const EXCEPTION_DECISIONS = ['APPROVED', 'REJECTED'] as const;
+export const EXCEPTION_STATUS = enumOf(['PENDING', ...EXCEPTION_DECISIONS]);
 
 export interface Question {
   q: string;
@@ -25,9 +40,9 @@ export function matchesAudience(
   branchCode: string | null,
   states: string[],
 ): boolean {
-  if (item.audience === 'ALL') return true;
-  if (item.audience === 'STATE') return csvList(item.targetStates).some((s) => states.includes(s));
-  if (item.audience === 'AGENT') return !!branchCode && csvList(item.targetBranches).includes(branchTarget(branchCode));
+  if (item.audience === AUDIENCE.ALL) return true;
+  if (item.audience === AUDIENCE.STATE) return csvList(item.targetStates).some((s) => states.includes(s));
+  if (item.audience === AUDIENCE.AGENT) return !!branchCode && csvList(item.targetBranches).includes(branchTarget(branchCode));
   return false;
 }
 
@@ -39,9 +54,8 @@ export function targeting(agentId: string, branchCode: string | null) {
 /** Translations of one course share a group; a course without one is its own group. */
 export const translationGroupKey = (c: { translationGroup: string | null; id: string }): string => c.translationGroup || c.id;
 
-// WAIVER/EQUIVALENCY excuse the learner; EXTENSION moves the deadline to expiresAt.
 export function isExceptionActive(e: { status: string; expiresAt: Date | null }, now: Date): boolean {
-  return e.status === 'APPROVED' && (!e.expiresAt || e.expiresAt > now);
+  return e.status === EXCEPTION_STATUS.APPROVED && (!e.expiresAt || e.expiresAt > now);
 }
 
 /** `undefined` = not supplied, `null` = cleared. */

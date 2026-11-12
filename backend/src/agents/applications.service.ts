@@ -13,6 +13,7 @@ import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { slug } from '../common/text.util';
 import { BrandAssets } from '../common/brand-assets.service';
 import { applicantContactName, applicantDisplayName } from './applicant.util';
+import { DD_STAGE } from './dd-catalog';
 
 @Injectable()
 export class ApplicationsService {
@@ -417,7 +418,7 @@ export class ApplicationsService {
     // would show an active branch under a rejected application. The DD file
     // must be resolved first (moved back to review, or terminated - a
     // TERMINATED file no longer blocks, since nothing is live under it).
-    const ddAdvanced = existing.ddFile && ['DD_IN_PROGRESS', 'ACTIVE', 'SUSPENDED'].includes(existing.ddFile.stage);
+    const ddAdvanced = existing.ddFile && ([DD_STAGE.DD_IN_PROGRESS, DD_STAGE.ACTIVE, DD_STAGE.SUSPENDED] as string[]).includes(existing.ddFile.stage);
     if (ddAdvanced && status !== 'APPROVED') {
       throw new BadRequestException(
         `This application's due-diligence file is already ${existing.ddFile!.stage.replace(/_/g, ' ').toLowerCase()}. ` +

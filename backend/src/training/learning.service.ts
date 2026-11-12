@@ -5,7 +5,8 @@ import { AuditService } from '../audit/audit.service';
 import { CertificateService } from './certificate.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { csvList } from '../common/text.util';
-import { isExceptionActive, matchesAudience, parseQuestions, targeting, translationGroupKey } from './training-rules';
+import { EXCEPTION_STATUS, EXCEPTION_TYPE, excuses, isExceptionActive, matchesAudience, parseQuestions, targeting, translationGroupKey } from './training-rules';
+import { PUBLISH_STATUS } from '../common/publish-status';
 
 type CourseWithCurriculum = {
   id: string; slug: string; title: string; category: string; description: string | null;
@@ -82,7 +83,7 @@ export class LearningService {
     branchCode: string | null,
     states: string[],
   ): Promise<C> {
-    if (!course || course.status !== 'PUBLISHED' || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
+    if (!course || course.status !== PUBLISH_STATUS.PUBLISHED || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
       throw new NotFoundException('Course not found or not assigned to you');
     }
     return course;
@@ -101,7 +102,7 @@ export class LearningService {
   async listCoursesForAgent(agentId: string) {
     const { branchCode, states, language } = await this.resolveAudience(agentId);
     const courses = (await this.prisma.course.findMany({
-      where: { status: 'PUBLISHED' },
+      where: { status: PUBLISH_STATUS.PUBLISHED },
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
       include: { sections: { orderBy: { order: 'asc' }, include: { lessons: { orderBy: { order: 'asc' } } } } },
     })) as unknown as CourseWithCurriculum[];
@@ -147,9 +148,9 @@ export class LearningService {
       const assignment = group.map((c) => assignmentByCourse.get(c.id)).find(Boolean) ?? null;
       // Approved exception (if any): waiver/equivalency excuses; extension moves the deadline.
       const exception = group.map((c) => exceptionByCourse.get(c.id)).find(Boolean) ?? null;
-      const excused = !!exception && (exception.type === 'WAIVER' || exception.type === 'EQUIVALENCY');
+      const excused = !!exception && excuses(exception);
       const baseDue = assignment?.dueAt ?? variant.dueAt;
-      const dueAt = exception?.type === 'EXTENSION' ? exception.expiresAt ?? baseDue : baseDue;
+      const dueAt = exception?.type === EXCEPTION_TYPE.EXTENSION ? exception.expiresAt ?? baseDue : baseDue;
       const overdue = !passed && !excused && !!dueAt && dueAt < now;
       return {
         slug: variant.slug,
@@ -235,7 +236,7 @@ export class LearningService {
   private async activeExceptionsForAgent(agentId: string, branchCode: string | null) {
     const now = new Date();
     const rows = await this.prisma.trainingException.findMany({
-      where: { status: 'APPROVED', ...targeting(agentId, branchCode) },
+      where: { status: EXCEPTION_STATUS.APPROVED, ...targeting(agentId, branchCode) },
     });
     const byCourse = new Map<string, (typeof rows)[number]>();
     for (const e of rows) {
@@ -292,7 +293,7 @@ export class LearningService {
     let siblings: { slug: string; language: string }[] = [];
     if (course.translationGroup) {
       const group = await this.prisma.course.findMany({
-        where: { translationGroup: course.translationGroup, status: 'PUBLISHED' },
+        where: { translationGroup: course.translationGroup, status: PUBLISH_STATUS.PUBLISHED },
         select: { slug: true, language: true },
       });
       siblings = group;
@@ -367,7 +368,7 @@ export class LearningService {
     if (!lesson) throw new NotFoundException('Lesson not found');
     const course = lesson.section.course;
     const { branchCode, states } = await this.resolveAudience(agentId);
-    if (course.status !== 'PUBLISHED' || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
+    if (course.status !== PUBLISH_STATUS.PUBLISHED || !(await this.agentCanAccess(agentId, course, branchCode, states))) {
       throw new NotFoundException('Lesson not available to you');
     }
     return { lesson, course };
@@ -493,7 +494,7 @@ export class LearningService {
   async listResourcesForAgent(agentId: string) {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const resources = await this.prisma.resource.findMany({
-      where: { status: 'PUBLISHED' },
+      where: { status: PUBLISH_STATUS.PUBLISHED },
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
     });
     const assigned = resources.filter((r) => matchesAudience(r, branchCode, states));
@@ -512,7 +513,7 @@ export class LearningService {
   async getResourceForAgent(agentId: string, resourceId: string) {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const resource = await this.prisma.resource.findUnique({ where: { id: resourceId } });
-    if (!resource || resource.status !== 'PUBLISHED' || !matchesAudience(resource, branchCode, states)) {
+    if (!resource || resource.status !== PUBLISH_STATUS.PUBLISHED || !matchesAudience(resource, branchCode, states)) {
       throw new NotFoundException('Resource not found or not assigned to you');
     }
     const ack = await this.prisma.resourceAck.findUnique({
@@ -528,7 +529,7 @@ export class LearningService {
   async acknowledgeResource(agentId: string, resourceId: string, meta: RequestMeta) {
     const { branchCode, states } = await this.resolveAudience(agentId);
     const resource = await this.prisma.resource.findUnique({ where: { id: resourceId } });
-    if (!resource || resource.status !== 'PUBLISHED' || !matchesAudience(resource, branchCode, states)) {
+    if (!resource || resource.status !== PUBLISH_STATUS.PUBLISHED || !matchesAudience(resource, branchCode, states)) {
       throw new NotFoundException('Resource not found or not assigned to you');
     }
     const ack = await this.prisma.resourceAck.upsert({

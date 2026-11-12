@@ -3,6 +3,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { summarizeDocStatuses } from '../agents/dd-status.util';
+import { PUBLISH_STATUS } from '../common/publish-status';
+import { DDDocStatus, DDStage } from '../agents/dd-catalog';
+import { AgentRole } from '../agent-accounts/agent-account';
 
 // Aggregated metrics for the admin CRM cockpit. One round-trip instead of the
 // frontend stitching together a dozen list endpoints. All queries are scoped to
@@ -42,16 +45,16 @@ export class DashboardService {
       this.prisma.tellerApplication.count({ where: { status: { in: ['NEW', 'UNDER_REVIEW'] }, ...branchWhere } }),
       // Form submissions belong to no region, so a regional officer is shown none.
       scope.restricted ? Promise.resolve(0) : this.prisma.formSubmission.count({ where: { status: { in: ['NEW', 'IN_PROGRESS'] } } }),
-      this.prisma.course.count({ where: { status: 'PUBLISHED' } }),
-      this.prisma.course.count({ where: { status: 'PUBLISHED', dueAt: { lt: now } } }),
+      this.prisma.course.count({ where: { status: PUBLISH_STATUS.PUBLISHED } }),
+      this.prisma.course.count({ where: { status: PUBLISH_STATUS.PUBLISHED, dueAt: { lt: now } } }),
       this.prisma.courseCompletion.count({ where: branchWhere }),
       this.prisma.courseCompletion.count({ where: { ...branchWhere, passed: true } }),
     ]);
 
     const appStatus = (s: string) => appsByStatus.find((r) => r.status === s)?._count._all ?? 0;
-    const stage = (s: string) => ddByStage.find((r) => r.stage === s)?._count._all ?? 0;
-    const docStatus = (s: string) => docsByStatus.find((r) => r.status === s)?._count._all ?? 0;
-    const roleCount = (r: string) => agentUsers.find((u) => u.role === r)?._count._all ?? 0;
+    const stage = (s: DDStage) => ddByStage.find((r) => r.stage === s)?._count._all ?? 0;
+    const docStatus = (s: DDDocStatus) => docsByStatus.find((r) => r.status === s)?._count._all ?? 0;
+    const roleCount = (r: AgentRole) => agentUsers.find((u) => u.role === r)?._count._all ?? 0;
 
     const applicationsTotal = appsByStatus.reduce((n, r) => n + r._count._all, 0);
 

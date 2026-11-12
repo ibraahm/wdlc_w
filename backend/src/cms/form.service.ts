@@ -8,6 +8,7 @@ import { AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { parseJsonColumnLenient } from '../common/json-column';
+import { PUBLISH_STATUS } from '../common/publish-status';
 
 @Injectable()
 export class FormService {
@@ -16,7 +17,7 @@ export class FormService {
   // Returns a published form by slug with its parsed field definitions.
   async getPublic(slug: string) {
     const form = await this.prisma.form.findUnique({ where: { slug } });
-    if (!form || form.status !== 'PUBLISHED') {
+    if (!form || form.status !== PUBLISH_STATUS.PUBLISHED) {
       throw new NotFoundException(`Form "${slug}" not found`);
     }
     return this.serialize(form);
@@ -28,7 +29,7 @@ export class FormService {
     meta: RequestMeta,
   ) {
     const form = await this.prisma.form.findUnique({ where: { slug } });
-    if (!form || form.status !== 'PUBLISHED') {
+    if (!form || form.status !== PUBLISH_STATUS.PUBLISHED) {
       throw new NotFoundException(`Form "${slug}" not found`);
     }
     // Validate required fields server-side.

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateAssignmentDto, CreateExceptionDto, DecideExceptionDto, UpdateAssignmentDto } from './dto/training.dto';
-import { branchTarget, parseDueAt } from './training-rules';
+import { EXCEPTION_STATUS, EXCEPTION_TYPE, branchTarget, parseDueAt } from './training-rules';
 
 /** Who must take which course beyond its audience (assignments), and who is excused or extended (exceptions). */
 @Injectable()
@@ -128,7 +128,7 @@ export class AssignmentsService {
     const type = dto.type;
     if (!dto.reason?.trim()) throw new BadRequestException('A reason is required');
     const expiresAt = parseDueAt(dto.expiresAt) ?? null;
-    if (type === 'EXTENSION' && !expiresAt) throw new BadRequestException('An extension requires a new deadline');
+    if (type === EXCEPTION_TYPE.EXTENSION && !expiresAt) throw new BadRequestException('An extension requires a new deadline');
     const course = await this.prisma.course.findUnique({ where: { id: dto.courseId }, select: { id: true } });
     if (!course) throw new NotFoundException('Course not found');
     if (dto.agentId) {
@@ -144,7 +144,7 @@ export class AssignmentsService {
         reason: dto.reason.trim(),
         note: dto.note?.trim() || null,
         expiresAt,
-        status: 'PENDING',
+        status: EXCEPTION_STATUS.PENDING,
         requestedBy: userId,
       },
     });

@@ -5,6 +5,7 @@ import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { SubmitTellerDto, UpdateTellerDto } from './dto/teller.dto';
 import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
+import { DD_STAGE } from './dd-catalog';
 
 /**
  * Teller (branch employee) applications. A teller applies against an existing
@@ -20,7 +21,7 @@ export class TellersService {
     // Only staff of a live branch can apply. Business owners often land here by
     // mistake, so point them to the agent application instead.
     const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode: data.branchCode.trim().toLowerCase() } });
-    if (!branch || branch.stage !== 'ACTIVE') {
+    if (!branch || branch.stage !== DD_STAGE.ACTIVE) {
       throw new BadRequestException(
         "That branch code doesn't match an active World Direct Link location. This form is only for employees of an existing location - if you want to offer World Direct Link at your business, apply to become an agent instead.",
       );
@@ -46,7 +47,7 @@ export class TellersService {
       // Tellers may only be approved into a real, active branch.
       const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode } });
       if (!branch) throw new BadRequestException(`No agent branch with code ${branchCode}`);
-      if (branch.stage !== 'ACTIVE') throw new BadRequestException(`Branch ${branchCode} is not ACTIVE (${branch.stage})`);
+      if (branch.stage !== DD_STAGE.ACTIVE) throw new BadRequestException(`Branch ${branchCode} is not ACTIVE (${branch.stage})`);
       const { user, created } = await this.accounts.provision({
         email: app.email,
         firstName: app.firstName,

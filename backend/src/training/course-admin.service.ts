@@ -5,7 +5,8 @@ import { sanitizeRichHtml, safeHttpUrl } from '../common/sanitize';
 import { slug } from '../common/text.util';
 import { normalizeVideoUrl } from './video.util';
 import { UpsertCourseDto, UpsertLessonDto, UpsertResourceDto, UpsertSectionDto } from './dto/training.dto';
-import { parseDueAt, parseQuestions } from './training-rules';
+import { AUDIENCE, parseDueAt, parseQuestions } from './training-rules';
+import { PUBLISH_STATUS } from '../common/publish-status';
 
 const courseSlug = (text: string) => slug(text).slice(0, 80);
 
@@ -76,10 +77,10 @@ export class CourseAdminService {
         contentHtml: sanitizeRichHtml(dto.contentHtml ?? ''),
         questions: typeof dto.questions === 'string' ? dto.questions : JSON.stringify(dto.questions ?? []),
         passingScore: dto.passingScore ?? 80,
-        audience: dto.audience || 'ALL',
+        audience: dto.audience || AUDIENCE.ALL,
         targetStates: dto.targetStates ?? null,
         targetBranches: dto.targetBranches ?? null,
-        status: dto.status || 'DRAFT',
+        status: dto.status || PUBLISH_STATUS.DRAFT,
         order: dto.order ?? 0,
         language: dto.language || 'en',
         translationGroup: dto.translationGroup || null,
@@ -227,8 +228,8 @@ export class CourseAdminService {
       data: {
         title: dto.title, category: dto.category || 'General', description: dto.description ?? null,
         url, allowDownload: dto.allowDownload ?? false,
-        audience: dto.audience || 'ALL', targetStates: dto.targetStates ?? null,
-        targetBranches: dto.targetBranches ?? null, status: dto.status || 'DRAFT', order: dto.order ?? 0,
+        audience: dto.audience || AUDIENCE.ALL, targetStates: dto.targetStates ?? null,
+        targetBranches: dto.targetBranches ?? null, status: dto.status || PUBLISH_STATUS.DRAFT, order: dto.order ?? 0,
       },
     });
     this.audit.log({ action: 'training.resource.create', adminId, entity: 'Resource', entityId: resource.id, after: { title: resource.title } });

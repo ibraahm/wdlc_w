@@ -1,5 +1,5 @@
 import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
-import { DD_STAGES, RISK_RATINGS } from '../dd-catalog';
+import { DD_STAGES, DDStage, RISK_RATINGS } from '../dd-catalog';
 import { IsBranchCode } from '../branch-code';
 
 export class CreateDDFileDto {
@@ -49,12 +49,12 @@ export class UpdateDocumentDto {
 }
 
 export class SetStageDto {
-  @IsIn(DD_STAGES as unknown as string[])
-  stage: string;
+  @IsIn(DD_STAGES)
+  stage: DDStage;
 }
 
 export class SetRiskDto {
-  @IsIn(RISK_RATINGS as unknown as string[])
+  @IsIn(RISK_RATINGS)
   riskRating: string;
 }
 

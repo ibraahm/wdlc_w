@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { sanitizeRichHtml, safeHttpUrl } from '../common/sanitize';
 import { CreateNewsPostDto, UpdateNewsPostDto } from './dto/news.dto';
 import { Prisma } from '@prisma/client';
+import { PUBLISH_STATUS } from '../common/publish-status';
 
 @Injectable()
 export class NewsService {
@@ -11,14 +12,14 @@ export class NewsService {
 
   listPublished(category?: string) {
     return this.prisma.newsPost.findMany({
-      where: { status: 'PUBLISHED', ...(category ? { category } : {}) },
+      where: { status: PUBLISH_STATUS.PUBLISHED, ...(category ? { category } : {}) },
       orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       select: { id: true, title: true, slug: true, category: true, summary: true, author: true, imageUrl: true, publishedAt: true, createdAt: true },
     });
   }
 
   async getPublished(slug: string) {
-    const post = await this.prisma.newsPost.findFirst({ where: { slug, status: 'PUBLISHED' } });
+    const post = await this.prisma.newsPost.findFirst({ where: { slug, status: PUBLISH_STATUS.PUBLISHED } });
     if (!post) throw new NotFoundException(`Post not found`);
     // Defense in depth: sanitize on the way out too, so any row written before
     // sanitize-on-write shipped (or via a direct DB write) is still cleaned
@@ -45,7 +46,7 @@ export class NewsService {
         body: sanitizeRichHtml(dto.body ?? ''),
         author: dto.author ?? null,
         imageUrl: dto.imageUrl ? safeHttpUrl(dto.imageUrl) : null,
-        status: dto.status ?? 'DRAFT',
+        status: dto.status ?? PUBLISH_STATUS.DRAFT,
         publishedAt: dto.publishedAt ? new Date(dto.publishedAt) : null,
       },
     });

@@ -10,7 +10,7 @@ import { generateToken, hashToken } from '../common/crypto.util';
 import { CLEAR_LOCKOUT } from '../common/lockout.util';
 import { branchHandoverPassword } from '../common/password.rules';
 import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
-import { AgentRole, AgentStatus, VERIFIED_AND_ACTIVE } from './agent-account';
+import { AGENT_STATUS, AgentRole, VERIFIED_AND_ACTIVE } from './agent-account';
 
 export interface ProvisionRequest {
   email: string;
@@ -43,7 +43,7 @@ export class AgentAccountsService {
   async provision(request: ProvisionRequest): Promise<{ user: AgentUser; created: boolean }> {
     const { existingAccountTakesRole, ...person } = request;
     const { email, branchCode, role } = person;
-    const status: AgentStatus = 'ACTIVE';
+    const status = AGENT_STATUS.ACTIVE;
 
     const existing = await this.prisma.agentUser.findUnique({ where: { email } });
     if (existing) {

@@ -5,7 +5,8 @@ import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { csvList } from '../common/text.util';
 import { buildEvidencePacketPdf } from './evidence';
-import { branchTarget, matchesAudience, translationGroupKey } from './training-rules';
+import { EXCEPTION_STATUS, EXCEPTION_TYPE, branchTarget, excuses, matchesAudience, translationGroupKey } from './training-rules';
+import { PUBLISH_STATUS } from '../common/publish-status';
 
 export interface EvidenceFilter {
   courseId?: string;
@@ -44,7 +45,7 @@ export class TrainingReportsService {
 
   async adminReportSummary(admin: ActingAdmin) {
     const courses = await this.prisma.course.findMany({
-      where: { status: 'PUBLISHED' },
+      where: { status: PUBLISH_STATUS.PUBLISHED },
       select: { id: true, title: true, slug: true, category: true, dueAt: true },
       orderBy: { order: 'asc' },
     });
@@ -88,7 +89,7 @@ export class TrainingReportsService {
     const branchWhere = await (await this.regional.scopeFor(admin)).branchWhere();
 
     const courses = await this.prisma.course.findMany({
-      where: { status: 'PUBLISHED' },
+      where: { status: PUBLISH_STATUS.PUBLISHED },
       select: {
         id: true, title: true, category: true, order: true, translationGroup: true,
         audience: true, targetStates: true, targetBranches: true, requireAck: true, dueAt: true,
@@ -110,7 +111,7 @@ export class TrainingReportsService {
       where: { active: true }, select: { courseId: true, agentId: true, branchCode: true, dueAt: true },
     });
     const exceptions = await this.prisma.trainingException.findMany({
-      where: { status: 'APPROVED' }, select: { courseId: true, agentId: true, branchCode: true, type: true, expiresAt: true },
+      where: { status: EXCEPTION_STATUS.APPROVED }, select: { courseId: true, agentId: true, branchCode: true, type: true, expiresAt: true },
     });
     const completions = await this.prisma.courseCompletion.findMany({
       where: { passed: true }, select: { courseId: true, agentId: true },
@@ -179,11 +180,11 @@ export class TrainingReportsService {
         if (!audienceMatch && !assign) continue;
         // Approved exception: waiver/equivalency excuses (out of the denominator); extension moves the deadline.
         const exc = groupExceptions.find((e) => e.agentId === agent.id || (!!e.branchCode && e.branchCode === agentBranch));
-        if (exc && (exc.type === 'WAIVER' || exc.type === 'EQUIVALENCY')) { excused++; continue; }
+        if (exc && excuses(exc)) { excused++; continue; }
         required++;
         if (requireAck && ackAgents.has(agent.id)) acknowledged++;
         if (passedAgents.has(agent.id)) { completed++; continue; }
-        const due = exc?.type === 'EXTENSION' ? exc.expiresAt ?? assign?.dueAt ?? due0 : assign?.dueAt ?? due0;
+        const due = exc?.type === EXCEPTION_TYPE.EXTENSION ? exc.expiresAt ?? assign?.dueAt ?? due0 : assign?.dueAt ?? due0;
         if (due && due < now) overdue++;
       }
       totRequired += required; totCompleted += completed; totOverdue += overdue; totExcused += excused;

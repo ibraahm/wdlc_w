@@ -4,7 +4,7 @@ import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
 import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 import { RegionalService } from '../regional/regional.service';
-import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages, docPolicy } from './dd-catalog';
+import { DD_CATALOG, DD_STAGE, STAGE_TRANSITIONS, allowedNextStages, docPolicy } from './dd-catalog';
 import { assertPlausibleDate, computeDocStatus, currentDocStatus, effectiveDueDate, summarizeDocStatuses } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
@@ -160,7 +160,7 @@ export class DDService {
         // Step 2 (DD) is only reachable once step 1 (the application) is in hand.
         // Files opened from an application begin collecting documents; files
         // created manually start at the application step and must progress.
-        stage: dto.applicationId ? 'DD_IN_PROGRESS' : 'APPLICATION',
+        stage: dto.applicationId ? DD_STAGE.DD_IN_PROGRESS : DD_STAGE.APPLICATION,
         documents: {
           create: DD_CATALOG.map((item) => {
             const applicable = !(item.businessOnly && entityType === 'INDIVIDUAL');
@@ -244,7 +244,7 @@ export class DDService {
    */
   async listActiveBranches() {
     const files = await this.prisma.agentDDFile.findMany({
-      where: { stage: { in: ['ACTIVE', 'SUSPENDED'] }, branchCode: { not: null }, archivedAt: null },
+      where: { stage: { in: [DD_STAGE.ACTIVE, DD_STAGE.SUSPENDED] }, branchCode: { not: null }, archivedAt: null },
       orderBy: [{ stage: 'asc' }, { nextReviewDueAt: 'asc' }],
       include: { documents: { select: { status: true } }, application: { select: APPLICATION_LIST_SELECT } },
     });
@@ -481,7 +481,7 @@ export class DDService {
       this.prisma.agentDocument.count({ where: { status: 'EXPIRED' } }),
       this.prisma.agentDocument.count({ where: { status: 'MISSING' } }),
       this.prisma.agentDDFile.count({
-        where: { nextReviewDueAt: { lte: new Date() }, stage: { in: ['ACTIVE', 'DD_IN_PROGRESS'] } },
+        where: { nextReviewDueAt: { lte: new Date() }, stage: { in: [DD_STAGE.ACTIVE, DD_STAGE.DD_IN_PROGRESS] } },
       }),
     ]);
     return { expiring, expired, missing, reviewsDue };
@@ -611,7 +611,7 @@ export class DDService {
   // moves, suspension, and termination remain available.
   private assertStageTransition(from: string, to: string) {
     if (from === to) return;
-    if (from === 'TERMINATED') {
+    if (from === DD_STAGE.TERMINATED) {
       throw new BadRequestException('A terminated file cannot be reopened - create a new file');
     }
     if (!STAGE_TRANSITIONS[from as keyof typeof STAGE_TRANSITIONS]?.includes(to as never)) {

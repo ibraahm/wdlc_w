@@ -10,9 +10,9 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { PUBLISH_STATUSES } from '../../common/publish-status';
+import { ASSIGN_REASONS, AUDIENCES, EXCEPTION_DECISIONS, EXCEPTION_TYPES } from '../training-rules';
 
-const AUDIENCE = ['ALL', 'STATE', 'AGENT'];
-const STATUS = ['DRAFT', 'PUBLISHED'];
 
 export class SubmitQuizDto {
   @IsArray()
@@ -33,10 +33,10 @@ export class UpsertCourseDto {
   @IsOptional() @IsString() @MaxLength(100_000) contentHtml?: string;
   @IsOptional() questions?: unknown;
   @IsOptional() @IsInt() @Min(1) @Max(100) passingScore?: number;
-  @IsOptional() @IsIn(AUDIENCE) audience?: string;
+  @IsOptional() @IsIn(AUDIENCES) audience?: string;
   @IsOptional() @IsString() @MaxLength(400) targetStates?: string;
   @IsOptional() @IsString() @MaxLength(2000) targetBranches?: string;
-  @IsOptional() @IsIn(STATUS) status?: string;
+  @IsOptional() @IsIn(PUBLISH_STATUSES) status?: string;
   @IsOptional() @IsInt() order?: number;
   @IsOptional() @IsString() @MaxLength(8) language?: string;
   @IsOptional() @IsString() @MaxLength(80) translationGroup?: string;
@@ -45,8 +45,6 @@ export class UpsertCourseDto {
   @IsOptional() @IsBoolean() requireAck?: boolean;
   @IsOptional() @IsString() @MaxLength(1000) policyStatement?: string;
 }
-
-const ASSIGN_REASONS = ['NEW_HIRE', 'ANNUAL', 'HAZARD', 'ROLE', 'REMEDIATION', 'OTHER'];
 
 export class CreateAssignmentDto {
   @IsString() courseId: string;
@@ -64,8 +62,6 @@ export class UpdateAssignmentDto {
   @IsOptional() @IsBoolean() active?: boolean;
 }
 
-const EXCEPTION_TYPES = ['WAIVER', 'EXTENSION', 'EQUIVALENCY'];
-
 export class CreateExceptionDto {
   @IsString() courseId: string;
   @IsOptional() @IsString() agentId?: string;
@@ -77,7 +73,7 @@ export class CreateExceptionDto {
 }
 
 export class DecideExceptionDto {
-  @IsIn(['APPROVED', 'REJECTED']) status: string;
+  @IsIn(EXCEPTION_DECISIONS) status: string;
   @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 
@@ -100,9 +96,9 @@ export class UpsertResourceDto {
   @IsOptional() @IsString() @MaxLength(500) description?: string;
   @IsOptional() @IsString() @MaxLength(1000) url?: string;
   @IsOptional() @IsBoolean() allowDownload?: boolean;
-  @IsOptional() @IsIn(AUDIENCE) audience?: string;
+  @IsOptional() @IsIn(AUDIENCES) audience?: string;
   @IsOptional() @IsString() @MaxLength(400) targetStates?: string;
   @IsOptional() @IsString() @MaxLength(2000) targetBranches?: string;
-  @IsOptional() @IsIn(STATUS) status?: string;
+  @IsOptional() @IsIn(PUBLISH_STATUSES) status?: string;
   @IsOptional() @IsInt() order?: number;
 }

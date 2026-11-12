@@ -1,3 +1,5 @@
+import { enumOf } from '../common/enum-of';
+
 /**
  * Agent Due Diligence document catalog - the canonical 19-item checklist,
  * transcribed from the company's "Agent Due Diligence File Checklist"
@@ -121,6 +123,7 @@ export const DD_STAGES = [
   'REJECTED', // application/onboarding declined
 ] as const;
 export type DDStage = (typeof DD_STAGES)[number];
+export const DD_STAGE = enumOf(DD_STAGES);
 
 // Valid stage transitions. Drives both server validation and the guided
 // next-step actions in the UI. ACTIVE additionally requires activation blockers

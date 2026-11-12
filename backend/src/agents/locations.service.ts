@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GeocodeService } from './geocode.service';
 import { Readable } from 'stream';
 import ExcelJS from 'exceljs';
+import { AGENT_STATUS } from '../agent-accounts/agent-account';
 
 interface ImportRow {
   businessName: string;
@@ -50,7 +51,7 @@ export class LocationsService {
       }),
       this.prisma.agentUser.findMany({
         where: {
-          status: 'ACTIVE',
+          status: AGENT_STATUS.ACTIVE,
           showOnMap: true,
           latitude: { not: null },
           longitude: { not: null },
