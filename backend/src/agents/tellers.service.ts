@@ -1,11 +1,7 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
-import { addHours } from 'date-fns';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { MailService } from '../common/mail.service';
-import { generateToken, hashToken } from '../common/crypto.util';
-import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
+import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { SubmitTellerDto, UpdateTellerDto } from './dto/teller.dto';
 import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
@@ -18,9 +14,7 @@ import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
  */
 @Injectable()
 export class TellersService {
-  private readonly logger = new Logger(TellersService.name);
-
-  constructor(private prisma: PrismaService, private audit: AuditService, private mail: MailService) {}
+  constructor(private prisma: PrismaService, private audit: AuditService, private accounts: AgentAccountsService) {}
 
   async submit(data: Omit<SubmitTellerDto, keyof HumanVerifiedDto>, meta: RequestMeta) {
     // Only staff of a live branch can apply. Business owners often land here by
@@ -53,7 +47,18 @@ export class TellersService {
       const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode } });
       if (!branch) throw new BadRequestException(`No agent branch with code ${branchCode}`);
       if (branch.stage !== 'ACTIVE') throw new BadRequestException(`Branch ${branchCode} is not ACTIVE (${branch.stage})`);
-      await this.provisionTeller(app.email, app.firstName, app.lastName, app.phone, branchCode, adminId);
+      const { user, created } = await this.accounts.provision({
+        email: app.email,
+        firstName: app.firstName,
+        lastName: app.lastName,
+        phone: app.phone,
+        branchCode,
+        role: 'TELLER',
+        existingAccountTakesRole: true,
+      });
+      if (created) {
+        await this.audit.log({ action: 'teller.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode } });
+      }
     }
 
     const updated = await this.prisma.tellerApplication.update({
@@ -62,29 +67,5 @@ export class TellersService {
     });
     await this.audit.log({ action: 'teller.application.update', adminId, entity: 'TellerApplication', entityId: id, before: { status: app.status, branchCode: app.branchCode }, after: data });
     return updated;
-  }
-
-  private async provisionTeller(email: string, firstName: string, lastName: string, phone: string, branchCode: string, adminId: string) {
-    const existing = await this.prisma.agentUser.findUnique({ where: { email } });
-    if (existing) {
-      await this.prisma.agentUser.update({ where: { id: existing.id }, data: { branchCode, role: 'TELLER', status: 'ACTIVE', active: true } });
-      return;
-    }
-    const setupRaw = generateToken(32);
-    const user = await this.prisma.agentUser.create({
-      data: {
-        email, firstName, lastName, phone, branchCode,
-        role: 'TELLER', status: 'ACTIVE', active: true, emailVerified: true,
-        passwordHash: await bcrypt.hash(generateToken(32), BCRYPT_ROUNDS),
-        resetToken: hashToken(setupRaw),
-        resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS),
-      },
-    });
-    try {
-      await this.mail.sendPortalWelcome(email, setupRaw, firstName, branchCode);
-    } catch (err) {
-      this.logger.error(`teller welcome email failed for ${email}: ${(err as Error).message}`);
-    }
-    await this.audit.log({ action: 'teller.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode } });
   }
 }

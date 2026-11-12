@@ -1,12 +1,9 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
-import { addHours } from 'date-fns';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
-import { MailService } from '../common/mail.service';
+import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 import { RegionalService } from '../regional/regional.service';
-import { generateToken, hashToken } from '../common/crypto.util';
 import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages, docPolicy } from './dd-catalog';
 import { assertPlausibleDate, computeDocStatus, currentDocStatus, effectiveDueDate, summarizeDocStatuses } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
@@ -21,8 +18,6 @@ import {
   AddSignatureDocDto,
   UpdateSignatureDocDto,
 } from './dto/dd.dto';
-import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
-import { branchHandoverPassword } from '../common/password.rules';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { displayName, slug } from '../common/text.util';
 import { BrandAssets } from '../common/brand-assets.service';
@@ -105,7 +100,7 @@ export class DDService {
   constructor(
     private prisma: PrismaService,
     private audit: AuditService,
-    private mail: MailService,
+    private accounts: AgentAccountsService,
     private regional: RegionalService,
     private config: AppConfig,
     private brand: BrandAssets,
@@ -298,13 +293,8 @@ export class DDService {
     if (!user) throw new NotFoundException('Portal user not found');
     if (!user.branchCode) throw new BadRequestException('User is not assigned to a branch');
 
-    const setupRaw = generateToken(32);
-    await this.prisma.agentUser.update({
-      where: { id: userId },
-      data: { resetToken: hashToken(setupRaw), resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS), active: true },
-    });
     try {
-      await this.mail.sendPortalWelcome(user.email, setupRaw, user.firstName, user.branchCode);
+      await this.accounts.resendSetupLink(user, user.branchCode);
     } catch (err) {
       throw new BadRequestException(`Could not send email: ${(err as Error).message}`);
     }
@@ -316,10 +306,7 @@ export class DDService {
   async verifyPortalUser(userId: string, adminId: string) {
     const user = await this.prisma.agentUser.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('Portal user not found');
-    await this.prisma.agentUser.update({
-      where: { id: userId },
-      data: { emailVerified: true, active: true, emailVerifyToken: null, emailVerifyExpiry: null },
-    });
+    await this.accounts.verifyAndActivate(userId);
     await this.audit.log({ action: 'agent.portal.verify_activate', adminId, entity: 'AgentUser', entityId: userId, after: { email: user.email } });
     return { ok: true };
   }
@@ -335,22 +322,7 @@ export class DDService {
     if (!user) throw new NotFoundException('Portal user not found');
     if (!user.branchCode) throw new BadRequestException('User is not assigned to a branch');
 
-    const password = branchHandoverPassword(user.branchCode);
-    await this.prisma.agentUser.update({
-      where: { id: userId },
-      data: {
-        passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
-        mustChangePassword: true,
-        active: true,
-        emailVerified: true,
-        emailVerifyToken: null,
-        emailVerifyExpiry: null,
-        resetToken: null,
-        resetTokenExpiry: null,
-        failedAttempts: 0,
-        lockedUntil: null,
-      },
-    });
+    const password = await this.accounts.setHandoverPassword(userId, user.branchCode);
     await this.audit.log({
       action: 'agent.portal.password_generated', adminId, entity: 'AgentUser', entityId: userId,
       after: { email: user.email, role: user.role, branchCode: user.branchCode },
@@ -647,8 +619,6 @@ export class DDService {
     }
   }
 
-  private readonly logger = new Logger(DDService.name);
-
   /** Manually assign the agent's permanent 6-char branch code (unique system-wide). */
   async setBranchCode(id: string, branchCode: string, adminId: string) {
     const file = await this.prisma.agentDDFile.findUnique({ where: { id } });
@@ -661,9 +631,8 @@ export class DDService {
   }
 
   /**
-   * Activation side effect: issue a portal login for the principal. Creates the
-   * account from the linked application with an unusable password and emails a
-   * single-use 48h setup link. Idempotent - an existing account is re-linked.
+   * Activation side effect: issue a portal login for the principal named on
+   * the linked application.
    */
   private async provisionPortalAccount(file: { id: string; branchCode: string | null; applicationId: string | null }, adminId: string) {
     if (!file.applicationId || !file.branchCode) return;
@@ -673,41 +642,22 @@ export class DDService {
     });
     if (!app?.email) return;
 
-    const existing = await this.prisma.agentUser.findUnique({ where: { email: app.email } });
-    if (existing) {
-      await this.prisma.agentUser.update({
-        where: { id: existing.id },
-        data: { branchCode: file.branchCode, status: 'ACTIVE', active: true },
-      });
-      await this.audit.log({ action: 'agent.portal.relinked', adminId, entity: 'AgentUser', entityId: existing.id, after: { branchCode: file.branchCode } });
-      return;
-    }
-
-    const setupRaw = generateToken(32);
-    const user = await this.prisma.agentUser.create({
-      data: {
-        email: app.email,
-        firstName: app.firstName,
-        lastName: app.lastName,
-        phone: app.businessPhone,
-        branchCode: file.branchCode,
-        role: 'PRINCIPAL',
-        status: 'ACTIVE',
-        active: true,
-        emailVerified: true, // the setup link proves mailbox control
-        // No usable password until the agent sets one via the emailed link.
-        passwordHash: await bcrypt.hash(generateToken(32), BCRYPT_ROUNDS),
-        resetToken: hashToken(setupRaw),
-        resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS),
-      },
+    const { user, created } = await this.accounts.provision({
+      email: app.email,
+      firstName: app.firstName,
+      lastName: app.lastName,
+      phone: app.businessPhone,
+      branchCode: file.branchCode,
+      role: 'PRINCIPAL',
+      existingAccountTakesRole: false,
     });
-    try {
-      await this.mail.sendPortalWelcome(app.email, setupRaw, app.firstName, file.branchCode);
-    } catch (err) {
-      // Identify the record by id, not the applicant's email (keep PII out of logs).
-      this.logger.error(`portal welcome email failed for user ${user.id}: ${(err as Error).message}`);
-    }
-    await this.audit.log({ action: 'agent.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode: file.branchCode } });
+    await this.audit.log({
+      action: created ? 'agent.portal.provisioned' : 'agent.portal.relinked',
+      adminId,
+      entity: 'AgentUser',
+      entityId: user.id,
+      after: { branchCode: file.branchCode },
+    });
   }
 
   async setStage(id: string, dto: SetStageDto, adminId: string) {
@@ -736,7 +686,7 @@ export class DDService {
     if (dto.stage === 'ACTIVE') {
       await this.provisionPortalAccount(updated as { id: string; branchCode: string | null; applicationId: string | null }, adminId);
     } else if ((dto.stage === 'SUSPENDED' || dto.stage === 'TERMINATED') && updated.branchCode) {
-      await this.prisma.agentUser.updateMany({ where: { branchCode: updated.branchCode }, data: { active: false } });
+      await this.accounts.deactivateBranch(updated.branchCode);
     }
     await this.audit.log({
       action: 'agent.dd.stage.change',

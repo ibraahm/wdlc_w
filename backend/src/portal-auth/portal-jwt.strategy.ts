@@ -6,6 +6,7 @@ import { AppConfig } from '../config/app-config';
 import { AgentAuthUser } from '../auth/decorators/current-user.decorator';
 import { PORTAL_JWT_STRATEGY } from '../auth/guards/jwt-auth.guards';
 import { JWT_AUDIENCE_AGENT } from '../common/security.constants';
+import { mayUseSession } from '../agent-accounts/agent-account';
 import { assertNotLocked, assertPortal, bearerJwtOptions } from '../credential-auth/jwt-strategy.util';
 
 interface AgentJwtPayload {
@@ -23,7 +24,7 @@ export class PortalJwtStrategy extends PassportStrategy(Strategy, PORTAL_JWT_STR
   async validate(payload: AgentJwtPayload): Promise<AgentAuthUser> {
     assertPortal(payload, 'agent');
     const agent = await this.prisma.agentUser.findUnique({ where: { id: payload.sub } });
-    if (!agent || !agent.active || !agent.emailVerified) {
+    if (!agent || !mayUseSession(agent)) {
       throw new UnauthorizedException('Account not found, inactive, or email not verified');
     }
     assertNotLocked(agent);

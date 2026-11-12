@@ -11,6 +11,7 @@ import { isLocked, CLEAR_LOCKOUT } from '../common/lockout.util';
 import { AGENT_AT_EXPIRES, AGENT_RT_DAYS, JWT_AUDIENCE_AGENT } from '../common/security.constants';
 import { ACCOUNT_LOCKED_MESSAGE, CredentialAuthService } from '../credential-auth/credential-auth.service';
 import { RefreshTokenStore } from '../credential-auth/refresh-token.store';
+import { VERIFIED_AND_ACTIVE, maySignIn } from '../agent-accounts/agent-account';
 import { AgentChangePasswordDto } from './dto/portal-auth.dto';
 
 const safeAgent = (a: AgentUser) => ({
@@ -26,9 +27,7 @@ const safeAgent = (a: AgentUser) => ({
 
 @Injectable()
 export class PortalAuthService extends CredentialAuthService<AgentUser> {
-  // Completing the emailed setup/reset link proves mailbox control, so the
-  // account is verified and activated - the agent can sign in immediately.
-  protected readonly onResetAlsoSet = { emailVerified: true, active: true, emailVerifyToken: null, emailVerifyExpiry: null };
+  protected readonly onResetAlsoSet = VERIFIED_AND_ACTIVE;
 
   constructor(
     private prisma: PrismaService,
@@ -66,10 +65,7 @@ export class PortalAuthService extends CredentialAuthService<AgentUser> {
     if (agent.emailVerifyExpiry && agent.emailVerifyExpiry < new Date()) {
       throw new BadRequestException('Verification token expired - please request a new one');
     }
-    await this.prisma.agentUser.update({
-      where: { id: agent.id },
-      data: { emailVerified: true, active: true, emailVerifyToken: null, emailVerifyExpiry: null },
-    });
+    await this.prisma.agentUser.update({ where: { id: agent.id }, data: VERIFIED_AND_ACTIVE });
     this.record('email_verified', agent.id);
     return { ok: true, message: 'Email verified - you can now sign in.' };
   }
@@ -118,7 +114,7 @@ export class PortalAuthService extends CredentialAuthService<AgentUser> {
   }
 
   private async assertActive(agent: AgentUser, meta: RequestMeta) {
-    if (agent.active && agent.status !== 'SUSPENDED') return;
+    if (maySignIn(agent)) return;
     await this.logHistory(agent.id, meta, false, 'ACCOUNT_INACTIVE');
     throw new ForbiddenException('Account is not active - contact support');
   }

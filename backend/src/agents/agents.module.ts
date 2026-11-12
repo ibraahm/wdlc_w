@@ -14,9 +14,10 @@ import { DDAdminController } from './dd-admin.controller';
 import { TellersService } from './tellers.service';
 import { TellersPublicController, TellersAdminController } from './tellers.controller';
 import { RegionalModule } from '../regional/regional.module';
+import { AgentAccountsModule } from '../agent-accounts/agent-accounts.module';
 
 @Module({
-  imports: [RegionalModule],
+  imports: [RegionalModule, AgentAccountsModule],
   controllers: [
     AgentsPublicController,
     AgentsAdminController,
