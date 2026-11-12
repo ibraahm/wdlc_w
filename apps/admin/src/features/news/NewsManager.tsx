@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { NewsPost, NewsPostInput } from '@/features/news/types';
 import { createNewsPostAction, updateNewsPostAction, deleteNewsPostAction } from '@/features/news/actions';
 import { useConfirm } from '@/components/ui/Feedback';
@@ -163,39 +163,22 @@ function PostForm({
 }
 
 export default function NewsManager({ posts }: { posts: NewsPost[] }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error } = useAction();
   const confirmDialog = useConfirm();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [error, setError] = useState('');
 
   function handleCreate(data: NewsPostInput) {
-    setError('');
-    startTransition(async () => {
-      const res = await createNewsPostAction(data);
-      if (res.ok) { setCreating(false); router.refresh(); }
-      else setError(res.error ?? 'Create failed');
-    });
+    run(() => createNewsPostAction(data), { onDone: () => setCreating(false) });
   }
 
   function handleUpdate(id: string, data: NewsPostInput) {
-    setError('');
-    startTransition(async () => {
-      const res = await updateNewsPostAction(id, data);
-      if (res.ok) { setEditingId(null); router.refresh(); }
-      else setError(res.error ?? 'Update failed');
-    });
+    run(() => updateNewsPostAction(id, data), { onDone: () => setEditingId(null) });
   }
 
   async function handleDelete(id: string, title: string) {
     if (!(await confirmDialog({ title: 'Delete post', message: `Delete "${title}"? This cannot be undone.`, danger: true, confirmLabel: 'Delete' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await deleteNewsPostAction(id);
-      if (res.ok) router.refresh();
-      else setError(res.error ?? 'Delete failed');
-    });
+    run(() => deleteNewsPostAction(id));
   }
 
   const CATEGORY_LABEL: Record<string, string> = { NEWS: 'News', PRESS: 'Press Release' };

@@ -5,7 +5,7 @@ import type { AdminUser } from '@/lib/session';
 import type { RegionalOffice } from '@/features/branches/types';
 import { inviteUserAction, setUserActiveAction, resetUserMfaAction } from '@/features/users/actions';
 import { ADMIN_ROLES, roleLabel } from '@/lib/permissions';
-import { Badge, Button, Table } from '@/components/ui-admin';
+import { Badge, Button, Table, inputCls } from '@/components/ui-admin';
 import { useConfirm } from '@/components/ui/Feedback';
 
 interface UserRowProps {
@@ -155,7 +155,7 @@ export default function UsersManager({ initialUsers, currentUserId, offices = []
                   name="name"
                   required
                   placeholder="Full name"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className={inputCls}
                 />
               </div>
               <div>
@@ -168,7 +168,7 @@ export default function UsersManager({ initialUsers, currentUserId, offices = []
                   type="email"
                   required
                   placeholder="name@worlddirectlink.com"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className={inputCls}
                 />
               </div>
               <div>
@@ -178,7 +178,7 @@ export default function UsersManager({ initialUsers, currentUserId, offices = []
                   name="role"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className={inputCls}
                 >
                   {ADMIN_ROLES.map((r) => (
                     <option key={r} value={r}>
@@ -196,7 +196,7 @@ export default function UsersManager({ initialUsers, currentUserId, offices = []
                   id="user-expires"
                   name="accessExpiresAt"
                   type="date"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className={inputCls}
                 />
                 <p className="text-xs text-gray-500 mt-1">Read-only access to training compliance, reports and evidence. Leave blank for no expiry; after this date the account can no longer sign in.</p>
               </div>
@@ -209,7 +209,7 @@ export default function UsersManager({ initialUsers, currentUserId, offices = []
                   id="user-office"
                   name="regionalOfficeId"
                   required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className={inputCls}
                 >
                   <option value="">Select an office…</option>
                   {offices.map((o) => (

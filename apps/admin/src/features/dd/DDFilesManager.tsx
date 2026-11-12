@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useAction } from '@/lib/use-action';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { DDFile, DDDashboard } from '@/features/dd/types';
@@ -95,8 +96,7 @@ export default function DDFilesManager({
   dashboard: DDDashboard | null;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState('');
+  const { run, pending: isPending, error, setError } = useAction();
   const [stageFilter, setStageFilter] = useState('');
   const [query, setQuery] = useState('');
   const [view, setView] = useState<string>('all');
@@ -145,17 +145,9 @@ export default function DDFilesManager({
       return;
     }
 
-    setError('');
-    startTransition(async () => {
-      const res = await createDDFileAction({ agentName: name.trim(), entityType });
-      if (!res.ok) {
-        setError(res.error ?? 'Create failed');
-        return;
-      }
-
-      setShowCreate(false);
-      setName('');
-      router.push(`/agent-dd/${res.data}`);
+    run(() => createDDFileAction({ agentName: name.trim(), entityType }), {
+      onDone: (id) => { setShowCreate(false); setName(''); router.push(`/agent-dd/${id}`); },
+      refresh: false,
     });
   }
 

@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import { createExceptionAction, decideExceptionAction } from '@/features/training/actions';
 import type { TrainingException } from '@/features/training/types';
+import type { AgentOption, CourseOption } from '@/features/training/targets';
+import { AgentOrBranchField, CourseField, NO_TARGET, targetInput, targetProblem } from '@/features/training/TargetFields';
+import { inputCls, labelCls } from '@/components/ui-admin';
 
 const TYPES = [
   { value: 'WAIVER', label: 'Waiver (excuse entirely)' },
@@ -11,8 +14,6 @@ const TYPES = [
   { value: 'EQUIVALENCY', label: 'Equivalency (credit prior training)' },
 ];
 
-const inputCls = 'w-full rounded-md border border-gray-300 px-3 py-2 text-sm';
-const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 function fmtDate(d: string | null) {
   return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
@@ -36,53 +37,32 @@ export default function ExceptionsManager({
   canRequest = true,
 }: {
   initialExceptions: TrainingException[];
-  courses: { id: string; title: string }[];
-  agents: { id: string; name: string; email: string }[];
+  courses: CourseOption[];
+  agents: AgentOption[];
   canDecide: boolean;
   canRequest?: boolean;
 }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState('');
+  const { run, pending: isPending, error, setError } = useAction();
 
-  const [courseId, setCourseId] = useState('');
-  const [target, setTarget] = useState<'agent' | 'branch'>('agent');
-  const [agentId, setAgentId] = useState('');
-  const [branchCode, setBranchCode] = useState('');
+  const [target, setTarget] = useState(NO_TARGET);
   const [type, setType] = useState('WAIVER');
   const [reason, setReason] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
-    if (!courseId) { setError('Choose a course.'); return; }
-    if (target === 'agent' && !agentId) { setError('Choose an agent.'); return; }
-    if (target === 'branch' && !branchCode.trim()) { setError('Enter a branch code.'); return; }
+    const problem = targetProblem(target);
+    if (problem) { setError(problem); return; }
     if (!reason.trim()) { setError('A reason is required.'); return; }
     if (type === 'EXTENSION' && !expiresAt) { setError('An extension needs a new deadline.'); return; }
-    startTransition(async () => {
-      const res = await createExceptionAction({
-        courseId,
-        agentId: target === 'agent' ? agentId : undefined,
-        branchCode: target === 'branch' ? branchCode.trim().toUpperCase() : undefined,
-        type,
-        reason: reason.trim(),
-        expiresAt: expiresAt || null,
-      });
-      if (res.ok) {
-        setCourseId(''); setAgentId(''); setBranchCode(''); setType('WAIVER'); setReason(''); setExpiresAt('');
-        router.refresh();
-      } else setError(res.error ?? 'Request failed');
-    });
+    run(
+      () => createExceptionAction({ ...targetInput(target), type, reason: reason.trim(), expiresAt: expiresAt || null }),
+      { onDone: () => { setTarget({ ...NO_TARGET, kind: target.kind }); setType('WAIVER'); setReason(''); setExpiresAt(''); } },
+    );
   }
 
   function decide(id: string, status: 'APPROVED' | 'REJECTED') {
-    startTransition(async () => {
-      const res = await decideExceptionAction(id, status);
-      if (res.ok) router.refresh();
-      else setError(res.error ?? 'Decision failed');
-    });
+    run(() => decideExceptionAction(id, status));
   }
 
   return (
@@ -92,36 +72,14 @@ export default function ExceptionsManager({
         <h2 className="font-semibold text-gray-900 text-sm">Request an exception</h2>
         {error && <div role="alert" className="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="exc-course" className={labelCls}>Course</label>
-            <select id="exc-course" value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputCls}>
-              <option value="">Select a course…</option>
-              {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-            </select>
-          </div>
+          <CourseField id="exc-course" value={target} onChange={setTarget} courses={courses} />
           <div>
             <label htmlFor="exc-type" className={labelCls}>Type</label>
             <select id="exc-type" value={type} onChange={(e) => setType(e.target.value)} className={inputCls}>
               {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
-          <div>
-            <label htmlFor="exc-target" className={labelCls}>For</label>
-            <div className="flex gap-2">
-              <select id="exc-target" value={target} onChange={(e) => setTarget(e.target.value as 'agent' | 'branch')} className={inputCls} style={{ maxWidth: '110px' }}>
-                <option value="agent">Agent</option>
-                <option value="branch">Branch</option>
-              </select>
-              {target === 'agent' ? (
-                <select aria-label="Agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={inputCls}>
-                  <option value="">Select an agent…</option>
-                  {agents.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.email})</option>)}
-                </select>
-              ) : (
-                <input aria-label="Branch code" value={branchCode} onChange={(e) => setBranchCode(e.target.value)} placeholder="Branch code" className={inputCls} />
-              )}
-            </div>
-          </div>
+          <AgentOrBranchField id="exc-target" label="For" value={target} onChange={setTarget} agents={agents} />
           <div>
             <label htmlFor="exc-expires" className={labelCls}>{type === 'EXTENSION' ? 'New deadline' : 'Expires (optional)'}</label>
             <input id="exc-expires" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} className={inputCls} />

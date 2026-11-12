@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useAction } from '@/lib/use-action';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveCertificateAction, saveCourseCertAction, resetCourseCertAction } from '@/features/training/actions';
 import type { CertField, CertLayout } from '@/features/training/types';
@@ -48,9 +49,8 @@ export default function CertificateDesigner({
   const [brandAddress, setBrandAddress] = useState<string>(initial.brandAddress ?? '');
   const [layout, setLayout] = useState<CertLayout>(initial.layout);
   const [selected, setSelected] = useState<keyof CertLayout>('name');
-  const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
 
   const boxRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ key: keyof CertLayout; startX: number; startY: number; fieldX: number; fieldY: number } | null>(null);
@@ -103,23 +103,17 @@ export default function CertificateDesigner({
   }
 
   function save() {
-    setError('');
-    startTransition(async () => {
-      const res = scope === 'course' && courseId
-        ? await saveCourseCertAction(courseId, { templateImage, layout })
-        : await saveCertificateAction({ templateImage, layout, brandLogo, brandAddress: brandAddress.trim() || null });
-      if (res.ok) { setSaved(true); if (scope === 'course') router.refresh(); }
-      else setError(res.error ?? 'Save failed');
-    });
+    run(
+      () =>
+        scope === 'course' && courseId
+          ? saveCourseCertAction(courseId, { templateImage, layout })
+          : saveCertificateAction({ templateImage, layout, brandLogo, brandAddress: brandAddress.trim() || null }),
+      { onDone: () => setSaved(true), refresh: scope === 'course' },
+    );
   }
   function resetToDefault() {
     if (!courseId) return;
-    setError('');
-    startTransition(async () => {
-      const res = await resetCourseCertAction(courseId);
-      if (res.ok) router.refresh();
-      else setError(res.error ?? 'Reset failed');
-    });
+    run(() => resetCourseCertAction(courseId));
   }
   async function preview() {
     setError('');

@@ -1,23 +1,20 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { NetworkCountry, PayoutDetails } from '@/features/network/types';
 import { createNetworkCountryAction, updateNetworkCountryAction, deleteNetworkCountryAction } from '@/features/network/actions';
 import { useConfirm } from '@/components/ui/Feedback';
+import { inputCls, labelCls } from '@/components/ui-admin';
 
 const PAYOUT_TYPES = ['Cash Collection', 'Mobile Money', 'Bank Transfer'];
 const MOBILE_MONEY_PROVIDERS = ['M-Pesa', 'MTN Mobile Money', 'Airtel Money', 'Orange Money', 'Tigo Pesa', 'Wave', 'EcoCash', 'Telebirr'];
-const inputCls = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900';
-const labelCls = 'block text-xs font-semibold text-gray-600 mb-1';
 
 const BLANK: Partial<NetworkCountry> = { name: '', payoutTypes: ['Cash Collection'], payoutDetails: {}, flagUrl: '', active: true };
 
 export default function NetworkManager({ countries }: { countries: NetworkCountry[] }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
-  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [editId, setEditId] = useState<string | 'new' | null>(null);
   const [form, setForm] = useState<Partial<NetworkCountry>>(BLANK);
@@ -54,24 +51,12 @@ export default function NetworkManager({ countries }: { countries: NetworkCountr
   function save() {
     if (!form.name?.trim()) { setError('Country name is required.'); return; }
     if (!form.payoutTypes?.length) { setError('Select at least one payout type.'); return; }
-    setError('');
-    startTransition(async () => {
-      const res = editId === 'new'
-        ? await createNetworkCountryAction(form)
-        : await updateNetworkCountryAction(editId!, form);
-      if (!res.ok) { setError(res.error ?? 'Save failed'); return; }
-      close();
-      router.refresh();
-    });
+    run(() => editId === 'new' ? createNetworkCountryAction(form) : updateNetworkCountryAction(editId!, form), { onDone: close });
   }
 
   async function remove(id: string, name: string) {
     if (!(await confirmDialog({ title: 'Remove country', message: `Remove "${name}" from the network map?`, danger: true, confirmLabel: 'Remove' }))) return;
-    startTransition(async () => {
-      const res = await deleteNetworkCountryAction(id);
-      if (!res.ok) setError(res.error ?? 'Delete failed');
-      else router.refresh();
-    });
+    run(() => deleteNetworkCountryAction(id));
   }
 
   const hasMobile = (form.payoutTypes ?? []).includes('Mobile Money');

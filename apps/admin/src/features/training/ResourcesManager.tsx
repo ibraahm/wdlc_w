@@ -1,13 +1,12 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { Resource, ResourceInput } from '@/features/training/types';
 import { createResourceAction, updateResourceAction, deleteResourceAction } from '@/features/training/actions';
 import { useConfirm } from '@/components/ui/Feedback';
+import { inputCls, labelCls } from '@/components/ui-admin';
 
-const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
-const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 const EMPTY: ResourceInput = {
   title: '', category: 'General', description: '', url: '', allowDownload: false, audience: 'ALL', targetStates: '', targetBranches: '', status: 'DRAFT', order: 0,
@@ -122,37 +121,20 @@ function ResourceForm({
 const AUDIENCE_LABEL: Record<string, string> = { ALL: 'Everyone', STATE: 'By state', AGENT: 'By agent' };
 
 export default function ResourcesManager({ resources }: { resources: Resource[] }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error } = useAction();
   const confirmDialog = useConfirm();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [error, setError] = useState('');
 
   function handleCreate(data: ResourceInput) {
-    setError('');
-    startTransition(async () => {
-      const res = await createResourceAction(data);
-      if (res.ok) { setCreating(false); router.refresh(); }
-      else setError(res.error ?? 'Create failed');
-    });
+    run(() => createResourceAction(data), { onDone: () => setCreating(false) });
   }
   function handleUpdate(id: string, data: ResourceInput) {
-    setError('');
-    startTransition(async () => {
-      const res = await updateResourceAction(id, data);
-      if (res.ok) { setEditingId(null); router.refresh(); }
-      else setError(res.error ?? 'Update failed');
-    });
+    run(() => updateResourceAction(id, data), { onDone: () => setEditingId(null) });
   }
   async function handleDelete(id: string, title: string) {
     if (!(await confirmDialog({ title: 'Delete resource', message: `Delete "${title}"? This cannot be undone.`, danger: true, confirmLabel: 'Delete' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await deleteResourceAction(id);
-      if (res.ok) router.refresh();
-      else setError(res.error ?? 'Delete failed');
-    });
+    run(() => deleteResourceAction(id));
   }
 
   function toInput(r: Resource): ResourceInput {

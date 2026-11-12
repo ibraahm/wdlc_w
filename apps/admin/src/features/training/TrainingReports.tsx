@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { Completion, Course, TrainingReport } from '@/features/training/types';
 import { loadCompletionsAction } from '@/features/training/actions';
 import type { CompletionFilter } from '@/features/training/api';
 import { toCsv } from '@/lib/csv';
 import { downloadText } from '@/lib/download';
+import { inlineInputCls } from '@/components/ui-admin';
 
-const inputCls = 'border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
 
 const CSV_HEADER = ['Completed', 'Name', 'Email', 'Role', 'Branch', 'State', 'Course', 'Category', 'Score', 'Pass mark', 'Passed', 'Attempt'];
 
@@ -37,8 +38,7 @@ export default function TrainingReports({
   const [branchVal, setBranchVal] = useState('');
   const [courseId, setCourseId] = useState('');
   const [passedOnly, setPassedOnly] = useState(false);
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
 
   function apply() {
     setError('');
@@ -47,11 +47,7 @@ export default function TrainingReports({
     if (scope === 'branch' && branchVal.trim()) filter.branchCode = branchVal.trim();
     if (courseId) filter.courseId = courseId;
     if (passedOnly) filter.passedOnly = true;
-    startTransition(async () => {
-      const res = await loadCompletionsAction(filter);
-      if (res.ok) setRows(res.data);
-      else setError(res.error);
-    });
+    run(() => loadCompletionsAction(filter), { onDone: setRows, refresh: false });
   }
 
   function exportCsv() {
@@ -109,7 +105,7 @@ export default function TrainingReports({
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Scope</label>
-            <select value={scope} onChange={(e) => setScope(e.target.value as 'all' | 'state' | 'branch')} className={inputCls}>
+            <select value={scope} onChange={(e) => setScope(e.target.value as 'all' | 'state' | 'branch')} className={inlineInputCls}>
               <option value="all">All</option>
               <option value="state">By state</option>
               <option value="branch">By agent (branch)</option>
@@ -118,18 +114,18 @@ export default function TrainingReports({
           {scope === 'state' && (
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">State code</label>
-              <input value={stateVal} onChange={(e) => setStateVal(e.target.value)} placeholder="GA" className={inputCls} />
+              <input value={stateVal} onChange={(e) => setStateVal(e.target.value)} placeholder="GA" className={inlineInputCls} />
             </div>
           )}
           {scope === 'branch' && (
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Branch code</label>
-              <input value={branchVal} onChange={(e) => setBranchVal(e.target.value)} placeholder="uswdlc" className={inputCls} />
+              <input value={branchVal} onChange={(e) => setBranchVal(e.target.value)} placeholder="uswdlc" className={inlineInputCls} />
             </div>
           )}
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Course</label>
-            <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputCls}>
+            <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inlineInputCls}>
               <option value="">All courses</option>
               {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
             </select>

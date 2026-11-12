@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { saveSettingsAction } from '@/features/settings/actions';
 import { ANNOUNCEMENT_KEYS } from '@/features/settings/keys';
+import { inputCls } from '@/components/ui-admin';
 
 export type AnnouncementConfig = {
   enabled: boolean;
@@ -28,7 +29,6 @@ const DEFAULTS: AnnouncementConfig = {
 
 const MAX = 3;
 const MAX_IMAGE_BYTES = 1_500_000; // ~1.5 MB - stored inline
-const inputCls = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary';
 
 function accentFor(v: AnnouncementConfig['variant']) {
   return v === 'warning' ? '#c8960c' : v === 'alert' ? '#8f1d1d' : '#152d50';

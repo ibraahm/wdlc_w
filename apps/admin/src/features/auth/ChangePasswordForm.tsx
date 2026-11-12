@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { changePasswordAction } from '@/features/auth/actions';
+import { inputCls } from '@/components/ui-admin';
 
 export default function ChangePasswordForm({
   redirectTo,
@@ -39,23 +40,20 @@ export default function ChangePasswordForm({
     });
   }
 
-  const input =
-    'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary';
-
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-3 max-w-md">
       <div>
         <label htmlFor="cpw-current" className="block text-xs font-medium text-gray-700 mb-1">Current password</label>
-        <input id="cpw-current" name="currentPassword" type="password" required autoComplete="current-password" className={input} />
+        <input id="cpw-current" name="currentPassword" type="password" required autoComplete="current-password" className={inputCls} />
       </div>
       <div>
         <label htmlFor="cpw-new" className="block text-xs font-medium text-gray-700 mb-1">New password</label>
-        <input id="cpw-new" name="newPassword" type="password" required minLength={12} autoComplete="new-password" className={input} />
+        <input id="cpw-new" name="newPassword" type="password" required minLength={12} autoComplete="new-password" className={inputCls} />
         <p className="text-[11px] text-gray-500 mt-1">At least 12 characters.</p>
       </div>
       <div>
         <label htmlFor="cpw-confirm" className="block text-xs font-medium text-gray-700 mb-1">Confirm new password</label>
-        <input id="cpw-confirm" name="confirmPassword" type="password" required minLength={12} autoComplete="new-password" className={input} />
+        <input id="cpw-confirm" name="confirmPassword" type="password" required minLength={12} autoComplete="new-password" className={inputCls} />
       </div>
       {error && <p role="alert" className="text-red-500 text-xs">{error}</p>}
       {done && !redirectTo && <p aria-live="polite" className="text-green-600 text-xs">Password changed.</p>}

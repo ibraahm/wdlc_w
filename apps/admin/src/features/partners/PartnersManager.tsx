@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { Partner } from '@/features/partners/types';
 import { createPartnerAction, updatePartnerAction, deletePartnerAction } from '@/features/partners/actions';
 import { useConfirm } from '@/components/ui/Feedback';
+import { inputCls, labelCls } from '@/components/ui-admin';
 
 const TYPES = ['CORRESPONDENT', 'BANKING', 'TECHNOLOGY', 'OTHER'];
 
@@ -22,8 +23,6 @@ const TYPE_COLORS: Record<string, string> = {
   OTHER: 'bg-gray-100 text-gray-600',
 };
 
-const inputCls = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900';
-const labelCls = 'block text-xs font-semibold text-gray-600 mb-1';
 
 const BLANK: Partial<Partner> = {
   name: '', type: 'CORRESPONDENT', description: '', website: '', region: '',
@@ -31,10 +30,8 @@ const BLANK: Partial<Partner> = {
 };
 
 export default function PartnersManager({ partners }: { partners: Partner[] }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
-  const [error, setError] = useState('');
   const [editId, setEditId] = useState<string | 'new' | null>(null);
   const [form, setForm] = useState<Partial<Partner>>(BLANK);
 
@@ -48,25 +45,12 @@ export default function PartnersManager({ partners }: { partners: Partner[] }) {
 
   function save() {
     if (!form.name?.trim()) { setError('Name is required.'); return; }
-    setError('');
-    startTransition(async () => {
-      const res = editId === 'new'
-        ? await createPartnerAction(form)
-        : await updatePartnerAction(editId!, form);
-      if (!res.ok) { setError(res.error ?? 'Save failed'); return; }
-      close();
-      router.refresh();
-    });
+    run(() => editId === 'new' ? createPartnerAction(form) : updatePartnerAction(editId!, form), { onDone: close });
   }
 
   async function remove(id: string, name: string) {
     if (!(await confirmDialog({ title: 'Remove partner', message: `Remove partner "${name}"?`, danger: true, confirmLabel: 'Remove' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await deletePartnerAction(id);
-      if (!res.ok) setError(res.error ?? 'Delete failed');
-      else router.refresh();
-    });
+    run(() => deletePartnerAction(id));
   }
 
   return (

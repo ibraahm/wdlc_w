@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import { createAssignmentAction, updateAssignmentAction } from '@/features/training/actions';
 import type { TrainingAssignment } from '@/features/training/types';
+import type { AgentOption, CourseOption } from '@/features/training/targets';
+import { AgentOrBranchField, CourseField, NO_TARGET, targetInput, targetProblem } from '@/features/training/TargetFields';
 
 const REASONS = [
   { value: 'NEW_HIRE', label: 'New hire' },
@@ -15,10 +17,8 @@ const REASONS = [
 ];
 const REASON_LABEL: Record<string, string> = Object.fromEntries(REASONS.map((r) => [r.value, r.label]));
 
-import type { CourseOption as CourseOpt, AgentOption as AgentOpt } from '@/features/training/targets';
+import { inputCls, labelCls } from '@/components/ui-admin';
 
-const inputCls = 'w-full rounded-md border border-gray-300 px-3 py-2 text-sm';
-const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 function fmtDate(d: string | null) {
   return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
@@ -30,49 +30,28 @@ export default function AssignmentsManager({
   agents,
 }: {
   initialAssignments: TrainingAssignment[];
-  courses: CourseOpt[];
-  agents: AgentOpt[];
+  courses: CourseOption[];
+  agents: AgentOption[];
 }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState('');
+  const { run, pending: isPending, error, setError } = useAction();
 
-  const [courseId, setCourseId] = useState('');
-  const [target, setTarget] = useState<'agent' | 'branch'>('agent');
-  const [agentId, setAgentId] = useState('');
-  const [branchCode, setBranchCode] = useState('');
+  const [target, setTarget] = useState(NO_TARGET);
   const [reason, setReason] = useState('NEW_HIRE');
   const [dueAt, setDueAt] = useState('');
   const [note, setNote] = useState('');
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
-    if (!courseId) { setError('Choose a course.'); return; }
-    if (target === 'agent' && !agentId) { setError('Choose an agent.'); return; }
-    if (target === 'branch' && !branchCode.trim()) { setError('Enter a branch code.'); return; }
-    startTransition(async () => {
-      const res = await createAssignmentAction({
-        courseId,
-        agentId: target === 'agent' ? agentId : undefined,
-        branchCode: target === 'branch' ? branchCode.trim().toUpperCase() : undefined,
-        reason,
-        note: note.trim() || undefined,
-        dueAt: dueAt || null,
-      });
-      if (res.ok) {
-        setCourseId(''); setAgentId(''); setBranchCode(''); setReason('NEW_HIRE'); setDueAt(''); setNote('');
-        router.refresh();
-      } else setError(res.error ?? 'Assign failed');
-    });
+    const problem = targetProblem(target);
+    if (problem) { setError(problem); return; }
+    run(
+      () => createAssignmentAction({ ...targetInput(target), reason, note: note.trim() || undefined, dueAt: dueAt || null }),
+      { onDone: () => { setTarget({ ...NO_TARGET, kind: target.kind }); setReason('NEW_HIRE'); setDueAt(''); setNote(''); } },
+    );
   }
 
   function toggleActive(a: TrainingAssignment) {
-    startTransition(async () => {
-      const res = await updateAssignmentAction(a.id, { active: !a.active });
-      if (res.ok) router.refresh();
-      else setError(res.error ?? 'Update failed');
-    });
+    run(() => updateAssignmentAction(a.id, { active: !a.active }));
   }
 
   return (
@@ -81,36 +60,14 @@ export default function AssignmentsManager({
         <h2 className="font-semibold text-gray-900 text-sm">New assignment</h2>
         {error && <div role="alert" className="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="asn-course" className={labelCls}>Course</label>
-            <select id="asn-course" value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputCls}>
-              <option value="">Select a course…</option>
-              {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-            </select>
-          </div>
+          <CourseField id="asn-course" value={target} onChange={setTarget} courses={courses} />
           <div>
             <label htmlFor="asn-reason" className={labelCls}>Reason</label>
             <select id="asn-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls}>
               {REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </select>
           </div>
-          <div>
-            <label htmlFor="asn-target" className={labelCls}>Assign to</label>
-            <div className="flex gap-2">
-              <select id="asn-target" value={target} onChange={(e) => setTarget(e.target.value as 'agent' | 'branch')} className={inputCls} style={{ maxWidth: '110px' }}>
-                <option value="agent">Agent</option>
-                <option value="branch">Branch</option>
-              </select>
-              {target === 'agent' ? (
-                <select aria-label="Agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={inputCls}>
-                  <option value="">Select an agent…</option>
-                  {agents.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.email})</option>)}
-                </select>
-              ) : (
-                <input aria-label="Branch code" value={branchCode} onChange={(e) => setBranchCode(e.target.value)} placeholder="Branch code" className={inputCls} />
-              )}
-            </div>
-          </div>
+          <AgentOrBranchField id="asn-target" label="Assign to" value={target} onChange={setTarget} agents={agents} />
           <div>
             <label htmlFor="asn-due" className={labelCls}>Due date (optional)</label>
             <input id="asn-due" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className={inputCls} />

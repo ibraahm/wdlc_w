@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { NavItem } from '@/features/navigation/types';
 import { useConfirm } from '@/components/ui/Feedback';
 import { createNavItemAction, updateNavItemAction, deleteNavItemAction } from '@/features/navigation/actions';
+import { inputCls } from '@/components/ui-admin';
 
 type Loc = 'HEADER' | 'UTILITY' | 'FOOTER';
 
@@ -14,8 +15,6 @@ const TABS: { id: Loc; label: string; blurb: string }[] = [
   { id: 'FOOTER', label: 'Footer', blurb: 'Footer link columns. Group items by giving them the same Column name.' },
 ];
 
-const inputCls =
-  'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary';
 
 function ItemEditor({
   item,

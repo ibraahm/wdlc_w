@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { Course, CourseInput, QuizQuestion } from '@/features/training/types';
 import { createCourseAction, updateCourseAction, deleteCourseAction } from '@/features/training/actions';
 import { useConfirm } from '@/components/ui/Feedback';
 import RichTextEditor from '@/components/RichTextEditor';
 import CurriculumEditor from './CurriculumEditor';
-import { Badge, Button } from '@/components/ui-admin';
+import { Badge, Button, inputCls, labelCls } from '@/components/ui-admin';
 import RowMenu from '@/components/RowMenu';
 
 const LANGUAGES = [
@@ -16,8 +16,6 @@ const LANGUAGES = [
   { code: 'vi', name: 'Tiếng Việt' }, { code: 'ht', name: 'Kreyòl' },
 ];
 
-const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
-const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 // A titled section so the long form reads as clear, ordered steps.
 function Section({ step, title, hint, children }: { step: number; title: string; hint?: string; children: React.ReactNode }) {
@@ -316,37 +314,20 @@ function CourseForm({
 const AUDIENCE_LABEL: Record<string, string> = { ALL: 'Everyone', STATE: 'By state', AGENT: 'By agent' };
 
 export default function CoursesManager({ courses, canEditCert = false }: { courses: Course[]; canEditCert?: boolean }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error } = useAction();
   const confirmDialog = useConfirm();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [error, setError] = useState('');
 
   function handleCreate(data: CourseInput) {
-    setError('');
-    startTransition(async () => {
-      const res = await createCourseAction(data);
-      if (res.ok) { setCreating(false); router.refresh(); }
-      else setError(res.error ?? 'Create failed');
-    });
+    run(() => createCourseAction(data), { onDone: () => setCreating(false) });
   }
   function handleUpdate(id: string, data: CourseInput) {
-    setError('');
-    startTransition(async () => {
-      const res = await updateCourseAction(id, data);
-      if (res.ok) { setEditingId(null); router.refresh(); }
-      else setError(res.error ?? 'Update failed');
-    });
+    run(() => updateCourseAction(id, data), { onDone: () => setEditingId(null) });
   }
   async function handleDelete(id: string, title: string) {
     if (!(await confirmDialog({ title: 'Delete course', message: `Delete "${title}"? This also permanently removes its completion records for every agent - training evidence will be lost. This cannot be undone.`, danger: true, confirmLabel: 'Delete course' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await deleteCourseAction(id);
-      if (res.ok) router.refresh();
-      else setError(res.error ?? 'Delete failed');
-    });
+    run(() => deleteCourseAction(id));
   }
 
   function toInput(c: Course): CourseInput {

@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState, useTransition, useCallback } from 'react';
+import { useAction } from '@/lib/use-action';
+import type { ActionResult } from '@/lib/action';
+import { useEffect, useState, useCallback } from 'react';
 import type { CourseWithCurriculum, Section, Lesson, LessonInput } from '@/features/training/types';
 import { getCourseCurriculumAction, createSectionAction, updateSectionAction, deleteSectionAction, createLessonAction, updateLessonAction, deleteLessonAction } from '@/features/training/actions';
 import RichTextEditor from '@/components/RichTextEditor';
 import { useConfirm } from '@/components/ui/Feedback';
+import { inputCls, labelCls } from '@/components/ui-admin';
 
-const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
-const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 const EMPTY_LESSON: LessonInput = { title: '', contentHtml: '', videoUrl: '', durationMinutes: null, order: 0 };
 
@@ -48,8 +49,7 @@ function LessonForm({ initial, busy, onSubmit, onCancel }: {
 
 export default function CurriculumEditor({ courseId }: { courseId: string }) {
   const [course, setCourse] = useState<CourseWithCurriculum | null>(null);
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
   const [newSection, setNewSection] = useState('');
   const [addingLessonIn, setAddingLessonIn] = useState<string | null>(null);
@@ -64,13 +64,9 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
 
   useEffect(() => { reload(); }, [reload]);
 
-  function run(fn: () => Promise<{ ok?: boolean; error?: string }>, after?: () => void) {
-    setError('');
-    startTransition(async () => {
-      const res = await fn();
-      if (res.ok) { after?.(); reload(); }
-      else setError(res.error ?? 'Action failed');
-    });
+  // The editor holds its own copy of the course, so it reloads that instead of refreshing the page.
+  function mutate(action: () => Promise<ActionResult>, after?: () => void) {
+    run(action, { onDone: () => { after?.(); reload(); }, refresh: false });
   }
 
   if (!course) {
@@ -94,11 +90,11 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
           <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100 bg-gray-50">
             <input
               defaultValue={s.title}
-              onBlur={(e) => { if (e.target.value.trim() && e.target.value !== s.title) run(() => updateSectionAction(s.id, { title: e.target.value.trim() })); }}
+              onBlur={(e) => { if (e.target.value.trim() && e.target.value !== s.title) mutate(() => updateSectionAction(s.id, { title: e.target.value.trim() })); }}
               className="flex-1 bg-transparent text-sm font-semibold text-gray-800 focus:outline-none"
             />
             <span className="text-xs text-gray-400">{s.lessons.length} lesson{s.lessons.length === 1 ? '' : 's'}</span>
-            <button onClick={async () => { if (await confirmDialog({ title: 'Delete module', message: `Delete module “${s.title}” and its lessons?`, danger: true, confirmLabel: 'Delete' })) run(() => deleteSectionAction(s.id)); }} className="text-xs text-red-600 hover:underline">Delete</button>
+            <button onClick={async () => { if (await confirmDialog({ title: 'Delete module', message: `Delete module “${s.title}” and its lessons?`, danger: true, confirmLabel: 'Delete' })) mutate(() => deleteSectionAction(s.id)); }} className="text-xs text-red-600 hover:underline">Delete</button>
           </div>
 
           <div className="divide-y divide-gray-100">
@@ -108,7 +104,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
                   <LessonForm
                     initial={{ title: l.title, contentHtml: l.contentHtml, videoUrl: l.videoUrl || '', durationMinutes: l.durationMinutes ?? null, order: l.order }}
                     busy={isPending}
-                    onSubmit={(d) => run(() => updateLessonAction(l.id, d), () => setEditingLesson(null))}
+                    onSubmit={(d) => mutate(() => updateLessonAction(l.id, d), () => setEditingLesson(null))}
                     onCancel={() => setEditingLesson(null)}
                   />
                 </div>
@@ -119,7 +115,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
                   {l.videoUrl && <span className="text-xs text-blue-600">▶ video</span>}
                   {l.durationMinutes ? <span className="text-xs text-gray-400">{l.durationMinutes}m</span> : null}
                   <button onClick={() => setEditingLesson(l.id)} className="text-xs px-2 py-0.5 border border-gray-300 rounded hover:bg-gray-50">Edit</button>
-                  <button onClick={async () => { if (await confirmDialog({ title: 'Delete lesson', message: `Delete lesson “${l.title}”?`, danger: true, confirmLabel: 'Delete' })) run(() => deleteLessonAction(l.id)); }} className="text-xs text-red-600 hover:underline">Delete</button>
+                  <button onClick={async () => { if (await confirmDialog({ title: 'Delete lesson', message: `Delete lesson “${l.title}”?`, danger: true, confirmLabel: 'Delete' })) mutate(() => deleteLessonAction(l.id)); }} className="text-xs text-red-600 hover:underline">Delete</button>
                 </div>
               )
             )}
@@ -129,7 +125,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
                 <LessonForm
                   initial={{ ...EMPTY_LESSON, order: s.lessons.length }}
                   busy={isPending}
-                  onSubmit={(d) => run(() => createLessonAction(s.id, d), () => setAddingLessonIn(null))}
+                  onSubmit={(d) => mutate(() => createLessonAction(s.id, d), () => setAddingLessonIn(null))}
                   onCancel={() => setAddingLessonIn(null)}
                 />
               </div>
@@ -144,7 +140,7 @@ export default function CurriculumEditor({ courseId }: { courseId: string }) {
         <input value={newSection} onChange={(e) => setNewSection(e.target.value)} placeholder="New module title (e.g. Module 1: Introduction)" className={inputCls} />
         <button
           disabled={!newSection.trim() || isPending}
-          onClick={() => run(() => createSectionAction(courseId, { title: newSection.trim(), order: sections.length }), () => setNewSection(''))}
+          onClick={() => mutate(() => createSectionAction(courseId, { title: newSection.trim(), order: sections.length }), () => setNewSection(''))}
           className="px-4 py-2 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 whitespace-nowrap"
         >
           + Add module

@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { inlineInputCls, labelCls } from '@/components/ui-admin';
 
-const inputCls = 'rounded-md border border-gray-300 px-3 py-2 text-sm';
-const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 export default function EvidenceExport({ courses }: { courses: { id: string; title: string }[] }) {
   const [courseId, setCourseId] = useState('');
@@ -30,26 +29,26 @@ export default function EvidenceExport({ courses }: { courses: { id: string; tit
       <div className="flex flex-wrap gap-3 items-end">
         <div>
           <label htmlFor="ev-course" className={labelCls}>Course</label>
-          <select id="ev-course" value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputCls}>
+          <select id="ev-course" value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inlineInputCls}>
             <option value="">All courses</option>
             {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
         </div>
         <div>
           <label htmlFor="ev-branch" className={labelCls}>Branch</label>
-          <input id="ev-branch" value={branchCode} onChange={(e) => setBranchCode(e.target.value)} placeholder="Any" className={inputCls} style={{ width: '110px' }} />
+          <input id="ev-branch" value={branchCode} onChange={(e) => setBranchCode(e.target.value)} placeholder="Any" className={inlineInputCls} style={{ width: '110px' }} />
         </div>
         <div>
           <label htmlFor="ev-state" className={labelCls}>State</label>
-          <input id="ev-state" value={state} onChange={(e) => setState(e.target.value)} placeholder="Any" className={inputCls} style={{ width: '90px' }} />
+          <input id="ev-state" value={state} onChange={(e) => setState(e.target.value)} placeholder="Any" className={inlineInputCls} style={{ width: '90px' }} />
         </div>
         <div>
           <label htmlFor="ev-from" className={labelCls}>From</label>
-          <input id="ev-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} />
+          <input id="ev-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inlineInputCls} />
         </div>
         <div>
           <label htmlFor="ev-to" className={labelCls}>To</label>
-          <input id="ev-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputCls} />
+          <input id="ev-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inlineInputCls} />
         </div>
         <label htmlFor="ev-passed" className="flex items-center gap-2 text-sm text-gray-600 pb-2">
           <input id="ev-passed" type="checkbox" checked={passedOnly} onChange={(e) => setPassedOnly(e.target.checked)} />

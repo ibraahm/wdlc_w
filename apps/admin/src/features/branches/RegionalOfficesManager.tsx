@@ -1,13 +1,12 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { RegionalOffice, RegionalOfficeInput } from '@/features/branches/types';
 import { createRegionalOfficeAction, updateRegionalOfficeAction, deleteRegionalOfficeAction } from '@/features/branches/actions';
 import { useConfirm } from '@/components/ui/Feedback';
+import { inputCls, labelCls } from '@/components/ui-admin';
 
-const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
-const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
 
 const EMPTY: RegionalOfficeInput = { code: '', name: '', states: '', contactEmail: '', contactPhone: '', active: true };
 
@@ -64,34 +63,20 @@ function OfficeForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
 }
 
 export default function RegionalOfficesManager({ offices, canManage }: { offices: RegionalOffice[]; canManage: boolean }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error } = useAction();
   const confirmDialog = useConfirm();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [error, setError] = useState('');
 
   function handleCreate(data: RegionalOfficeInput) {
-    setError('');
-    startTransition(async () => {
-      const res = await createRegionalOfficeAction(data);
-      if (res.ok) { setCreating(false); router.refresh(); } else setError(res.error ?? 'Create failed');
-    });
+    run(() => createRegionalOfficeAction(data), { onDone: () => setCreating(false) });
   }
   function handleUpdate(id: string, data: RegionalOfficeInput) {
-    setError('');
-    startTransition(async () => {
-      const res = await updateRegionalOfficeAction(id, data);
-      if (res.ok) { setEditingId(null); router.refresh(); } else setError(res.error ?? 'Update failed');
-    });
+    run(() => updateRegionalOfficeAction(id, data), { onDone: () => setEditingId(null) });
   }
   async function handleDelete(id: string, code: string) {
     if (!(await confirmDialog({ title: 'Delete regional office', message: `Delete office ${code}? Agents and users assigned to it will be unassigned (not deleted).`, danger: true, confirmLabel: 'Delete' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await deleteRegionalOfficeAction(id);
-      if (res.ok) router.refresh(); else setError(res.error ?? 'Delete failed');
-    });
+    run(() => deleteRegionalOfficeAction(id));
   }
 
   return (

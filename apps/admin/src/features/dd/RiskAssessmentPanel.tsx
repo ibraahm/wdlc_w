@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, useTransition, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useEffect, useState, useCallback } from 'react';
 import type { RiskAssessment, RiskFactor } from '@/features/dd/types';
 import { loadRiskAssessmentsAction, createRiskAssessmentAction } from '@/features/dd/actions';
 
@@ -21,14 +21,12 @@ const RATING_COLOR: Record<string, string> = {
 function fmt(d: string) { return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }); }
 
 export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId: string; canAssess: boolean }) {
-  const router = useRouter();
   const [rows, setRows] = useState<RiskAssessment[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState(false);
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState('');
-  const [pending, start] = useTransition();
+  const { run, pending, error, setError } = useAction();
 
   const reload = useCallback(() => {
     loadRiskAssessmentsAction(ddFileId).then((res) => {
@@ -41,12 +39,7 @@ export default function RiskAssessmentPanel({ ddFileId, canAssess }: { ddFileId:
   function submit() {
     const factors: RiskFactor[] = FACTORS.filter((f) => ratings[f.key]).map((f) => ({ key: f.key, label: f.label, rating: ratings[f.key] }));
     if (factors.length === 0) { setError('Rate at least one factor.'); return; }
-    setError('');
-    start(async () => {
-      const res = await createRiskAssessmentAction(ddFileId, factors, notes);
-      if (res.ok) { setForm(false); setRatings({}); setNotes(''); reload(); router.refresh(); }
-      else setError(res.error ?? 'Save failed');
-    });
+    run(() => createRiskAssessmentAction(ddFileId, factors, notes), { onDone: () => { setForm(false); setRatings({}); setNotes(''); reload(); } });
   }
 
   const latest = rows[0];

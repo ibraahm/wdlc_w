@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { TellerApplication } from '@/features/applications/types';
 import { updateTellerApplicationAction } from '@/features/applications/actions';
 
@@ -13,18 +13,11 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 function Row({ t }: { t: TellerApplication }) {
-  const router = useRouter();
   const [code, setCode] = useState(t.branchCode);
-  const [error, setError] = useState('');
-  const [pending, start] = useTransition();
+  const { run, pending, error, setError } = useAction();
 
   function update(data: { branchCode?: string; status?: string }) {
-    setError('');
-    start(async () => {
-      const res = await updateTellerApplicationAction(t.id, data);
-      if (res.ok) router.refresh();
-      else setError(res.error ?? 'Update failed');
-    });
+    run(() => updateTellerApplicationAction(t.id, data));
   }
 
   return (

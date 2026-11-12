@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useState } from 'react';
 import type { DDSignatureDoc } from '@/features/dd/types';
 import { addDDSignatureAction, updateDDSignatureAction, deleteDDSignatureAction } from '@/features/dd/actions';
 import { useConfirm } from '@/components/ui/Feedback';
@@ -28,25 +28,14 @@ export default function DDSignatureTracker({
   signatures: DDSignatureDoc[];
   canEdit: boolean;
 }) {
-  const router = useRouter();
-  const [isPending, start] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
-  const [error, setError] = useState('');
   const [label, setLabel] = useState('');
   const [method, setMethod] = useState('');
 
-  function run(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
-    setError('');
-    start(async () => {
-      const r = await fn();
-      if (!r.ok) setError(r.error ?? 'Action failed');
-      else { after?.(); router.refresh(); }
-    });
-  }
-
   function add() {
     if (!label.trim()) { setError('Enter a document name.'); return; }
-    run(() => addDDSignatureAction(fileId, { label: label.trim(), method: method.trim() || undefined }), () => { setLabel(''); setMethod(''); });
+    run(() => addDDSignatureAction(fileId, { label: label.trim(), method: method.trim() || undefined }), { onDone: () => { setLabel(''); setMethod(''); } });
   }
 
   const signedCount = signatures.filter((s) => s.status === 'SIGNED').length;

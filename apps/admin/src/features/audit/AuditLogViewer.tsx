@@ -1,12 +1,14 @@
 'use client';
 
-import { Fragment, useState, useTransition } from 'react';
+import { useAction } from '@/lib/use-action';
+import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AuditLogEntry } from '@/features/audit/types';
 import type { AuditFilters } from '@/features/audit/types';
 import { exportAuditCsvAction } from '@/features/audit/actions';
 import { auditActor as actorOf } from '@/features/audit/labels';
 import { downloadText } from '@/lib/download';
+import { inlineInputCls } from '@/components/ui-admin';
 
 const ENTITIES = ['', 'Page', 'SiteSetting', 'NavItem', 'NetworkCountry', 'Partner', 'NewsPost', 'AgentApplication', 'AgentDDFile', 'AgentDocument', 'DDSignatureDoc', 'FormSubmission', 'Course', 'AdminUser', 'AgentUser'];
 
@@ -156,8 +158,7 @@ export default function AuditLogViewer({
   const router = useRouter();
   const [f, setF] = useState<AuditFilters>(filters);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [exporting, startExport] = useTransition();
-  const [error, setError] = useState('');
+  const { run, pending: exporting, error } = useAction();
 
   function go(params: Partial<AuditFilters & { page: number }>) {
     const merged = { ...f, page: 0, ...params };
@@ -171,35 +172,32 @@ export default function AuditLogViewer({
   }
 
   function exportCsv() {
-    setError('');
-    startExport(async () => {
-      const res = await exportAuditCsvAction(f);
-      if (!res.ok) { setError(res.error); return; }
-      downloadText(res.data, `audit-log-${new Date().toISOString().slice(0, 10)}.csv`);
+    run(() => exportAuditCsvAction(f), {
+      onDone: (csv) => downloadText(csv, `audit-log-${new Date().toISOString().slice(0, 10)}.csv`),
+      refresh: false,
     });
   }
 
   const from = page * pageSize + 1;
   const to = Math.min(total, (page + 1) * pageSize);
   const hasActive = !!(f.action || f.entity || f.actorType || f.from || f.to);
-  const inputCls = 'rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy/30';
 
   return (
     <div className="space-y-4">
       {/* Filters */}
       <div className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <input value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && go({})} placeholder="Action contains…" className={inputCls} />
-          <select value={f.entity} onChange={(e) => setF({ ...f, entity: e.target.value })} className={inputCls}>
+          <input value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && go({})} placeholder="Action contains…" className={inlineInputCls} />
+          <select value={f.entity} onChange={(e) => setF({ ...f, entity: e.target.value })} className={inlineInputCls}>
             {ENTITIES.map((en) => <option key={en} value={en}>{en || 'All entities'}</option>)}
           </select>
-          <select value={f.actorType} onChange={(e) => setF({ ...f, actorType: e.target.value })} className={inputCls}>
+          <select value={f.actorType} onChange={(e) => setF({ ...f, actorType: e.target.value })} className={inlineInputCls}>
             <option value="">Any actor</option>
             <option value="admin">Admin</option>
             <option value="agent">Agent</option>
           </select>
-          <label className="flex items-center gap-1 text-xs text-gray-500">From<input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className={`${inputCls} flex-1`} /></label>
-          <label className="flex items-center gap-1 text-xs text-gray-500">To<input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className={`${inputCls} flex-1`} /></label>
+          <label className="flex items-center gap-1 text-xs text-gray-500">From<input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className={`${inlineInputCls} flex-1`} /></label>
+          <label className="flex items-center gap-1 text-xs text-gray-500">To<input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className={`${inlineInputCls} flex-1`} /></label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button onClick={() => go({})} className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:opacity-90">Apply filters</button>

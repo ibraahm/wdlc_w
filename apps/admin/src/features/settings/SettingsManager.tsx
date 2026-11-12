@@ -6,6 +6,7 @@ import type { Setting } from '@/features/settings/types';
 import { saveSettingsAction, addSettingAction } from '@/features/settings/actions';
 import { editableSetting, settingFlag, settingText } from '@/features/settings/codec';
 import { MAINTENANCE_KEYS, SEND_MONEY_KEYS, isAdvancedKey } from '@/features/settings/keys';
+import { inputCls } from '@/components/ui-admin';
 
 /** Raw editor for one setting; label and help text are optional. */
 export function SettingRow({ setting, label, description }: { setting: Setting; label?: string; description?: string }) {
@@ -59,13 +60,13 @@ export function SettingRow({ setting, label, description }: { setting: Setting; 
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className={inputCls}
           />
         ) : (
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className={inputCls}
           />
         )}
         {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
@@ -465,7 +466,7 @@ export function AdvancedSettings({ initialSettings }: { initialSettings: Setting
                 required
                 rows={2}
                 placeholder="Setting value"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className={inputCls}
               />
             </div>
             {addError && <p className="text-red-500 text-xs">{addError}</p>}

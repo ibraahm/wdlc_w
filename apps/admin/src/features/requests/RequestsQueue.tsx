@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAction } from '@/lib/use-action';
+import { useEffect, useMemo, useState } from 'react';
 import { REQUEST_STATUSES as STATUSES, REQUEST_STATUS_TONE as STATUS_COLOR } from '@/features/requests/status';
 import type { OfficeRequest } from '@/features/requests/types';
 import { loadOfficeRequestAction, updateOfficeRequestAction, officeRequestMessageAction } from '@/features/requests/actions';
@@ -12,13 +12,11 @@ const TYPE_LABEL: Record<string, string> = {
 function when(s: string) { return new Date(s).toLocaleString(); }
 
 export default function RequestsQueue({ rows }: { rows: OfficeRequest[] }) {
-  const router = useRouter();
   const [filter, setFilter] = useState('ALL');
   const [selectedId, setSelectedId] = useState<string | null>(rows[0]?.id ?? null);
   const [detail, setDetail] = useState<OfficeRequest | null>(null);
   const [body, setBody] = useState('');
-  const [error, setError] = useState('');
-  const [pending, start] = useTransition();
+  const { run, pending, error } = useAction();
 
   const filtered = useMemo(() => (filter === 'ALL' ? rows : rows.filter((r) => r.status === filter)), [rows, filter]);
   const counts = useMemo(() => {
@@ -28,25 +26,17 @@ export default function RequestsQueue({ rows }: { rows: OfficeRequest[] }) {
   }, [rows]);
 
   function open(id: string) {
-    setSelectedId(id); setDetail(null); setError('');
-    start(async () => {
-      const res = await loadOfficeRequestAction(id);
-      if (res.ok) setDetail(res.data); else setError(res.error);
-    });
+    setSelectedId(id);
+    setDetail(null);
+    run(() => loadOfficeRequestAction(id), { onDone: setDetail, refresh: false });
   }
   function setStatus(status: string) {
     if (!detail) return;
-    start(async () => {
-      const res = await updateOfficeRequestAction(detail.id, { status });
-      if (res.ok) { open(detail.id); router.refresh(); } else setError(res.error ?? 'Update failed');
-    });
+    run(() => updateOfficeRequestAction(detail.id, { status }), { onDone: () => open(detail.id) });
   }
   function send() {
     if (!detail || !body.trim()) return;
-    start(async () => {
-      const res = await officeRequestMessageAction(detail.id, body);
-      if (res.ok) { setBody(''); open(detail.id); } else setError(res.error ?? 'Send failed');
-    });
+    run(() => officeRequestMessageAction(detail.id, body), { onDone: () => { setBody(''); open(detail.id); }, refresh: false });
   }
 
   // Load the first request on mount.

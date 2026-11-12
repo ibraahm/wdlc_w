@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useAction } from '@/lib/use-action';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { AdminLocation, LocationInput } from '@/features/locations/types';
 import {
@@ -173,10 +174,9 @@ export default function AgentsManager({
     country: searchParams.get('country') || 'USA',
     publicPhone: searchParams.get('phone') ?? '',
   };
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const [adding, setAdding] = useState(hasPrefill);
   const [newLocationInitial, setNewLocationInitial] = useState<LocationInput>(
     hasPrefill ? initialPrefill : EMPTY_FORM,
@@ -244,22 +244,12 @@ export default function AgentsManager({
   }
 
   function toggleActive(id: string, active: boolean) {
-    setError('');
-    startTransition(async () => {
-      const res = await toggleLocationActiveAction(id, active);
-      if (!res.ok) setError(res.error ?? 'Update failed');
-      else router.refresh();
-    });
+    run(() => toggleLocationActiveAction(id, active));
   }
 
   async function remove(id: string) {
     if (!(await confirmDialog({ title: 'Delete location', message: 'Delete this location from the public map? This cannot be undone.', danger: true, confirmLabel: 'Delete' }))) return;
-    setError('');
-    startTransition(async () => {
-      const res = await deleteLocationAction(id);
-      if (!res.ok) setError(res.error ?? 'Delete failed');
-      else router.refresh();
-    });
+    run(() => deleteLocationAction(id));
   }
 
   return (
