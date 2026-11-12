@@ -591,8 +591,8 @@ export class DDService {
     return { scanned: docs.length, changed };
   }
 
-  /** Recomputes one file's document statuses after a change that affects them (risk rating, a review). */
-  async recomputeStatuses(fileId: string) {
+  /** Recomputes one file's document statuses after its risk rating changed. */
+  private async recomputeStatuses(fileId: string): Promise<void> {
     const [file, docs] = await Promise.all([
       this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } }),
       this.prisma.agentDocument.findMany({ where: { ddFileId: fileId } }),
@@ -604,7 +604,6 @@ export class DDService {
         await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
       }
     }
-    return this.detail(fileId);
   }
 
   // The onboarding pipeline is strictly ordered: a file cannot reach a later
@@ -736,26 +735,32 @@ export class DDService {
     return blockers;
   }
 
-  async setRisk(id: string, dto: SetRiskDto, adminId: string) {
+  /** An admin setting the rating by hand; recorded even when it re-states the current rating. */
+  setRisk(id: string, dto: SetRiskDto, adminId: string) {
+    return this.applyRiskRating(id, dto.riskRating, adminId, { auditWhenUnchanged: true });
+  }
+
+  /**
+   * The one way a file's risk rating is written. A changed rating is audited
+   * and, because risk-based recheck cadences (e.g. the onsite review) follow
+   * it, the file's document statuses are re-derived straight away.
+   */
+  async applyRiskRating(id: string, riskRating: string, adminId: string, { auditWhenUnchanged = false } = {}) {
     const file = await this.prisma.agentDDFile.findUnique({ where: { id } });
     if (!file) throw new NotFoundException('DD file not found');
-    const updated = await this.prisma.agentDDFile.update({
-      where: { id },
-      data: { riskRating: dto.riskRating },
-    });
-    this.audit.log({
-      action: 'agent.dd.risk.change',
-      adminId,
-      entity: 'AgentDDFile',
-      entityId: id,
-      before: { riskRating: file.riskRating },
-      after: { riskRating: dto.riskRating },
-    });
-    // Risk-based recheck cadences (e.g. the onsite review) change with the
-    // rating, so re-derive the affected document statuses immediately.
-    if (file.riskRating !== dto.riskRating) {
-      await this.recomputeStatuses(id);
+    const changed = file.riskRating !== riskRating;
+    const updated = await this.prisma.agentDDFile.update({ where: { id }, data: { riskRating } });
+    if (changed || auditWhenUnchanged) {
+      this.audit.log({
+        action: 'agent.dd.risk.change',
+        adminId,
+        entity: 'AgentDDFile',
+        entityId: id,
+        before: { riskRating: file.riskRating },
+        after: { riskRating },
+      });
     }
+    if (changed) await this.recomputeStatuses(id);
     return updated;
   }
 

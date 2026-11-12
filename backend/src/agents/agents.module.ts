@@ -29,5 +29,6 @@ import { AgentAccountsModule } from '../agent-accounts/agent-accounts.module';
     TellersAdminController,
   ],
   providers: [AgentsService, GeocodeService, LocationsService, ApplicationsService, DDService, DDCronService, TellersService],
+  exports: [DDService],
 })
 export class AgentsModule {}

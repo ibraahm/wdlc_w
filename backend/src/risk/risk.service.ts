@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
+import { DDService } from '../agents/dd.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { displayName } from '../common/text.util';
 import { CreateRiskDto } from './dto/risk.dto';
@@ -15,7 +16,12 @@ function ratingFromScore(avg: number): string {
 
 @Injectable()
 export class RiskService {
-  constructor(private prisma: PrismaService, private audit: AuditService, private regional: RegionalService) {}
+  constructor(
+    private prisma: PrismaService,
+    private audit: AuditService,
+    private regional: RegionalService,
+    private dd: DDService,
+  ) {}
 
   private async fileInScope(ddFileId: string, admin: ActingAdmin) {
     const file = await this.prisma.agentDDFile.findUnique({
@@ -62,8 +68,7 @@ export class RiskService {
       },
     });
 
-    // Write the computed rating back onto the DD file.
-    await this.prisma.agentDDFile.update({ where: { id: ddFileId }, data: { riskRating: rating } });
+    await this.dd.applyRiskRating(ddFileId, rating, admin.id);
 
     this.audit.log({
       action: 'agent.dd.risk_assessment', adminId: admin.id, entity: 'AgentDDFile', entityId: ddFileId,
