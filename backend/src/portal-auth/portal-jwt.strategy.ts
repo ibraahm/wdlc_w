@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AppConfig } from '../config/app-config';
 import { AgentAuthUser } from '../auth/decorators/current-user.decorator';
 import { PORTAL_JWT_STRATEGY } from '../auth/guards/jwt-auth.guards';
-import { JWT_AUDIENCE_AGENT } from '../common/security.constants';
+import { agentRealm } from '../credential-auth/realm-facts';
 import { mayUseSession } from '../agent-accounts/agent-account';
 import { assertNotLocked, assertPortal, bearerJwtOptions } from '../credential-auth/jwt-strategy.util';
 
@@ -18,7 +18,7 @@ interface AgentJwtPayload {
 @Injectable()
 export class PortalJwtStrategy extends PassportStrategy(Strategy, PORTAL_JWT_STRATEGY) {
   constructor(private prisma: PrismaService, config: AppConfig) {
-    super(bearerJwtOptions(config.agentJwtSecret, JWT_AUDIENCE_AGENT));
+    super(bearerJwtOptions(agentRealm(config).accessToken));
   }
 
   async validate(payload: AgentJwtPayload): Promise<AgentAuthUser> {

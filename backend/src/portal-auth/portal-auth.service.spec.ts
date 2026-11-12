@@ -2,6 +2,7 @@ import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AgentUser } from '@prisma/client';
 import { AppConfig } from '../config/app-config';
+import { agentRealm, realmJwtOptions } from '../credential-auth/realm-facts';
 import { PortalAuthService } from './portal-auth.service';
 import { hashToken } from '../common/crypto.util';
 import { fakeAccountDelegate } from '../credential-auth/testing/fake-account-delegate';
@@ -36,7 +37,8 @@ function setup(agent: Partial<AgentUser> = {}) {
   const accounts = fakeAccountDelegate<AgentUser>([{ ...baseAgent, ...agent }]);
   const sessions = fakeRefreshTokenDelegate();
   const history: { success: boolean; failReason?: string }[] = [];
-  const jwt = new JwtService({});
+  const config = new AppConfig({ AGENT_JWT_SECRET: SECRET });
+  const jwt = new JwtService(realmJwtOptions(agentRealm(config)));
   const service = new PortalAuthService(
     {
       agentUser: accounts,
@@ -46,7 +48,7 @@ function setup(agent: Partial<AgentUser> = {}) {
     jwt,
     { log: () => undefined } as never,
     { sendPasswordReset: jest.fn().mockResolvedValue(undefined) } as never,
-    new AppConfig({ AGENT_JWT_SECRET: SECRET }),
+    config,
   );
   return { service, sessions, history, jwt, account: () => accounts.row('agent-1') };
 }

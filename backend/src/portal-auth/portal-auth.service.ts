@@ -8,8 +8,9 @@ import { MailService } from '../common/mail.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { hashToken } from '../common/crypto.util';
 import { isLocked, CLEAR_LOCKOUT } from '../common/lockout.util';
-import { AGENT_AT_EXPIRES, AGENT_RT_DAYS, JWT_AUDIENCE_AGENT } from '../common/security.constants';
+import { AGENT_RT_DAYS } from '../common/security.constants';
 import { ACCOUNT_LOCKED_MESSAGE, CredentialAuthService } from '../credential-auth/credential-auth.service';
+import { agentRealm } from '../credential-auth/realm-facts';
 import { RefreshTokenStore } from '../credential-auth/refresh-token.store';
 import { VERIFIED_AND_ACTIVE, maySignIn } from '../agent-accounts/agent-account';
 import { AgentChangePasswordDto } from './dto/portal-auth.dto';
@@ -37,10 +38,9 @@ export class PortalAuthService extends CredentialAuthService<AgentUser> {
     config: AppConfig,
   ) {
     super(jwt, audit, mail, {
-      name: 'agent',
+      ...agentRealm(config),
       accounts: prisma.agentUser,
       sessions: new RefreshTokenStore(prisma.agentRefreshToken, 'agentId', AGENT_RT_DAYS),
-      accessToken: { secret: config.agentJwtSecret, expiresIn: AGENT_AT_EXPIRES, audience: JWT_AUDIENCE_AGENT },
       googleClientId: config.agentGoogleClientId,
       noGoogleAccountMessage: 'No portal account is linked to this Google email. Contact World Direct Link.',
       accountEntity: 'AgentUser',

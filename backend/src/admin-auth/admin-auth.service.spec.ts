@@ -2,6 +2,7 @@ import { UnauthorizedException, BadRequestException, ConflictException, Forbidde
 import { JwtService } from '@nestjs/jwt';
 import { AdminUser } from '@prisma/client';
 import { AppConfig } from '../config/app-config';
+import { adminRealm, realmJwtOptions } from '../credential-auth/realm-facts';
 import { AdminAuthService } from './admin-auth.service';
 import { MAX_FAILED_ATTEMPTS } from '../common/security.constants';
 import { hashToken } from '../common/crypto.util';
@@ -40,18 +41,21 @@ const baseUser = {
   resetTokenExpiry: null,
 } as unknown as AdminUser;
 
+const tokenIn = (link: string) => new URL(link).searchParams.get('token') as string;
+
 function setup(user: Partial<AdminUser> | null = {}) {
   const accounts = fakeAccountDelegate<AdminUser>(user ? [{ ...baseUser, ...user }] : []);
   const sessions = fakeRefreshTokenDelegate();
   const auditLog: { action: string; adminId?: string }[] = [];
   const mail = { sendPasswordReset: jest.fn().mockResolvedValue(undefined), sendAdminInvite: jest.fn().mockResolvedValue(undefined) };
-  const jwt = new JwtService({});
+  const config = new AppConfig({ ADMIN_JWT_SECRET: SECRET, ADMIN_BASE_URL: 'https://admin.test' });
+  const jwt = new JwtService(realmJwtOptions(adminRealm(config)));
   const service = new AdminAuthService(
     { adminUser: accounts, adminRefreshToken: sessions } as never,
     jwt,
     { log: (entry: { action: string }) => auditLog.push(entry) } as never,
     mail as never,
-    new AppConfig({ ADMIN_JWT_SECRET: SECRET }),
+    config,
   );
   const actions = () => auditLog.map((e) => e.action);
   const stageOf = (ticket: string) => jwt.verify(ticket, { secret: SECRET, audience: 'wdlc-admin-mfa' }).stage;
@@ -269,8 +273,10 @@ describe('AdminAuthService', () => {
       Object.assign(ctx.account(), { failedAttempts: 3 });
 
       await ctx.service.forgotPassword('admin@wdlc.test');
-      const [to, token, portal] = ctx.mail.sendPasswordReset.mock.calls[0];
-      expect([to, portal]).toEqual(['admin@wdlc.test', 'admin']);
+      const [to, link] = ctx.mail.sendPasswordReset.mock.calls[0];
+      expect(to).toBe('admin@wdlc.test');
+      expect(link).toMatch(/^https:\/\/admin\.test\/reset-password\?token=/);
+      const token = tokenIn(link);
       await ctx.service.resetPassword(token, 'newpassword1234');
 
       expect(ctx.account()).toMatchObject({ resetToken: null, resetTokenExpiry: null, failedAttempts: 0 });
@@ -313,7 +319,7 @@ describe('AdminAuthService', () => {
 
       expect(officer).toMatchObject({ role: 'REGIONAL_OFFICER', regionalOfficeId: 'office-1' });
       expect(editor).toMatchObject({ role: 'EDITOR', regionalOfficeId: null });
-      expect(accounts.row(officer.id).resetToken).toBe(hashToken(mail.sendAdminInvite.mock.calls[0][1]));
+      expect(accounts.row(officer.id).resetToken).toBe(hashToken(tokenIn(mail.sendAdminInvite.mock.calls[0][1])));
     });
   });
 

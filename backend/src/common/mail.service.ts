@@ -106,14 +106,13 @@ export class MailService {
     );
   }
 
-  sendPortalWelcome(to: string, token: string, firstName: string, branchCode: string) {
+  sendPortalWelcome(to: string, link: string, firstName: string, branchCode: string) {
     // The agent portal is retired (kept on the archive/portal branch). Don't
     // email agents a link to a site that isn't running.
     if (!this.config.agentPortalEnabled) {
       this.logger.log(`Agent portal disabled - skipped portal welcome email to ${to}`);
       return Promise.resolve();
     }
-    const link = `${this.config.portalUrl}/reset-password?token=${token}&welcome=1`;
     return this.sendRaw(
       to,
       'Your World Direct Link agent portal access',
@@ -127,9 +126,7 @@ export class MailService {
     );
   }
 
-  sendPasswordReset(to: string, token: string, portal: 'admin' | 'agent') {
-    const base = portal === 'admin' ? this.config.adminUrl : this.config.portalUrl;
-    const link = `${base}/reset-password?token=${token}`;
+  sendPasswordReset(to: string, link: string) {
     return this.sendRaw(
       to,
       'Reset your World Direct Link password',
@@ -142,8 +139,7 @@ export class MailService {
     );
   }
 
-  sendAdminInvite(to: string, token: string, name: string) {
-    const link = `${this.config.adminUrl}/reset-password?token=${token}`;
+  sendAdminInvite(to: string, link: string, name: string) {
     return this.sendRaw(
       to,
       'You have been invited to the World Direct Link admin console',

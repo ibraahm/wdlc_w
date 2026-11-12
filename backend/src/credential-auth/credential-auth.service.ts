@@ -8,8 +8,9 @@ import { CLEAR_LOCKOUT, isLocked, nextFailedAttempt } from '../common/lockout.ut
 import { MailService } from '../common/mail.service';
 import { verifyPassword } from '../common/password.util';
 import { RequestMeta } from '../common/request-meta.decorator';
-import { BCRYPT_ROUNDS, JWT_ISSUER, PASSWORD_RESET_MINUTES } from '../common/security.constants';
+import { BCRYPT_ROUNDS, PASSWORD_RESET_MINUTES } from '../common/security.constants';
 import { verifiedGoogleEmail } from './google-identity';
+import { RealmFacts } from './realm-facts';
 import { RefreshTokenStore } from './refresh-token.store';
 
 /** The columns both account tables (AdminUser, AgentUser) have in common. */
@@ -31,12 +32,9 @@ export interface AccountDelegate<U extends Account> {
 }
 
 /** Everything that tells one sign-in audience (admins, agents) from the other. */
-export interface AuthRealm<U extends Account> {
-  /** The `portal` claim, the prefix of audit actions, and which audit column names the actor. */
-  name: 'admin' | 'agent';
+export interface AuthRealm<U extends Account> extends RealmFacts {
   accounts: AccountDelegate<U>;
   sessions: RefreshTokenStore;
-  accessToken: { secret: string; expiresIn: string; audience: string };
   /** Empty when Google sign-in is off for this audience. */
   googleClientId: string;
   /** Shown when a verified Google email has no account here. */
@@ -54,6 +52,7 @@ export const ACCOUNT_LOCKED_MESSAGE = 'Account temporarily locked - try again la
  * mandatory second factor; agents: email verification and suspension).
  */
 export abstract class CredentialAuthService<U extends Account> {
+  /** `jwt` must carry the realm's defaults (see `realmJwtOptions`). */
   protected constructor(
     protected readonly jwt: JwtService,
     protected readonly audit: AuditService,
@@ -121,11 +120,7 @@ export abstract class CredentialAuthService<U extends Account> {
   }
 
   protected async issueTokens(user: U, meta: RequestMeta) {
-    const { secret, expiresIn, audience } = this.realm.accessToken;
-    const accessToken = await this.jwt.signAsync(
-      { sub: user.id, email: user.email, ...this.claims(user), portal: this.realm.name },
-      { expiresIn, secret, issuer: JWT_ISSUER, audience },
-    );
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, ...this.claims(user), portal: this.realm.name });
     const refreshToken = await this.realm.sessions.issue(user.id, meta);
     return { accessToken, refreshToken };
   }
@@ -158,7 +153,7 @@ export abstract class CredentialAuthService<U extends Account> {
       where: { id: user.id },
       data: { resetToken: hashToken(raw), resetTokenExpiry: addMinutes(new Date(), PASSWORD_RESET_MINUTES) },
     });
-    void this.mail.sendPasswordReset(email, raw, this.realm.name);
+    void this.mail.sendPasswordReset(email, this.realm.resetLink(raw));
     this.record('password_reset.requested', user.id);
     return { ok: true };
   }

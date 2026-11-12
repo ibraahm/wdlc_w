@@ -3,7 +3,9 @@ import { AgentUser } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { addHours } from 'date-fns';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppConfig } from '../config/app-config';
 import { MailService } from '../common/mail.service';
+import { agentRealm } from '../credential-auth/realm-facts';
 import { generateToken, hashToken } from '../common/crypto.util';
 import { CLEAR_LOCKOUT } from '../common/lockout.util';
 import { branchHandoverPassword } from '../common/password.rules';
@@ -26,7 +28,11 @@ export interface ProvisionRequest {
 export class AgentAccountsService {
   private readonly logger = new Logger(AgentAccountsService.name);
 
-  constructor(private prisma: PrismaService, private mail: MailService) {}
+  private readonly setupLink: (token: string) => string;
+
+  constructor(private prisma: PrismaService, private mail: MailService, config: AppConfig) {
+    this.setupLink = agentRealm(config).setupLink;
+  }
 
   /**
    * Gives a person a portal login on a branch. An existing account for the
@@ -60,7 +66,7 @@ export class AgentAccountsService {
       },
     });
     try {
-      await this.mail.sendPortalWelcome(email, setup.raw, person.firstName, branchCode);
+      await this.mail.sendPortalWelcome(email, this.setupLink(setup.raw), person.firstName, branchCode);
     } catch (err) {
       // Identified by id, not email, to keep PII out of logs.
       this.logger.error(`portal welcome email failed for user ${user.id}: ${(err as Error).message}`);
@@ -72,7 +78,7 @@ export class AgentAccountsService {
   async resendSetupLink(user: { id: string; email: string; firstName: string }, branchCode: string): Promise<void> {
     const setup = newSetupToken();
     await this.prisma.agentUser.update({ where: { id: user.id }, data: { ...setup.columns, active: true } });
-    await this.mail.sendPortalWelcome(user.email, setup.raw, user.firstName, branchCode);
+    await this.mail.sendPortalWelcome(user.email, this.setupLink(setup.raw), user.firstName, branchCode);
   }
 
   async verifyAndActivate(userId: string): Promise<void> {

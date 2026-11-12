@@ -3,7 +3,7 @@ import { ExtractJwt, StrategyOptionsWithoutRequest } from 'passport-jwt';
 import { isLocked } from '../common/lockout.util';
 import { JWT_ISSUER } from '../common/security.constants';
 
-export function bearerJwtOptions(secret: string, audience: string): StrategyOptionsWithoutRequest {
+export function bearerJwtOptions({ secret, audience }: { secret: string; audience: string }): StrategyOptionsWithoutRequest {
   return {
     jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
     ignoreExpiration: false,

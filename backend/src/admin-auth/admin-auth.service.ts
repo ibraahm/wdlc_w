@@ -19,15 +19,13 @@ import { generateBase32Secret, verifyTotp, otpauthUrl } from './totp.util';
 import { isLocked, nextFailedAttempt, CLEAR_LOCKOUT } from '../common/lockout.util';
 import {
   BCRYPT_ROUNDS,
-  ADMIN_AT_EXPIRES,
   ADMIN_RT_DAYS,
-  JWT_ISSUER,
-  JWT_AUDIENCE_ADMIN,
   JWT_AUDIENCE_ADMIN_MFA,
   ADMIN_MFA_TICKET_EXPIRES,
   SETUP_LINK_HOURS,
 } from '../common/security.constants';
 import { ACCOUNT_LOCKED_MESSAGE, CredentialAuthService } from '../credential-auth/credential-auth.service';
+import { adminRealm } from '../credential-auth/realm-facts';
 import { RefreshTokenStore } from '../credential-auth/refresh-token.store';
 import { AdminInviteUserDto } from './dto/admin-auth.dto';
 
@@ -53,13 +51,12 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
     jwt: JwtService,
     audit: AuditService,
     mail: MailService,
-    private config: AppConfig,
+    config: AppConfig,
   ) {
     super(jwt, audit, mail, {
-      name: 'admin',
+      ...adminRealm(config),
       accounts: prisma.adminUser,
       sessions: new RefreshTokenStore(prisma.adminRefreshToken, 'adminId', ADMIN_RT_DAYS),
-      accessToken: { secret: config.adminJwtSecret, expiresIn: ADMIN_AT_EXPIRES, audience: JWT_AUDIENCE_ADMIN },
       googleClientId: config.adminGoogleClientId,
       noGoogleAccountMessage: 'No admin account is linked to this Google email.',
       accountEntity: 'AdminUser',
@@ -106,10 +103,7 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
 
   private async stepUp(user: AdminUser, meta: RequestMeta): Promise<MfaStepUp> {
     const stage: MfaStage = user.mfaEnabled ? 'mfa' : 'enroll';
-    const ticket = await this.jwt.signAsync(
-      { sub: user.id, stage },
-      { expiresIn: ADMIN_MFA_TICKET_EXPIRES, secret: this.config.adminJwtSecret, issuer: JWT_ISSUER, audience: JWT_AUDIENCE_ADMIN_MFA },
-    );
+    const ticket = await this.jwt.signAsync({ sub: user.id, stage }, { expiresIn: ADMIN_MFA_TICKET_EXPIRES, audience: JWT_AUDIENCE_ADMIN_MFA });
     // The code step's outcome (success / mfa_failed) is what gets logged; issuing
     // the ticket itself is only worth recording when it forces enrollment.
     if (stage === 'enroll') this.record('login.mfa_enroll_required', user.id, meta);
@@ -121,7 +115,7 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
   private async redeemTicket(ticket: string, stage: MfaStage) {
     let payload: { sub?: string; stage?: string };
     try {
-      payload = await this.jwt.verifyAsync(ticket, { secret: this.config.adminJwtSecret, issuer: JWT_ISSUER, audience: JWT_AUDIENCE_ADMIN_MFA });
+      payload = await this.jwt.verifyAsync(ticket, { audience: JWT_AUDIENCE_ADMIN_MFA });
     } catch {
       throw new UnauthorizedException('Your sign-in session expired. Please sign in again.');
     }
@@ -201,7 +195,7 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
         resetTokenExpiry: addHours(new Date(), SETUP_LINK_HOURS),
       },
     });
-    void this.mail.sendAdminInvite(dto.email, raw, dto.name);
+    void this.mail.sendAdminInvite(dto.email, this.realm.setupLink(raw), dto.name);
     this.record('user.invite', actorId, { entity: 'AdminUser', entityId: user.id, after: { email: user.email, role: user.role, accessExpiresAt } });
     return publicUser(user);
   }

@@ -6,7 +6,7 @@ import { AppConfig } from '../config/app-config';
 import { AdminRole } from '../auth/admin-roles';
 import { AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { ADMIN_JWT_STRATEGY } from '../auth/guards/jwt-auth.guards';
-import { JWT_AUDIENCE_ADMIN } from '../common/security.constants';
+import { adminRealm } from '../credential-auth/realm-facts';
 import { assertNotLocked, assertPortal, bearerJwtOptions } from '../credential-auth/jwt-strategy.util';
 
 interface AdminJwtPayload {
@@ -19,7 +19,7 @@ interface AdminJwtPayload {
 @Injectable()
 export class AdminJwtStrategy extends PassportStrategy(Strategy, ADMIN_JWT_STRATEGY) {
   constructor(private prisma: PrismaService, config: AppConfig) {
-    super(bearerJwtOptions(config.adminJwtSecret, JWT_AUDIENCE_ADMIN));
+    super(bearerJwtOptions(adminRealm(config).accessToken));
   }
 
   async validate(payload: AdminJwtPayload): Promise<AdminAuthUser> {
