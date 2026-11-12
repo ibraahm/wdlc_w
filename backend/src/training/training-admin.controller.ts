@@ -158,7 +158,7 @@ export class TrainingAdminController {
   @Roles(ANY_ADMIN)
   @Get('certificate/course/:id/preview')
   async courseCertificatePreview(@Param('id') id: string, @Res() res: Response) {
-    const pdf = await this.certificate.courseCertificatePreview(id);
+    const pdf = await this.certificate.adminCourseCertificatePreview(id);
     sendFile(res, { body: pdf, filename: 'certificate-preview.pdf', contentType: PDF, inline: true });
   }
 
