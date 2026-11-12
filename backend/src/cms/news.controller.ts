@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { NewsService, CreateNewsPostDto, UpdateNewsPostDto } from './news.service';
+import { NewsService } from './news.service';
+import { CreateNewsPostDto, UpdateNewsPostDto } from './dto/news.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';

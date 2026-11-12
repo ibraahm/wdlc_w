@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
-import { NetworkService, CreateNetworkCountryDto, UpdateNetworkCountryDto } from './network.service';
+import { NetworkService } from './network.service';
+import { CreateNetworkCountryDto, UpdateNetworkCountryDto } from './dto/network.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';

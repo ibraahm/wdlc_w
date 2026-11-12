@@ -10,6 +10,16 @@ import { CertificateService } from './certificate.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { csvList, slug } from '../common/text.util';
+import {
+  CreateAssignmentDto,
+  CreateExceptionDto,
+  DecideExceptionDto,
+  UpdateAssignmentDto,
+  UpsertCourseDto,
+  UpsertLessonDto,
+  UpsertResourceDto,
+  UpsertSectionDto,
+} from './dto/training.dto';
 
 interface Question {
   q: string;
@@ -262,8 +272,6 @@ export class TrainingService {
     }
   }
 
-  // ── ADMIN: assignments (Phase 3) ───────────────────────────────────────────
-  private readonly ASSIGN_REASONS = ['NEW_HIRE', 'ANNUAL', 'HAZARD', 'ROLE', 'REMEDIATION', 'OTHER'];
 
   async adminListAssignments(filter: { courseId?: string; agentId?: string; branchCode?: string; activeOnly?: boolean }) {
     const where: any = {};
@@ -297,11 +305,10 @@ export class TrainingService {
     }));
   }
 
-  async adminCreateAssignment(dto: any, adminId: string) {
+  async adminCreateAssignment(dto: CreateAssignmentDto, adminId: string) {
     if (!dto.courseId) throw new BadRequestException('A course is required');
     if (!dto.agentId && !dto.branchCode) throw new BadRequestException('Specify an agent or a branch code');
-    const reason = String(dto.reason || 'OTHER').toUpperCase();
-    if (!this.ASSIGN_REASONS.includes(reason)) throw new BadRequestException('Invalid assignment reason');
+    const reason = dto.reason;
     const course = await this.prisma.course.findUnique({ where: { id: dto.courseId } });
     if (!course) throw new NotFoundException('Course not found');
     if (dto.agentId) {
@@ -327,15 +334,11 @@ export class TrainingService {
     return assignment;
   }
 
-  async adminUpdateAssignment(id: string, dto: any, adminId: string) {
+  async adminUpdateAssignment(id: string, dto: UpdateAssignmentDto, adminId: string) {
     const existing = await this.prisma.trainingAssignment.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Assignment not found');
     const data: any = {};
-    if (dto.reason !== undefined) {
-      const r = String(dto.reason).toUpperCase();
-      if (!this.ASSIGN_REASONS.includes(r)) throw new BadRequestException('Invalid assignment reason');
-      data.reason = r;
-    }
+    if (dto.reason !== undefined) data.reason = dto.reason;
     if (dto.note !== undefined) data.note = dto.note?.trim() || null;
     if (dto.active !== undefined) data.active = !!dto.active;
     const due = this.parseDueAt(dto.dueAt);
@@ -348,8 +351,6 @@ export class TrainingService {
     return assignment;
   }
 
-  // ── ADMIN: exceptions workflow (Phase 5) ────────────────────────────────────
-  private readonly EXCEPTION_TYPES = ['WAIVER', 'EXTENSION', 'EQUIVALENCY'];
 
   // Active = approved and not expired. WAIVER/EQUIVALENCY excuse the learner;
   // EXTENSION moves the deadline to expiresAt.
@@ -409,11 +410,10 @@ export class TrainingService {
     }));
   }
 
-  async adminCreateException(dto: any, userId: string) {
+  async adminCreateException(dto: CreateExceptionDto, userId: string) {
     if (!dto.courseId) throw new BadRequestException('A course is required');
     if (!dto.agentId && !dto.branchCode) throw new BadRequestException('Specify an agent or a branch code');
-    const type = String(dto.type || '').toUpperCase();
-    if (!this.EXCEPTION_TYPES.includes(type)) throw new BadRequestException('Invalid exception type');
+    const type = dto.type;
     if (!dto.reason?.trim()) throw new BadRequestException('A reason is required');
     const expiresAt = this.parseDueAt(dto.expiresAt) ?? null;
     if (type === 'EXTENSION' && !expiresAt) throw new BadRequestException('An extension requires a new deadline');
@@ -443,11 +443,10 @@ export class TrainingService {
     return exception;
   }
 
-  async adminDecideException(id: string, dto: { status: string; note?: string }, userId: string) {
+  async adminDecideException(id: string, dto: DecideExceptionDto, userId: string) {
     const existing = await this.prisma.trainingException.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Exception not found');
-    const status = String(dto.status || '').toUpperCase();
-    if (!['APPROVED', 'REJECTED'].includes(status)) throw new BadRequestException('Decision must be APPROVED or REJECTED');
+    const status = dto.status;
     const exception = await this.prisma.trainingException.update({
       where: { id },
       data: {
@@ -803,7 +802,7 @@ export class TrainingService {
     return course;
   }
 
-  private validateCoursePayload(dto: any) {
+  private validateCoursePayload(dto: UpsertCourseDto) {
     if (dto.questions !== undefined) {
       const qs = typeof dto.questions === 'string' ? parseQuestions(dto.questions) : dto.questions;
       if (!Array.isArray(qs)) throw new BadRequestException('Questions must be an array');
@@ -826,16 +825,18 @@ export class TrainingService {
     return d;
   }
 
-  async adminCreateCourse(dto: any, adminId: string) {
+  async adminCreateCourse(dto: UpsertCourseDto, adminId: string) {
     this.validateCoursePayload(dto);
-    let slug = dto.slug ? courseSlug(dto.slug) : courseSlug(dto.title);
+    const title = dto.title;
+    if (!title) throw new BadRequestException('A title is required');
+    let slug = courseSlug(dto.slug || title);
     if (!slug) throw new BadRequestException('A title is required');
     const clash = await this.prisma.course.findUnique({ where: { slug } });
     if (clash) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     const course = await this.prisma.course.create({
       data: {
         slug,
-        title: dto.title,
+        title,
         category: dto.category || 'General',
         description: dto.description ?? null,
         contentHtml: sanitizeRichHtml(dto.contentHtml ?? ''),
@@ -858,7 +859,7 @@ export class TrainingService {
     return course;
   }
 
-  async adminUpdateCourse(id: string, dto: any, adminId: string) {
+  async adminUpdateCourse(id: string, dto: UpsertCourseDto, adminId: string) {
     const existing = await this.prisma.course.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Course not found');
     this.validateCoursePayload(dto);
@@ -911,7 +912,7 @@ export class TrainingService {
   }
 
   // ── ADMIN: sections ─────────────────────────────────────────────────────────
-  async adminCreateSection(courseId: string, dto: any, adminId: string) {
+  async adminCreateSection(courseId: string, dto: UpsertSectionDto, adminId: string) {
     const course = await this.prisma.course.findUnique({ where: { id: courseId } });
     if (!course) throw new NotFoundException('Course not found');
     if (!dto.title?.trim()) throw new BadRequestException('Section title is required');
@@ -922,7 +923,7 @@ export class TrainingService {
     return section;
   }
 
-  async adminUpdateSection(id: string, dto: any, adminId: string) {
+  async adminUpdateSection(id: string, dto: UpsertSectionDto, adminId: string) {
     const existing = await this.prisma.courseSection.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Section not found');
     const data: any = {};
@@ -942,7 +943,7 @@ export class TrainingService {
   }
 
   // ── ADMIN: lessons ──────────────────────────────────────────────────────────
-  async adminCreateLesson(sectionId: string, dto: any, adminId: string) {
+  async adminCreateLesson(sectionId: string, dto: UpsertLessonDto, adminId: string) {
     const section = await this.prisma.courseSection.findUnique({ where: { id: sectionId } });
     if (!section) throw new NotFoundException('Section not found');
     if (!dto.title?.trim()) throw new BadRequestException('Lesson title is required');
@@ -960,7 +961,7 @@ export class TrainingService {
     return lesson;
   }
 
-  async adminUpdateLesson(id: string, dto: any, adminId: string) {
+  async adminUpdateLesson(id: string, dto: UpsertLessonDto, adminId: string) {
     const existing = await this.prisma.lesson.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Lesson not found');
     const data: any = {};
@@ -987,7 +988,7 @@ export class TrainingService {
     return this.prisma.resource.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] });
   }
 
-  async adminCreateResource(dto: any, adminId: string) {
+  async adminCreateResource(dto: UpsertResourceDto, adminId: string) {
     if (!dto.title || !dto.url) throw new BadRequestException('Title and URL are required');
     const url = safeHttpUrl(dto.url);
     if (!url) throw new BadRequestException('Resource URL must be a valid http(s) link');
@@ -1003,7 +1004,7 @@ export class TrainingService {
     return resource;
   }
 
-  async adminUpdateResource(id: string, dto: any, adminId: string) {
+  async adminUpdateResource(id: string, dto: UpsertResourceDto, adminId: string) {
     const existing = await this.prisma.resource.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Resource not found');
     const data: any = {};

@@ -14,12 +14,12 @@ import { sanitizeRichHtml } from '../src/common/sanitize';
 const prisma = new PrismaClient();
 
 async function main() {
-  const posts = await (prisma as any).newsPost.findMany({ select: { id: true, slug: true, body: true } });
+  const posts = await prisma.newsPost.findMany({ select: { id: true, slug: true, body: true } });
   let changed = 0;
   for (const post of posts) {
     const clean = sanitizeRichHtml(post.body ?? '');
     if (clean !== (post.body ?? '')) {
-      await (prisma as any).newsPost.update({ where: { id: post.id }, data: { body: clean } });
+      await prisma.newsPost.update({ where: { id: post.id }, data: { body: clean } });
       changed++;
       console.log(`sanitized: ${post.slug}`);
     }

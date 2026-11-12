@@ -4,6 +4,8 @@ import { AuditService } from '../audit/audit.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { RegionScope } from './region-scope';
 import { csvList } from '../common/text.util';
+import { UpsertOfficeDto } from './dto/regional.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class RegionalService {
@@ -51,16 +53,17 @@ export class RegionalService {
     return arr.length ? arr.join(',') : null;
   }
 
-  async create(dto: any, adminId: string) {
+  async create(dto: UpsertOfficeDto, adminId: string) {
     const code = (dto.code ?? '').trim().toUpperCase();
     if (!code) throw new BadRequestException('A code is required');
-    if (!dto.name?.trim()) throw new BadRequestException('A name is required');
+    const name = dto.name?.trim();
+    if (!name) throw new BadRequestException('A name is required');
     const clash = await this.prisma.regionalOffice.findUnique({ where: { code } });
     if (clash) throw new BadRequestException(`Code ${code} is already in use`);
     const office = await this.prisma.regionalOffice.create({
       data: {
         code,
-        name: dto.name.trim(),
+        name,
         states: this.normStates(dto.states),
         contactEmail: dto.contactEmail || null,
         contactPhone: dto.contactPhone || null,
@@ -71,10 +74,10 @@ export class RegionalService {
     return office;
   }
 
-  async update(id: string, dto: any, adminId: string) {
+  async update(id: string, dto: UpsertOfficeDto, adminId: string) {
     const existing = await this.prisma.regionalOffice.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Regional office not found');
-    const data: any = {};
+    const data: Prisma.RegionalOfficeUpdateInput = {};
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.states !== undefined) data.states = this.normStates(dto.states);
     if (dto.contactEmail !== undefined) data.contactEmail = dto.contactEmail || null;

@@ -4,9 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
 import { safeHttpUrl } from '../common/sanitize';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
-
-const TYPES = ['RISK_ASSESSMENT', 'LOCATION_DD', 'CHECKLIST', 'PHOTOS', 'OTHER'];
-const STATUSES = ['OPEN', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED', 'CLOSED'];
+import { CreateRequestDto, REQUEST_STATUSES, UpdateRequestDto } from './dto/requests.dto';
 
 type Attachment = { name: string; url: string; kind?: string };
 
@@ -42,16 +40,15 @@ export class RequestsService {
     return { branchCode, regionalOfficeId };
   }
 
-  async createForAgent(agentId: string, dto: any) {
+  async createForAgent(agentId: string, dto: CreateRequestDto) {
     if (!dto.subject?.trim()) throw new BadRequestException('A subject is required');
-    if (dto.type && !TYPES.includes(dto.type)) throw new BadRequestException('Invalid request type');
     const { branchCode, regionalOfficeId } = await this.resolveAgentRouting(agentId);
     const request = await this.prisma.agentRequest.create({
       data: {
         agentId,
         branchCode,
         regionalOfficeId,
-        type: dto.type && TYPES.includes(dto.type) ? dto.type : 'OTHER',
+        type: dto.type || 'OTHER',
         subject: dto.subject.trim().slice(0, 200),
         details: (dto.details ?? '').slice(0, 5000),
         attachments: parseAttachments(dto.attachments),
@@ -88,7 +85,7 @@ export class RequestsService {
 
   // ── Office / admin side ─────────────────────────────────────────────────────
   // Attach agent name/email to a set of requests (no FK relation defined).
-  private async withAgents(rows: any[]) {
+  private async withAgents<R extends { agentId: string; attachments: string }>(rows: R[]) {
     const ids = Array.from(new Set(rows.map((r) => r.agentId)));
     const agents = ids.length
       ? await this.prisma.agentUser.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true, email: true } })
@@ -104,7 +101,7 @@ export class RequestsService {
   async listForOffice(admin: ActingAdmin, status?: string) {
     const scope = await this.regional.scopeFor(admin);
     const where: any = { ...scope.officeWhere() };
-    if (status && STATUSES.includes(status)) where.status = status;
+    if (status && REQUEST_STATUSES.includes(status)) where.status = status;
     const rows = await this.prisma.agentRequest.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 500 });
     return this.withAgents(rows);
   }
@@ -122,18 +119,15 @@ export class RequestsService {
     if (!r) throw new NotFoundException('Request not found');
     await this.assertOfficeAccess(admin, r);
     const [withAgent] = await this.withAgents([r]);
-    return { ...withAgent, messages: (r as any).messages };
+    return { ...withAgent, messages: r.messages };
   }
 
-  async updateForOffice(admin: ActingAdmin, id: string, dto: any) {
+  async updateForOffice(admin: ActingAdmin, id: string, dto: UpdateRequestDto) {
     const r = await this.prisma.agentRequest.findUnique({ where: { id } });
     if (!r) throw new NotFoundException('Request not found');
     await this.assertOfficeAccess(admin, r);
-    const data: any = {};
-    if (dto.status !== undefined) {
-      if (!STATUSES.includes(dto.status)) throw new BadRequestException('Invalid status');
-      data.status = dto.status;
-    }
+    const data: { status?: string; assignee?: string | null } = {};
+    if (dto.status !== undefined) data.status = dto.status;
     if (dto.assignee !== undefined) data.assignee = dto.assignee || null;
     const updated = await this.prisma.agentRequest.update({ where: { id }, data });
     await this.audit.log({ action: 'request.update', adminId: admin.id, entity: 'AgentRequest', entityId: id, after: data });

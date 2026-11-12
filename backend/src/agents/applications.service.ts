@@ -3,7 +3,7 @@ import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DDService } from './dd.service';
-import { CreateApplicationDto, UpdateApplicantDto } from './dto/application.dto';
+import { APPLICATION_STATUSES, CreateApplicationDto, UpdateApplicantDto } from './dto/application.dto';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { buildAgentApplicationPdf } from './application-pdf';
@@ -13,8 +13,6 @@ import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { slug } from '../common/text.util';
 import { BrandAssets } from '../common/brand-assets.service';
 import { applicantContactName, applicantDisplayName } from './applicant.util';
-
-const APPLICATION_STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
 
 @Injectable()
 export class ApplicationsService {
@@ -107,7 +105,7 @@ export class ApplicationsService {
   }
 
   async listAll(status: string | undefined, admin: ActingAdmin, archived: boolean) {
-    if (status && !APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
+    if (status && !APPLICATION_STATUSES.includes(status)) {
       throw new BadRequestException('Invalid application status');
     }
 
@@ -408,10 +406,6 @@ export class ApplicationsService {
   }
 
   async setStatus(id: string, status: string, adminId: string) {
-    if (!APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
-      throw new BadRequestException('Invalid application status');
-    }
-
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { stage: true } } },

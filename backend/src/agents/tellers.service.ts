@@ -7,6 +7,8 @@ import { MailService } from '../common/mail.service';
 import { generateToken, hashToken } from '../common/crypto.util';
 import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
 import { RequestMeta } from '../common/request-meta.decorator';
+import { SubmitTellerDto, UpdateTellerDto } from './dto/teller.dto';
+import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
 
 /**
  * Teller (branch employee) applications. A teller applies against an existing
@@ -20,11 +22,7 @@ export class TellersService {
 
   constructor(private prisma: PrismaService, private audit: AuditService, private mail: MailService) {}
 
-  async submit(data: {
-    branchCode: string; firstName: string; lastName: string; email: string; phone: string;
-    addressLine?: string; city?: string; state?: string; zip?: string;
-    signatureName?: string; signatureConsent: boolean;
-  }, meta: RequestMeta) {
+  async submit(data: Omit<SubmitTellerDto, keyof HumanVerifiedDto>, meta: RequestMeta) {
     // Only staff of a live branch can apply. Business owners often land here by
     // mistake, so point them to the agent application instead.
     const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode: data.branchCode.trim().toLowerCase() } });
@@ -45,7 +43,7 @@ export class TellersService {
     });
   }
 
-  async update(id: string, data: { branchCode?: string; status?: string }, adminId: string) {
+  async update(id: string, data: UpdateTellerDto, adminId: string) {
     const app = await this.prisma.tellerApplication.findUnique({ where: { id } });
     if (!app) throw new NotFoundException('Teller application not found');
 

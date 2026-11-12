@@ -424,9 +424,6 @@ export class DDService {
     if (!existing) throw new NotFoundException('Tracking row not found');
 
     const status = dto.status ?? existing.status;
-    if (!['PENDING', 'SENT', 'SIGNED', 'DECLINED'].includes(status)) {
-      throw new BadRequestException('Invalid status');
-    }
     // Stamp sent/signed dates from the status transition unless explicitly given.
     let sentAt = dto.sentAt !== undefined ? (dto.sentAt ? new Date(dto.sentAt) : null) : existing.sentAt;
     let signedAt = dto.signedAt !== undefined ? (dto.signedAt ? new Date(dto.signedAt) : null) : existing.signedAt;

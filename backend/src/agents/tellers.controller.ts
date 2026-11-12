@@ -1,40 +1,16 @@
 import { Body, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TellersService } from './tellers.service';
 import { HumanVerificationService } from '../common/human-verification.service';
-import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
 import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
-import { IsBranchCode } from './branch-code';
+import { SubmitTellerDto, UpdateTellerDto } from './dto/teller.dto';
 import { SignerMetadataDiagnostics } from '../common/signer-metadata.diagnostics';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { COMPLIANCE, OPERATIONS } from '../auth/admin-roles';
-
-class SubmitTellerDto extends HumanVerifiedDto {
-  @IsBranchCode('Branch code must be 6 lowercase letters/digits (ask your agent)')
-  branchCode: string;
-  @IsString() @MaxLength(80) firstName: string;
-  @IsString() @MaxLength(80) lastName: string;
-  @IsEmail() email: string;
-  @IsString() @MaxLength(30) phone: string;
-  @IsOptional() @IsString() @MaxLength(200) addressLine?: string;
-  @IsOptional() @IsString() @MaxLength(80) city?: string;
-  @IsOptional() @IsString() @MaxLength(40) state?: string;
-  @IsOptional() @IsString() @MaxLength(15) zip?: string;
-  @IsOptional() @IsString() @MaxLength(160) signatureName?: string;
-  @IsBoolean() signatureConsent: boolean;
-}
-
-class UpdateTellerDto {
-  @IsOptional() @IsBranchCode('Branch code must be 6 lowercase letters/digits')
-  branchCode?: string;
-  @IsOptional() @IsIn(['NEW', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'])
-  status?: string;
-}
 
 @Controller('agents/tellers')
 export class TellersPublicController {

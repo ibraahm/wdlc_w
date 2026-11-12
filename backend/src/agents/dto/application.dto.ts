@@ -58,8 +58,10 @@ export class CreateApplicationDto extends HumanVerifiedDto {
   @IsOptional() @IsString() @MaxLength(60) anticipatedDollarVolume?: string;
 }
 
+export const APPLICATION_STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'];
+
 export class UpdateApplicationStatusDto {
-  @IsString() @IsIn(['NEW', 'REVIEWING', 'APPROVED', 'REJECTED']) status: string;
+  @IsString() @IsIn(APPLICATION_STATUSES) status: string;
 }
 
 // Admin correction of the business/service address (e.g. an applicant entered a

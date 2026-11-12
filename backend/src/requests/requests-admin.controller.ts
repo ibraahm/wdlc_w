@@ -1,19 +1,10 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { RequestsService } from './requests.service';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { FIELD } from '../auth/admin-roles';
+import { MessageDto, UpdateRequestDto } from './dto/requests.dto';
 
-const STATUSES = ['OPEN', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED', 'CLOSED'];
-
-class UpdateRequestDto {
-  @IsOptional() @IsIn(STATUSES) status?: string;
-  @IsOptional() @IsString() @MaxLength(120) assignee?: string;
-}
-class MessageDto {
-  @IsString() @MaxLength(5000) body: string;
-}
 
 @AdminAccess(FIELD)
 @Controller('admin/requests')

@@ -4,8 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { displayName } from '../common/text.util';
-
-type Factor = { key: string; label: string; rating: number };
+import { CreateRiskDto } from './dto/risk.dto';
 
 function ratingFromScore(avg: number): string {
   if (avg >= 2.4) return 'HIGH';
@@ -34,10 +33,10 @@ export class RiskService {
     return rows.map((r) => ({ ...r, factors: JSON.parse(r.factors || '[]') }));
   }
 
-  async create(ddFileId: string, dto: any, admin: ActingAdmin) {
+  async create(ddFileId: string, dto: CreateRiskDto, admin: ActingAdmin) {
     const file = await this.fileInScope(ddFileId, admin);
 
-    const raw: Factor[] = Array.isArray(dto.factors) ? dto.factors : [];
+    const raw = Array.isArray(dto.factors) ? dto.factors : [];
     const factors = raw
       .filter((f) => f && typeof f.rating === 'number' && f.rating >= 1 && f.rating <= 3)
       .map((f) => ({ key: String(f.key).slice(0, 40), label: String(f.label ?? f.key).slice(0, 160), rating: Math.round(f.rating) }));
