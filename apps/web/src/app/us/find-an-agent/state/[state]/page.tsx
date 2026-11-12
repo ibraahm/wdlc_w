@@ -1,9 +1,10 @@
+import { routes, corridorPath, regionPath, agentStatePath, agentLocationPath, absoluteUrl, SITE_URL } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb } from '@/components/ui';
 import { getAgentLocations, locationSlug, type AgentLocation } from '@/lib/agents';
-import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
+import { locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { getCorridors } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: { params: { state: string } }
   const cities = Array.from(new Set(agents.map((a) => a.city).filter(Boolean))).slice(0, 3).join(', ');
   const title = `Money Transfer Agents in ${st.name} | Send Money to Somalia, Kenya & Africa | World Direct Link`;
   const description = `${agents.length} World Direct Link agent location${agents.length === 1 ? '' : 's'} in ${st.name}${cities ? ` (${cities})` : ''}. Send money from ${st.name} to Somalia, Kenya, East Africa and worldwide with a licensed money transmitter (NMLS 1119263).`;
-  const url = `${SITE_URL}/us/find-an-agent/state/${st.slug}`;
+  const url = absoluteUrl(agentStatePath(st.slug));
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website' } };
 }
 
@@ -50,19 +51,19 @@ export default async function StateAgentsPage({ params }: { params: { state: str
     byCity.set(city, [...(byCity.get(city) ?? []), a]);
   }
   const cities = Array.from(byCity.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  const path = `/us/find-an-agent/state/${st.slug}`;
+  const path = agentStatePath(st.slug);
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(networkJsonLd(agents, `${SITE_URL}${path}`)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
-        { name: 'Home', path: '/us' },
-        { name: 'Find an Agent', path: '/us/find-an-agent' },
+        { name: 'Home', path: routes.home.path },
+        { name: 'Find an Agent', path: routes.findAgent.path },
         { name: st.name, path },
       ])) }} />
 
       <Section>
-        <Breadcrumb items={[{ label: 'Home', href: '/us' }, { label: 'Find an Agent', href: '/us/find-an-agent' }, { label: st.name }]} />
+        <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Find an Agent', href: routes.findAgent.path }, { label: st.name }]} />
         <div className="eyebrow"><span /><p>{st.name}</p></div>
         <h1 className="page-title">Money Transfer Agents in {st.name}</h1>
         <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '62ch' }}>
@@ -81,7 +82,7 @@ export default async function StateAgentsPage({ params }: { params: { state: str
               <ul className="location-index">
                 {list.map((a) => (
                   <li key={a.id}>
-                    <Link href={`/us/find-an-agent/${locationSlug(a)}`}>{locationDisplayName(a)}</Link>
+                    <Link href={agentLocationPath(locationSlug(a))}>{locationDisplayName(a)}</Link>
                     {fullAddress(a) ? <span> - {fullAddress(a)}</span> : null}
                     {a.publicPhone ? <span> · <a href={`tel:${a.publicPhone}`}>{a.publicPhone}</a></span> : null}
                   </li>
@@ -97,11 +98,11 @@ export default async function StateAgentsPage({ params }: { params: { state: str
           <SectionHeading title={`Send money from ${st.name} to`} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {keyCorridors.map((c) => (
-              <Link key={c.slug} href={`/us/send-money/${c.slug}`} className="rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 font-semibold text-ink hover:border-primary">
+              <Link key={c.slug} href={corridorPath(c.slug)} className="rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 font-semibold text-ink hover:border-primary">
                 {c.name}
               </Link>
             ))}
-            <Link href="/us/send-money/africa" className="rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 font-semibold text-ink hover:border-primary">
+            <Link href={regionPath('africa')} className="rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 font-semibold text-ink hover:border-primary">
               All of Africa
             </Link>
           </div>
@@ -109,8 +110,8 @@ export default async function StateAgentsPage({ params }: { params: { state: str
       )}
 
       <CtaBand heading="Don't see a location near you?">
-        <ButtonPrimary href="/us/find-an-agent">Search the map</ButtonPrimary>
-        <ButtonPrimary href="/us/agents/become-an-agent">Become an Agent</ButtonPrimary>
+        <ButtonPrimary href={routes.findAgent.path}>Search the map</ButtonPrimary>
+        <ButtonPrimary href={routes.becomeAgent.path}>Become an Agent</ButtonPrimary>
       </CtaBand>
     </>
   );

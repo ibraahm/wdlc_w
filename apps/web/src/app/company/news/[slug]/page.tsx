@@ -1,14 +1,15 @@
+import { routes, newsPostPath, absoluteUrl, SITE_URL } from '@/lib/routes';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Section } from '@/components/ui';
 import { company } from '@/lib/site';
-import { getCmsNewsPost, pageTitle, SITE_URL } from '@/lib/cms';
+import { getCmsNewsPost, pageTitle } from '@/lib/cms';
 import { jsonLdScript } from '@/lib/locations-seo';
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const post = await getCmsNewsPost(params.slug);
   if (!post) return { title: pageTitle('Not Found | World Direct Link') };
-  const url = `${SITE_URL}/company/news/${post.slug}`;
+  const url = absoluteUrl(newsPostPath(post.slug));
   return {
     title: pageTitle(`${post.title} | World Direct Link`),
     description: post.summary,
@@ -38,9 +39,9 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
   if (!post) notFound();
 
   const isPress = post.category === 'PRESS';
-  const backHref = isPress ? '/company/news?type=press' : '/company/news';
+  const backHref = isPress ? `${routes.news.path}?type=press` : routes.news.path;
   const backLabel = isPress ? 'Press Releases' : 'Newsroom';
-  const url = `${SITE_URL}/company/news/${post.slug}`;
+  const url = absoluteUrl(newsPostPath(post.slug));
 
   // NewsArticle structured data, built only from the post's real fields. No
   // dateModified: the CMS does not track one, so none is claimed.

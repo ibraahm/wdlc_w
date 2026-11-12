@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import sanitizeHtml from 'sanitize-html';
 import { PageHero, Section, Callout, CtaBand, ButtonPrimary } from '@/components/ui';
 import NetworkMap from '@/components/NetworkMap';
@@ -375,7 +376,7 @@ function HomeAgentCtaBlock({ props }: { props: Record<string, unknown> }) {
             ))}
           </div>
         )}
-        {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-primary" href={str(props.buttonHref, '/us/agents/become-an-agent')}>{str(props.buttonText)} &rarr;</a>}
+        {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-primary" href={str(props.buttonHref, routes.becomeAgent.path)}>{str(props.buttonText)} &rarr;</a>}
       </div>
     </section>
   );

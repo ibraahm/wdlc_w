@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading } from '@/components/ui';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -5,7 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('compliance/resources');
   return cmsMetadata(page, {
-    path: '/company/compliance/resources',
+    path: routes.complianceResources.path,
     title: 'Compliance Resources | World Direct Link',
     description: 'Helpful compliance references for customers, agents, and partners of World Direct Link, Corp.',
   });
@@ -16,7 +17,7 @@ const resources = [
   { title: 'OFAC', body: 'Office of Foreign Assets Control - U.S. Department of the Treasury', href: 'https://ofac.treasury.gov' },
   { title: 'Consumer Financial Protection Bureau', body: 'Consumer financial education and complaint submission', href: 'https://www.consumerfinance.gov' },
   { title: 'NMLS Consumer Access', body: 'Verify World Direct Link licenses and registration', href: 'https://www.nmlsconsumeraccess.org' },
-  { title: 'World Direct Link Help Center', body: 'Consumer disclosures and refund / error-resolution policy', href: '/us/support/help' },
+  { title: 'World Direct Link Help Center', body: 'Consumer disclosures and refund / error-resolution policy', href: routes.help.path },
 ];
 
 export default async function ResourcesPage() {

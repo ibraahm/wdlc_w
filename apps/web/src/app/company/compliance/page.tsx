@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Checklist, Callout, Card, EffectiveDate } from '@/components/ui';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -25,7 +26,7 @@ export default async function CompliancePage() {
 
       <Section>
         <div className="max-w-3xl space-y-6">
-          <EffectiveDate path="/company/compliance" />
+          <EffectiveDate route={routes.compliance} />
           <p className="text-lg text-gray-700 leading-relaxed">
             World Direct Link, Corp. maintains a comprehensive, risk-based compliance program designed
             to prevent the misuse of our services for money laundering, terrorist financing, or other
@@ -57,19 +58,19 @@ export default async function CompliancePage() {
       <Section>
         <SectionHeading title="Explore our compliance resources" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Card title="Fraud & Consumer Scams" href="/us/compliance/fraud">
+          <Card title="Fraud & Consumer Scams" href={routes.fraud.path}>
             Learn how to spot and avoid common money-transfer scams.
           </Card>
-          <Card title="Report or File a Complaint" href="/us/compliance/report">
+          <Card title="Report or File a Complaint" href={routes.report.path}>
             One intake for fraud, suspicious activity, transaction issues, refunds, and agent conduct.
           </Card>
-          <Card title="Agent Regulatory Notices" href="/us/agents/resources#notices">
+          <Card title="Agent Regulatory Notices" href={`${routes.agentResources.path}#notices`}>
             Posting requirements and compliance updates for authorized delegates.
           </Card>
-          <Card title="Law Enforcement Requests" href="/company/compliance/law-enforcement">
+          <Card title="Law Enforcement Requests" href={routes.lawEnforcement.path}>
             How to submit records requests, subpoenas, and warrants.
           </Card>
-          <Card title="Compliance Resources" href="/company/compliance/resources">
+          <Card title="Compliance Resources" href={routes.complianceResources.path}>
             References for customers, agents, and partners.
           </Card>
         </div>

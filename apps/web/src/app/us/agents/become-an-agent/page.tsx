@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { Section, PageHero, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import AgentApplicationForm from '@/components/AgentApplicationForm';
@@ -102,7 +103,7 @@ export default async function BecomeAnAgentPage() {
             {/* Kept low-key: business owners were picking this by mistake. */}
             <p className="text-xs text-gray-500">
               Already employed at a World Direct Link location? Staff use the{' '}
-              <a href="/us/agents/teller-application" className="underline">teller application</a> (branch code required).
+              <a href={routes.tellerApplication.path} className="underline">teller application</a> (branch code required).
             </p>
           </div>
 

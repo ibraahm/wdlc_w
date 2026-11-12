@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { useState, type FormEvent } from 'react';
 import { HumanVerificationField, useHumanVerification } from './HumanVerification';
 
@@ -114,7 +115,7 @@ export default function TellerApplicationForm() {
         <p className="text-sm text-[#a73535] font-medium">
           {error}
           {/become an agent/i.test(error) && (
-            <> <a href="/us/agents/become-an-agent#apply" className="underline">Go to the agent application</a></>
+            <> <a href={`${routes.becomeAgent.path}#apply`} className="underline">Go to the agent application</a></>
           )}
         </p>
       )}

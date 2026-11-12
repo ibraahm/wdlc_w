@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, SectionHeading, FactTable, ButtonPrimary, CtaBand } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
@@ -94,7 +95,7 @@ export default async function AboutPage() {
               value: (
                 <>
                   Licensed in {activeJurisdictionCount} U.S. jurisdictions ·{' '}
-                  <Link href="/company/licenses" className="font-medium text-primary hover:underline">View licenses →</Link>
+                  <Link href={routes.licenses.path} className="font-medium text-primary hover:underline">View licenses →</Link>
                 </>
               ),
             },
@@ -113,17 +114,17 @@ export default async function AboutPage() {
             {
               title: 'Licensed and registered',
               body: `State-licensed in ${activeJurisdictionCount} U.S. jurisdictions and registered with FinCEN as a Money Services Business.`,
-              link: { href: '/company/licenses', label: 'Licenses & disclosures' },
+              link: { href: routes.licenses.path, label: 'Licenses & disclosures' },
             },
             {
               title: 'Authorized agents',
               body: 'Transfers are sent in person, in U.S. dollars, at authorized World Direct Link agent locations in the United States.',
-              link: { href: '/us/find-an-agent', label: 'Find an agent' },
+              link: { href: routes.findAgent.path, label: 'Find an agent' },
             },
             {
               title: 'Established payout partners',
               body: 'Funds are paid out through partners in each destination country, by cash pickup, bank deposit or mobile wallet where available.',
-              link: { href: '/us/send-money', label: 'Countries we serve' },
+              link: { href: routes.sendMoney.path, label: 'Countries we serve' },
             },
           ].map((item) => (
             <div key={item.title} className="rounded-xl border border-gray-200 bg-white p-6">
@@ -152,7 +153,7 @@ export default async function AboutPage() {
           <div>
             <dt className="font-semibold text-gray-900">Regulatory and law enforcement requests</dt>
             <dd className="mt-1 text-gray-700">
-              See <Link href="/company/compliance/law-enforcement" className="text-primary hover:underline">Law Enforcement Requests</Link>{' '}
+              See <Link href={routes.lawEnforcement.path} className="text-primary hover:underline">Law Enforcement Requests</Link>{' '}
               for how to submit a request.
             </dd>
           </div>
@@ -160,9 +161,9 @@ export default async function AboutPage() {
       </Section>
 
       <CtaBand heading="Ready to send money?">
-        <ButtonPrimary href="/us/find-an-agent">Find an Agent</ButtonPrimary>
+        <ButtonPrimary href={routes.findAgent.path}>Find an Agent</ButtonPrimary>
         <Link
-          href="/us/send-money"
+          href={routes.sendMoney.path}
           className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-white/50 text-white font-semibold hover:bg-white/10 transition-colors"
         >
           Send Money

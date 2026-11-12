@@ -1,10 +1,11 @@
+import { routes, corridorPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonPrimary, ButtonSecondary, Breadcrumb, Card, Checklist } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
+import { jsonLdScript } from '@/lib/locations-seo';
 import {
   getCorridors,
   getCorridor,
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: { params: { country: string }
   const title = `Send Money to ${c.name} from the USA | World Direct Link`;
   const currencyBit = facts ? ` ${c.name}'s currency is the ${facts.currency} (${facts.code}).` : '';
   const description = `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Payout by ${methods.join(', ')}.${currencyBit} Find an agent near you.`;
-  const url = `${SITE_URL}/us/send-money/${c.slug}`;
+  const url = absoluteUrl(corridorPath(c.slug));
   return {
     title,
     description,
@@ -69,13 +70,13 @@ export default async function CorridorPage({ params }: { params: { country: stri
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(corridorJsonLd(c)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(corridorFaqJsonLd(c, faqs)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
-        { name: 'Home', path: '/us' },
-        { name: 'Send Money', path: '/us/send-money' },
-        { name: c.name, path: `/us/send-money/${c.slug}` },
+        { name: 'Home', path: routes.home.path },
+        { name: 'Send Money', path: routes.sendMoney.path },
+        { name: c.name, path: corridorPath(c.slug) },
       ])) }} />
 
       <Section>
-        <Breadcrumb items={[{ label: 'Home', href: '/us' }, { label: 'Send Money', href: '/us/send-money' }, { label: c.name }]} />
+        <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Send Money', href: routes.sendMoney.path }, { label: c.name }]} />
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
           <div>
             <div className="eyebrow"><span /><p>USA → {c.name}</p></div>
@@ -87,8 +88,8 @@ export default async function CorridorPage({ params }: { params: { country: stri
               {facts ? `, and ${c.name}'s national currency is the ${facts.currency} (${facts.code})` : ''}.
             </p>
             <div style={{ marginTop: '28px', display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-              <ButtonPrimary href={`/us/find-an-agent?to=${encodeURIComponent(c.name)}`}>Find an agent to send</ButtonPrimary>
-              <ButtonSecondary href="/us/agents/become-an-agent">Become an agent</ButtonSecondary>
+              <ButtonPrimary href={`${routes.findAgent.path}?to=${encodeURIComponent(c.name)}`}>Find an agent to send</ButtonPrimary>
+              <ButtonSecondary href={routes.becomeAgent.path}>Become an agent</ButtonSecondary>
             </div>
           </div>
           <div className="lg:justify-self-end">
@@ -192,13 +193,13 @@ export default async function CorridorPage({ params }: { params: { country: stri
           {others.map((o) => (
             <Link
               key={o.slug}
-              href={`/us/send-money/${o.slug}`}
+              href={corridorPath(o.slug)}
               className="rounded-full border border-[#e4e9ef] bg-white px-4 py-2 text-sm font-medium text-ink hover:border-primary"
             >
               Send to {o.name}
             </Link>
           ))}
-          <Link href="/us/send-money" className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+          <Link href={routes.sendMoney.path} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
             View all countries →
           </Link>
         </div>
@@ -208,8 +209,8 @@ export default async function CorridorPage({ params }: { params: { country: stri
         heading={`Send money to ${c.name} today`}
         subtext="Find your nearest authorized World Direct Link agent, or partner with us to serve your community."
       >
-        <ButtonPrimary href={`/us/find-an-agent?to=${encodeURIComponent(c.name)}`}>Find an agent</ButtonPrimary>
-        <ButtonPrimary href="/us/agents/become-an-agent">Become an agent</ButtonPrimary>
+        <ButtonPrimary href={`${routes.findAgent.path}?to=${encodeURIComponent(c.name)}`}>Find an agent</ButtonPrimary>
+        <ButtonPrimary href={routes.becomeAgent.path}>Become an agent</ButtonPrimary>
       </CtaBand>
     </>
   );

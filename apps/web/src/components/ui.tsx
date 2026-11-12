@@ -1,31 +1,19 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { policyEffectiveDate, formatPolicyDate } from '@/lib/site';
+import { formatDate } from '@/lib/site';
+import type { SiteRoute } from '@/lib/routes';
 
 export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`shell ${className}`}>{children}</div>;
 }
 
-// Consistent "Effective date" line for legal / policy pages. Reads the central
-// source of truth in site.ts by route path. When the page is CMS-managed, pass
-// the CMS `updatedAt` so the shown date tracks the actual last edit; otherwise
-// the maintained constant date is used. Never renders an auto-generated year.
-export function EffectiveDate({
-  path,
-  cmsUpdatedAt,
-  label = 'Effective date',
-  className = '',
-}: {
-  path: string;
-  cmsUpdatedAt?: string | null;
-  label?: string;
-  className?: string;
-}) {
-  const date = cmsUpdatedAt ? formatPolicyDate(cmsUpdatedAt) : policyEffectiveDate(path);
-  if (!date) return null;
+// "Effective date" line for legal / policy pages, from the route's maintained
+// date in lib/routes.ts. Never renders an auto-generated year.
+export function EffectiveDate({ route, className = '' }: { route: SiteRoute; className?: string }) {
+  if (!route.effectiveDate) return null;
   return (
     <p className={`text-sm text-gray-500 ${className}`}>
-      <time dateTime={cmsUpdatedAt ?? undefined}>{label}: {date}</time>
+      <time>Effective date: {formatDate(route.effectiveDate)}</time>
     </p>
   );
 }

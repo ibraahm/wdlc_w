@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, SectionHeading, Callout } from '@/components/ui';
 import ContactForm, { type Field } from '@/components/ContactForm';
@@ -9,7 +10,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('support/contact');
   return cmsMetadata(page, {
-    path: '/us/support/contact',
+    path: routes.contact.path,
     title: 'Contact Us | World Direct Link',
     description: 'Contact World Direct Link headquarters, customer support, claims, or general support from one place.',
   });
@@ -118,7 +119,7 @@ export default async function ContactPage() {
 
                 <p className="text-sm text-gray-600">
                   For fraud, suspicious activity, agent conduct, or complaint escalation, use{' '}
-                  <Link href="/us/compliance/report" className="text-primary hover:underline">
+                  <Link href={routes.report.path} className="text-primary hover:underline">
                     Report or File a Complaint
                   </Link>
                   .

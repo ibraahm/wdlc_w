@@ -1,9 +1,10 @@
+import { routes, corridorPath, regionPath, absoluteUrl, SITE_ROOT } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb, Card } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
-import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
+import { jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
@@ -20,7 +21,7 @@ export async function regionMetadata(slug: RegionPageSlug): Promise<Metadata> {
   const named = list.slice(0, 4).map((c) => c.name).join(', ');
   const title = `Send Money to ${region.name} from the USA | World Direct Link`;
   const description = `Send money from the United States to ${named}${list.length > 4 ? ' and more' : ''} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}) since 1999. Cash pickup, bank deposit and mobile wallet payout.`;
-  const url = `${SITE_URL}/us/send-money/${slug}`;
+  const url = absoluteUrl(regionPath(slug));
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website' } };
 }
 
@@ -49,7 +50,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
       a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID ${company.nmls}), serving families since 1999.`,
     },
   ];
-  const path = `/us/send-money/${slug}`;
+  const path = regionPath(slug);
 
   return (
     <>
@@ -57,7 +58,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: `Send money to ${region.name} from the USA`,
-        itemListElement: list.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: `Send money to ${c.name}`, url: `${SITE_URL}/us/send-money/${c.slug}` })),
+        itemListElement: list.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: `Send money to ${c.name}`, url: absoluteUrl(corridorPath(c.slug)) })),
       }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript({
         '@context': 'https://schema.org',
@@ -65,13 +66,13 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
         mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
       }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
-        { name: 'Home', path: '/' },
-        { name: 'Send Money', path: '/us/send-money' },
+        { name: 'Home', path: SITE_ROOT },
+        { name: 'Send Money', path: routes.sendMoney.path },
         { name: region.name, path },
       ])) }} />
 
       <Section>
-        <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Send Money', href: '/us/send-money' }, { label: region.name }]} />
+        <Breadcrumb items={[{ label: 'Home', href: SITE_ROOT }, { label: 'Send Money', href: routes.sendMoney.path }, { label: region.name }]} />
         <div className="eyebrow"><span /><p>USA → {region.name}</p></div>
         <h1 className="page-title">Send Money to {region.name} from the USA</h1>
         <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '62ch' }}>
@@ -87,7 +88,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
           {list.map((c) => (
             <Link
               key={c.slug}
-              href={`/us/send-money/${c.slug}`}
+              href={corridorPath(c.slug)}
               className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 hover:border-primary"
             >
               <span className="font-semibold text-ink">Send money to {c.name}</span>
@@ -107,11 +108,11 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
       </Section>
 
       <CtaBand heading={`Send money to ${region.name} today`} subtext="Find your nearest authorized World Direct Link agent.">
-        <ButtonPrimary href="/us/find-an-agent">Find an Agent</ButtonPrimary>
+        <ButtonPrimary href={routes.findAgent.path}>Find an Agent</ButtonPrimary>
         {slug === 'east-africa' ? (
-          <ButtonPrimary href="/us/send-money/africa">All of Africa</ButtonPrimary>
+          <ButtonPrimary href={regionPath('africa')}>All of Africa</ButtonPrimary>
         ) : (
-          <ButtonPrimary href="/us/send-money/east-africa">East Africa</ButtonPrimary>
+          <ButtonPrimary href={regionPath('east-africa')}>East Africa</ButtonPrimary>
         )}
       </CtaBand>
     </>

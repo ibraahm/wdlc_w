@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section } from '@/components/ui';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -5,7 +6,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('agents/partners');
   return cmsMetadata(page, {
-    path: '/us/agents/partners',
+    path: routes.partners.path,
     title: 'Partners | World Direct Link',
     description: 'World Direct Link partners - coming soon.',
   });

@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Steps, Callout } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
@@ -6,7 +7,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('compliance/law-enforcement');
   return cmsMetadata(page, {
-    path: '/company/compliance/law-enforcement',
+    path: routes.lawEnforcement.path,
     title: 'Law Enforcement Requests | World Direct Link',
     description: 'How law enforcement agencies can submit lawful records requests to World Direct Link, Corp.',
   });

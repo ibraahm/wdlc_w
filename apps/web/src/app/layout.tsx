@@ -5,6 +5,7 @@ import VisitBeacon from '@/components/VisitBeacon';
 import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
 import { company } from '@/lib/site';
+import { SITE_URL } from '@/lib/routes';
 import { getCmsSetting } from '@/lib/cms';
 import localFont from 'next/font/local';
 
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
   title: `${company.legalName} - ${company.tagline}`,
   description:
     'World Direct Link, Corp. is a licensed U.S. money transmitter (NMLS 1119263) helping customers support their families abroad since 1999.',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com'),
+  metadataBase: new URL(SITE_URL),
   openGraph: { siteName: company.legalName, type: 'website' },
   // The file-based opengraph-image is auto-used for both og:image and
   // twitter:image; this sets the large-image card type for X/Twitter shares.

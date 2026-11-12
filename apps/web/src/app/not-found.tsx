@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import SiteNav from '@/components/SiteNav';
 import Footer from '@/components/Footer';
@@ -17,9 +18,9 @@ export default function NotFound() {
             Sorry, we couldn&rsquo;t find the page you&rsquo;re looking for.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', justifyContent: 'center', marginTop: '40px' }}>
-            <Link className="button button-gold" href="/us">Customer site</Link>
-            <Link className="button button-ghost" href="/us/find-an-agent">Find an agent</Link>
-            <Link className="button button-ghost" href="/company">Corporate</Link>
+            <Link className="button button-gold" href={routes.home.path}>Customer site</Link>
+            <Link className="button button-ghost" href={routes.findAgent.path}>Find an agent</Link>
+            <Link className="button button-ghost" href={routes.company.path}>Corporate</Link>
           </div>
         </div>
       </main>

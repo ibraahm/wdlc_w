@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, FactTable, Steps } from '@/components/ui';
 import ContactForm from '@/components/ContactForm';
 import { company } from '@/lib/site';
@@ -126,7 +127,7 @@ export default async function ReportPage() {
                 body: (
                   <>
                     Each state&rsquo;s financial regulator is listed with its license on our{' '}
-                    <a href="/company/licenses" className="underline">Licenses &amp; Regulatory Disclosures</a> page. Several states also
+                    <a href={routes.licenses.path} className="underline">Licenses &amp; Regulatory Disclosures</a> page. Several states also
                     require a specific consumer notice - select your state there to read it.
                   </>
                 ),
@@ -143,7 +144,7 @@ export default async function ReportPage() {
         />
         <Callout variant="gold">
           View all license and regulatory information at{' '}
-          <a href="/company/licenses" className="font-semibold underline">worlddirectlink.com/licenses</a>.
+          <a href={routes.licenses.path} className="font-semibold underline">worlddirectlink.com/licenses</a>.
         </Callout>
       </Section>
         </>

@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary, Checklist } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
@@ -6,7 +7,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('agents/resources');
   return cmsMetadata(page, {
-    path: '/us/agents/resources',
+    path: routes.agentResources.path,
     title: 'Agent Resources | World Direct Link',
     description: 'Tools and documents World Direct Link authorized delegates need to stay compliant and serve customers well.',
   });
@@ -54,7 +55,7 @@ export default async function AgentResourcesPage() {
           <Card title="Pre-payment disclosure guidance" />
           <Card title="Hiring a teller">
             New staff at your location apply through the{' '}
-            <a href="/us/agents/teller-application" className="text-primary hover:underline">teller application</a>.
+            <a href={routes.tellerApplication.path} className="text-primary hover:underline">teller application</a>.
             Give them your branch code.
           </Card>
           <Card title="Returned check reporting">

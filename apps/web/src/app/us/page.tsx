@@ -1,3 +1,4 @@
+import { routes, corridorPath } from '@/lib/routes';
 import Link from 'next/link';
 import {
   Section,
@@ -25,7 +26,7 @@ import { jsonLdScript } from '@/lib/locations-seo';
 export async function generateMetadata() {
   const page = await getCmsPage('home');
   return cmsMetadata(page, {
-    path: '/us',
+    path: routes.home.path,
     title: 'Find a Money Transfer Agent Near You | World Direct Link',
     description:
       'Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter since 1999 (NMLS 1119263).',
@@ -61,7 +62,7 @@ export default async function UsHomePage() {
             <p className="hero-call">Prefer to call? Toll-free<b>{company.tollFree}</b></p>
           </div>
 
-          <form className="locator" action="/us/find-an-agent" method="get" aria-labelledby="locator-title">
+          <form className="locator" action={routes.findAgent.path} method="get" aria-labelledby="locator-title">
             <h2 id="locator-title">Locate an agent</h2>
             <p>Search by where you are. Add a destination to see agents serving your corridor.</p>
             <label htmlFor="loc-q">Your city or ZIP code
@@ -85,7 +86,7 @@ export default async function UsHomePage() {
             <p className="locator-fine">
               World Direct Link does not take payments online; every transfer is completed at an agent.
             </p>
-            <p className="locator-alt"><Link className="textlink" href="/us/find-an-agent">Browse all locations</Link></p>
+            <p className="locator-alt"><Link className="textlink" href={routes.findAgent.path}>Browse all locations</Link></p>
           </form>
         </div>
       </section>
@@ -131,17 +132,17 @@ export default async function UsHomePage() {
                 <li key={l.state}>{l.state}{l.state === company.foundedState ? <span>Home state</span> : null}</li>
               ))}
             </ul>
-            <p style={{ marginTop: '24px' }}><Link className="textlink" href="/company/licenses">License numbers and regulators</Link></p>
+            <p style={{ marginTop: '24px' }}><Link className="textlink" href={routes.licenses.path}>License numbers and regulators</Link></p>
           </div>
           <div>
             <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>Destinations our agents serve</h3>
             <p style={{ color: 'var(--muted)', marginTop: '12px' }}>Each destination page explains how the receiver collects and which payout methods are available.</p>
             <div className="chip-row">
               {corridors.slice(0, 14).map((c) => (
-                <Link key={c.slug} href={`/us/send-money/${c.slug}`}>{c.name}</Link>
+                <Link key={c.slug} href={corridorPath(c.slug)}>{c.name}</Link>
               ))}
             </div>
-            <p style={{ marginTop: '24px' }}><Link className="textlink" href="/us/send-money">See every destination</Link></p>
+            <p style={{ marginTop: '24px' }}><Link className="textlink" href={routes.sendMoney.path}>See every destination</Link></p>
           </div>
         </div>
       </Section>
@@ -175,13 +176,13 @@ export default async function UsHomePage() {
             <div className="eyebrow" style={{ marginBottom: '12px' }}><span /><p>No agent near you?</p></div>
             <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 300, fontSize: '2rem', lineHeight: 1.05 }}>Call us and we will find the closest one.</h3>
             <p style={{ color: 'var(--muted)', margin: '16px 0 24px', lineHeight: 1.85 }}>Our team in {company.address.city}, Georgia can locate an agent, confirm a destination or help with an existing transfer. Toll-free {company.tollFree}.</p>
-            <Link className="button button-navy" href="/us/support/contact">Contact us</Link>
+            <Link className="button button-navy" href={routes.contact.path}>Contact us</Link>
           </div>
           <div style={{ background: 'white', border: '1px solid var(--smoke)', padding: 'clamp(28px, 5vw, 48px)' }}>
             <div className="eyebrow" style={{ marginBottom: '12px' }}><span /><p>For businesses</p></div>
             <h3 style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: '2rem', lineHeight: 1.05, color: 'var(--navy)' }}>Become the agent your community sends from.</h3>
             <p style={{ color: 'var(--muted)', margin: '16px 0 24px', lineHeight: 1.85 }}>Grocery stores, phone shops and community businesses in a licensed jurisdiction can apply. We provide compliance training, onboarding and settlement support.</p>
-            <Link className="button button-outline" href="/us/agents/become-an-agent">Apply to become an agent</Link>
+            <Link className="button button-outline" href={routes.becomeAgent.path}>Apply to become an agent</Link>
           </div>
         </div>
       </Section>
@@ -202,8 +203,8 @@ export default async function UsHomePage() {
       </Section>
 
       <CtaBand heading="Become a World Direct Link agent" subtext="Offer money transfers in your store with our compliance training, onboarding and settlement support.">
-        <ButtonPrimary href="/us/agents/become-an-agent">Apply now</ButtonPrimary>
-        <ButtonPrimary href="/us/agents/resources">Agent resources</ButtonPrimary>
+        <ButtonPrimary href={routes.becomeAgent.path}>Apply now</ButtonPrimary>
+        <ButtonPrimary href={routes.agentResources.path}>Agent resources</ButtonPrimary>
       </CtaBand>
     </>
   );

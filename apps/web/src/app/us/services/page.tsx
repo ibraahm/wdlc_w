@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import {
   PageHero,
   Section,
@@ -67,10 +68,10 @@ export default async function ServicesPage() {
           </p>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2">
-            <Card title="Send Money" href="/us/send-money">
+            <Card title="Send Money" href={routes.sendMoney.path}>
               Start a transfer in person at any authorized World Direct Link agent - see what to bring and where we send.
             </Card>
-            <Card title="Find an Agent" href="/us/find-an-agent">
+            <Card title="Find an Agent" href={routes.findAgent.path}>
               Locate an authorized World Direct Link agent near you.
             </Card>
           </div>
@@ -102,7 +103,7 @@ export default async function ServicesPage() {
             subtitle="Check the status of a transfer you've already started."
           />
           <div className="mt-6 max-w-md">
-            <Card title="Check on a Transfer" href="/us/services/track">
+            <Card title="Check on a Transfer" href={routes.track.path}>
               How to get an update on a transfer you have already sent.
             </Card>
           </div>
@@ -110,7 +111,7 @@ export default async function ServicesPage() {
       </Section>
 
       <CtaBand heading="Find an agent to get started">
-        <ButtonPrimary href="/us/find-an-agent">Find an Agent</ButtonPrimary>
+        <ButtonPrimary href={routes.findAgent.path}>Find an Agent</ButtonPrimary>
       </CtaBand>
         </>
       )}

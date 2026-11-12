@@ -1,3 +1,4 @@
+import { routes, newsPostPath } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section } from '@/components/ui';
 import { getCmsPage, getCmsNewsPosts, cmsMetadata, type NewsPostSummary } from '@/lib/cms';
@@ -28,7 +29,7 @@ function fmtDate(value?: string) {
 function FeaturedStory({ post }: { post: NewsPostSummary }) {
   return (
     <Link
-      href={`/company/news/${post.slug}`}
+      href={newsPostPath(post.slug)}
       className="group grid overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white transition-shadow hover:shadow-lg md:grid-cols-2"
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-[#0f1f3d] md:aspect-auto">
@@ -80,7 +81,7 @@ function PressList({ posts }: { posts: NewsPostSummary[] }) {
             {items.map((post) => (
               <li key={post.id}>
                 <Link
-                  href={`/company/news/${post.slug}`}
+                  href={newsPostPath(post.slug)}
                   className="group flex flex-col gap-1 py-5 transition-colors hover:bg-[#f8fafc] sm:flex-row sm:items-baseline sm:gap-6"
                 >
                   <time className="shrink-0 text-xs uppercase tracking-wide text-muted sm:w-32 sm:pt-0.5">
@@ -104,7 +105,7 @@ function PressList({ posts }: { posts: NewsPostSummary[] }) {
 function StoryCard({ post }: { post: NewsPostSummary }) {
   return (
     <Link
-      href={`/company/news/${post.slug}`}
+      href={newsPostPath(post.slug)}
       className="group flex flex-col overflow-hidden rounded-xl border border-[#e2e8f0] bg-white transition-shadow hover:shadow-md"
     >
       <div className="relative aspect-[16/9] overflow-hidden bg-[#0f1f3d]">
@@ -152,7 +153,7 @@ export default async function NewsroomPage({ searchParams }: { searchParams?: { 
           {FILTERS.map((f) => (
             <Link
               key={f.key}
-              href={f.key === 'all' ? '/company/news' : `/company/news?type=${f.key}`}
+              href={f.key === 'all' ? routes.news.path : `${routes.news.path}?type=${f.key}`}
               aria-current={filter === f.key ? 'page' : undefined}
               className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
                 filter === f.key ? 'border-[#13325f] bg-[#13325f] text-white' : 'border-[#e2e8f0] bg-white text-ink/70 hover:border-[#b8860b]'

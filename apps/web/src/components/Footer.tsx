@@ -1,3 +1,4 @@
+import { routes, corridorPath, regionPath, hiddenPaths } from '@/lib/routes';
 import Link from 'next/link';
 import { footerNav, companyFooterNav, company, NMLS_RECORD_URL } from '@/lib/site';
 import { getCmsFooterNav } from '@/lib/cms';
@@ -5,7 +6,7 @@ import { getCorridors } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { regionCorridors } from '@/lib/regions';
 import { getSocialLinks } from '@/lib/social';
-import { getFeatures, hiddenHrefs } from '@/lib/site-features';
+import { getFeatures } from '@/lib/site-features';
 import type { SiteVariant } from './SiteNav';
 
 export default async function Footer({ variant = 'us' }: { variant?: SiteVariant }) {
@@ -14,7 +15,7 @@ export default async function Footer({ variant = 'us' }: { variant?: SiteVariant
   // Customer site: CMS-managed footer columns when present, else the static
   // defaults. Corporate site: always the static corporate columns. Links to
   // pages switched off in admin are left out of both.
-  const hidden = hiddenHrefs(await getFeatures());
+  const hidden = hiddenPaths(await getFeatures());
   const columns = (isCompany ? companyFooterNav : ((await getCmsFooterNav()) ?? footerNav))
     .map((col) => ({ ...col, links: col.links.filter((l) => !hidden.has(l.href)) }))
     .filter((col) => col.links.length > 0);
@@ -56,11 +57,11 @@ export default async function Footer({ variant = 'us' }: { variant?: SiteVariant
           <nav aria-label="Send money to" className="footer-corridors">
             <span className="footer-col-label">Send money to</span>
             {keyCorridors.map((c) => (
-              <Link key={c.slug} href={`/us/send-money/${c.slug}`}>{c.name}</Link>
+              <Link key={c.slug} href={corridorPath(c.slug)}>{c.name}</Link>
             ))}
-            <Link href="/us/send-money/east-africa">East Africa</Link>
-            <Link href="/us/send-money/africa">Africa</Link>
-            <Link href="/us/send-money">All countries</Link>
+            <Link href={regionPath('east-africa')}>East Africa</Link>
+            <Link href={regionPath('africa')}>Africa</Link>
+            <Link href={routes.sendMoney.path}>All countries</Link>
           </nav>
         )}
 
@@ -82,13 +83,13 @@ export default async function Footer({ variant = 'us' }: { variant?: SiteVariant
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
             <span>&copy; {year} {company.legalName}</span>
-            <Link href="/us/privacy">Privacy</Link>
-            <Link href="/us/legal/cookies">Cookies</Link>
-            <Link href="/us/legal/electronic-communications">E-Sign Consent</Link>
-            <Link href="/us/terms">Terms</Link>
-            <Link href="/us/accessibility">Accessibility</Link>
-            <Link href="/company/licenses">Licenses &amp; Regulatory Disclosures</Link>
-            <Link href={isCompany ? '/us' : '/company'}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
+            <Link href={routes.privacy.path}>Privacy</Link>
+            <Link href={routes.cookies.path}>Cookies</Link>
+            <Link href={routes.electronicCommunications.path}>E-Sign Consent</Link>
+            <Link href={routes.terms.path}>Terms</Link>
+            <Link href={routes.accessibility.path}>Accessibility</Link>
+            <Link href={routes.licenses.path}>Licenses &amp; Regulatory Disclosures</Link>
+            <Link href={isCompany ? routes.home.path : routes.company.path}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
           </div>
         </div>
       </div>

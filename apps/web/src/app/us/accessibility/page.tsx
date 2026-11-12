@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
@@ -6,7 +7,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('accessibility');
   return cmsMetadata(page, {
-    path: '/us/accessibility',
+    path: routes.accessibility.path,
     title: 'Accessibility Statement | World Direct Link',
     description: 'World Direct Link, Corp. is committed to digital accessibility for all users.',
   });

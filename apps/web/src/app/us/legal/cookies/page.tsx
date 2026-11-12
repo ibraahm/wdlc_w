@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
@@ -6,7 +7,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('legal/cookies');
   return cmsMetadata(page, {
-    path: '/us/legal/cookies',
+    path: routes.cookies.path,
     title: 'Cookie Policy | World Direct Link',
     description: 'How World Direct Link, Corp. uses cookies and similar technologies on this website.',
   });
@@ -27,7 +28,7 @@ export default async function CookiePolicyPage() {
           <PageHero title="Cookie Policy" />
           <Section>
             <div className="max-w-3xl">
-              <EffectiveDate path="/us/legal/cookies" className="mb-6" />
+              <EffectiveDate route={routes.cookies} className="mb-6" />
               <Prose>
                 <p>
                   <em>Last updated: {new Date().getFullYear()}.</em> This Cookie Policy explains how{' '}
@@ -69,7 +70,7 @@ export default async function CookiePolicyPage() {
                   cookieless analytics that set no cookies and use no third-party trackers. What it
                   records (page path, approximate country from your IP, and a one-way hashed IP for
                   unique-visitor counts) is described in our{' '}
-                  <a href="/us/privacy">Privacy Policy</a>.
+                  <a href={routes.privacy.path}>Privacy Policy</a>.
                 </p>
 
                 <h2>Managing cookies</h2>

@@ -5,24 +5,13 @@
 // their browser via the notice's form, which sets a signed cookie. Changing the
 // password signs everyone out.
 
+import { routes } from './routes';
+
 export const BYPASS_COOKIE = 'wdl_maint';
 export const BYPASS_DAYS = 7;
 // Readable (non-httpOnly) marker set while a team member browses the site in
 // maintenance mode, so the page can show a "maintenance is on" reminder.
 export const VIEWING_COOKIE = 'wdl_maint_view';
-
-// Pages that stay up during maintenance so the public can still apply,
-// contact us, and report a problem (plus the legal pages those forms link to).
-export const OPEN_DURING_MAINTENANCE = [
-  '/us/agents/become-an-agent',
-  '/us/agents/teller-application',
-  '/us/support/contact',
-  '/us/compliance/report',
-  '/us/forms/',
-  '/us/privacy',
-  '/us/terms',
-  '/us/legal/',
-];
 
 export const DEFAULT_MESSAGE = 'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
 export const MESSAGE_MAX = 280;
@@ -35,9 +24,6 @@ export type MaintenanceConfig = {
   until: string | null;
   formsOpen: boolean;
 };
-
-export const isOpenPath = (path: string) =>
-  OPEN_DURING_MAINTENANCE.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 
 // Settings are JSON, sometimes double-encoded by older saves.
 function decode(raw: string | undefined): unknown {
@@ -147,7 +133,7 @@ ${opts.error ? '<p class="err">Incorrect password.</p>' : ''}
 </form></details>`
     : '';
   const links = opts.config.formsOpen
-    ? '<p class="links"><a href="/us/agents/become-an-agent">Become an agent</a><a href="/us/support/contact">Contact us</a><a href="/us/compliance/report">Report a problem</a></p>'
+    ? `<p class="links"><a href="${routes.becomeAgent.path}">Become an agent</a><a href="${routes.contact.path}">Contact us</a><a href="${routes.report.path}">Report a problem</a></p>`
     : '';
   const preview = opts.preview
     ? '<div class="pv">Preview - this is what visitors see while maintenance mode is on.</div>'

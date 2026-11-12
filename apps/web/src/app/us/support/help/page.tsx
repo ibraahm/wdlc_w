@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonPrimary } from '@/components/ui';
 import Link from 'next/link';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
@@ -6,7 +7,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('support/help');
   return cmsMetadata(page, {
-    path: '/us/support/help',
+    path: routes.help.path,
     title: 'Help Center | World Direct Link',
     description: 'Find answers about sending money, fees, refunds, and your consumer rights with World Direct Link.',
   });
@@ -106,9 +107,9 @@ export default async function HelpPage() {
       </Section>
 
       <CtaBand heading="Still need help?">
-        <ButtonPrimary href="/us/support/contact">Contact Us</ButtonPrimary>
+        <ButtonPrimary href={routes.contact.path}>Contact Us</ButtonPrimary>
         <Link
-          href="/us/compliance/report"
+          href={routes.report.path}
           className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-white/50 text-white font-bold hover:bg-white/10 transition-colors"
         >
           Report or File a Complaint

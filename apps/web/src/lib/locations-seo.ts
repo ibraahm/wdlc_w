@@ -8,9 +8,9 @@
 // competitors (which violates map-listing policies and trademark law).
 
 import { company } from './site';
+import { SITE_URL } from './routes';
 import type { AgentLocation } from './agents';
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
 // Services offered at every location - used in copy and JSON-LD serviceType.
 export const MONEY_SERVICES = [

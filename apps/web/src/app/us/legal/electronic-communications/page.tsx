@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
@@ -6,7 +7,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 export async function generateMetadata() {
   const page = await getCmsPage('legal/electronic-communications');
   return cmsMetadata(page, {
-    path: '/us/legal/electronic-communications',
+    path: routes.electronicCommunications.path,
     title: 'Electronic Communications Consent | World Direct Link',
     description:
       'Consent to receive disclosures and communications electronically from World Direct Link, Corp.',
@@ -28,7 +29,7 @@ export default async function ElectronicCommunicationsPage() {
           <PageHero title="Electronic Communications Consent" />
           <Section>
             <div className="max-w-3xl">
-              <EffectiveDate path="/us/legal/electronic-communications" className="mb-6" />
+              <EffectiveDate route={routes.electronicCommunications} className="mb-6" />
               <Prose>
                 <p>
                   <em>Last updated: {new Date().getFullYear()}.</em> This Electronic Communications Consent

@@ -1,3 +1,4 @@
+import { routes, hiddenPaths } from '@/lib/routes';
 import Link from 'next/link';
 import {
   headerNav,
@@ -8,7 +9,7 @@ import {
   type NavNode,
 } from '@/lib/site';
 import { getCmsNav, getCmsUtilityNav, type CmsNavItem } from '@/lib/cms';
-import { getFeatures, hiddenHrefs } from '@/lib/site-features';
+import { getFeatures } from '@/lib/site-features';
 
 export type SiteVariant = 'us' | 'company';
 
@@ -35,13 +36,13 @@ export default async function SiteNav({ variant = 'us' }: { variant?: SiteVarian
     if (cmsUtility && cmsUtility.length > 0) utility = cmsUtility.map((i) => ({ label: i.label, href: i.href }));
   }
 
-  const hidden = hiddenHrefs(await getFeatures());
+  const hidden = hiddenPaths(await getFeatures());
   nav = nav
     .filter((n) => !hidden.has(n.href))
     .map((n) => (n.children ? { ...n, children: n.children.filter((c) => !hidden.has(c.href)) } : n));
   utility = utility.filter((u) => !hidden.has(u.href));
 
-  const home = isCompany ? '/company' : '/us';
+  const home = isCompany ? routes.company.path : routes.home.path;
 
   return (
     <>
@@ -75,9 +76,9 @@ export default async function SiteNav({ variant = 'us' }: { variant?: SiteVarian
         </nav>
 
         {isCompany ? (
-          <Link className="nav-cta" href="/us">Customer site</Link>
+          <Link className="nav-cta" href={routes.home.path}>Customer site</Link>
         ) : (
-          <Link className="nav-cta" href="/us/find-an-agent">Find an Agent</Link>
+          <Link className="nav-cta" href={routes.findAgent.path}>Find an Agent</Link>
         )}
 
         <button
@@ -107,7 +108,7 @@ export default async function SiteNav({ variant = 'us' }: { variant?: SiteVarian
           </div>
         ))}
         <div>
-          <Link href={isCompany ? '/us' : '/company'}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
+          <Link href={isCompany ? routes.home.path : routes.company.path}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
         </div>
       </div>
     </>

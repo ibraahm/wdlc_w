@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useVisitorCountry } from '@/lib/visitor-country';
@@ -53,13 +54,11 @@ function flagUrl(iso2?: string): string | null {
 export default function SendMoneyWidget({
   countries,
   presetSlug,
-  ctaHref = '/us/find-an-agent',
   transferTime = 'Typically within minutes',
   feeNote = 'Confirmed at your agent',
 }: {
   countries: WidgetCountry[];
   presetSlug?: string;
-  ctaHref?: string;
   transferTime?: string;
   feeNote?: string;
 }) {
@@ -112,7 +111,7 @@ export default function SendMoneyWidget({
     const params = new URLSearchParams();
     if (country) params.set('to', country.name);
     if (activeMethod) params.set('payout', activeMethod);
-    router.push(`${ctaHref}${params.toString() ? `?${params.toString()}` : ''}`);
+    router.push(`${routes.findAgent.path}${params.toString() ? `?${params.toString()}` : ''}`);
   }
 
   return (

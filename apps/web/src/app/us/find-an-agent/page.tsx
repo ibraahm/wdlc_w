@@ -1,9 +1,10 @@
+import { routes, corridorPath, agentStatePath, agentLocationPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, Callout, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
-import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
+import { locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods } from '@/lib/corridors';
 import { usState, type UsState } from '@/lib/us-states';
 
@@ -13,7 +14,7 @@ export const metadata = {
     'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Kenya, across Africa and the Middle East - cash pickup, bank deposit and mobile wallet payout.',
   // The ?to=/?payout= params are user-flow context, not distinct pages - point
   // every variant at the clean URL so crawlers don't index duplicates.
-  alternates: { canonical: `${SITE_URL}/us/find-an-agent` },
+  alternates: { canonical: absoluteUrl(routes.findAgent.path) },
 };
 
 export default async function FindAnAgentPage({
@@ -50,7 +51,7 @@ export default async function FindAnAgentPage({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: jsonLdScript(networkJsonLd(agents, `${SITE_URL}/us/find-an-agent`)),
+            __html: jsonLdScript(networkJsonLd(agents, absoluteUrl(routes.findAgent.path))),
           }}
         />
       )}
@@ -69,7 +70,7 @@ export default async function FindAnAgentPage({
             {chosenPayout ? <> by <strong>{chosenPayout}</strong></> : null}. Find your nearest authorized
             World Direct Link agent below to start your transfer - {destMethods.join(', ')} available for{' '}
             {destination.name}.{' '}
-            <Link href={`/us/send-money/${destination.slug}`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+            <Link href={corridorPath(destination.slug)} style={{ fontWeight: 600, textDecoration: 'underline' }}>
               Back to {destination.name} details
             </Link>
             .
@@ -93,7 +94,7 @@ export default async function FindAnAgentPage({
           <h2>Browse by state</h2>
           <div className="mt-4 flex flex-wrap gap-2">
             {states.map(([st, n]) => (
-              <Link key={st.code} href={`/us/find-an-agent/state/${st.slug}`} className="rounded-full border border-[#e4e9ef] bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
+              <Link key={st.code} href={agentStatePath(st.slug)} className="rounded-full border border-[#e4e9ef] bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
                 {st.name} <span className="text-ink/50">({n})</span>
               </Link>
             ))}
@@ -108,7 +109,7 @@ export default async function FindAnAgentPage({
           <ul className="location-index">
             {agents.map((a) => (
               <li key={a.id}>
-                <Link href={`/us/find-an-agent/${locationSlug(a)}`}>{locationDisplayName(a)}</Link>
+                <Link href={agentLocationPath(locationSlug(a))}>{locationDisplayName(a)}</Link>
                 {fullAddress(a) ? <span> - {fullAddress(a)}</span> : null}
               </li>
             ))}
@@ -117,7 +118,7 @@ export default async function FindAnAgentPage({
       )}
 
       <CtaBand heading="Want to join our authorized delegate network?">
-        <ButtonPrimary href="/us/agents/become-an-agent">Become an Agent</ButtonPrimary>
+        <ButtonPrimary href={routes.becomeAgent.path}>Become an Agent</ButtonPrimary>
       </CtaBand>
     </>
   );

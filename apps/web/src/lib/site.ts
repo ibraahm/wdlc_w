@@ -1,5 +1,7 @@
+import { routes, corridorPath, regionPath } from '@/lib/routes';
 // Central brand + structural config for the World Direct Link public site.
-// Single source of truth for company facts, navigation, footer, and regulatory data.
+// Single source of truth for company facts, the default menus, and regulatory data.
+// Page paths come from lib/routes.ts.
 
 export const company = {
   legalName: 'World Direct Link, Corp.',
@@ -28,222 +30,196 @@ export const company = {
   complianceFax: '404-751-2809',
 } as const;
 
-// ── Policy effective dates ───────────────────────────────────────────────────
-// Single source of truth for the "Effective date" shown on every legal / policy
-// page. Update the date here whenever the corresponding policy text is revised
-// - this is the record customers and regulators rely on, so it must reflect a
-// real revision, never an auto-generated "current year". Keyed by route path.
-// Dates are ISO (YYYY-MM-DD) and rendered human-readable at display time.
-export const policyDates: Record<string, string> = {
-  '/us/terms': '2026-06-20',
-  '/us/privacy': '2026-06-20',
-  '/company/licenses': '2026-06-20',
-  '/company/compliance': '2026-06-20',
-  '/us/legal/cookies': '2026-06-20',
-  '/us/legal/electronic-communications': '2026-06-20',
-};
-
-/** Format an ISO date (YYYY-MM-DD) as "Month D, YYYY" without timezone drift. */
-export function formatPolicyDate(input: string): string {
+/** Format an ISO date or timestamp as "Month D, YYYY" without timezone drift. */
+export function formatDate(input: string): string {
   // Anchor at midday UTC so the calendar date never shifts across time zones.
   const d = /^\d{4}-\d{2}-\d{2}$/.test(input) ? new Date(`${input}T12:00:00Z`) : new Date(input);
   if (Number.isNaN(d.getTime())) return input;
   return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 }
 
-/** Human-readable effective date for a policy route, or null if none is set. */
-export function policyEffectiveDate(path: string): string | null {
-  const iso = policyDates[path];
-  return iso ? formatPolicyDate(iso) : null;
-}
-
-
 export type NavNode = { label: string; href: string; children?: { label: string; href: string }[] };
 
-// Top utility bar (always visible, above the primary nav)
 export const utilityNav: { label: string; href: string }[] = [
-  { label: 'Licenses', href: '/company/licenses' },
-  { label: 'Report / Complaint', href: '/us/compliance/report' },
-  { label: 'Agent Application', href: '/us/agents/become-an-agent' },
-  { label: 'Contact Us', href: '/us/support/contact' },
+  { label: 'Licenses', href: routes.licenses.path },
+  { label: 'Report / Complaint', href: routes.report.path },
+  { label: 'Agent Application', href: routes.becomeAgent.path },
+  { label: 'Contact Us', href: routes.contact.path },
 ];
 
-// Primary header navigation
 // Send Money leads (our main customer action); Licenses lives in the utility bar.
 export const headerNav: NavNode[] = [
   {
     label: 'Send Money',
-    href: '/us/send-money',
+    href: routes.sendMoney.path,
     children: [
-      { label: 'Somalia', href: '/us/send-money/usa-to-somalia' },
-      { label: 'Kenya', href: '/us/send-money/usa-to-kenya' },
-      { label: 'East Africa', href: '/us/send-money/east-africa' },
-      { label: 'Africa', href: '/us/send-money/africa' },
-      { label: 'All Countries', href: '/us/send-money' },
+      { label: 'Somalia', href: corridorPath('usa-to-somalia') },
+      { label: 'Kenya', href: corridorPath('usa-to-kenya') },
+      { label: 'East Africa', href: regionPath('east-africa') },
+      { label: 'Africa', href: regionPath('africa') },
+      { label: 'All Countries', href: routes.sendMoney.path },
     ],
   },
   {
     label: 'About Us',
-    href: '/company/about',
+    href: routes.about.path,
   },
   {
     label: 'Services',
-    href: '/us/services',
+    href: routes.services.path,
     children: [
-      { label: 'Services Overview', href: '/us/services' },
-      { label: 'Payout Methods', href: '/us/services#payout-methods' },
-      { label: 'Check on a Transfer', href: '/us/services/track' },
+      { label: 'Services Overview', href: routes.services.path },
+      { label: 'Payout Methods', href: `${routes.services.path}#payout-methods` },
+      { label: 'Check on a Transfer', href: routes.track.path },
     ],
   },
   {
     label: 'Agents & Partners',
-    href: '/us/agents/become-an-agent',
+    href: routes.becomeAgent.path,
     children: [
-      { label: 'Find an Agent', href: '/us/find-an-agent' },
-      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
-      { label: 'Agent Resources', href: '/us/agents/resources' },
-      { label: 'Partners', href: '/us/agents/partners' },
+      { label: 'Find an Agent', href: routes.findAgent.path },
+      { label: 'Become an Agent', href: routes.becomeAgent.path },
+      { label: 'Agent Resources', href: routes.agentResources.path },
+      { label: 'Partners', href: routes.partners.path },
     ],
   },
   {
     label: 'Compliance',
-    href: '/company/compliance',
+    href: routes.compliance.path,
     children: [
-      { label: 'Trust & Safety', href: '/us/trust' },
-      { label: 'Compliance Overview', href: '/company/compliance' },
-      { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
-      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
-      { label: 'Compliance Resources', href: '/company/compliance/resources' },
+      { label: 'Trust & Safety', href: routes.trust.path },
+      { label: 'Compliance Overview', href: routes.compliance.path },
+      { label: 'Fraud & Consumer Scams', href: routes.fraud.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
+      { label: 'Law Enforcement Requests', href: routes.lawEnforcement.path },
+      { label: 'Compliance Resources', href: routes.complianceResources.path },
     ],
   },
   {
     label: 'News & Support',
-    href: '/us/support/help',
+    href: routes.help.path,
     children: [
-      { label: 'Newsroom', href: '/company/news' },
-      { label: 'Help Center', href: '/us/support/help' },
-      { label: 'Contact Us', href: '/us/support/contact' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
+      { label: 'Newsroom', href: routes.news.path },
+      { label: 'Help Center', href: routes.help.path },
+      { label: 'Contact Us', href: routes.contact.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
     ],
   },
 ];
 
-// Footer columns
 export const footerNav: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: 'World Direct Link',
     links: [
-      { label: 'About Us', href: '/company/about' },
-      { label: 'Licenses & Regulatory Disclosures', href: '/company/licenses' },
-      { label: 'Trust & Safety', href: '/us/trust' },
-      { label: 'Contact Us', href: '/us/support/contact' },
+      { label: 'About Us', href: routes.about.path },
+      { label: 'Licenses & Regulatory Disclosures', href: routes.licenses.path },
+      { label: 'Trust & Safety', href: routes.trust.path },
+      { label: 'Contact Us', href: routes.contact.path },
     ],
   },
   {
     title: 'Services',
     links: [
-      { label: 'Services Overview', href: '/us/services' },
-      { label: 'Send Money', href: '/us/send-money' },
-      { label: 'Payout Methods', href: '/us/services#payout-methods' },
-      { label: 'Check on a Transfer', href: '/us/services/track' },
+      { label: 'Services Overview', href: routes.services.path },
+      { label: 'Send Money', href: routes.sendMoney.path },
+      { label: 'Payout Methods', href: `${routes.services.path}#payout-methods` },
+      { label: 'Check on a Transfer', href: routes.track.path },
     ],
   },
   {
     title: 'Agents & Partners',
     links: [
-      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
-      { label: 'Agent Resources', href: '/us/agents/resources' },
-      { label: 'Partners', href: '/us/agents/partners' },
+      { label: 'Become an Agent', href: routes.becomeAgent.path },
+      { label: 'Agent Resources', href: routes.agentResources.path },
+      { label: 'Partners', href: routes.partners.path },
     ],
   },
   {
     title: 'Compliance',
     links: [
-      { label: 'Compliance Overview', href: '/company/compliance' },
-      { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
-      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
-      { label: 'Compliance Resources', href: '/company/compliance/resources' },
+      { label: 'Compliance Overview', href: routes.compliance.path },
+      { label: 'Fraud & Consumer Scams', href: routes.fraud.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
+      { label: 'Law Enforcement Requests', href: routes.lawEnforcement.path },
+      { label: 'Compliance Resources', href: routes.complianceResources.path },
     ],
   },
   {
     title: 'Support',
     links: [
-      { label: 'Help Center', href: '/us/support/help' },
-      { label: 'Contact Us', href: '/us/support/contact' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
+      { label: 'Help Center', href: routes.help.path },
+      { label: 'Contact Us', href: routes.contact.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
     ],
   },
 ];
 
-// ── Corporate site (/company) navigation ─────────────────────────────────────
-// Static: the corporate menus are not CMS-managed, so an admin edit to the
+// Corporate site navigation. Static: the corporate menus are not CMS-managed, so an admin edit to the
 // customer menus never changes them.
 export const companyUtilityNav: { label: string; href: string }[] = [
-  { label: 'Customer Site', href: '/us' },
-  { label: 'Find an Agent', href: '/us/find-an-agent' },
-  { label: 'Contact', href: '/us/support/contact' },
+  { label: 'Customer Site', href: routes.home.path },
+  { label: 'Find an Agent', href: routes.findAgent.path },
+  { label: 'Contact', href: routes.contact.path },
 ];
 
 export const companyHeaderNav: NavNode[] = [
   {
     label: 'About',
-    href: '/company/about',
+    href: routes.about.path,
     children: [
-      { label: 'About World Direct Link', href: '/company/about' },
-      { label: 'Mission & Vision', href: '/company#mission' },
-      { label: 'Growth', href: '/company#growth' },
+      { label: 'About World Direct Link', href: routes.about.path },
+      { label: 'Mission & Vision', href: `${routes.company.path}#mission` },
+      { label: 'Growth', href: `${routes.company.path}#growth` },
     ],
   },
   {
     label: 'Compliance',
-    href: '/company/compliance',
+    href: routes.compliance.path,
     children: [
-      { label: 'Compliance Program', href: '/company/compliance' },
-      { label: 'Trust & Safety', href: '/us/trust' },
-      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
-      { label: 'Compliance Resources', href: '/company/compliance/resources' },
+      { label: 'Compliance Program', href: routes.compliance.path },
+      { label: 'Trust & Safety', href: routes.trust.path },
+      { label: 'Law Enforcement Requests', href: routes.lawEnforcement.path },
+      { label: 'Compliance Resources', href: routes.complianceResources.path },
     ],
   },
-  { label: 'Licenses', href: '/company/licenses' },
-  { label: 'Newsroom', href: '/company/news' },
-  { label: 'Partners', href: '/us/agents/partners' },
+  { label: 'Licenses', href: routes.licenses.path },
+  { label: 'Newsroom', href: routes.news.path },
+  { label: 'Partners', href: routes.partners.path },
 ];
 
 export const companyFooterNav: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: 'Company',
     links: [
-      { label: 'About World Direct Link', href: '/company/about' },
-      { label: 'Newsroom', href: '/company/news' },
-      { label: 'Press Releases', href: '/company/news?type=press' },
+      { label: 'About World Direct Link', href: routes.about.path },
+      { label: 'Newsroom', href: routes.news.path },
+      { label: 'Press Releases', href: `${routes.news.path}?type=press` },
     ],
   },
   {
     title: 'Compliance',
     links: [
-      { label: 'Compliance Program', href: '/company/compliance' },
-      { label: 'Licenses & Regulatory Disclosures', href: '/company/licenses' },
-      { label: 'Trust & Safety', href: '/us/trust' },
-      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
+      { label: 'Compliance Program', href: routes.compliance.path },
+      { label: 'Licenses & Regulatory Disclosures', href: routes.licenses.path },
+      { label: 'Trust & Safety', href: routes.trust.path },
+      { label: 'Law Enforcement Requests', href: routes.lawEnforcement.path },
     ],
   },
   {
     title: 'Customers',
     links: [
-      { label: 'Find an Agent', href: '/us/find-an-agent' },
-      { label: 'Destinations', href: '/us/send-money' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
-      { label: 'Help Center', href: '/us/support/help' },
+      { label: 'Find an Agent', href: routes.findAgent.path },
+      { label: 'Destinations', href: routes.sendMoney.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
+      { label: 'Help Center', href: routes.help.path },
     ],
   },
   {
     title: 'Agents & Partners',
     links: [
-      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
-      { label: 'Partners', href: '/us/agents/partners' },
-      { label: 'Agent Resources', href: '/us/agents/resources' },
+      { label: 'Become an Agent', href: routes.becomeAgent.path },
+      { label: 'Partners', href: routes.partners.path },
+      { label: 'Agent Resources', href: routes.agentResources.path },
     ],
   },
 ];
@@ -327,8 +303,6 @@ export const stateDisclosures: Record<string, string> = {
     'You should be aware that fraud may and does occur, and that fraudulent transactions may result in the loss of your money with no recourse. If you have questions or concerns regarding a transaction with World Direct Link, Corp., contact the Washington State Department of Financial Institutions, Division of Consumer Services, toll-free at 1-877-746-4334 or (360) 902-8703, or file a complaint at dfi.wa.gov.',
 };
 
-
-// State regulator contacts (for the canonical licenses page)
 export const regulators: { state: string; contact: string }[] = [
   { state: 'Alaska', contact: '(907) 269-8140 · commerce.alaska.gov/bsc' },
   { state: 'Arizona', contact: '(602) 771-2800 · azdfi.gov' },

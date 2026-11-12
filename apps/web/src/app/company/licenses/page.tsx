@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import {
@@ -8,14 +9,13 @@ import {
   licenseDisclosureGeneral,
   activeJurisdictionCount,
   NMLS_RECORD_URL,
-  policyEffectiveDate,
+  formatDate,
 } from '@/lib/site';
 
 // Verification + regulator links (researched, canonical URLs).
 const FINCEN_MSB_URL = 'https://msb.fincen.gov/';
 
-// Effective date is maintained centrally in site.ts (policyDates['/company/licenses']).
-const LAST_UPDATED = policyEffectiveDate('/company/licenses') ?? '';
+const LAST_UPDATED = formatDate(routes.licenses.effectiveDate);
 
 export async function generateMetadata() {
   const page = await getCmsPage('licenses');
@@ -209,8 +209,8 @@ export default async function LicensesPage() {
               regulator are on one page.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <ButtonPrimary href="/us/compliance/report#your-rights">Your rights &amp; complaints</ButtonPrimary>
-              <ButtonSecondary href="/us/support/contact">Contact support</ButtonSecondary>
+              <ButtonPrimary href={`${routes.report.path}#your-rights`}>Your rights &amp; complaints</ButtonPrimary>
+              <ButtonSecondary href={routes.contact.path}>Contact support</ButtonSecondary>
             </div>
           </div>
           <div>

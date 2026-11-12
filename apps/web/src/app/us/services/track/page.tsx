@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import {
   PageHero,
   Section,
@@ -58,7 +59,7 @@ export default async function TrackPage() {
                   body: (
                     <>
                       If the money didn&apos;t arrive or something is wrong, report it on our{' '}
-                      <a href="/us/compliance/report#your-rights" className="underline font-medium">complaint page</a>. You have
+                      <a href={`${routes.report.path}#your-rights`} className="underline font-medium">complaint page</a>. You have
                       180 days from the date the money was promised to be available.
                     </>
                   ),
@@ -70,8 +71,8 @@ export default async function TrackPage() {
       </Section>
 
       <CtaBand heading="Need help?">
-        <ButtonPrimary href="/us/support/contact">Contact Us</ButtonPrimary>
-        <ButtonPrimary href="/us/compliance/report">Report a Problem</ButtonPrimary>
+        <ButtonPrimary href={routes.contact.path}>Contact Us</ButtonPrimary>
+        <ButtonPrimary href={routes.report.path}>Report a Problem</ButtonPrimary>
       </CtaBand>
         </>
       )}

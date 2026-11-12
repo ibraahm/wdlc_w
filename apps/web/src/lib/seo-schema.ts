@@ -1,5 +1,5 @@
+import { SITE_URL } from './routes';
 import { company, NMLS_RECORD_URL } from './site';
-import { SITE_URL } from './locations-seo';
 
 // Site-wide structured data built ONLY from real company facts in site.ts -
 // no invented data. The Organization/WebSite nodes give search engines a single

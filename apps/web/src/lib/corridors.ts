@@ -1,5 +1,5 @@
+import { corridorPath, absoluteUrl, SITE_URL } from '@/lib/routes';
 import { getCmsNetworkCountries, type CmsNetworkCountry } from './cms';
-import { SITE_URL } from './locations-seo';
 import { countryFacts, displayCountryName, isOriginCountry } from './country-facts';
 
 // ── Corridor SEO model ───────────────────────────────────────────────────────
@@ -172,7 +172,7 @@ export function corridorJsonLd(c: Corridor) {
     ],
     availableChannel: {
       '@type': 'ServiceChannel',
-      serviceUrl: `${SITE_URL}/us/send-money/${c.slug}`,
+      serviceUrl: absoluteUrl(corridorPath(c.slug)),
     },
     description: `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter. Payout by ${payoutMethodsWithPartners(c).join(', ')}.`,
   };

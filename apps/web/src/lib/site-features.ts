@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { getCmsPublicSettings } from './cms';
 
 // On/off switches for the brand & trust features, set in admin (Settings →
@@ -6,7 +7,7 @@ export const FEATURE_DEFAULTS = {
   'feature.proofBar': true, // proof bar on interior key pages
   'feature.recipientNeeds': true, // "What your recipient needs" on country pages
   'feature.requirementFaqs': true, // sender / recipient requirement FAQs on country pages
-  'feature.trustPage': true, // /trust
+  'feature.trustPage': true, // the Trust & Safety page (see lib/routes.ts)
   'feature.socialLinks': true, // "Follow us" in the footer + sameAs
 } as const;
 
@@ -23,11 +24,4 @@ export async function getFeatures(): Promise<Features> {
     else if (v === false || v === 'false') out[key] = false;
   }
   return out;
-}
-
-/** Pages turned off in admin - their menu links are hidden too. */
-export function hiddenHrefs(f: Features): Set<string> {
-  const hidden = new Set<string>();
-  if (!f['feature.trustPage']) hidden.add('/us/trust');
-  return hidden;
 }

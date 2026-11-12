@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
+import { absoluteUrl } from '@/lib/routes';
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [{ userAgent: '*', allow: '/', disallow: ['/api/'] }],
-    sitemap: `${SITE}/sitemap.xml`,
+    sitemap: absoluteUrl('/sitemap.xml'),
   };
 }

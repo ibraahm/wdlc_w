@@ -1,9 +1,9 @@
 import { cache } from 'react';
 import { defaultNetworkCountries } from './networkDefaults';
+import { SITE_URL } from './routes';
 
 const API = process.env.API_URL || 'http://localhost:4000/api';
 const BRAND = 'World Direct Link';
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
 // Titles carry the brand exactly once: the root layout sets no title template,
 // so a title that already includes the brand is used as-is and one that

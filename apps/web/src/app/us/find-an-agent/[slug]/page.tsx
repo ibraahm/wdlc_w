@@ -1,3 +1,4 @@
+import { routes, agentLocationPath, absoluteUrl } from '@/lib/routes';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
@@ -12,15 +13,7 @@ import {
 } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getAgentLocations, getAgentLocationBySlug, locationSlug, type AgentLocation } from '@/lib/agents';
-import {
-  SITE_URL,
-  MONEY_SERVICES,
-  FEATURED_CORRIDORS,
-  locationDisplayName,
-  fullAddress,
-  locationJsonLd,
-  jsonLdScript,
-} from '@/lib/locations-seo';
+import { MONEY_SERVICES, FEATURED_CORRIDORS, locationDisplayName, fullAddress, locationJsonLd, jsonLdScript } from '@/lib/locations-seo';
 
 // New locations appear without a redeploy; pages are revalidated periodically.
 export const revalidate = 300;
@@ -46,7 +39,7 @@ export async function generateMetadata({
     `Send money to Somalia, Ethiopia, Africa and the Middle East from ${place || 'this location'}. ` +
     `World Direct Link, Corp. authorized money-transmission agent - international money transfer, ` +
     `remittance, cash pickup, bank deposit and mobile wallet payout.`;
-  const url = `${SITE_URL}/us/find-an-agent/${slug}`;
+  const url = absoluteUrl(agentLocationPath(slug));
 
   return {
     title,
@@ -72,7 +65,7 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
   if (!loc) notFound();
 
   const place = [loc.city, loc.state].filter(Boolean).join(', ');
-  const url = `${SITE_URL}/us/find-an-agent/${slug}`;
+  const url = absoluteUrl(agentLocationPath(slug));
   const links = mapsLinks(loc);
 
   return (
@@ -91,8 +84,8 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
       <Section>
         <Breadcrumb
           items={[
-            { label: 'Home', href: '/us' },
-            { label: 'Find an Agent', href: '/us/find-an-agent' },
+            { label: 'Home', href: routes.home.path },
+            { label: 'Find an Agent', href: routes.findAgent.path },
             { label: locationDisplayName(loc) },
           ]}
         />
@@ -148,7 +141,7 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
         </Callout>
 
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-          <ButtonSecondary href="/us/find-an-agent">← All locations</ButtonSecondary>
+          <ButtonSecondary href={routes.findAgent.path}>← All locations</ButtonSecondary>
         </div>
       </Section>
     </>
