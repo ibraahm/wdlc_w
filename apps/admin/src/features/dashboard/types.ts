@@ -5,7 +5,6 @@ export type DashboardSummary = {
   dd: { expired: number; expiring: number; missing: number; reviewsDue: number };
   tellerApplicationsPending: number;
   submissionsOpen: number;
-  training: { coursesPublished: number; coursesPastDue: number; completionsTotal: number; completionsPassed: number };
 };
 
 export type SearchResult = {

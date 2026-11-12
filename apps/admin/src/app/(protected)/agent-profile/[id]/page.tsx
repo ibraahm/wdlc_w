@@ -37,7 +37,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
   const { data: profile } = await load(() => apiAgentProfile(params.id));
   if (!profile) notFound();
 
-  const { ddFile, application: app, users, training, timeline } = profile;
+  const { ddFile, application: app, users, timeline } = profile;
   const canOpenDD = canOpen(user, paths.dd);
 
   return (
@@ -127,31 +127,6 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-        </Card>
-
-        <Card title="Training" action={<Link href={paths.trainingReports} className="text-xs text-gold hover:underline">Reports</Link>}>
-          {training.length === 0 ? (
-            <p className="text-sm text-charcoal/50">No training completions recorded for this branch.</p>
-          ) : (
-            <div className="max-h-64 overflow-auto divide-y divide-smoke/60">
-              {training.map((t) => {
-                const u = users.find((x) => x.id === t.agentId);
-                return (
-                  <div key={t.id} className="flex items-center justify-between py-2 text-sm">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium text-navy">{t.courseTitle}</div>
-                      <div className="truncate text-xs text-charcoal/55">
-                        {u ? `${u.firstName} ${u.lastName}` : 'former user'} · {formatDate(t.completedAt)}
-                      </div>
-                    </div>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${t.passed ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {t.passed ? 'Passed' : 'Failed'} {t.score}%
-                    </span>
-                  </div>
-                );
-              })}
             </div>
           )}
         </Card>

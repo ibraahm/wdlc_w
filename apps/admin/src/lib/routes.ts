@@ -26,15 +26,6 @@ export const paths = {
   audit: '/audit',
   account: '/change-password',
   agentProfile: '/agent-profile',
-  requests: '/requests',
-  training: '/training',
-  trainingCourses: '/training/courses',
-  trainingAssignments: '/training/assignments',
-  trainingCompliance: '/training/compliance',
-  trainingExceptions: '/training/exceptions',
-  trainingCertificate: '/training/certificate',
-  trainingResources: '/training/resources',
-  trainingReports: '/training/reports',
 } as const;
 
 /** Reachable without a session; a signed-in visitor is sent on to their landing page. */
@@ -42,7 +33,6 @@ export const SIGNED_OUT_PATHS = [paths.login, paths.forgotPassword, paths.resetP
 
 export const ddFilePath = (id: string) => `${paths.dd}/${id}`;
 export const agentProfilePath = (id: string) => `${paths.agentProfile}/${id}`;
-export const courseCertificatePath = (courseId: string) => `${paths.trainingCertificate}/course/${courseId}`;
 export const analyticsPath = (days: number) => `${paths.analytics}?days=${days}`;
 /** `query` holds the audit screen's filters and page number. */
 export const auditPath = (query: URLSearchParams) => `${paths.audit}${query.size ? `?${query}` : ''}`;
@@ -153,28 +143,14 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
-// Agent Requests and Agent Training were fed by the agent portal, which is
-// retired (see the archive/portal branch); their pages remain but are off the menu.
-export const TRAINING_TABS: NavTab[] = [
-  { href: paths.trainingCourses, label: 'Courses', requires: 'viewCourses' },
-  { href: paths.trainingAssignments, label: 'Assignments', requires: 'manageAssignments' },
-  { href: paths.trainingCompliance, label: 'Compliance', requires: 'viewTrainingRecords' },
-  { href: paths.trainingExceptions, label: 'Exceptions', requires: 'viewTrainingRecords' },
-  { href: paths.trainingCertificate, label: 'Certificate', requires: 'editCertificates' },
-  { href: paths.trainingResources, label: 'Resources', requires: 'viewTrainingResources' },
-  { href: paths.trainingReports, label: 'Reports', requires: 'viewTrainingRecords' },
-];
-
 /** Pages reached by a link rather than a tab; the account page is open to every signed-in admin. */
 const OFF_MENU_PAGES: { href: string; requires?: Capability }[] = [
   { href: paths.agentProfile, requires: 'viewDashboard' },
-  { href: paths.requests, requires: 'manageRequests' },
   { href: paths.account },
 ];
 
 const PAGES: { href: string; requires?: Capability }[] = [
   ...NAV_SECTIONS.flatMap((s) => s.tabs),
-  ...TRAINING_TABS,
   ...OFF_MENU_PAGES,
 ];
 

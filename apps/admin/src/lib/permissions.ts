@@ -117,36 +117,6 @@ export const CAPABILITIES = {
   manageUsers: SUPER_ADMIN_ONLY,
   // admin/audit
   viewAuditLog: COMPLIANCE_AND_AUDIT,
-
-  // admin/requests: every route
-  manageRequests: FIELD,
-
-  // admin/training/courses list, certificate/course/:id/preview
-  viewCourses: ANY_ADMIN,
-  // admin/training/courses/:id
-  viewCourseContent: CONTENT,
-  // admin/training: course, section and lesson create/update, section and lesson delete
-  editCourses: OPERATIONS,
-  // DELETE admin/training/courses/:id
-  deleteCourses: COMPLIANCE,
-  // admin/training/assignments: list, create, update
-  manageAssignments: OPERATIONS,
-  // admin/agents
-  listPortalUsers: COMPLIANCE,
-  // admin/training: compliance, report, completions, exceptions list, evidence.csv/.pdf
-  viewTrainingRecords: FIELD_AND_AUDIT,
-  // POST admin/training/exceptions
-  requestTrainingExceptions: FIELD,
-  // PATCH admin/training/exceptions/:id/decision
-  decideTrainingExceptions: COMPLIANCE,
-  // admin/training/certificate*, except the per-course preview
-  editCertificates: COMPLIANCE,
-  // admin/training/resources list
-  viewTrainingResources: CONTENT,
-  // admin/training/resources: create, update
-  editTrainingResources: OPERATIONS,
-  // DELETE admin/training/resources/:id
-  deleteTrainingResources: COMPLIANCE,
 } satisfies Record<string, RoleGroup>;
 
 export type Capability = keyof typeof CAPABILITIES;

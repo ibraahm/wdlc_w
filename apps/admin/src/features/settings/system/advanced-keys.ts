@@ -15,7 +15,7 @@ import { LETTERHEAD_KEYS } from '../applications/keys';
 // Brand & trust switches and social profiles are whole families of keys.
 const OWNED_PREFIXES = [FEATURE_KEY_PREFIX, SOCIAL_KEY_PREFIX];
 
-// Bookkeeping rows, and cert.* which belongs to the training-certificate designer.
+// Bookkeeping rows, and the cert.* rows of the removed certificate designer.
 const INTERNAL_PREFIXES = ['__seed__:', 'cert.'];
 
 // Keys the apps no longer read; hidden so nobody edits a dead value.

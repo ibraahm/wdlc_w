@@ -48,8 +48,8 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
   app's own `/api/*` route handlers, which forward to the API with the visitor's IP.
 - **The admin** calls the API server-side (server components, server actions, middleware). It
   covers navigation, news, the agent and partner network, agent applications and
-  due-diligence files, branches and users, requests, form submissions, training courses and
-  reports, visitor analytics, the audit log, and site settings including maintenance mode.
+  due-diligence files, branches and users, form submissions, visitor analytics, the audit
+  log, and site settings including maintenance mode.
   A saved site setting or network-map change asks the website to refresh at once; news,
   menus, pages and agent locations appear when the website's own cache expires (1-2 minutes).
 - **The agent portal** was retired and its app removed from this repo. The API still serves

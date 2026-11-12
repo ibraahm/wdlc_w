@@ -169,7 +169,7 @@ export default function UsersManager({ initialUsers: users, currentUserId, offic
                   type="date"
                   className={inputCls}
                 />
-                <p className="text-xs text-gray-500 mt-1">Read-only access to training compliance, reports and evidence. Leave blank for no expiry; after this date the account can no longer sign in.</p>
+                <p className="text-xs text-gray-500 mt-1">Read-only access to the audit log. Leave blank for no expiry; after this date the account can no longer sign in.</p>
               </div>
             )}
 
@@ -187,7 +187,7 @@ export default function UsersManager({ initialUsers: users, currentUserId, offic
                     <option key={o.id} value={o.id}>{o.code} - {o.name} ({o.states || 'no states'})</option>
                   ))}
                 </select>
-                <p className="text-xs text-gray-500 mt-1">The officer will only see agents, applications, and training in this office&apos;s states.</p>
+                <p className="text-xs text-gray-500 mt-1">The officer will only see agents and applications in this office&apos;s states.</p>
               </div>
             )}
 

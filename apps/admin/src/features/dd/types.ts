@@ -90,6 +90,5 @@ export type AgentProfile = {
   };
   application: AgentApplication | null;
   users: { id: string; firstName: string; lastName: string; email: string; phone: string | null; role: string; status: string; active: boolean; emailVerified: boolean; lastLoginAt: string | null; createdAt: string }[];
-  training: { id: string; courseTitle: string; category: string; score: number; passed: boolean; passingScore: number; attempt: number; completedAt: string; agentId: string }[];
   timeline: { id: string; action: string; createdAt: string; actor: string | null }[];
 };
