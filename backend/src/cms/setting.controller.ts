@@ -9,11 +9,6 @@ import { CONTENT, OPERATIONS, SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 
 // Keys visible to anonymous requests; all other keys require admin auth
 const PUBLIC_SETTING_KEYS = new Set([
-  'siteName',
-  'siteTagline',
-  'nmls',
-  'contactEmail',
-  'contactPhone',
   'application.draftTimeoutMinutes',
   'maintenanceMode',
   'maintenance.message',
@@ -21,7 +16,6 @@ const PUBLIC_SETTING_KEYS = new Set([
   'maintenance.formsOpen',
   'announcement',
   'announcements',
-  'footerText',
   'sendMoney.enabled',
   'sendMoney.transferTime',
   'sendMoney.feeNote',
@@ -33,12 +27,10 @@ const PUBLIC_SETTING_KEYS = new Set([
   'social.x',
   'social.whatsapp',
   'feature.proofBar',
-  'feature.proofBarHome',
   'feature.recipientNeeds',
   'feature.requirementFaqs',
   'feature.trustPage',
   'feature.socialLinks',
-  'feature.remittanceFacts',
 ]);
 
 @AdminAccess()
