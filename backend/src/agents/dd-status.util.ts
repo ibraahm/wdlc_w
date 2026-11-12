@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { DDDocStatus, DDDateBasis, docPolicy } from './dd-catalog';
+import { DD_DOC_STATUSES, DDDocStatus, DDDateBasis, docPolicy } from './dd-catalog';
 
 /**
  * Days threshold for the "EXPIRING" (due-soon) state, per the checklist legend:
@@ -80,7 +80,7 @@ export function currentDocStatus(
 
 /** Document counts by status; a file is compliant when nothing is expired or missing. */
 export function summarizeDocStatuses(documents: { status: string }[]): { counts: Record<string, number>; compliant: boolean } {
-  const counts: Record<string, number> = { OK: 0, EXPIRING: 0, EXPIRED: 0, MISSING: 0, NA: 0 };
+  const counts: Record<string, number> = Object.fromEntries(DD_DOC_STATUSES.map((s) => [s, 0]));
   for (const d of documents) counts[d.status] = (counts[d.status] ?? 0) + 1;
   return { counts, compliant: counts.EXPIRED === 0 && counts.MISSING === 0 };
 }

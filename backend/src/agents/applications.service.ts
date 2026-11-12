@@ -4,7 +4,7 @@ import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DDService } from './dd.service';
-import { APPLICATION_STATUSES, CreateApplicationDto, UpdateApplicantDto } from './dto/application.dto';
+import { APPLICATION_STATUS, APPLICATION_STATUSES, ApplicationStatus, CreateApplicationDto, UpdateApplicantDto } from './dto/application.dto';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { buildAgentApplicationPdf } from './application-pdf';
@@ -13,7 +13,7 @@ import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { slug } from '../common/text.util';
 import { BrandAssets } from '../common/brand-assets.service';
-import { applicantContactName, applicantDisplayName } from './applicant.util';
+import { ENTITY_TYPE, applicantContactName, applicantDisplayName } from './applicant.util';
 import { DD_STAGE } from './dd-catalog';
 
 @Injectable()
@@ -42,7 +42,7 @@ export class ApplicationsService {
 
     const app = await this.prisma.agentApplication.create({
       data: {
-        applicantType: dto.applicantType ?? 'BUSINESS',
+        applicantType: dto.applicantType ?? ENTITY_TYPE.BUSINESS,
         firstName: dto.firstName,
         lastName: dto.lastName,
         company: dto.company ?? null,
@@ -107,7 +107,7 @@ export class ApplicationsService {
   }
 
   async listAll(status: string | undefined, admin: ActingAdmin, archived: boolean) {
-    if (status && !APPLICATION_STATUSES.includes(status)) {
+    if (status && !(APPLICATION_STATUSES as readonly string[]).includes(status)) {
       throw new BadRequestException('Invalid application status');
     }
 
@@ -409,7 +409,7 @@ export class ApplicationsService {
     return updated;
   }
 
-  async setStatus(id: string, status: string, adminId: string) {
+  async setStatus(id: string, status: ApplicationStatus, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { stage: true } } },
@@ -422,7 +422,7 @@ export class ApplicationsService {
     // must be resolved first (moved back to review, or terminated - a
     // TERMINATED file no longer blocks, since nothing is live under it).
     const ddAdvanced = existing.ddFile && ([DD_STAGE.DD_IN_PROGRESS, DD_STAGE.ACTIVE, DD_STAGE.SUSPENDED] as string[]).includes(existing.ddFile.stage);
-    if (ddAdvanced && status !== 'APPROVED') {
+    if (ddAdvanced && status !== APPLICATION_STATUS.APPROVED) {
       throw new BadRequestException(
         `This application's due-diligence file is already ${existing.ddFile!.stage.replace(/_/g, ' ').toLowerCase()}. ` +
           'Update the DD file stage first - the application follows the DD lifecycle once onboarding has started.',
@@ -442,7 +442,7 @@ export class ApplicationsService {
     });
 
     // On approval, open the agent's DD file so onboarding can begin (idempotent).
-    if (status === 'APPROVED') {
+    if (status === APPLICATION_STATUS.APPROVED) {
       await this.dd.ensureFileForApplication(id, adminId);
     }
     return updated;
@@ -518,7 +518,7 @@ export class ApplicationsService {
       include: { ddFile: { select: { id: true } } },
     });
     if (!existing) throw new NotFoundException('Application not found');
-    if (existing.ddFile || existing.status === 'APPROVED') {
+    if (existing.ddFile || existing.status === APPLICATION_STATUS.APPROVED) {
       throw new BadRequestException('Cannot delete an approved application or one linked to a DD file');
     }
 

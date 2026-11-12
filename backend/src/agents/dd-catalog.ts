@@ -13,7 +13,7 @@ import { enumOf } from '../common/enum-of';
  * EIN/Taxpayer ID, and Anticipated Volume Form have no expiry column.
  * `businessOnly: true` items are not required for INDIVIDUAL agents.
  */
-type DDSection = 'DOCUMENTATION' | 'COMPLIANCE' | 'ONGOING';
+export type DDSection = 'DOCUMENTATION' | 'COMPLIANCE' | 'ONGOING';
 
 // How the date stored against a document is interpreted:
 //   EXPIRY   - the document's own expiration date (e.g. a government ID,
@@ -148,3 +148,4 @@ export type RiskRating = (typeof RISK_RATINGS)[number];
 /** Per the checklist legend. */
 export const DD_DOC_STATUSES = ['OK', 'EXPIRING', 'EXPIRED', 'MISSING', 'NA'] as const;
 export type DDDocStatus = (typeof DD_DOC_STATUSES)[number];
+export const DD_DOC_STATUS = enumOf(DD_DOC_STATUSES);

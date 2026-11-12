@@ -5,7 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
 import { safeHttpUrl } from '../common/sanitize';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
-import { CreateRequestDto, REQUEST_STATUSES, UpdateRequestDto } from './dto/requests.dto';
+import { CreateRequestDto, REQUEST_STATUS, REQUEST_STATUSES, REQUEST_TYPE, UpdateRequestDto } from './dto/requests.dto';
 import { parseJsonColumn } from '../common/json-column';
 
 type Attachment = { name: string; url: string; kind?: string };
@@ -49,11 +49,11 @@ export class RequestsService {
         agentId,
         branchCode,
         regionalOfficeId,
-        type: dto.type || 'OTHER',
+        type: dto.type || REQUEST_TYPE.OTHER,
         subject: dto.subject.trim().slice(0, 200),
         details: (dto.details ?? '').slice(0, 5000),
         attachments: parseAttachments(dto.attachments),
-        status: 'OPEN',
+        status: REQUEST_STATUS.OPEN,
       },
     });
     this.audit.log({ action: 'request.create', agentId, entity: 'AgentRequest', entityId: request.id, after: { type: request.type } });
@@ -80,7 +80,7 @@ export class RequestsService {
       data: { requestId: id, authorType: 'agent', authorName: agent ? `${agent.firstName} ${agent.lastName}` : null, body: body.trim().slice(0, 5000) },
     });
     // Re-open if the office had asked for info.
-    if (r.status === 'NEEDS_INFO') await this.prisma.agentRequest.update({ where: { id }, data: { status: 'IN_REVIEW' } });
+    if (r.status === REQUEST_STATUS.NEEDS_INFO) await this.prisma.agentRequest.update({ where: { id }, data: { status: REQUEST_STATUS.IN_REVIEW } });
     return msg;
   }
 
@@ -101,7 +101,7 @@ export class RequestsService {
   async listForOffice(admin: ActingAdmin, status?: string) {
     const scope = await this.regional.scopeFor(admin);
     const where: Prisma.AgentRequestWhereInput = { ...scope.officeWhere() };
-    if (status && REQUEST_STATUSES.includes(status)) where.status = status;
+    if (status && (REQUEST_STATUSES as readonly string[]).includes(status)) where.status = status;
     const rows = await this.prisma.agentRequest.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 500 });
     return this.withAgents(rows);
   }

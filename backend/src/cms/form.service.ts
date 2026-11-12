@@ -9,6 +9,7 @@ import { MailService } from '../common/mail.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { parseJsonColumnLenient } from '../common/json-column';
 import { PUBLISH_STATUS } from '../common/publish-status';
+import { SUBMISSION_STATUS } from './dto/form.dto';
 
 @Injectable()
 export class FormService {
@@ -145,7 +146,7 @@ export class FormService {
     });
     await this.prisma.formSubmission.update({
       where: { id: submissionId },
-      data: { status: 'RESPONDED', updatedAt: new Date() },
+      data: { status: SUBMISSION_STATUS.RESPONDED, updatedAt: new Date() },
     });
     this.audit.log({ action: 'form.submission.reply', adminId: admin.id, entity: 'FormSubmission', entityId: submissionId, after: { to, emailError } });
     if (emailError) throw new BadRequestException(`Reply saved but email failed to send: ${emailError}`);

@@ -1,6 +1,8 @@
 import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
 import { DD_STAGES, DDStage, RISK_RATINGS } from '../dd-catalog';
 import { IsBranchCode } from '../branch-code';
+import { ENTITY_TYPES } from '../applicant.util';
+import { enumOf } from '../../common/enum-of';
 
 export class CreateDDFileDto {
   @IsString()
@@ -8,7 +10,7 @@ export class CreateDDFileDto {
   agentName: string;
 
   @IsOptional()
-  @IsIn(['BUSINESS', 'INDIVIDUAL'])
+  @IsIn(ENTITY_TYPES)
   entityType?: string;
 
   @IsOptional()
@@ -76,6 +78,9 @@ export class SetBranchCodeDto {
   branchCode: string;
 }
 
+export const SIGNATURE_DOC_STATUSES = ['PENDING', 'SENT', 'SIGNED', 'DECLINED'] as const;
+export const SIGNATURE_DOC_STATUS = enumOf(SIGNATURE_DOC_STATUSES);
+
 export class AddSignatureDocDto {
   @IsString() @MaxLength(200) label: string;
   @IsOptional() @IsString() @MaxLength(60) method?: string;
@@ -83,7 +88,7 @@ export class AddSignatureDocDto {
 
 export class UpdateSignatureDocDto {
   @IsOptional() @IsString() @MaxLength(200) label?: string;
-  @IsOptional() @IsIn(['PENDING', 'SENT', 'SIGNED', 'DECLINED']) status?: string;
+  @IsOptional() @IsIn(SIGNATURE_DOC_STATUSES) status?: string;
   @IsOptional() @IsString() @MaxLength(60) method?: string | null;
   @IsOptional() @IsISO8601() sentAt?: string | null;
   @IsOptional() @IsISO8601() signedAt?: string | null;

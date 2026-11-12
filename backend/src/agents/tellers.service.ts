@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 import { RequestMeta } from '../common/request-meta.decorator';
-import { SubmitTellerDto, UpdateTellerDto } from './dto/teller.dto';
+import { SubmitTellerDto, TELLER_STATUS, UpdateTellerDto } from './dto/teller.dto';
 import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
 import { DD_STAGE } from './dd-catalog';
 
@@ -42,7 +42,7 @@ export class TellersService {
     const app = await this.prisma.tellerApplication.findUnique({ where: { id } });
     if (!app) throw new NotFoundException('Teller application not found');
 
-    if (data.status === 'APPROVED') {
+    if (data.status === TELLER_STATUS.APPROVED) {
       const branchCode = data.branchCode ?? app.branchCode;
       // Tellers may only be approved into a real, active branch.
       const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode } });

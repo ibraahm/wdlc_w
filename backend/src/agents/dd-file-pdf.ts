@@ -1,15 +1,16 @@
 import { GOLD, NAVY, drawImage, renderPdf, shortDateTime, shortDateUtc } from '../common/pdf-kit';
 import { companyLegalLine } from '../common/company';
+import type { DDDateBasis, DDDocStatus, DDSection } from './dd-catalog';
 
 export interface DdFileDocRow {
-  section: 'DOCUMENTATION' | 'COMPLIANCE' | 'ONGOING';
+  section: DDSection;
   label: string;
-  status: 'OK' | 'EXPIRING' | 'EXPIRED' | 'MISSING' | 'NA';
+  status: DDDocStatus;
   present: boolean;
   expiry: Date | null;
   // The actionable date: an expiry, or recheck-due (received + cadence).
   dueDate?: Date | null;
-  dateBasis?: 'EXPIRY' | 'RECEIVED' | 'NONE';
+  dateBasis?: DDDateBasis;
 }
 
 export interface DdFilePdfData {

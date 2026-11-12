@@ -1,7 +1,10 @@
 import { IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { enumOf } from '../../common/enum-of';
 
-export const REQUEST_TYPES = ['RISK_ASSESSMENT', 'LOCATION_DD', 'CHECKLIST', 'PHOTOS', 'OTHER'];
-export const REQUEST_STATUSES = ['OPEN', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED', 'CLOSED'];
+export const REQUEST_TYPES = ['RISK_ASSESSMENT', 'LOCATION_DD', 'CHECKLIST', 'PHOTOS', 'OTHER'] as const;
+export const REQUEST_TYPE = enumOf(REQUEST_TYPES);
+export const REQUEST_STATUSES = ['OPEN', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED', 'CLOSED'] as const;
+export const REQUEST_STATUS = enumOf(REQUEST_STATUSES);
 
 export class CreateRequestDto {
   @IsOptional() @IsIn(REQUEST_TYPES) type?: string;

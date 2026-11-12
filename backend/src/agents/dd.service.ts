@@ -5,7 +5,7 @@ import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
 import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 import { RegionalService } from '../regional/regional.service';
-import { DD_CATALOG, DD_STAGE, STAGE_TRANSITIONS, allowedNextStages, docPolicy } from './dd-catalog';
+import { DD_CATALOG, DD_DOC_STATUS, DD_STAGE, STAGE_TRANSITIONS, allowedNextStages, docPolicy } from './dd-catalog';
 import { assertPlausibleDate, computeDocStatus, currentDocStatus, effectiveDueDate, summarizeDocStatuses } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
@@ -18,11 +18,12 @@ import {
   RecordReviewDto,
   AddSignatureDocDto,
   UpdateSignatureDocDto,
+  SIGNATURE_DOC_STATUS,
 } from './dto/dd.dto';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { displayName, slug } from '../common/text.util';
 import { BrandAssets } from '../common/brand-assets.service';
-import { applicantAddress, applicantDisplayName, applicantEntityType } from './applicant.util';
+import { ENTITY_TYPE, applicantAddress, applicantDisplayName, applicantEntityType } from './applicant.util';
 
 const APPLICATION_SELECT = {
   id: true,
@@ -109,7 +110,7 @@ export class DDService {
 
   /** Creates a DD file and seeds the catalog. Business-only docs become NA for individuals. */
   async createFile(dto: CreateDDFileDto, adminId: string) {
-    let entityType = dto.entityType ?? 'BUSINESS';
+    let entityType: string = dto.entityType ?? ENTITY_TYPE.BUSINESS;
     let agentName = dto.agentName;
     let states = dto.states ?? null;
     let sourceApplication: {
@@ -164,7 +165,7 @@ export class DDService {
         stage: dto.applicationId ? DD_STAGE.DD_IN_PROGRESS : DD_STAGE.APPLICATION,
         documents: {
           create: DD_CATALOG.map((item) => {
-            const applicable = !(item.businessOnly && entityType === 'INDIVIDUAL');
+            const applicable = !(item.businessOnly && entityType === ENTITY_TYPE.INDIVIDUAL);
             const capturedFromApplication = dto.applicationId && item.code === 'r0';
             const capturedVolume = dto.applicationId && item.code === 'r11' && hasCapturedVolume;
             return {
@@ -172,7 +173,7 @@ export class DDService {
               section: item.section,
               label: item.label,
               present: !!(applicable && (capturedFromApplication || capturedVolume)),
-              status: !applicable ? 'NA' : capturedFromApplication || capturedVolume ? 'OK' : 'MISSING',
+              status: !applicable ? DD_DOC_STATUS.NA : capturedFromApplication || capturedVolume ? DD_DOC_STATUS.OK : DD_DOC_STATUS.MISSING,
               notes: capturedFromApplication
                 ? 'Captured from public Become an Agent application.'
                 : capturedVolume
@@ -364,7 +365,7 @@ export class DDService {
     // prominently so a lapsed license/ID/screening stands out from an
     // administrative item (most urgent once the agent is ACTIVE).
     const criticalIssues = documents
-      .filter((d) => d.critical && (d.status === 'EXPIRED' || d.status === 'MISSING' || d.status === 'EXPIRING'))
+      .filter((d) => d.critical && (d.status === DD_DOC_STATUS.EXPIRED || d.status === DD_DOC_STATUS.MISSING || d.status === DD_DOC_STATUS.EXPIRING))
       .map((d) => ({ code: d.code, label: docPolicy(d.code).item?.label ?? d.code, status: d.status }));
     // Lifecycle hints drive the guided pipeline UI: which stages are reachable
     // next and what (if anything) still blocks activation.
@@ -399,8 +400,8 @@ export class DDService {
     let sentAt = dto.sentAt !== undefined ? (dto.sentAt ? new Date(dto.sentAt) : null) : existing.sentAt;
     let signedAt = dto.signedAt !== undefined ? (dto.signedAt ? new Date(dto.signedAt) : null) : existing.signedAt;
     if (dto.status) {
-      if ((status === 'SENT' || status === 'SIGNED') && !sentAt) sentAt = new Date();
-      if (status === 'SIGNED' && !signedAt) signedAt = new Date();
+      if ((status === SIGNATURE_DOC_STATUS.SENT || status === SIGNATURE_DOC_STATUS.SIGNED) && !sentAt) sentAt = new Date();
+      if (status === SIGNATURE_DOC_STATUS.SIGNED && !signedAt) signedAt = new Date();
     }
 
     const updated = await this.prisma.dDSignatureDoc.update({
@@ -438,7 +439,7 @@ export class DDService {
   async exportFilePdf(id: string, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
     const file = await this.get(id, admin);
     const app = file.application;
-    const documents: DdFileDocRow[] = (file.documents ?? []).map((d) => {
+    const documents: DdFileDocRow[] = file.documents.map((d) => {
       const { item: cat, dateBasis, recheckMonths } = docPolicy(d.code, file.riskRating);
       return {
         section: (cat?.section ?? 'DOCUMENTATION') as DdFileDocRow['section'],
@@ -478,9 +479,9 @@ export class DDService {
   /** Cross-file dashboard of documents needing attention + reviews due. */
   async attentionDashboard() {
     const [expiring, expired, missing, reviewsDue] = await Promise.all([
-      this.prisma.agentDocument.count({ where: { status: 'EXPIRING' } }),
-      this.prisma.agentDocument.count({ where: { status: 'EXPIRED' } }),
-      this.prisma.agentDocument.count({ where: { status: 'MISSING' } }),
+      this.prisma.agentDocument.count({ where: { status: DD_DOC_STATUS.EXPIRING } }),
+      this.prisma.agentDocument.count({ where: { status: DD_DOC_STATUS.EXPIRED } }),
+      this.prisma.agentDocument.count({ where: { status: DD_DOC_STATUS.MISSING } }),
       this.prisma.agentDDFile.count({
         where: { nextReviewDueAt: { lte: new Date() }, stage: { in: [DD_STAGE.ACTIVE, DD_STAGE.DD_IN_PROGRESS] } },
       }),
@@ -496,7 +497,7 @@ export class DDService {
 
     const ddFile = await this.prisma.agentDDFile.findUnique({ where: { id: fileId }, select: { riskRating: true } });
     const { dateBasis, recheckMonths } = docPolicy(code, ddFile?.riskRating);
-    const applicable = doc.status !== 'NA';
+    const applicable = doc.status !== DD_DOC_STATUS.NA;
 
     const present = dto.present ?? doc.present;
     // A NONE-basis document never carries a date. For the rest the stored date
@@ -557,7 +558,7 @@ export class DDService {
   async recomputeAllStatuses(): Promise<{ scanned: number; changed: number }> {
     const [docs, files] = await Promise.all([
       this.prisma.agentDocument.findMany({
-        where: { status: { not: 'NA' } },
+        where: { status: { not: DD_DOC_STATUS.NA } },
         select: { id: true, ddFileId: true, code: true, present: true, expiry: true, status: true },
       }),
       this.prisma.agentDDFile.findMany({ select: { id: true, riskRating: true } }),
@@ -597,7 +598,7 @@ export class DDService {
       this.prisma.agentDocument.findMany({ where: { ddFileId: fileId } }),
     ]);
     for (const doc of docs) {
-      if (doc.status === 'NA') continue;
+      if (doc.status === DD_DOC_STATUS.NA) continue;
       const status = currentDocStatus(doc, file?.riskRating);
       if (status !== doc.status) {
         await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
@@ -670,7 +671,7 @@ export class DDService {
 
     this.assertStageTransition(file.stage, dto.stage);
 
-    if (dto.stage === 'ACTIVE') {
+    if (dto.stage === DD_STAGE.ACTIVE) {
       const blockers = this.getActivationBlockers(file);
       if (blockers.length > 0) {
         throw new BadRequestException(`Cannot activate DD file: ${blockers.join('; ')}`);
@@ -679,14 +680,14 @@ export class DDService {
 
     const data: { stage: string; onboardedAt?: Date } = { stage: dto.stage };
     // Stamp the onboarded date the first time the file goes ACTIVE.
-    if (dto.stage === 'ACTIVE' && !file.onboardedAt) data.onboardedAt = new Date();
+    if (dto.stage === DD_STAGE.ACTIVE && !file.onboardedAt) data.onboardedAt = new Date();
     const updated = await this.prisma.agentDDFile.update({ where: { id }, data });
 
     // Lifecycle side effects: ACTIVE issues portal credentials for the branch;
     // SUSPENDED/TERMINATED cuts portal access for everyone on the branch.
-    if (dto.stage === 'ACTIVE') {
-      await this.provisionPortalAccount(updated as { id: string; branchCode: string | null; applicationId: string | null }, adminId);
-    } else if ((dto.stage === 'SUSPENDED' || dto.stage === 'TERMINATED') && updated.branchCode) {
+    if (dto.stage === DD_STAGE.ACTIVE) {
+      await this.provisionPortalAccount(updated, adminId);
+    } else if ((dto.stage === DD_STAGE.SUSPENDED || dto.stage === DD_STAGE.TERMINATED) && updated.branchCode) {
       await this.accounts.deactivateBranch(updated.branchCode);
     }
     this.audit.log({
@@ -721,10 +722,10 @@ export class DDService {
 
     const incompleteDocs = file.documents
       .filter((doc) => {
-        if (doc.status === 'NA') return false;
+        if (doc.status === DD_DOC_STATUS.NA) return false;
         // Ongoing due diligence starts after activation, so it cannot block it.
         if (docPolicy(doc.code).item?.section === 'ONGOING') return false;
-        return currentDocStatus(doc, file.riskRating) !== 'OK';
+        return currentDocStatus(doc, file.riskRating) !== DD_DOC_STATUS.OK;
       })
       .map((doc) => doc.label);
 
