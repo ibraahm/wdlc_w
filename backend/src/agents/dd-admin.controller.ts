@@ -67,8 +67,8 @@ export class DDAdminController {
   }
 
   @Post('users/:userId/resend-setup')
-  resendSetup(@Param('userId') userId: string, @CurrentUser('id') adminId: string) {
-    return this.portalUsers.resendPortalSetup(userId, adminId);
+  resendSetup() {
+    return this.portalUsers.resendPortalSetup();
   }
 
   @Post('users/:userId/verify')

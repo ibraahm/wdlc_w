@@ -4,7 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { DefaultDenyGuard } from './default-deny.guard';
 import { Public } from '../decorators/public.decorator';
 import { Roles } from '../decorators/roles.decorator';
-import { AdminAccess, PortalAccess } from '../decorators/access.decorator';
+import { AdminAccess } from '../decorators/access.decorator';
 import { COMPLIANCE, SUPER_ADMIN_ONLY } from '../admin-roles';
 
 class SomeGuard implements CanActivate {
@@ -32,11 +32,6 @@ class AdminController {
   @Roles(SUPER_ADMIN_ONLY) narrowed() {}
 }
 
-@PortalAccess()
-class PortalController {
-  route() {}
-}
-
 function contextFor<T extends object>(cls: new () => T, method: keyof T, type = 'http'): ExecutionContext {
   return {
     getType: () => type,
@@ -60,10 +55,9 @@ describe('DefaultDenyGuard', () => {
     expect(guard.canActivate(contextFor(Unguarded, 'guardedRoute'))).toBe(true);
   });
 
-  it('allows routes under @AdminAccess() and @PortalAccess(), including @Roles()-narrowed ones', () => {
+  it('allows routes under @AdminAccess(), including @Roles()-narrowed ones', () => {
     expect(guard.canActivate(contextFor(AdminController, 'route'))).toBe(true);
     expect(guard.canActivate(contextFor(AdminController, 'narrowed'))).toBe(true);
-    expect(guard.canActivate(contextFor(PortalController, 'route'))).toBe(true);
   });
 
   it('DENIES a route that is neither @Public() nor guarded (fail closed)', () => {

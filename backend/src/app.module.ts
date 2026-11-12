@@ -11,7 +11,6 @@ import { CommonModule } from './common/common.module';
 import { DefaultDenyGuard } from './auth/guards/default-deny.guard';
 import { AuditModule } from './audit/audit.module';
 import { AdminAuthModule } from './admin-auth/admin-auth.module';
-import { PortalAuthModule } from './portal-auth/portal-auth.module';
 import { CmsModule } from './cms/cms.module';
 import { AgentsModule } from './agents/agents.module';
 import { TrainingModule } from './training/training.module';
@@ -67,7 +66,6 @@ import { SystemModule } from './system/system.module';
     CommonModule,
     AuditModule,
     AdminAuthModule,
-    PortalAuthModule,
     CmsModule,
     AgentsModule,
     TrainingModule,
@@ -83,8 +81,8 @@ import { SystemModule } from './system/system.module';
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     // Fail-closed gate: any route that is neither @Public() nor guarded by a
     // per-controller @UseGuards is denied, so a forgotten auth guard can never
-    // silently expose an endpoint. JWT guards remain per-controller, so each
-    // portal keeps its own strategy with portal-scoped tokens.
+    // silently expose an endpoint. JWT guards remain per-controller, alongside
+    // the role checks they pair with.
     { provide: APP_GUARD, useClass: DefaultDenyGuard },
   ],
 })

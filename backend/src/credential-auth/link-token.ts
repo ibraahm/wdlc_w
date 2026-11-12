@@ -13,7 +13,7 @@ function linkToken(expiresAt: Date) {
 }
 
 export const resetLinkToken = () => linkToken(addMinutes(new Date(), PASSWORD_RESET_MINUTES));
-/** For a new account's first password (admin invite, portal welcome). */
+/** For a new account's first password. */
 export const setupLinkToken = () => linkToken(addHours(new Date(), SETUP_LINK_HOURS));
 
 /** The hash a new account holds until its owner sets a password: it matches nothing anyone knows. */

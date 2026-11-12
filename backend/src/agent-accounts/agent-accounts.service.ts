@@ -1,10 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { AgentUser } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
-import { AppConfig } from '../config/app-config';
-import { MailService } from '../common/mail.service';
-import { agentRealm } from '../credential-auth/realm-facts';
 import { setupLinkToken, unusablePasswordHash } from '../credential-auth/link-token';
 import { CLEAR_LOCKOUT } from '../common/lockout.util';
 import { branchHandoverPassword } from '../common/password.rules';
@@ -25,19 +22,13 @@ export interface ProvisionRequest {
 /** The agent-portal account lifecycle: issue, activate, hand over, cut off. */
 @Injectable()
 export class AgentAccountsService {
-  private readonly logger = new Logger(AgentAccountsService.name);
-
-  private readonly setupLink: (token: string) => string;
-
-  constructor(private prisma: PrismaService, private mail: MailService, config: AppConfig) {
-    this.setupLink = agentRealm(config).setupLink;
-  }
+  constructor(private prisma: PrismaService) {}
 
   /**
    * Gives a person a portal login on a branch. An existing account for the
    * email is re-linked to the branch and switched on; otherwise one is created
-   * with an unusable password and a single-use setup link is emailed. A failed
-   * welcome email does not undo the account - the link can be re-sent.
+   * with an unusable password and a setup token. The portal those were for is
+   * gone, so no link is emailed and nothing can redeem the token.
    */
   async provision(request: ProvisionRequest): Promise<{ user: AgentUser; created: boolean }> {
     const { existingAccountTakesRole, ...person } = request;
@@ -53,7 +44,6 @@ export class AgentAccountsService {
       return { user, created: false };
     }
 
-    const setup = setupLinkToken();
     const user = await this.prisma.agentUser.create({
       data: {
         ...person,
@@ -61,23 +51,10 @@ export class AgentAccountsService {
         active: true,
         emailVerified: true,
         passwordHash: await unusablePasswordHash(),
-        ...setup.columns,
+        ...setupLinkToken().columns,
       },
     });
-    try {
-      await this.mail.sendPortalWelcome(email, this.setupLink(setup.raw), person.firstName, branchCode);
-    } catch (err) {
-      // Identified by id, not email, to keep PII out of logs.
-      this.logger.error(`portal welcome email failed for user ${user.id}: ${(err as Error).message}`);
-    }
     return { user, created: true };
-  }
-
-  /** Replaces the setup link with a fresh one and emails it. A mail failure propagates; the new link stays stored. */
-  async resendSetupLink(user: { id: string; email: string; firstName: string }, branchCode: string): Promise<void> {
-    const setup = setupLinkToken();
-    await this.prisma.agentUser.update({ where: { id: user.id }, data: { ...setup.columns, active: true } });
-    await this.mail.sendPortalWelcome(user.email, this.setupLink(setup.raw), user.firstName, branchCode);
   }
 
   async verifyAndActivate(userId: string): Promise<void> {

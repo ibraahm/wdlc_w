@@ -5,12 +5,11 @@ import { CourseAdminService } from './course-admin.service';
 import { AssignmentsService } from './assignments.service';
 import { TrainingReportsService } from './training-reports.service';
 import { CertificateService } from './certificate.service';
-import { TrainingPortalController } from './training-portal.controller';
 import { TrainingAdminController } from './training-admin.controller';
 
 @Module({
   imports: [RegionalModule],
-  controllers: [TrainingPortalController, TrainingAdminController],
+  controllers: [TrainingAdminController],
   providers: [LearningService, CourseAdminService, AssignmentsService, TrainingReportsService, CertificateService],
 })
 export class TrainingModule {}

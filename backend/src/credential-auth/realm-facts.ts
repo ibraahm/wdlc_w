@@ -2,9 +2,7 @@ import { JwtModuleOptions } from '@nestjs/jwt';
 import { AppConfig } from '../config/app-config';
 import {
   ADMIN_AT_EXPIRES,
-  AGENT_AT_EXPIRES,
   JWT_AUDIENCE_ADMIN,
-  JWT_AUDIENCE_AGENT,
   JWT_ISSUER,
 } from '../common/security.constants';
 
@@ -26,16 +24,6 @@ export function adminRealm(config: AppConfig): RealmFacts {
     accessToken: { secret: config.adminJwtSecret, expiresIn: ADMIN_AT_EXPIRES, audience: JWT_AUDIENCE_ADMIN },
     resetLink,
     setupLink: resetLink,
-  };
-}
-
-export function agentRealm(config: AppConfig): RealmFacts {
-  const resetLink = (token: string) => `${config.portalUrl}/reset-password?token=${token}`;
-  return {
-    name: 'agent',
-    accessToken: { secret: config.agentJwtSecret, expiresIn: AGENT_AT_EXPIRES, audience: JWT_AUDIENCE_AGENT },
-    resetLink,
-    setupLink: (token) => `${resetLink(token)}&welcome=1`,
   };
 }
 

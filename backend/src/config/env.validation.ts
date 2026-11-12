@@ -4,7 +4,7 @@ import Joi from 'joi';
  * Boot-time environment validation. Fails fast with a clear message if a
  * required variable is missing or malformed, rather than surfacing as a runtime
  * 500 deep in a request. Production tightens several rules (real secrets, a
- * Postgres URL, distinct admin/agent secrets).
+ * Postgres URL, the admin secret set on its own).
  *
  * `isProd` is decided when this file is first imported, which is before
  * backend/.env is loaded - so the production rules apply only when NODE_ENV is
@@ -15,13 +15,12 @@ const isProd = process.env.NODE_ENV === 'production';
 const PLACEHOLDERS = [
   'change-me-to-a-long-random-string',
   'change-me-admin-secret-openssl-rand-hex-32',
-  'change-me-agent-secret-openssl-rand-hex-32',
 ];
 
 // Each secret is OPTIONAL at the field level - the cross-field .custom() below
 // enforces presence. In development a shared JWT_SECRET fallback is allowed; in
-// production both per-portal secrets are required and must differ. When a secret
-// IS provided in production it must be long and not a known placeholder.
+// production ADMIN_JWT_SECRET itself is required. When a secret IS provided in
+// production it must be long and not a known placeholder.
 const secretField = isProd
   ? Joi.string()
       .min(32)
@@ -41,19 +40,14 @@ export const envValidationSchema = Joi.object({
     ? Joi.string().uri({ scheme: ['postgres', 'postgresql'] }).required()
     : Joi.string().required(),
 
-  // JWT_SECRET is a shared fallback; ADMIN/AGENT are the per-portal secrets.
-  // Presence is enforced per-portal in the cross-field check below.
+  // JWT_SECRET is a development fallback for ADMIN_JWT_SECRET. Presence is
+  // enforced in the cross-field check below.
   JWT_SECRET: secretField,
   ADMIN_JWT_SECRET: secretField,
-  AGENT_JWT_SECRET: secretField,
 
-  // Public base URLs used to build links in emails (verify, reset, invites).
-  // In production these MUST be real https URLs - a localhost fallback would
+  // Public base URL used to build links in emails (reset, invites). In
+  // production it MUST be a real https URL - a localhost fallback would
   // silently send users broken/insecure links.
-  // The agent portal is retired (archive/portal branch); only needed if it's
-  // brought back with AGENT_PORTAL_ENABLED=true.
-  PORTAL_BASE_URL: Joi.string().uri().optional(),
-  AGENT_PORTAL_ENABLED: Joi.string().valid('true', 'false').optional(),
   ADMIN_BASE_URL: isProd
     ? Joi.string().uri({ scheme: ['https'] }).required()
     : Joi.string().uri().optional(),
@@ -79,10 +73,11 @@ export const envValidationSchema = Joi.object({
   AGENT_APPLICATION_NOTIFY_EMAIL: Joi.string().email().allow('').optional(),
   APPLICATION_NOTIFY_EMAIL: Joi.string().email().allow('').optional(),
 
-  // Google sign-in for the agent portal (optional). When unset, the feature is
-  // disabled end-to-end and password login is unaffected.
-  GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
+  // Google sign-in for the admin console (optional). When unset, the feature is
+  // disabled end-to-end and password login is unaffected. GOOGLE_CLIENT_ID is
+  // the older name, read when ADMIN_GOOGLE_CLIENT_ID is unset.
   ADMIN_GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
+  GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
 
   ANALYTICS_INGEST_KEY: Joi.string().allow('').optional(),
   ANALYTICS_IP_SALT: Joi.string().allow('').optional(),
@@ -92,26 +87,14 @@ export const envValidationSchema = Joi.object({
   // "1" logs the IP / user agent received with each public signed submission.
   SIGNER_METADATA_DEBUG: Joi.string().allow('').optional(),
 })
-  // In production the admin & agent portals must each have their OWN secret -
-  // a shared JWT_SECRET fallback is not accepted, so a token minted for one
-  // portal can never be replayed against the other.
+  // In production the shared JWT_SECRET fallback is not accepted for signing
+  // admin sessions.
   .custom((value, helpers) => {
-    if (!isProd) {
-      const shared = value.JWT_SECRET;
-      if (!(value.ADMIN_JWT_SECRET || shared) || !(value.AGENT_JWT_SECRET || shared)) {
-        return helpers.message({ custom: 'ADMIN_JWT_SECRET and AGENT_JWT_SECRET (or JWT_SECRET) must be set' });
-      }
-      return value;
+    if (isProd && !value.ADMIN_JWT_SECRET) {
+      return helpers.message({ custom: 'Set ADMIN_JWT_SECRET in production (the shared JWT_SECRET fallback is not allowed)' });
     }
-    if (!value.ADMIN_JWT_SECRET || !value.AGENT_JWT_SECRET) {
-      return helpers.message({
-        custom: 'Set distinct ADMIN_JWT_SECRET and AGENT_JWT_SECRET in production (the shared JWT_SECRET fallback is not allowed)',
-      });
-    }
-    if (value.ADMIN_JWT_SECRET === value.AGENT_JWT_SECRET) {
-      return helpers.message({
-        custom: 'ADMIN_JWT_SECRET and AGENT_JWT_SECRET must differ in production',
-      });
+    if (!value.ADMIN_JWT_SECRET && !value.JWT_SECRET) {
+      return helpers.message({ custom: 'ADMIN_JWT_SECRET (or JWT_SECRET) must be set' });
     }
     return value;
   })

@@ -17,19 +17,3 @@ export const VERIFIED_AND_ACTIVE = {
   emailVerifyToken: null,
   emailVerifyExpiry: null,
 } as const;
-
-interface AgentAccountState {
-  active: boolean;
-  status: string;
-  emailVerified: boolean;
-}
-
-/**
- * Whether the agent may act at all: switched on and not suspended. Sign-in,
- * every request on a live token, token refresh and forgot-password all ask this.
- */
-export const mayAct = (agent: Pick<AgentAccountState, 'active' | 'status'>): boolean =>
-  agent.active && agent.status !== AGENT_STATUS.SUSPENDED;
-
-/** Gate for each request on an existing access token: the agent may act and has a verified email. */
-export const mayUseSession = (agent: AgentAccountState): boolean => mayAct(agent) && agent.emailVerified;

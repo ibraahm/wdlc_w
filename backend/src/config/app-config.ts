@@ -29,14 +29,12 @@ export class AppConfig {
 
   private readonly sharedJwtSecret: string | undefined;
   private readonly ownAdminJwtSecret: string | undefined;
-  private readonly ownAgentJwtSecret: string | undefined;
   /** Set only when the captcha has its own secret rather than borrowing a JWT one. */
   readonly humanVerificationOwnSecret: string | undefined;
   readonly humanVerificationTtlMs: number;
 
-  /** Empty string when Google sign-in is off for that portal. */
+  /** Empty string when Google sign-in is off. */
   readonly adminGoogleClientId: string;
-  readonly agentGoogleClientId: string;
 
   readonly smtp: { host: string; port: number; secure: boolean; user: string | undefined; pass: string } | null;
   readonly sendgridApiKey: string | undefined;
@@ -45,8 +43,6 @@ export class AppConfig {
   readonly applicationNotifyEmail: string | undefined;
 
   readonly adminBaseUrl: string | undefined;
-  private readonly portalBaseUrl: string | undefined;
-  readonly agentPortalEnabled: boolean;
 
   readonly analyticsIngestKey: string | undefined;
   readonly analyticsIpSalt: string;
@@ -67,12 +63,10 @@ export class AppConfig {
 
     this.sharedJwtSecret = env.JWT_SECRET || undefined;
     this.ownAdminJwtSecret = env.ADMIN_JWT_SECRET || undefined;
-    this.ownAgentJwtSecret = env.AGENT_JWT_SECRET || undefined;
     this.humanVerificationOwnSecret = env.HUMAN_VERIFICATION_SECRET || undefined;
     this.humanVerificationTtlMs = Number(env.HUMAN_VERIFICATION_TTL_SECONDS ?? '600') * 1000;
 
     this.adminGoogleClientId = env.ADMIN_GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID || '';
-    this.agentGoogleClientId = env.GOOGLE_CLIENT_ID || '';
 
     this.smtp = env.SMTP_HOST
       ? {
@@ -89,8 +83,6 @@ export class AppConfig {
     this.applicationNotifyEmail = env.AGENT_APPLICATION_NOTIFY_EMAIL || env.APPLICATION_NOTIFY_EMAIL || undefined;
 
     this.adminBaseUrl = env.ADMIN_BASE_URL || undefined;
-    this.portalBaseUrl = env.PORTAL_BASE_URL || undefined;
-    this.agentPortalEnabled = env.AGENT_PORTAL_ENABLED === 'true';
 
     this.analyticsIngestKey = env.ANALYTICS_INGEST_KEY || undefined;
     this.analyticsIpSalt = env.ANALYTICS_IP_SALT || env.JWT_SECRET || 'wdlc-analytics';
@@ -111,15 +103,8 @@ export class AppConfig {
     return secret;
   }
 
-  get agentJwtSecret(): string {
-    const secret = this.ownAgentJwtSecret || this.sharedJwtSecret;
-    if (!secret) throw new Error('AGENT_JWT_SECRET (or JWT_SECRET) env var is required');
-    return secret;
-  }
-
   get humanVerificationSecret(): string {
-    const secret =
-      this.humanVerificationOwnSecret || this.ownAdminJwtSecret || this.ownAgentJwtSecret || this.sharedJwtSecret;
+    const secret = this.humanVerificationOwnSecret || this.ownAdminJwtSecret || this.sharedJwtSecret;
     if (!secret) throw new Error('HUMAN_VERIFICATION_SECRET or JWT secret must be configured');
     return secret;
   }
@@ -138,9 +123,5 @@ export class AppConfig {
 
   get adminUrl(): string {
     return this.adminBaseUrl || 'http://localhost:3002';
-  }
-
-  get portalUrl(): string {
-    return this.portalBaseUrl || 'http://localhost:3001';
   }
 }

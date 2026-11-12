@@ -106,26 +106,6 @@ export class MailService {
     );
   }
 
-  sendPortalWelcome(to: string, link: string, firstName: string, branchCode: string) {
-    // The agent portal is retired (kept on the archive/portal branch). Don't
-    // email agents a link to a site that isn't running.
-    if (!this.config.agentPortalEnabled) {
-      this.logger.log(`Agent portal disabled - skipped portal welcome email to ${to}`);
-      return Promise.resolve();
-    }
-    return this.sendRaw(
-      to,
-      'Your World Direct Link agent portal access',
-      emailLayout('Welcome to World Direct Link', `
-        <p>Hello ${escapeHtml(firstName)},</p>
-        <p>Your agent account has been approved. Your branch code is <strong>${escapeHtml(branchCode)}</strong> - keep it for all correspondence.</p>
-        <p>Set your password to access the agent portal (training and resources). This link expires in <strong>${SETUP_LINK_HOURS} hours</strong>.</p>
-        ${actionButton(link, 'Set Up My Account')}
-        <p style="font-size:13px;color:#6b7280">If this wasn't expected, contact compliance before using the link.</p>
-      `),
-    );
-  }
-
   sendPasswordReset(to: string, link: string) {
     return this.sendRaw(
       to,

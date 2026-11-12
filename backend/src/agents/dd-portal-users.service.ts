@@ -1,39 +1,16 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
 import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
 
 /** What an admin can do to a branch's portal users from the active-branch register. */
 @Injectable()
 export class DdPortalUsersService {
-  constructor(
-    private prisma: PrismaService,
-    private audit: AuditService,
-    private accounts: AgentAccountsService,
-    private config: AppConfig,
-  ) {}
+  constructor(private prisma: PrismaService, private audit: AuditService, private accounts: AgentAccountsService) {}
 
-  /**
-   * Re-issue a portal account-setup link to a branch user who hasn't completed
-   * setup (e.g. never signed in, or the original link expired). Generates a
-   * fresh single-use setup token and re-sends the welcome email.
-   */
-  async resendPortalSetup(userId: string, adminId: string) {
-    if (!this.config.agentPortalEnabled) {
-      throw new BadRequestException('The agent portal is retired, so there is no setup email to send.');
-    }
-    const user = await this.prisma.agentUser.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException('Portal user not found');
-    if (!user.branchCode) throw new BadRequestException('User is not assigned to a branch');
-
-    try {
-      await this.accounts.resendSetupLink(user, user.branchCode);
-    } catch (err) {
-      throw new BadRequestException(`Could not send email: ${(err as Error).message}`);
-    }
-    this.audit.log({ action: 'agent.portal.resend_setup', adminId, entity: 'AgentUser', entityId: userId, after: { email: user.email } });
-    return { ok: true };
+  /** The portal the setup link led to is gone, so there is no link to send; the route answers as it did while the portal was switched off. */
+  resendPortalSetup(): never {
+    throw new BadRequestException('The agent portal is retired, so there is no setup email to send.');
   }
 
   /** Manually mark a branch user's email verified and the account active. */

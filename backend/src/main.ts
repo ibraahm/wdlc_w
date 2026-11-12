@@ -13,7 +13,7 @@ async function bootstrap() {
   // Route Nest's logger through pino (structured, redacted).
   app.useLogger(app.get(Logger));
 
-  // Behind a reverse proxy (nginx in prod, the Next web/portal/admin route
+  // Behind a reverse proxy (nginx in prod, the Next web/admin route
   // handlers locally), trust X-Forwarded-* so req.ip / req.headers reflect the
   // real client — correct rate limiting, lockout, and audit/e-signature IPs.
   //   - production: trust 1 hop (the front proxy) by default

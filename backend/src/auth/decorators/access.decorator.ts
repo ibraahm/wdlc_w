@@ -1,6 +1,6 @@
 import { applyDecorators, UseGuards } from '@nestjs/common';
 import { AdminRole } from '../admin-roles';
-import { AdminJwtAuthGuard, PortalJwtAuthGuard } from '../guards/jwt-auth.guards';
+import { AdminJwtAuthGuard } from '../guards/jwt-auth.guards';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from './roles.decorator';
 
@@ -11,6 +11,3 @@ import { Roles } from './roles.decorator';
  */
 export const AdminAccess = (roles?: readonly AdminRole[]) =>
   applyDecorators(UseGuards(AdminJwtAuthGuard, RolesGuard), ...(roles ? [Roles(roles)] : []));
-
-/** Requires a signed-in agent-portal user. */
-export const PortalAccess = () => applyDecorators(UseGuards(PortalJwtAuthGuard));
