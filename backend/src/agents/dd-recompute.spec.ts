@@ -13,7 +13,7 @@ function setup(docs: object[], files: object[]) {
       ops.map((op) => ({ count: op.args.where.id.in.length })),
     ),
   };
-  const service = new DDService(prisma as never, {} as never, {} as never, {} as never, {} as never);
+  const service = new DDService(prisma as never, {} as never, {} as never, {} as never, {} as never, {} as never);
   return { service, prisma, updateMany };
 }
 

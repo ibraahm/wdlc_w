@@ -38,7 +38,7 @@ describe('ApplicationsService.updateApplicant', () => {
       agentDDFile: { update: jest.fn() },
     };
     audit = { log: jest.fn().mockResolvedValue(undefined) };
-    service = new ApplicationsService(prisma as never, audit as never, {} as never, {} as never, {} as never);
+    service = new ApplicationsService(prisma as never, audit as never, {} as never, {} as never, {} as never, {} as never);
   });
 
   const savedData = () => prisma.agentApplication.update.mock.calls[0][0].data;

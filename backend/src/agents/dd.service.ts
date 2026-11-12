@@ -11,7 +11,7 @@ import { DD_CATALOG, STAGE_TRANSITIONS, allowedNextStages, recheckMonthsFor } fr
 import { computeDocStatus, effectiveDueDate } from './dd-status.util';
 import { buildDdFilePdf, type DdFileDocRow } from './dd-file-pdf';
 import { buildAgentApplicationPdf } from './application-pdf';
-import { safeHttpUrl } from '../training/sanitize';
+import { safeHttpUrl } from '../common/sanitize';
 import {
   CreateDDFileDto,
   UpdateDocumentDto,
@@ -24,6 +24,9 @@ import {
 import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
 import { branchHandoverPassword } from '../common/password.rules';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { displayName, slug } from '../common/text.util';
+import { BrandAssets } from '../common/brand-assets.service';
+import { applicantAddress, applicantDisplayName, applicantEntityType } from './applicant.util';
 
 const APPLICATION_SELECT = {
   id: true,
@@ -105,6 +108,7 @@ export class DDService {
     private mail: MailService,
     private regional: RegionalService,
     private config: AppConfig,
+    private brand: BrandAssets,
   ) {}
 
   // ── Creation ────────────────────────────────────────────────────────────────
@@ -138,8 +142,8 @@ export class DDService {
       });
       if (!app) throw new NotFoundException('Application not found');
       sourceApplication = app;
-      entityType = app.applicantType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'BUSINESS';
-      agentName = app.company?.trim() || `${app.firstName} ${app.lastName}`.trim();
+      entityType = applicantEntityType(app);
+      agentName = applicantDisplayName(app);
       states = app.businessState ?? states;
       const existing = await this.prisma.agentDDFile.findUnique({ where: { applicationId: dto.applicationId } });
       if (existing) throw new BadRequestException('A DD file already exists for this application');
@@ -206,18 +210,9 @@ export class DDService {
     if (existing) return null;
     const app = await this.prisma.agentApplication.findUnique({ where: { id: applicationId } });
     if (!app) return null;
-    const entityType = app.applicantType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'BUSINESS';
-    const agentName = app.company?.trim() || `${app.firstName} ${app.lastName}`.trim();
     try {
-      return await this.createFile(
-        {
-          applicationId,
-          agentName,
-          entityType,
-          states: app.businessState ?? undefined,
-        },
-        adminId,
-      );
+      // createFile derives the entity type and states from the application itself.
+      return await this.createFile({ applicationId, agentName: applicantDisplayName(app) }, adminId);
     } catch (err) {
       // Two admins approving concurrently can both pass the existence check;
       // the second create hits the unique applicationId constraint. That is
@@ -467,41 +462,14 @@ export class DDService {
     return { ok: true };
   }
 
-  /** Brand logo + address for PDF headers, shared with the applications module. */
-  async brandAssets(): Promise<{ logo?: Buffer; address: string | null }> {
-    const [logo, address] = await Promise.all([this.brandLogoBuffer(), this.brandAddress()]);
-    return { logo, address };
-  }
-
-  // The shared company logo (siteSetting brand.logo) as a decoded buffer.
-  private async brandLogoBuffer(): Promise<Buffer | undefined> {
-    const row = await this.prisma.siteSetting.findUnique({ where: { key: 'brand.logo' } });
-    if (!row) return undefined;
-    const url = JSON.parse(row.value) as string | null;
-    if (!url) return undefined;
-    const comma = url.indexOf(',');
-    return Buffer.from(comma >= 0 ? url.slice(comma + 1) : url, 'base64');
-  }
-
-  // The configurable company address (siteSetting brand.address) for PDF headers.
-  private async brandAddress(): Promise<string | null> {
-    const row = await this.prisma.siteSetting.findUnique({ where: { key: 'brand.address' } });
-    return row ? (JSON.parse(row.value) as string | null) : null;
-  }
-
-  private safeFileName(name: string): string {
-    return (name || 'agent').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'agent';
-  }
-
   // Professional one-page PDF of the agent's application form (no IP / user-agent).
   async exportApplicationPdf(id: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
     const file = await this.get(id, admin);
     const app = (file as any).application;
     if (!app) throw new BadRequestException('No application is linked to this DD file');
-    const [logo, address] = await Promise.all([this.brandLogoBuffer(), this.brandAddress()]);
-    const pdf = await buildAgentApplicationPdf(app, { logo, address });
+    const pdf = await buildAgentApplicationPdf(app, await this.brand.load());
     await this.audit.log({ action: 'agent.application.export', adminId: admin.id, entity: 'AgentApplication', entityId: app.id });
-    return { pdf, filename: `application-${this.safeFileName(file.agentName)}.pdf` };
+    return { pdf, filename: `application-${slug(file.agentName) || 'agent'}.pdf` };
   }
 
   // Branded, regulator-presentable PDF of the whole DD file.
@@ -521,12 +489,7 @@ export class DDService {
         dateBasis,
       };
     });
-    const address = app
-      ? [app.businessStreet, [app.businessCity, app.businessState, app.businessZip].filter(Boolean).join(', '), app.businessCountry]
-          .filter(Boolean).join(' · ')
-      : null;
-
-    const [logo, companyAddress] = await Promise.all([this.brandLogoBuffer(), this.brandAddress()]);
+    const address = app ? applicantAddress(app) : null;
 
     const pdf = await buildDdFilePdf(
       {
@@ -545,10 +508,10 @@ export class DDService {
         business: { company: app?.company ?? null, address, email: app?.email ?? null, phone: app?.businessPhone ?? null },
         documents,
       },
-      { logo, address: companyAddress },
+      await this.brand.load(),
     );
     await this.audit.log({ action: 'agent.dd.file.export', adminId: admin.id, entity: 'AgentDDFile', entityId: id, after: { records: documents.length } });
-    return { pdf, filename: `dd-checklist-${this.safeFileName(file.agentName)}.pdf` };
+    return { pdf, filename: `dd-checklist-${slug(file.agentName) || 'agent'}.pdf` };
   }
 
   /** Cross-file dashboard of documents needing attention + reviews due. */
@@ -883,7 +846,7 @@ export class DDService {
     if (!file) throw new NotFoundException('DD file not found');
     // Reviewer is the signed-in admin (tamper-proof), date is stamped now.
     const admin = await this.prisma.adminUser.findUnique({ where: { id: adminId }, select: { name: true, email: true } });
-    const reviewedBy = admin?.name || admin?.email || dto.reviewedBy || 'Unknown';
+    const reviewedBy = displayName(admin) || dto.reviewedBy || 'Unknown';
     let nextReviewDueAt = file.nextReviewDueAt;
     if (dto.nextReviewDueAt) {
       const d = new Date(dto.nextReviewDueAt);

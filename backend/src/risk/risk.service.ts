@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { displayName } from '../common/text.util';
 
 type Factor = { key: string; label: string; rating: number };
 
@@ -57,7 +58,7 @@ export class RiskService {
         score,
         rating,
         notes: dto.notes ? String(dto.notes).slice(0, 4000) : null,
-        assessedBy: assessor?.name || assessor?.email || null,
+        assessedBy: displayName(assessor),
       },
     });
 

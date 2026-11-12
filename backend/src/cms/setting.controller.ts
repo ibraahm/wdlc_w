@@ -57,7 +57,7 @@ export class SettingController {
   @Public()
   @Get('public')
   async getPublic() {
-    const all = await this.settings.getAll() as { key: string; value: string }[];
+    const all = await this.settings.getAll();
     return all.filter((s) => PUBLIC_SETTING_KEYS.has(s.key));
   }
 

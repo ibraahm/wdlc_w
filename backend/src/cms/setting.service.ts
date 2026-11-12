@@ -1,26 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { SiteSettingsStore } from '../common/site-settings.store';
 
 @Injectable()
 export class SettingService {
-  constructor(private prisma: PrismaService, private audit: AuditService) {}
+  constructor(private prisma: PrismaService, private audit: AuditService, private store: SiteSettingsStore) {}
 
+  /** Every setting with its value still JSON-encoded, as the admin and public sites expect. */
   async getAll(): Promise<{ key: string; value: string }[]> {
     const rows = await this.prisma.siteSetting.findMany({ orderBy: { key: 'asc' } });
     return rows.map((r) => ({ key: r.key, value: r.value }));
   }
 
   async get(key: string): Promise<unknown> {
-    const row = await this.prisma.siteSetting.findUnique({ where: { key } });
-    return row ? JSON.parse(row.value) : null;
+    return this.store.get(key);
   }
 
   async set(key: string, value: unknown, adminId: string) {
-    const before = await this.prisma.siteSetting.findUnique({ where: { key } });
-    const serialized = JSON.stringify(value);
-    await this.prisma.siteSetting.upsert({ where: { key }, update: { value: serialized }, create: { key, value: serialized } });
-    await this.audit.log({ action: 'setting.set', adminId, entity: 'SiteSetting', entityId: key, before: before ? JSON.parse(before.value) : null, after: value });
+    const before = await this.store.get(key);
+    await this.store.set(key, value);
+    await this.audit.log({ action: 'setting.set', adminId, entity: 'SiteSetting', entityId: key, before, after: value });
     return { key, value };
   }
 

@@ -1,92 +1,93 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { buildCertificatePdf, DEFAULT_CERT_LAYOUT, type CertLayout } from './certificate';
+import { BRAND_ADDRESS_KEY, BRAND_LOGO_KEY, BrandAssets, dataUrlToBuffer } from '../common/brand-assets.service';
+import { SiteSettingsStore } from '../common/site-settings.store';
+import { buildCertificatePdf, DEFAULT_CERT_LAYOUT, type CertificateData, type CertLayout } from './certificate';
 
-// Owns the completion-certificate template, branding (logo/address) and the
-// global + per-course layout config. Split out of TrainingService; the portal
-// certificate download (TrainingService.getCertificate) delegates here.
+const TEMPLATE_KEY = 'cert.templateImage';
+const LAYOUT_KEY = 'cert.layout';
+const courseOverrideKey = (courseId: string) => `cert.course.${courseId}`;
+
+/** A background image (PNG/JPEG data URL) and where the fields sit on it. */
+export interface CertTemplate {
+  templateImage: string | null;
+  layout: CertLayout;
+}
+
+/** What the certificate editor sends; an absent field is left unchanged. */
+export interface CertificateConfigInput {
+  templateImage?: string | null;
+  layout?: CertLayout;
+  brandLogo?: string | null;
+  brandAddress?: string | null;
+}
+
+export type CourseCertificateInput = Pick<CertificateConfigInput, 'templateImage' | 'layout'>;
+
+type CertificateSubject = Omit<CertificateData, 'address'>;
+
+const SAMPLE_LEARNER = {
+  learnerName: 'Jordan A. Sample',
+  score: 95,
+  branchCode: 'USWDLC',
+  certificateId: 'SAMPLE1234',
+};
+
+// The completion-certificate template: the global design, per-course overrides,
+// and rendering. The company logo and address it prints are shared with the
+// other PDFs (BrandAssets) but edited from the certificate designer.
 @Injectable()
 export class CertificateService {
-  constructor(private prisma: PrismaService, private audit: AuditService) {}
+  constructor(
+    private prisma: PrismaService,
+    private audit: AuditService,
+    private settings: SiteSettingsStore,
+    private brand: BrandAssets,
+  ) {}
 
-  dataUrlToBuffer(dataUrl: string): Buffer {
-    const comma = dataUrl.indexOf(',');
-    return Buffer.from(comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl, 'base64');
-  }
-
-  async getCertificateConfig(): Promise<{ templateImage: string | null; layout: CertLayout; brandLogo: string | null; brandAddress: string | null }> {
-    const [imgRow, layoutRow, logoRow, addrRow] = await Promise.all([
-      this.prisma.siteSetting.findUnique({ where: { key: 'cert.templateImage' } }),
-      this.prisma.siteSetting.findUnique({ where: { key: 'cert.layout' } }),
-      this.prisma.siteSetting.findUnique({ where: { key: 'brand.logo' } }),
-      this.prisma.siteSetting.findUnique({ where: { key: 'brand.address' } }),
+  private async globalTemplate(): Promise<CertTemplate> {
+    const [templateImage, layout] = await Promise.all([
+      this.settings.get<string>(TEMPLATE_KEY),
+      this.settings.get<Partial<CertLayout>>(LAYOUT_KEY),
     ]);
-    const templateImage = imgRow ? (JSON.parse(imgRow.value) as string | null) : null;
-    const brandLogo = logoRow ? (JSON.parse(logoRow.value) as string | null) : null;
-    const brandAddress = addrRow ? (JSON.parse(addrRow.value) as string | null) : null;
-    const layout = layoutRow
-      ? { ...DEFAULT_CERT_LAYOUT, ...(JSON.parse(layoutRow.value) as Partial<CertLayout>) }
-      : DEFAULT_CERT_LAYOUT;
-    return { templateImage, layout, brandLogo, brandAddress };
+    return { templateImage, layout: { ...DEFAULT_CERT_LAYOUT, ...(layout ?? {}) } };
   }
 
-  async brandAddress(): Promise<string | null> {
-    const row = await this.prisma.siteSetting.findUnique({ where: { key: 'brand.address' } });
-    return row ? (JSON.parse(row.value) as string | null) : null;
+  private async courseOverride(courseId: string): Promise<CertTemplate | null> {
+    const o = await this.settings.get<{ templateImage?: string | null; layout?: Partial<CertLayout> }>(courseOverrideKey(courseId));
+    return o ? { templateImage: o.templateImage ?? null, layout: { ...DEFAULT_CERT_LAYOUT, ...(o.layout ?? {}) } } : null;
   }
 
-  // The company logo (data URL) shared by the built-in certificate and the DD
-  // file PDF, as a decoded buffer.
-  async brandLogoBuffer(): Promise<Buffer | undefined> {
-    const row = await this.prisma.siteSetting.findUnique({ where: { key: 'brand.logo' } });
-    if (!row) return undefined;
-    const url = JSON.parse(row.value) as string | null;
-    return url ? this.dataUrlToBuffer(url) : undefined;
+  async getCertificateConfig(): Promise<CertTemplate & { brandLogo: string | null; brandAddress: string | null }> {
+    const [template, brandLogo, brandAddress] = await Promise.all([
+      this.globalTemplate(),
+      this.brand.logoDataUrl(),
+      this.brand.address(),
+    ]);
+    return { ...template, brandLogo, brandAddress };
   }
 
-  async saveCertificateConfig(dto: { templateImage?: string | null; layout?: CertLayout; brandLogo?: string | null; brandAddress?: string | null }, adminId: string) {
+  async saveCertificateConfig(dto: CertificateConfigInput, adminId: string) {
     if (dto.brandAddress !== undefined) {
-      const addr = (dto.brandAddress ?? '').toString().slice(0, 200) || null;
-      await this.prisma.siteSetting.upsert({
-        where: { key: 'brand.address' },
-        update: { value: JSON.stringify(addr) },
-        create: { key: 'brand.address', value: JSON.stringify(addr) },
-      });
+      await this.settings.set(BRAND_ADDRESS_KEY, (dto.brandAddress ?? '').toString().slice(0, 200) || null);
     }
     if (dto.templateImage !== undefined) {
       this.validateTemplateImage(dto.templateImage);
-      await this.prisma.siteSetting.upsert({
-        where: { key: 'cert.templateImage' },
-        update: { value: JSON.stringify(dto.templateImage) },
-        create: { key: 'cert.templateImage', value: JSON.stringify(dto.templateImage) },
-      });
+      await this.settings.set(TEMPLATE_KEY, dto.templateImage);
     }
     if (dto.brandLogo !== undefined) {
       this.validateTemplateImage(dto.brandLogo);
-      await this.prisma.siteSetting.upsert({
-        where: { key: 'brand.logo' },
-        update: { value: JSON.stringify(dto.brandLogo) },
-        create: { key: 'brand.logo', value: JSON.stringify(dto.brandLogo) },
-      });
+      await this.settings.set(BRAND_LOGO_KEY, dto.brandLogo);
     }
     if (dto.layout !== undefined) {
-      await this.prisma.siteSetting.upsert({
-        where: { key: 'cert.layout' },
-        update: { value: JSON.stringify(dto.layout) },
-        create: { key: 'cert.layout', value: JSON.stringify(dto.layout) },
-      });
+      await this.settings.set(LAYOUT_KEY, dto.layout);
     }
     await this.audit.log({
       action: 'training.certificate.config', adminId, entity: 'SiteSetting', entityId: 'cert',
       after: { hasTemplate: dto.templateImage !== undefined ? !!dto.templateImage : undefined, hasLogo: dto.brandLogo !== undefined ? !!dto.brandLogo : undefined, layoutUpdated: dto.layout !== undefined },
     });
     return this.getCertificateConfig();
-  }
-
-  // ── Per-course certificate overrides ───────────────────────────────────────
-  private courseCertKey(courseId: string) {
-    return `cert.course.${courseId}`;
   }
 
   private validateTemplateImage(img: string | null | undefined) {
@@ -98,38 +99,20 @@ export class CertificateService {
     }
   }
 
-  // Effective certificate config for a course: its override if one is set,
-  // otherwise the global default.
-  async resolveCertConfigForCourse(courseId: string): Promise<{ templateImage: string | null; layout: CertLayout }> {
-    const row = await this.prisma.siteSetting.findUnique({ where: { key: this.courseCertKey(courseId) } });
-    if (row) {
-      const o = JSON.parse(row.value) as { templateImage?: string | null; layout?: Partial<CertLayout> } | null;
-      if (o) return { templateImage: o.templateImage ?? null, layout: { ...DEFAULT_CERT_LAYOUT, ...(o.layout ?? {}) } };
-    }
-    return this.getCertificateConfig();
-  }
-
   // For the admin editor: the override if present, else seeded from the global
   // default so admins start from the current look.
-  async getCourseCertConfig(courseId: string): Promise<{ hasOverride: boolean; templateImage: string | null; layout: CertLayout }> {
-    const row = await this.prisma.siteSetting.findUnique({ where: { key: this.courseCertKey(courseId) } });
-    if (row) {
-      const o = JSON.parse(row.value) as { templateImage?: string | null; layout?: Partial<CertLayout> } | null;
-      if (o) return { hasOverride: true, templateImage: o.templateImage ?? null, layout: { ...DEFAULT_CERT_LAYOUT, ...(o.layout ?? {}) } };
-    }
-    const g = await this.getCertificateConfig();
-    return { hasOverride: false, templateImage: g.templateImage, layout: g.layout };
+  async getCourseCertConfig(courseId: string): Promise<CertTemplate & { hasOverride: boolean }> {
+    const override = await this.courseOverride(courseId);
+    return override ? { hasOverride: true, ...override } : { hasOverride: false, ...(await this.globalTemplate()) };
   }
 
-  async saveCourseCertConfig(courseId: string, dto: { templateImage?: string | null; layout?: CertLayout }, adminId: string) {
+  async saveCourseCertConfig(courseId: string, dto: CourseCertificateInput, adminId: string) {
     const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { id: true } });
     if (!course) throw new NotFoundException('Course not found');
     this.validateTemplateImage(dto.templateImage);
-    const value = JSON.stringify({ templateImage: dto.templateImage ?? null, layout: dto.layout ?? DEFAULT_CERT_LAYOUT });
-    await this.prisma.siteSetting.upsert({
-      where: { key: this.courseCertKey(courseId) },
-      update: { value },
-      create: { key: this.courseCertKey(courseId), value },
+    await this.settings.set(courseOverrideKey(courseId), {
+      templateImage: dto.templateImage ?? null,
+      layout: dto.layout ?? DEFAULT_CERT_LAYOUT,
     });
     await this.audit.log({
       action: 'training.certificate.course.config', adminId, entity: 'Course', entityId: courseId,
@@ -139,34 +122,43 @@ export class CertificateService {
   }
 
   async deleteCourseCertConfig(courseId: string, adminId: string) {
-    await this.prisma.siteSetting.deleteMany({ where: { key: this.courseCertKey(courseId) } });
+    await this.settings.unset(courseOverrideKey(courseId));
     await this.audit.log({ action: 'training.certificate.course.reset', adminId, entity: 'Course', entityId: courseId });
     return this.getCourseCertConfig(courseId);
   }
 
-  // Render a sample certificate from the supplied (possibly unsaved) config so
-  // admins can preview placement before saving.
-  async certificatePreviewPdf(dto: { templateImage?: string | null; layout?: CertLayout; brandLogo?: string | null; brandAddress?: string | null }): Promise<Buffer> {
-    const sample = {
-      learnerName: 'Jordan A. Sample',
-      courseTitle: 'Anti-Money-Laundering Essentials',
-      category: 'Compliance',
-      description: 'Core BSA/AML obligations for money services agents, including red flags and reporting.',
-      score: 95,
-      completedAt: new Date(),
-      branchCode: 'USWDLC',
-      certificateId: 'SAMPLE1234',
-      address: dto.brandAddress !== undefined ? (dto.brandAddress || null) : await this.brandAddress(),
-    };
-    const layout = { ...DEFAULT_CERT_LAYOUT, ...(dto.layout ?? {}) };
-    // Use the unsaved logo if the editor sent one, else the saved brand logo.
-    const logo = dto.brandLogo !== undefined
-      ? (dto.brandLogo ? this.dataUrlToBuffer(dto.brandLogo) : undefined)
-      : await this.brandLogoBuffer();
+  private render(subject: CertificateSubject, template: CertTemplate, brand: { logo?: Buffer; address: string | null }): Promise<Buffer> {
     return buildCertificatePdf(
-      sample,
-      dto.templateImage ? { image: this.dataUrlToBuffer(dto.templateImage), layout } : undefined,
-      { logo },
+      { ...subject, address: brand.address },
+      template.templateImage ? { image: dataUrlToBuffer(template.templateImage), layout: template.layout } : undefined,
+      { logo: brand.logo },
+    );
+  }
+
+  /** A certificate with the course's saved design (its override, else the global one) and the saved branding. */
+  async renderForCourse(courseId: string, subject: CertificateSubject): Promise<Buffer> {
+    const [override, brand] = await Promise.all([this.courseOverride(courseId), this.brand.load()]);
+    return this.render(subject, override ?? (await this.globalTemplate()), brand);
+  }
+
+  // Render a sample certificate from the supplied (possibly unsaved) config so
+  // admins can preview placement before saving. Anything the editor did not
+  // send falls back to what is saved.
+  async certificatePreviewPdf(dto: CertificateConfigInput): Promise<Buffer> {
+    const address = dto.brandAddress !== undefined ? (dto.brandAddress || null) : await this.brand.address();
+    const logo = dto.brandLogo !== undefined
+      ? (dto.brandLogo ? dataUrlToBuffer(dto.brandLogo) : undefined)
+      : await this.brand.logo();
+    return this.render(
+      {
+        ...SAMPLE_LEARNER,
+        courseTitle: 'Anti-Money-Laundering Essentials',
+        category: 'Compliance',
+        description: 'Core BSA/AML obligations for money services agents, including red flags and reporting.',
+        completedAt: new Date(),
+      },
+      { templateImage: dto.templateImage ?? null, layout: { ...DEFAULT_CERT_LAYOUT, ...(dto.layout ?? {}) } },
+      { logo, address },
     );
   }
 
@@ -175,21 +167,12 @@ export class CertificateService {
   async adminCourseCertificatePreview(courseId: string): Promise<Buffer> {
     const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { title: true, category: true, description: true } });
     if (!course) throw new NotFoundException('Course not found');
-    const [cfg, logo, address] = await Promise.all([this.resolveCertConfigForCourse(courseId), this.brandLogoBuffer(), this.brandAddress()]);
-    return buildCertificatePdf(
-      {
-        learnerName: 'Jordan A. Sample',
-        courseTitle: course.title,
-        category: course.category,
-        description: course.description,
-        score: 95,
-        completedAt: new Date(),
-        branchCode: 'USWDLC',
-        certificateId: 'SAMPLE1234',
-        address,
-      },
-      cfg.templateImage ? { image: this.dataUrlToBuffer(cfg.templateImage), layout: cfg.layout } : undefined,
-      { logo },
-    );
+    return this.renderForCourse(courseId, {
+      ...SAMPLE_LEARNER,
+      courseTitle: course.title,
+      category: course.category,
+      description: course.description,
+      completedAt: new Date(),
+    });
   }
 }

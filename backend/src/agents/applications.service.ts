@@ -10,6 +10,9 @@ import { buildAgentApplicationPdf } from './application-pdf';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { slug } from '../common/text.util';
+import { BrandAssets } from '../common/brand-assets.service';
+import { applicantContactName, applicantDisplayName } from './applicant.util';
 
 const APPLICATION_STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
 
@@ -23,6 +26,7 @@ export class ApplicationsService {
     private dd: DDService,
     private mail: MailService,
     private regional: RegionalService,
+    private brand: BrandAssets,
   ) {}
 
   async create(dto: Omit<CreateApplicationDto, keyof HumanVerifiedDto>, meta: RequestMeta) {
@@ -349,9 +353,8 @@ export class ApplicationsService {
     const updated = await this.prisma.agentApplication.update({ where: { id }, data });
 
     // Keep a derived DD-file name in step with the corrected applicant.
-    const derive = (company: string | null, first: string, last: string) => company?.trim() || `${first} ${last}`.trim();
-    const oldDerived = derive(existing.company, existing.firstName, existing.lastName);
-    const newDerived = derive(updated.company, updated.firstName, updated.lastName);
+    const oldDerived = applicantDisplayName(existing);
+    const newDerived = applicantDisplayName(updated);
     let ddRenamed = false;
     if (existing.ddFile && existing.ddFile.agentName === oldDerived && newDerived !== oldDerived) {
       await this.prisma.agentDDFile.update({ where: { id: existing.ddFile.id }, data: { agentName: newDerived } });
@@ -451,9 +454,8 @@ export class ApplicationsService {
   async exportPdf(id: string, adminId: string): Promise<{ pdf: Buffer; filename: string }> {
     const app = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!app) throw new NotFoundException('Application not found');
-    const { logo, address } = await this.dd.brandAssets();
-    const pdf = await buildAgentApplicationPdf(app, { logo, address });
-    const safe = `${app.firstName} ${app.lastName}`.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'applicant';
+    const pdf = await buildAgentApplicationPdf(app, await this.brand.load());
+    const safe = slug(applicantContactName(app)) || 'applicant';
     await this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
     return { pdf, filename: `application-${safe}.pdf` };
   }

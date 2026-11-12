@@ -2,23 +2,20 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { sanitizeRichHtml, safeHttpUrl } from './sanitize';
+import { sanitizeRichHtml, safeHttpUrl } from '../common/sanitize';
 import { RegionalService } from '../regional/regional.service';
 import { normalizeVideoUrl } from './video.util';
-import { buildCertificatePdf } from './certificate';
 import { buildEvidencePacketPdf } from './evidence';
 import { CertificateService } from './certificate.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { csvList, slug } from '../common/text.util';
 
 interface Question {
   q: string;
   options: string[];
   answer: number;
 }
-
-const CSV = (v?: string | null): string[] =>
-  (v ?? '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
 
 const parseQuestions = (json: string): Question[] => {
   try {
@@ -40,6 +37,8 @@ type CourseWithCurriculum = {
   }[] }[];
 };
 
+const courseSlug = (text: string) => slug(text).slice(0, 80);
+
 @Injectable()
 export class TrainingService {
   constructor(private prisma: PrismaService, private audit: AuditService, private regional: RegionalService, private certificate: CertificateService) {}
@@ -54,7 +53,7 @@ export class TrainingService {
     let states: string[] = [];
     if (branchCode) {
       const file = await this.prisma.agentDDFile.findUnique({ where: { branchCode }, select: { states: true } });
-      states = CSV(file?.states);
+      states = csvList(file?.states);
     }
     return { branchCode, states, language: user?.preferredLanguage || 'en' };
   }
@@ -65,8 +64,8 @@ export class TrainingService {
     states: string[],
   ): boolean {
     if (item.audience === 'ALL') return true;
-    if (item.audience === 'STATE') return CSV(item.targetStates).some((s) => states.includes(s));
-    if (item.audience === 'AGENT') return !!branchCode && CSV(item.targetBranches).includes(branchCode.toUpperCase());
+    if (item.audience === 'STATE') return csvList(item.targetStates).some((s) => states.includes(s));
+    if (item.audience === 'AGENT') return !!branchCode && csvList(item.targetBranches).includes(branchCode.toUpperCase());
     return false;
   }
 
@@ -695,22 +694,16 @@ export class TrainingService {
     const agent = await this.prisma.agentUser.findUnique({ where: { id: agentId } });
     if (!agent) throw new NotFoundException('Account not found');
 
-    const [cfg, logo, address] = await Promise.all([this.certificate.resolveCertConfigForCourse(course.id), this.certificate.brandLogoBuffer(), this.certificate.brandAddress()]);
-    const pdf = await buildCertificatePdf(
-      {
-        learnerName: `${agent.firstName} ${agent.lastName}`,
-        courseTitle: course.title,
-        category: course.category,
-        description: course.description,
-        score: completion.score,
-        completedAt: completion.completedAt,
-        branchCode: completion.branchCode,
-        certificateId: completion.id.slice(-10).toUpperCase(),
-        address,
-      },
-      cfg.templateImage ? { image: this.certificate.dataUrlToBuffer(cfg.templateImage), layout: cfg.layout } : undefined,
-      { logo },
-    );
+    const pdf = await this.certificate.renderForCourse(course.id, {
+      learnerName: `${agent.firstName} ${agent.lastName}`,
+      courseTitle: course.title,
+      category: course.category,
+      description: course.description,
+      score: completion.score,
+      completedAt: completion.completedAt,
+      branchCode: completion.branchCode,
+      certificateId: completion.id.slice(-10).toUpperCase(),
+    });
     await this.audit.log({
       action: 'training.certificate.download', agentId, entity: 'Course', entityId: course.id,
       after: { completionId: completion.id, score: completion.score }, ip: meta.ip, userAgent: meta.userAgent,
@@ -810,10 +803,6 @@ export class TrainingService {
     return course;
   }
 
-  private slugify(s: string): string {
-    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
-  }
-
   private validateCoursePayload(dto: any) {
     if (dto.questions !== undefined) {
       const qs = typeof dto.questions === 'string' ? parseQuestions(dto.questions) : dto.questions;
@@ -839,7 +828,7 @@ export class TrainingService {
 
   async adminCreateCourse(dto: any, adminId: string) {
     this.validateCoursePayload(dto);
-    let slug = dto.slug ? this.slugify(dto.slug) : this.slugify(dto.title);
+    let slug = dto.slug ? courseSlug(dto.slug) : courseSlug(dto.title);
     if (!slug) throw new BadRequestException('A title is required');
     const clash = await this.prisma.course.findUnique({ where: { slug } });
     if (clash) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
@@ -887,7 +876,7 @@ export class TrainingService {
       data.questions = typeof dto.questions === 'string' ? dto.questions : JSON.stringify(dto.questions);
     }
     if (dto.slug !== undefined) {
-      const slug = this.slugify(dto.slug);
+      const slug = courseSlug(dto.slug);
       const clash = await this.prisma.course.findUnique({ where: { slug } });
       if (clash && clash.id !== id) throw new BadRequestException('That slug is already in use');
       data.slug = slug;
@@ -1082,7 +1071,7 @@ export class TrainingService {
     for (const c of completions) {
       if (!byCourse.has(c.courseId)) byCourse.set(c.courseId, new Set());
       byCourse.get(c.courseId)!.add(c.agentId);
-      for (const st of CSV(c.agentState)) {
+      for (const st of csvList(c.agentState)) {
         if (!byState.has(st)) byState.set(st, new Set());
         byState.get(st)!.add(`${c.courseId}:${c.agentId}`);
       }
@@ -1128,7 +1117,7 @@ export class TrainingService {
     const ddFiles = branchCodes.length
       ? await this.prisma.agentDDFile.findMany({ where: { branchCode: { in: branchCodes } }, select: { branchCode: true, states: true } })
       : [];
-    const statesByBranch = new Map(ddFiles.map((f) => [f.branchCode, CSV(f.states)] as const));
+    const statesByBranch = new Map(ddFiles.map((f) => [f.branchCode, csvList(f.states)] as const));
 
     const assignments = await this.prisma.trainingAssignment.findMany({
       where: { active: true }, select: { courseId: true, agentId: true, branchCode: true, dueAt: true },

@@ -9,7 +9,7 @@
  *   npm run backfill:news
  */
 import { PrismaClient } from '@prisma/client';
-import { sanitizeRichHtml } from '../src/training/sanitize';
+import { sanitizeRichHtml } from '../src/common/sanitize';
 
 const prisma = new PrismaClient();
 

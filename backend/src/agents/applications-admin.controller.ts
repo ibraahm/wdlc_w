@@ -6,6 +6,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { COMPLIANCE, FIELD, OPERATIONS, SUPER_ADMIN_ONLY } from '../auth/admin-roles';
+import { PDF, XLSX, sendFile } from '../common/download.util';
 
 @AdminAccess(OPERATIONS)
 @Controller('admin/agent-applications')
@@ -29,24 +30,14 @@ export class ApplicationsAdminController {
   async exportExcel(@CurrentUser() user: AdminAuthUser, @Query('archived') archived: string | undefined, @Res() res: Response) {
     const buf = await this.applications.exportExcel(user, archived === 'true');
     const stamp = new Date().toISOString().slice(0, 10);
-    res.set({
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="agent-applications-${stamp}.xlsx"`,
-      'Content-Length': buf.length,
-    });
-    res.end(buf);
+    sendFile(res, { body: buf, filename: `agent-applications-${stamp}.xlsx`, contentType: XLSX });
   }
 
   @Roles(FIELD)
   @Get(':id/pdf')
   async exportPdf(@Param('id') id: string, @CurrentUser('id') adminId: string, @Res() res: Response) {
     const { pdf, filename } = await this.applications.exportPdf(id, adminId);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': pdf.length,
-    });
-    res.end(pdf);
+    sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
   @Roles(COMPLIANCE)

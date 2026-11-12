@@ -3,9 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { RegionScope } from './region-scope';
-
-const CSV = (v?: string | null): string[] =>
-  (v ?? '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+import { csvList } from '../common/text.util';
 
 @Injectable()
 export class RegionalService {
@@ -17,7 +15,7 @@ export class RegionalService {
     const office = u?.regionalOfficeId
       ? await this.prisma.regionalOffice.findUnique({ where: { id: u.regionalOfficeId }, select: { id: true, states: true } })
       : null;
-    return RegionScope.forOffice(office?.id ?? null, CSV(office?.states), (officeId) => this.branchCodesOf(officeId));
+    return RegionScope.forOffice(office?.id ?? null, csvList(office?.states), (officeId) => this.branchCodesOf(officeId));
   }
 
   private async branchCodesOf(officeId: string): Promise<string[]> {
@@ -33,7 +31,7 @@ export class RegionalService {
       where: { active: true },
       select: { id: true, code: true, name: true, states: true },
     });
-    return offices.find((o) => CSV(o.states).includes(st)) ?? null;
+    return offices.find((o) => csvList(o.states).includes(st)) ?? null;
   }
 
   async list() {
@@ -49,7 +47,7 @@ export class RegionalService {
   }
 
   private normStates(states?: string | null): string | null {
-    const arr = CSV(states);
+    const arr = csvList(states);
     return arr.length ? arr.join(',') : null;
   }
 

@@ -3,10 +3,12 @@ import type { Response } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { TrainingService } from './training.service';
-import { CertificateService } from './certificate.service';
+import { CertificateService, type CertificateConfigInput, type CourseCertificateInput } from './certificate.service';
 import { UpsertCourseDto, UpsertResourceDto, UpsertSectionDto, UpsertLessonDto, CreateAssignmentDto, UpdateAssignmentDto, CreateExceptionDto, DecideExceptionDto } from './dto/training.dto';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { ANY_ADMIN, COMPLIANCE, CONTENT, FIELD, FIELD_AND_AUDIT, OPERATIONS } from '../auth/admin-roles';
+import { CSV, PDF, sendFile } from '../common/download.util';
+import { displayName } from '../common/text.util';
 
 @AdminAccess()
 @Controller('admin/training')
@@ -120,20 +122,15 @@ export class TrainingAdminController {
 
   @Roles(COMPLIANCE)
   @Patch('certificate')
-  saveCertificate(@Body() dto: any, @CurrentUser('id') adminId: string) {
+  saveCertificate(@Body() dto: CertificateConfigInput, @CurrentUser('id') adminId: string) {
     return this.certificate.saveCertificateConfig(dto, adminId);
   }
 
   @Roles(COMPLIANCE)
   @Post('certificate/preview')
-  async certificatePreview(@Body() dto: any, @Res() res: Response) {
+  async certificatePreview(@Body() dto: CertificateConfigInput, @Res() res: Response) {
     const pdf = await this.certificate.certificatePreviewPdf(dto);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': 'inline; filename="certificate-preview.pdf"',
-      'Content-Length': pdf.length,
-    });
-    res.end(pdf);
+    sendFile(res, { body: pdf, filename: 'certificate-preview.pdf', contentType: PDF, inline: true });
   }
 
   @Roles(COMPLIANCE)
@@ -144,7 +141,7 @@ export class TrainingAdminController {
 
   @Roles(COMPLIANCE)
   @Patch('certificate/course/:id/config')
-  saveCourseCertConfig(@Param('id') id: string, @Body() dto: any, @CurrentUser('id') adminId: string) {
+  saveCourseCertConfig(@Param('id') id: string, @Body() dto: CourseCertificateInput, @CurrentUser('id') adminId: string) {
     return this.certificate.saveCourseCertConfig(id, dto, adminId);
   }
 
@@ -158,12 +155,7 @@ export class TrainingAdminController {
   @Get('certificate/course/:id/preview')
   async courseCertificatePreview(@Param('id') id: string, @Res() res: Response) {
     const pdf = await this.certificate.adminCourseCertificatePreview(id);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': 'inline; filename="certificate-preview.pdf"',
-      'Content-Length': pdf.length,
-    });
-    res.end(pdf);
+    sendFile(res, { body: pdf, filename: 'certificate-preview.pdf', contentType: PDF, inline: true });
   }
 
   // ── Resources ──────────────────────────────────────────────────────────────
@@ -249,24 +241,15 @@ export class TrainingAdminController {
   @Get('evidence.csv')
   async evidenceCsv(@CurrentUser() user: AdminAuthUser, @Query() q: any, @Res() res: Response) {
     const { csv, filename } = await this.training.adminEvidenceCsv(this.evidenceFilter(q), user);
-    res.set({
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-    });
-    res.end(csv);
+    sendFile(res, { body: csv, filename, contentType: CSV });
   }
 
   @Roles(FIELD_AND_AUDIT)
   @Get('evidence.pdf')
   async evidencePdf(@CurrentUser() user: AdminAuthUser, @Query() q: any, @Res() res: Response) {
-    const by = (user as any).name || (user as any).email || user.id;
+    const by = displayName(user) || user.id;
     const { pdf, filename } = await this.training.adminEvidencePdf(this.evidenceFilter(q), by, user);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': pdf.length,
-    });
-    res.end(pdf);
+    sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
   private evidenceFilter(q: any) {

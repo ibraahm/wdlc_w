@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
-import { safeHttpUrl } from '../training/sanitize';
+import { safeHttpUrl } from '../common/sanitize';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 
 const TYPES = ['RISK_ASSESSMENT', 'LOCATION_DD', 'CHECKLIST', 'PHOTOS', 'OTHER'];

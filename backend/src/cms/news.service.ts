@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, ConflictException } from '@nestjs/common
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
-import { sanitizeRichHtml, safeHttpUrl } from '../training/sanitize';
+import { sanitizeRichHtml, safeHttpUrl } from '../common/sanitize';
 
 export class CreateNewsPostDto {
   @IsString() @MaxLength(300) title: string;

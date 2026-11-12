@@ -5,6 +5,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TrainingService } from './training.service';
 import { SubmitQuizDto, SetLanguageDto } from './dto/training.dto';
 import { PortalAccess } from '../auth/decorators/access.decorator';
+import { PDF, sendFile } from '../common/download.util';
 
 // Agent/teller-facing training portal. All routes require a valid portal JWT.
 @PortalAccess()
@@ -44,12 +45,7 @@ export class TrainingPortalController {
   @Get('courses/:slug/certificate')
   async certificate(@CurrentUser('id') agentId: string, @Param('slug') slug: string, @ReqMeta() meta: RequestMeta, @Res() res: Response) {
     const { pdf, filename } = await this.training.getCertificate(agentId, slug, meta);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': pdf.length,
-    });
-    res.end(pdf);
+    sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
   @Post('courses/:slug/acknowledge')

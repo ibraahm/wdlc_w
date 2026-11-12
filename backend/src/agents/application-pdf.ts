@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { applicantAddress, applicantContactName, applicantDisplayName } from './applicant.util';
 
 type PdfApplication = {
   id: string;
@@ -126,17 +127,13 @@ export async function buildAgentApplicationPdf(app: PdfApplication, brand?: { lo
       y += Math.max(h1, h2);
     }
 
-    const address = [
-      app.businessStreet,
-      [app.businessCity, app.businessState, app.businessZip].filter(Boolean).join(', '),
-      app.businessCountry,
-    ].filter(Boolean).join(' · ');
+    const address = applicantAddress(app);
 
     // ── Applicant ──────────────────────────────────────────────────────────────
     heading('Applicant');
     row('Applicant type', app.applicantType === 'INDIVIDUAL' ? 'Individual' : 'Business',
-      'Business / legal name', app.company || `${app.firstName} ${app.lastName}`.trim());
-    row('Contact name', `${app.firstName} ${app.lastName}`.trim(), 'Preferred language', choice(app.preferredLanguage, app.preferredLanguageOther));
+      'Business / legal name', applicantDisplayName(app));
+    row('Contact name', applicantContactName(app), 'Preferred language', choice(app.preferredLanguage, app.preferredLanguageOther));
     row('Email', app.email, 'Business phone', app.businessPhone);
 
     // ── Business location ───────────────────────────────────────────────────────

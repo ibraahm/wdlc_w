@@ -13,6 +13,8 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { COMPLIANCE, FIELD, OPERATIONS } from '../auth/admin-roles';
+import { PDF, sendFile } from '../common/download.util';
+import { displayName } from '../common/text.util';
 
 @AdminAccess(OPERATIONS)
 @Controller('admin/agent-dd')
@@ -44,26 +46,16 @@ export class DDAdminController {
   @Roles(FIELD)
   @Get(':id/pdf')
   async exportPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
-    const by = (user as any).name || (user as any).email || user.id;
+    const by = displayName(user) || user.id;
     const { pdf, filename } = await this.dd.exportFilePdf(id, by, user);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': pdf.length,
-    });
-    res.end(pdf);
+    sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
   @Roles(FIELD)
   @Get(':id/application.pdf')
   async exportApplicationPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
     const { pdf, filename } = await this.dd.exportApplicationPdf(id, user);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': pdf.length,
-    });
-    res.end(pdf);
+    sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
   @Post('users/:userId/resend-setup')
