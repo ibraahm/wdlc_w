@@ -15,11 +15,11 @@ import { countryFacts, displayCountryName, isOriginCountry } from './country-fac
 export type Corridor = NetworkCountry & { slug: string };
 
 // Every corridor URL names both ends: /send-money/usa-to-djibouti.
-export const ORIGIN_SLUG = 'usa';
+const ORIGIN_SLUG = 'usa';
 const SLUG_PREFIX = `${ORIGIN_SLUG}-to-`;
 
 /** URL-safe slug for a country name, e.g. "Côte d'Ivoire" → "cote-divoire". */
-export function countrySlug(name: string): string {
+function countrySlug(name: string): string {
   return name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '') // strip accents

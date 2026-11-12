@@ -19,7 +19,7 @@ export type NetworkCountry = {
 };
 
 // Canonical payout types stored in the network map → customer-friendly display.
-export const PAYOUT_LABELS: Record<string, string> = {
+const PAYOUT_LABELS: Record<string, string> = {
   'Cash Collection': 'Cash Pickup',
   'Cash Pickup': 'Cash Pickup',
   'Mobile Money': 'Mobile Wallet',

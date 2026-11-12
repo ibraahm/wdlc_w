@@ -18,10 +18,10 @@ import {
   toE164UsPhone,
   formatUsZip,
   isValidUsZip,
-} from './agent-application-utils';
-import { Field, YesNo, Stepper } from './agent-application-fields';
-import { HumanVerificationField, QUICK_CHECK_PROMPT, isChallengeRejection, useHumanVerification } from './HumanVerification';
-import { inputCls, postForm } from './form-shared';
+} from './utils';
+import { Field, YesNo, Stepper } from './fields';
+import { HumanVerificationField, QUICK_CHECK_PROMPT, isChallengeRejection, useHumanVerification } from '@/components/HumanVerification';
+import { inputCls, postForm } from '@/components/form-shared';
 
 type ApplicantType = 'INDIVIDUAL' | 'BUSINESS';
 
@@ -374,7 +374,6 @@ export default function AgentApplicationForm({
     );
   }
 
-  // ── Step 0: choose applicant type ──────────────────────────────────────────
   if (step === 0) {
     return (
       <div className="space-y-5">

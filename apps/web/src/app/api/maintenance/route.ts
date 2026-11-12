@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { company } from '@/lib/company';
-import { BYPASS_COOKIE, BYPASS_DAYS, VIEWING_COOKIE, bypassToken, constantTimeEqual, loadConfig, maintenanceHtml, maintenancePassword } from '@/lib/maintenance';
+import { BYPASS_COOKIE, BYPASS_DAYS, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
+import { bypassToken, constantTimeEqual, loadConfig, maintenanceHtml, maintenancePassword } from '@/lib/maintenance';
 
 // Team unlock for maintenance mode (see lib/maintenance.ts). POST with the
 // password sets the bypass cookie; ?lock=1 clears it; ?preview=1 shows the

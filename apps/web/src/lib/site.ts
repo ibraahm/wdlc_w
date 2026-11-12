@@ -193,7 +193,7 @@ export const companyFooterNav: { title: string; links: { label: string; href: st
 // State money transmitter licenses.
 // `since` = date first licensed (per NMLS records); leave undefined if not on hand.
 // `status` defaults to Active.
-export type StateLicense = {
+type StateLicense = {
   state: string;
   number: string;
   status?: 'Active' | 'Pending' | 'Surrendered';

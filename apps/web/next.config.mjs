@@ -34,8 +34,8 @@ const CSP = [
 const config = {
   // No `output: 'standalone'` - we run `next start`, not the standalone server,
   // so standalone only added build-time dependency tracing (extra memory/time).
-  // Lint is a CI / `npm run lint` gate, not a deploy blocker - the project has a
-  // pre-existing backlog. Keeps builds green while the gate runs separately.
+  // Lint is not a deploy blocker: run it with `npm run lint`. (CI currently
+  // runs only the type check and the build.)
   eslint: { ignoreDuringBuilds: true },
   env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
   // The public site is split into a customer site (/us) and a corporate site

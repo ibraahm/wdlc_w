@@ -8,7 +8,7 @@
 // region. These are geographic facts, not claims about World Direct Link's
 // service. Anything company-specific (fees, rates, payout currency) is absent.
 
-export type CountryFacts = { currency: string; code: string; iso2: string; region: string };
+type CountryFacts = { currency: string; code: string; iso2: string; region: string };
 
 // Keyed by the network-map country name (matched case-insensitively, with
 // punctuation/whitespace normalized, so "Cote d'Ivoire" etc. resolve).
@@ -77,7 +77,7 @@ function normalizeKey(name: string): string {
 }
 
 // The origin country - never a valid destination corridor.
-export const ORIGIN_COUNTRY_KEYS = new Set([
+const ORIGIN_COUNTRY_KEYS = new Set([
   'united states of america',
   'united states',
   'usa',

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { company } from '@/lib/company';
 import { isOpenDuringMaintenance } from '@/lib/routes';
-import { BYPASS_COOKIE, VIEWING_COOKIE, isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, retryAfter } from '@/lib/maintenance';
+import { BYPASS_COOKIE, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
+import { isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, retryAfter } from '@/lib/maintenance';
 
 // Maintenance gate. Reads the admin maintenance settings (cached briefly) and,
 // when on, answers with a 503 notice - unless the page is one of the forms kept

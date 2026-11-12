@@ -83,7 +83,7 @@ export const routes = {
   tellerApplication: { path: `${US}/agents/teller-application`, openDuringMaintenance: true },
 } as const satisfies Record<string, SiteRoute>;
 
-export type RouteKey = keyof typeof routes;
+type RouteKey = keyof typeof routes;
 
 const allRoutes: SiteRoute[] = Object.values(routes);
 

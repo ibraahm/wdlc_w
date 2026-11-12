@@ -21,7 +21,7 @@ const ORDER: RegionKey[] = ['east-africa', 'africa', 'middle-east', 'asia', 'eur
 // Somalia and Kenya are our main markets, then the rest of the Horn.
 const KEY_MARKETS = ['Somalia', 'Kenya', 'Ethiopia', 'Djibouti'];
 
-export function regionOf(c: Pick<Corridor, 'name'>): RegionKey {
+function regionOf(c: Pick<Corridor, 'name'>): RegionKey {
   const r = countryFacts(c.name)?.region ?? '';
   if (r === 'East Africa' || r === 'the Horn of Africa') return 'east-africa';
   if (/Africa/.test(r)) return 'africa';

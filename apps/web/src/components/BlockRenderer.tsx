@@ -162,7 +162,6 @@ const HOME_CSS = `
 }
 `;
 
-// ── Legacy / shared blocks ────────────────────────────────────────────────────
 
 function HeroBlock({ props }: { props: Record<string, unknown> }) {
   return (

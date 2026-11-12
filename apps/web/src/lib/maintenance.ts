@@ -11,12 +11,6 @@ import { decodeSettings, settingFlag, type SettingRow } from './settings';
 
 const SETTINGS_PATH = '/cms/settings/public';
 
-export const BYPASS_COOKIE = 'wdl_maint';
-export const BYPASS_DAYS = 7;
-// Readable (non-httpOnly) marker set while a team member browses the site in
-// maintenance mode, so the page can show a "maintenance is on" reminder.
-export const VIEWING_COOKIE = 'wdl_maint_view';
-
 const DEFAULT_MESSAGE = 'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
 const MESSAGE_MAX = 280;
 

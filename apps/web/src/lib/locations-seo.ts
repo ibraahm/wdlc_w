@@ -40,7 +40,7 @@ export const FEATURED_CORRIDORS = [
 
 // areaServed for structured data: all of Africa + the Middle East. Keeping the
 // list explicit (rather than "Africa") helps engines match country-level intent.
-export const AFRICA_COUNTRIES = [
+const AFRICA_COUNTRIES = [
   'Algeria', 'Angola', 'Benin', 'Botswana', 'Burkina Faso', 'Burundi', 'Cabo Verde',
   'Cameroon', 'Central African Republic', 'Chad', 'Comoros', 'Democratic Republic of the Congo',
   'Republic of the Congo', "Côte d'Ivoire", 'Djibouti', 'Egypt', 'Equatorial Guinea',
@@ -51,13 +51,13 @@ export const AFRICA_COUNTRIES = [
   'South Sudan', 'Sudan', 'Tanzania', 'Togo', 'Tunisia', 'Uganda', 'Zambia', 'Zimbabwe',
 ] as const;
 
-export const MIDDLE_EAST_COUNTRIES = [
+const MIDDLE_EAST_COUNTRIES = [
   'Bahrain', 'Cyprus', 'Egypt', 'Iran', 'Iraq', 'Israel', 'Jordan', 'Kuwait', 'Lebanon',
   'Oman', 'Palestine', 'Qatar', 'Saudi Arabia', 'Syria', 'Turkey', 'United Arab Emirates', 'Yemen',
 ] as const;
 
 // De-duplicated union (Egypt appears in both regions) for areaServed.
-export const SERVED_COUNTRIES = Array.from(
+const SERVED_COUNTRIES = Array.from(
   new Set<string>([...AFRICA_COUNTRIES, ...MIDDLE_EAST_COUNTRIES]),
 );
 

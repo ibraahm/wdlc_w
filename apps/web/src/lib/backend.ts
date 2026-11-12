@@ -5,7 +5,7 @@
 // No runtime imports: the edge middleware (lib/maintenance.ts) loads this too.
 
 /** Backend API base. next.config.mjs supplies the local default, so it is always set. */
-export const API_BASE = process.env.API_URL as string;
+const API_BASE = process.env.API_URL as string;
 
 export const backendUrl = (path: string) => `${API_BASE}${path}`;
 

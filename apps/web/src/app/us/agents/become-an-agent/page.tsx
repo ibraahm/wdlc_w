@@ -2,7 +2,7 @@ import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { Section, PageHero, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
-import AgentApplicationForm from '@/components/AgentApplicationForm';
+import AgentApplicationForm from './_form/AgentApplicationForm';
 import { getCmsForm, getCmsSetting } from '@/lib/cms';
 
 export const generateMetadata = () =>

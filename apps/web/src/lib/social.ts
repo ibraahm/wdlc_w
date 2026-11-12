@@ -5,7 +5,7 @@ import { getFeatures } from './site-features';
 // footer and listed as `sameAs` in the Organization schema so search engines
 // tie the profiles to the brand. Only https links on the platform's own domain
 // are used, so a typo can't send visitors somewhere else.
-export const SOCIAL_PLATFORMS = [
+const SOCIAL_PLATFORMS = [
   { key: 'social.facebook', label: 'Facebook', hosts: ['facebook.com'] },
   { key: 'social.linkedin', label: 'LinkedIn', hosts: ['linkedin.com'] },
   { key: 'social.instagram', label: 'Instagram', hosts: ['instagram.com'] },
@@ -15,7 +15,7 @@ export const SOCIAL_PLATFORMS = [
   { key: 'social.whatsapp', label: 'WhatsApp', hosts: ['whatsapp.com', 'wa.me'] },
 ] as const;
 
-export function validSocialUrl(raw: unknown, hosts: readonly string[]): string | null {
+function validSocialUrl(raw: unknown, hosts: readonly string[]): string | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
   try {
     const u = new URL(raw.trim());

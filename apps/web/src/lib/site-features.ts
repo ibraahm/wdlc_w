@@ -4,7 +4,7 @@ import { settingFlag } from './settings';
 
 // On/off switches for the brand & trust features, set in admin (Settings →
 // Website → Brand & trust features). Defaults apply until a switch is saved.
-export const FEATURE_DEFAULTS = {
+const FEATURE_DEFAULTS = {
   'feature.proofBar': true, // proof bar on interior key pages
   'feature.recipientNeeds': true, // "What your recipient needs" on country pages
   'feature.requirementFaqs': true, // sender / recipient requirement FAQs on country pages
@@ -13,7 +13,7 @@ export const FEATURE_DEFAULTS = {
 } as const;
 
 export type FeatureKey = keyof typeof FEATURE_DEFAULTS;
-export type Features = Record<FeatureKey, boolean>;
+type Features = Record<FeatureKey, boolean>;
 
 export async function getFeatures(): Promise<Features> {
   const settings = await getCmsPublicSettings();

@@ -15,7 +15,7 @@ export type CmsNavItem = {
   children?: CmsNavItem[];
 };
 
-export type CmsFooterColumn = { title: string; links: { label: string; href: string }[] };
+type CmsFooterColumn = { title: string; links: { label: string; href: string }[] };
 
 export type CmsPage = {
   slug: string;
@@ -124,7 +124,7 @@ export type NewsPostSummary = {
   createdAt: string;
 };
 
-export type NewsPostFull = NewsPostSummary & { body: string };
+type NewsPostFull = NewsPostSummary & { body: string };
 
 export const getCmsNewsPosts = cache((category?: string) =>
   fetchJson<NewsPostSummary[]>(`/cms/news${category ? `?category=${category}` : ''}`, { fallback: [], revalidate: 120 }));
