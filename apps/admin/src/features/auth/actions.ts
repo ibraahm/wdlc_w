@@ -22,18 +22,15 @@ import {
   apiResetPassword,
   apiChangePassword,
 } from './api';
-import type { HumanVerification, MfaStage, MfaStepUp } from './types';
+import type { MfaStage, MfaStepUp } from './types';
+import { HV_ANSWER_FIELD, HV_TOKEN_FIELD, humanVerificationFields } from '@wdlc/shared/human-verification/challenge';
 
 const SIGN_IN_AGAIN = 'Your sign-in session expired. Please sign in again.';
 
 const text = (formData: FormData, name: string) => formData.get(name) as string;
 
-function humanVerification(formData: FormData): HumanVerification {
-  return {
-    humanVerificationToken: text(formData, 'humanVerificationToken') || undefined,
-    humanVerificationAnswer: text(formData, 'humanVerificationAnswer') || undefined,
-  };
-}
+const humanVerification = (formData: FormData) =>
+  humanVerificationFields(text(formData, HV_TOKEN_FIELD) || undefined, text(formData, HV_ANSWER_FIELD) || undefined);
 
 /** First sign-in step: stores the step-up ticket and says which screen comes next. */
 function beginStepUp(firstStep: () => Promise<MfaStepUp>): Promise<ActionResult<MfaStage>> {

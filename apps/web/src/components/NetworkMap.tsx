@@ -1,5 +1,6 @@
 'use client';
 
+import { PAYOUT_TYPES } from '@wdlc/shared/network/payout-types';
 import type { NetworkCountry } from '@/lib/network';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,9 +10,9 @@ import type * as D3 from 'd3';
 type NetworkCountryData = Pick<NetworkCountry, 'name' | 'payoutTypes' | 'payoutDetails' | 'flagUrl'>;
 
 const PAYOUT_COLORS: Record<string, string> = {
-  'Bank Transfer': 'bg-blue-100 text-blue-700',
-  'Mobile Money': 'bg-emerald-100 text-emerald-700',
-  'Cash Collection': 'bg-amber-100 text-amber-700',
+  [PAYOUT_TYPES.bank]: 'bg-blue-100 text-blue-700',
+  [PAYOUT_TYPES.mobile]: 'bg-emerald-100 text-emerald-700',
+  [PAYOUT_TYPES.cash]: 'bg-amber-100 text-amber-700',
 };
 
 const COUNTRY_CODES: Record<string, string> = {
@@ -346,8 +347,8 @@ export default function NetworkMap({ countries }: { countries: NetworkCountryDat
   }, []);
 
   const activeCount = countries.length;
-  const mobileMoneyCount = countries.filter((c) => c.payoutTypes.includes('Mobile Money')).length;
-  const bankCount = countries.filter((c) => c.payoutTypes.includes('Bank Transfer')).length;
+  const mobileMoneyCount = countries.filter((c) => c.payoutTypes.includes(PAYOUT_TYPES.mobile)).length;
+  const bankCount = countries.filter((c) => c.payoutTypes.includes(PAYOUT_TYPES.bank)).length;
 
   return (
     <div className="relative w-full rounded-2xl overflow-hidden border border-[#d9e0e8] bg-white shadow-sm">

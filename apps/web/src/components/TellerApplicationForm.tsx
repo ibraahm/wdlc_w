@@ -40,8 +40,7 @@ export default function TellerApplicationForm() {
         ...values,
         branchCode: values.branchCode.trim().toLowerCase(),
         signatureConsent: true,
-        humanVerificationToken: hv.challenge?.token,
-        humanVerificationAnswer: hv.answer.trim(),
+        ...hv.fields,
       });
       if (!result.ok) {
         // This form has always worded an unreachable backend without the

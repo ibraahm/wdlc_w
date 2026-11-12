@@ -6,7 +6,7 @@ import { useAction } from '@/lib/use-action';
 import { useSavedFlash } from '@/lib/use-saved-flash';
 import type { AnnouncementConfig } from '@/features/settings/types';
 import { saveSettingsAction } from '@/features/settings/actions';
-import { ANNOUNCEMENT_KEYS } from '@/features/settings/keys';
+import { ANNOUNCEMENT_KEYS, MAX_ANNOUNCEMENTS } from '@wdlc/shared/public-site/settings';
 import { inputCls } from '@/components/ui-admin';
 
 const DEFAULTS: AnnouncementConfig = {
@@ -20,7 +20,6 @@ const DEFAULTS: AnnouncementConfig = {
   linkLabel: '',
 };
 
-const MAX = 3;
 const MAX_IMAGE_BYTES = 1_500_000; // ~1.5 MB - stored inline
 
 function accentFor(v: AnnouncementConfig['variant']) {
@@ -156,7 +155,7 @@ export default function AnnouncementSettings({ initial }: { initial: Partial<Ann
     clearSaved();
   }
   function add() {
-    setList((l) => (l.length < MAX ? [...l, { ...DEFAULTS }] : l));
+    setList((l) => (l.length < MAX_ANNOUNCEMENTS ? [...l, { ...DEFAULTS }] : l));
     clearSaved();
   }
 
@@ -174,7 +173,7 @@ export default function AnnouncementSettings({ initial }: { initial: Partial<Ann
       <div>
         <h2 className="font-semibold text-gray-900 text-sm">Announcement banners</h2>
         <p className="text-xs text-gray-500 mt-0.5">
-          Up to {MAX} notices can be live at once ({liveCount} live now). Bars stack at the top of the public
+          Up to {MAX_ANNOUNCEMENTS} notices can be live at once ({liveCount} live now). Bars stack at the top of the public
           site; at most one popup shows. Each visitor can dismiss them for their session.
         </p>
       </div>
@@ -186,7 +185,7 @@ export default function AnnouncementSettings({ initial }: { initial: Partial<Ann
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        {list.length < MAX && (
+        {list.length < MAX_ANNOUNCEMENTS && (
           <button type="button" onClick={add} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">
             + Add announcement
           </button>

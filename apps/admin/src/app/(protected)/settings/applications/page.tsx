@@ -2,11 +2,10 @@ import { load, requireSession } from '@/lib/page';
 import { ErrorBox, PageHeader } from '@/components/page';
 import { apiGetSettings } from '@/features/settings/api';
 import { settingText } from '@/features/settings/codec';
-import { APPLICATION_KEYS, LETTERHEAD_KEYS } from '@/features/settings/keys';
-import { SettingRow } from '@/features/settings/SettingsManager';
-import LetterheadSettings from '@/features/settings/LetterheadSettings';
-
-const DEFAULT_DRAFT_TIMEOUT = '30';
+import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
+import { LETTERHEAD_KEYS } from '@/features/settings/applications/keys';
+import { SettingRow } from '@/features/settings/controls';
+import LetterheadSettings from '@/features/settings/applications/LetterheadSettings';
 
 export default async function ApplicationSettingsPage() {
   await requireSession();
@@ -14,7 +13,7 @@ export default async function ApplicationSettingsPage() {
   const settings = data ?? [];
   const draftTimeout = settings.find((s) => s.key === APPLICATION_KEYS.draftTimeoutMinutes) ?? {
     key: APPLICATION_KEYS.draftTimeoutMinutes,
-    value: DEFAULT_DRAFT_TIMEOUT,
+    value: String(DEFAULT_DRAFT_TIMEOUT_MINUTES),
   };
 
   return (

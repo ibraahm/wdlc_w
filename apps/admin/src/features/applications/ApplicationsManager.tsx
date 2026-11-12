@@ -1,6 +1,17 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import {
+  US_STATES,
+  HOW_FOUND,
+  BUSINESS_TYPES,
+  PRODUCTS,
+  LANGUAGES,
+  DOLLAR_VOLUMES,
+  DEFAULT_DOLLAR_VOLUME,
+  LOCATION_COUNTS,
+  DEFAULT_LOCATIONS,
+} from '@wdlc/shared/agent-application/options';
 import { useBulkSelection } from '@/lib/use-bulk-selection';
 import { useToastAction } from '@/lib/use-toast-action';
 import { isUsPhone, usPhoneDigits } from '@/lib/validation';
@@ -15,31 +26,7 @@ import { ErrorBox } from '@/components/page';
 import { formatDateTime } from '@/lib/format';
 import { Detail, addressLine, businessName, choice, fullName, signatureLine, yesNo } from '@/features/applications/display';
 
-const US_STATES = [
-  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
-  'Delaware', 'District of Columbia', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois',
-  'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts',
-  'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada',
-  'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota',
-  'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Puerto Rico', 'Rhode Island', 'South Carolina',
-  'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington',
-  'West Virginia', 'Wisconsin', 'Wyoming',
-];
-
 const STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
-
-// Mirrors the public form's selections (backend enforces the same allowlist).
-// Legacy applications predate these fields; the defaults shown are what the
-// form now pre-selects, and admins can set the real value during review.
-const DOLLAR_VOLUMES = ['$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,000', '$250,000 - $500,000', '$500,000 - $1,000,000', 'Over $1,000,000'];
-const DEFAULT_DOLLAR_VOLUME = '$100,000 - $250,000';
-const LOCATION_COUNTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
-const DEFAULT_LOCATIONS = '1';
-const BUSINESS_TYPES = ['Check Casher', 'Convenience Store', 'Ethnic Grocery', 'Grocery', 'Liquor Store', 'Multi Service', 'Pharmacy', 'Port', 'Other', 'Biller (Receiving Payments)'];
-// Mirrored from the public form (agent-application-utils.ts) so corrections stay within its answers.
-const HOW_FOUND = ['Advertisement in newspaper / publication', 'Social media (eg Facebook)', 'Word of mouth', 'World Direct Link sales representative', 'World Direct Link website', 'Other'];
-const PRODUCTS = ['Money Transmission'];
-const LANGUAGES = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
 
 function statusClasses(status: string): string {
   switch (status) {

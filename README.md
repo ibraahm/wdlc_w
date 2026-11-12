@@ -16,9 +16,11 @@ backend/              NestJS API (auth, CMS, agents and due diligence, training,
 apps/
   web/                Public website (Next.js)
   admin/              Admin back-office (Next.js)
+packages/
+  shared/             Code and contracts both Next apps must agree on (TypeScript source, no build step)
 deploy/               Server install and deploy scripts, env templates, DEPLOYMENT.md
 ecosystem.config.js   PM2 process definitions for the three services
-package.json          npm workspace root for apps/*; backend/ has its own lockfile
+package.json          npm workspace root for apps/* and packages/*; backend/ has its own lockfile
 ```
 
 ## Stack

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { maintenanceActionUrl } from '@wdlc/shared/public-site/maintenance';
 import { VIEWING_COOKIE } from '@/lib/maintenance-cookies';
 
 // Shown only to team members who unlocked the site during maintenance (the
@@ -25,8 +26,8 @@ export default function MaintenanceViewingBar() {
       }}
     >
       <span>Maintenance mode is on - visitors see the maintenance page.</span>
-      <a href="/api/maintenance?preview=1" style={{ color: '#0B1F3A', textDecoration: 'underline' }}>View it</a>
-      <a href="/api/maintenance?lock=1" style={{ color: '#0B1F3A', textDecoration: 'underline' }}>Lock this browser</a>
+      <a href={maintenanceActionUrl('preview')} style={{ color: '#0B1F3A', textDecoration: 'underline' }}>View it</a>
+      <a href={maintenanceActionUrl('lock')} style={{ color: '#0B1F3A', textDecoration: 'underline' }}>Lock this browser</a>
     </div>
   );
 }

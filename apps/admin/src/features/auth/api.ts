@@ -1,6 +1,7 @@
 import { backend, publicPost } from '@/lib/backend';
 import type { AuthResult } from '@/lib/session';
-import type { HumanVerification, MfaStepUp } from './types';
+import type { HumanVerificationFields as HumanVerification } from '@wdlc/shared/human-verification/challenge';
+import type { MfaStepUp } from './types';
 
 export const apiLogin = (email: string, password: string, verification?: HumanVerification) =>
   publicPost<MfaStepUp>('/admin/auth/login', { email, password, ...verification });

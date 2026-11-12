@@ -3,8 +3,8 @@ import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
 import { PageHeader } from '@/components/page';
 import { apiGetSettings, apiGetSystemStatus } from '@/features/settings/api';
-import { AdvancedSettings } from '@/features/settings/SettingsManager';
-import SystemStatusBoard from '@/features/settings/SystemStatusBoard';
+import AdvancedSettings from '@/features/settings/system/AdvancedSettings';
+import SystemStatusBoard from '@/features/settings/system/SystemStatusBoard';
 
 export default async function SystemSettingsPage() {
   const { user } = await requireSession();

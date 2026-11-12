@@ -2,11 +2,12 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { COLLECT_PATH } from './collect-path';
 
-// Fires a privacy-respecting, cookieless page-view beacon to our own
-// same-origin /api/collect route on each navigation. No third-party trackers,
-// no cookies, no fingerprinting - the server derives only an approximate
-// country (from the CDN) and a salted IP hash for unique-visitor counts.
+// Fires a privacy-respecting, cookieless page-view beacon to the app's own
+// same-origin collect route on each navigation. No third-party trackers, no
+// cookies, no fingerprinting - the server derives only an approximate country
+// (from the CDN) and a salted IP hash for unique-visitor counts.
 export default function VisitBeacon() {
   const pathname = usePathname();
 
@@ -15,9 +16,9 @@ export default function VisitBeacon() {
     const body = JSON.stringify({ path: pathname, referrer: document.referrer || undefined });
     try {
       if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
-        navigator.sendBeacon('/api/collect', new Blob([body], { type: 'application/json' }));
+        navigator.sendBeacon(COLLECT_PATH, new Blob([body], { type: 'application/json' }));
       } else {
-        fetch('/api/collect', {
+        fetch(COLLECT_PATH, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body,

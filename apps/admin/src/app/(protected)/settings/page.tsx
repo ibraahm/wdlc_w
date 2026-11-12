@@ -3,12 +3,12 @@ import { load, requireSession } from '@/lib/page';
 import { ErrorBox, PageHeader } from '@/components/page';
 import { apiGetSettings } from '@/features/settings/api';
 import { settingJson } from '@/features/settings/codec';
-import { ANNOUNCEMENT_KEYS } from '@/features/settings/keys';
-import { SiteFeatures, BrandFeatures, SocialProfiles } from '@/features/settings/SettingsManager';
-import AnnouncementSettings from '@/features/settings/AnnouncementSettings';
+import { ANNOUNCEMENT_KEYS, MAX_ANNOUNCEMENTS } from '@wdlc/shared/public-site/settings';
+import SiteFeatures from '@/features/settings/website/SiteFeatures';
+import BrandFeatures from '@/features/settings/website/BrandFeatures';
+import SocialProfiles from '@/features/settings/website/SocialProfiles';
+import AnnouncementSettings from '@/features/settings/website/AnnouncementSettings';
 import type { AnnouncementConfig } from '@/features/settings/types';
-
-const MAX_ANNOUNCEMENTS = 3;
 
 export default async function WebsiteSettingsPage() {
   await requireSession();

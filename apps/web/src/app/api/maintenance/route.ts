@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { MAINTENANCE_ACTIONS } from '@wdlc/shared/public-site/maintenance';
 import { company } from '@/lib/company';
 import { BYPASS_COOKIE, BYPASS_DAYS, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
 import { bypassToken, constantTimeEqual, loadConfig, maintenanceHtml, maintenancePassword } from '@/lib/maintenance';
@@ -40,16 +41,16 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  if (req.nextUrl.searchParams.get('preview')) {
+  if (req.nextUrl.searchParams.get(MAINTENANCE_ACTIONS.preview)) {
     const config = await loadConfig(true);
     return new NextResponse(
       maintenanceHtml({ email: company.email, phone: company.tollFree, canUnlock: false, next: '/', config, preview: true }),
       { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } },
     );
   }
-  // /api/maintenance?lock=1 - sign this browser out of the bypass.
+  // Any other GET goes home; the lock action first signs this browser out of the bypass.
   const res = NextResponse.redirect(new URL('/', req.url), 303);
-  if (req.nextUrl.searchParams.get('lock')) {
+  if (req.nextUrl.searchParams.get(MAINTENANCE_ACTIONS.lock)) {
     res.cookies.delete(BYPASS_COOKIE);
     res.cookies.delete(VIEWING_COOKIE);
   }

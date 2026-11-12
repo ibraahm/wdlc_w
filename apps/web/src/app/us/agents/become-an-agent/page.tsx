@@ -1,3 +1,4 @@
+import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
 import CmsPage, { pageMetadata } from '@/components/CmsPage';
 import { routes } from '@/lib/routes';
 import { Section, PageHero, ButtonPrimary } from '@/components/ui';
@@ -15,7 +16,7 @@ export default async function BecomeAnAgentPage() {
 
   const cmsForm = await getCmsForm('agent-application');
   const optionsFor = (name: string) => cmsForm?.fields.find((f) => f.name === name)?.options;
-  const draftTimeoutMinutes = await getCmsSetting<number>('application.draftTimeoutMinutes', 30);
+  const draftTimeoutMinutes = await getCmsSetting<number>(APPLICATION_KEYS.draftTimeoutMinutes, DEFAULT_DRAFT_TIMEOUT_MINUTES);
 
   return (
     <CmsPage route={routes.becomeAgent}>

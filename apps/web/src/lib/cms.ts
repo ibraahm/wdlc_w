@@ -1,3 +1,4 @@
+import { CACHE_TAGS } from '@wdlc/shared/public-site/revalidation';
 import { cache } from 'react';
 import { fetchJson } from './backend';
 import type { NetworkCountry } from './network';
@@ -92,20 +93,20 @@ export const getCmsForm = cache((slug: string) =>
 
 // Tagged so an admin change to the network map (adding a country, toggling one
 // Active/Hidden) refreshes the map, the Send Money widget, the hub and the
-// corridor pages on the live site at once, via /api/revalidate
-// { tag: 'cms-network' } - instead of waiting out the 60s cache.
+// corridor pages on the live site at once (via /api/revalidate) instead of
+// waiting out the 60s cache.
 export const getCmsNetworkCountries = cache(async (): Promise<NetworkCountry[]> => {
-  const countries = await fetchJson<NetworkCountry[]>('/cms/network', { fallback: [], revalidate: 60, tags: ['cms-network'] });
+  const countries = await fetchJson<NetworkCountry[]>('/cms/network', { fallback: [], revalidate: 60, tags: [CACHE_TAGS.network] });
   return countries.length > 0 ? countries : defaultNetworkCountries;
 });
 
 // All public (allowlisted) settings in a single request, as a key -> value map.
 // Tagged so an admin save can force-refresh this on the live site immediately
-// (via /api/revalidate { tag: 'cms-settings' }) instead of waiting out the 60s
+// (via /api/revalidate) instead of waiting out the 60s
 // cache - this is what makes the announcement banner and feature toggles
 // appear right after saving.
 export const getCmsPublicSettings = cache(async (): Promise<Record<string, unknown>> =>
-  decodeSettings(await fetchJson<SettingRow[]>('/cms/settings/public', { fallback: [], revalidate: 60, tags: ['cms-settings'] })));
+  decodeSettings(await fetchJson<SettingRow[]>('/cms/settings/public', { fallback: [], revalidate: 60, tags: [CACHE_TAGS.settings] })));
 
 /** One public site setting by key, with a typed fallback. */
 export async function getCmsSetting<T>(key: string, fallback: T): Promise<T> {

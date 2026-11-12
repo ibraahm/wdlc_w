@@ -1,6 +1,8 @@
 // The payout network as the admin maintains it: the countries we pay out to
 // and how. No runtime imports, so client components can use it too.
 
+import { PAYOUT_TYPES } from '@wdlc/shared/network/payout-types';
+
 /** A country on the network map. */
 export type NetworkCountry = {
   id: string;
@@ -18,13 +20,14 @@ export type NetworkCountry = {
   updatedAt?: string;
 };
 
-// Canonical payout types stored in the network map → customer-friendly display.
+// Stored payout types → customer-friendly display. Rows saved before the
+// types were fixed may already hold the display wording.
 const PAYOUT_LABELS: Record<string, string> = {
-  'Cash Collection': 'Cash Pickup',
+  [PAYOUT_TYPES.cash]: 'Cash Pickup',
   'Cash Pickup': 'Cash Pickup',
-  'Mobile Money': 'Mobile Wallet',
+  [PAYOUT_TYPES.mobile]: 'Mobile Wallet',
   'Mobile Wallet': 'Mobile Wallet',
-  'Bank Transfer': 'Bank Deposit',
+  [PAYOUT_TYPES.bank]: 'Bank Deposit',
   'Bank Deposit': 'Bank Deposit',
 };
 

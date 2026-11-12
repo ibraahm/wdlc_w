@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { clientIp } from '@/lib/client-ip';
+import { clientIp } from '@wdlc/shared/http/client-ip';
 
 const RATE_LIMIT = 30;
 const WINDOW_MS = 60_000;

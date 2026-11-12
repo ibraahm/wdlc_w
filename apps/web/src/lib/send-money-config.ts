@@ -1,4 +1,5 @@
 import { getCmsSetting } from './cms';
+import { SEND_MONEY_DEFAULTS, SEND_MONEY_KEYS, SEND_MONEY_MAX_LENGTH } from '@wdlc/shared/public-site/settings';
 import { settingFlag } from './settings';
 
 // Admin-controlled copy for the Send Money widget. No fees, rates, or receive
@@ -10,20 +11,15 @@ type SendMoneyConfig = {
   feeNote: string; // e.g. "Confirmed at your agent"
 };
 
-const SEND_MONEY_DEFAULTS: Omit<SendMoneyConfig, 'enabled'> = {
-  transferTime: 'Typically within minutes',
-  feeNote: 'Confirmed at your agent',
-};
-
 export async function getSendMoneyConfig(): Promise<SendMoneyConfig> {
   const [enabled, transferTime, feeNote] = await Promise.all([
-    getCmsSetting<unknown>('sendMoney.enabled', true),
-    getCmsSetting<string>('sendMoney.transferTime', SEND_MONEY_DEFAULTS.transferTime),
-    getCmsSetting<string>('sendMoney.feeNote', SEND_MONEY_DEFAULTS.feeNote),
+    getCmsSetting<unknown>(SEND_MONEY_KEYS.enabled, true),
+    getCmsSetting<string>(SEND_MONEY_KEYS.transferTime, SEND_MONEY_DEFAULTS.transferTime),
+    getCmsSetting<string>(SEND_MONEY_KEYS.feeNote, SEND_MONEY_DEFAULTS.feeNote),
   ]);
   return {
     enabled: settingFlag(enabled, true),
-    transferTime: (transferTime || SEND_MONEY_DEFAULTS.transferTime).toString().slice(0, 60),
-    feeNote: (feeNote || SEND_MONEY_DEFAULTS.feeNote).toString().slice(0, 80),
+    transferTime: (transferTime || SEND_MONEY_DEFAULTS.transferTime).toString().slice(0, SEND_MONEY_MAX_LENGTH.transferTime),
+    feeNote: (feeNote || SEND_MONEY_DEFAULTS.feeNote).toString().slice(0, SEND_MONEY_MAX_LENGTH.feeNote),
   };
 }

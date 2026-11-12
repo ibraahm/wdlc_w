@@ -2,18 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-type Challenge = {
-  question: string;
-  token: string;
-  expiresAt: string;
-};
+import { HV_ANSWER_FIELD, HV_TOKEN_FIELD, challengeUrl, type Challenge } from '@wdlc/shared/human-verification/challenge';
 
 /**
  * Server-signed human-verification (math) challenge for auth forms.
  *
  * Drop inside a <form> that posts to a server action. It contributes two
- * fields: a hidden `humanVerificationToken` and the visible
- * `humanVerificationAnswer` input. Challenges are single-use, so a fresh
+ * fields: the hidden challenge token and the visible answer input. Challenges are single-use, so a fresh
  * question is fetched automatically after every submit attempt.
  */
 export default function MathChallengeField({ context }: { context: string }) {
@@ -26,12 +21,12 @@ export default function MathChallengeField({ context }: { context: string }) {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/human-verification/challenge?context=${encodeURIComponent(context)}`, {
+      const res = await fetch(challengeUrl(context), {
         cache: 'no-store',
       });
       if (!res.ok) throw new Error('Verification could not be loaded. Try refresh.');
       setChallenge((await res.json()) as Challenge);
-      const input = wrapRef.current?.querySelector<HTMLInputElement>('input[name="humanVerificationAnswer"]');
+      const input = wrapRef.current?.querySelector<HTMLInputElement>(`input[name="${HV_ANSWER_FIELD}"]`);
       if (input) input.value = '';
     } catch (err) {
       setChallenge(null);
@@ -60,7 +55,7 @@ export default function MathChallengeField({ context }: { context: string }) {
   return (
     <div className="auth-field" ref={wrapRef}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <label htmlFor="humanVerificationAnswer" className="auth-label">
+        <label htmlFor={HV_ANSWER_FIELD} className="auth-label">
           {loading ? 'Loading verification…' : challenge?.question ?? 'Verification unavailable'}
         </label>
         <button
@@ -74,8 +69,8 @@ export default function MathChallengeField({ context }: { context: string }) {
         </button>
       </div>
       <input
-        id="humanVerificationAnswer"
-        name="humanVerificationAnswer"
+        id={HV_ANSWER_FIELD}
+        name={HV_ANSWER_FIELD}
         inputMode="numeric"
         autoComplete="off"
         required
@@ -83,7 +78,7 @@ export default function MathChallengeField({ context }: { context: string }) {
         className="auth-input"
         placeholder="Your answer"
       />
-      <input type="hidden" name="humanVerificationToken" value={challenge?.token ?? ''} />
+      <input type="hidden" name={HV_TOKEN_FIELD} value={challenge?.token ?? ''} />
       {error ? <p style={{ color: '#a73535', fontSize: '0.8rem', marginTop: '6px' }}>{error}</p> : null}
     </div>
   );

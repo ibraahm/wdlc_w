@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Script from 'next/script';
-import VisitBeacon from '@/components/VisitBeacon';
+import VisitBeacon from '@wdlc/shared/analytics/VisitBeacon';
+import { ANNOUNCEMENT_KEYS, MAX_ANNOUNCEMENTS } from '@wdlc/shared/public-site/settings';
 import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
 import { company } from '@/lib/company';
@@ -54,11 +55,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // admin writes today; the single `announcement` object is the older key, still
   // read because databases saved before the change may hold only that.
   let announcements: AnnouncementConfig[] = [];
-  const list = await getCmsSetting<unknown>('announcements', null);
+  const list = await getCmsSetting<unknown>(ANNOUNCEMENT_KEYS.list, null);
   if (Array.isArray(list)) {
-    announcements = list.filter((a) => a && typeof a === 'object').slice(0, 3) as AnnouncementConfig[];
+    announcements = list.filter((a) => a && typeof a === 'object').slice(0, MAX_ANNOUNCEMENTS) as AnnouncementConfig[];
   } else {
-    const single = await getCmsSetting<unknown>('announcement', null);
+    const single = await getCmsSetting<unknown>(ANNOUNCEMENT_KEYS.legacySingle, null);
     if (single && typeof single === 'object') announcements = [single as AnnouncementConfig];
   }
   const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());

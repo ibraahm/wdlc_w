@@ -1,0 +1,22 @@
+{
+  "name": "@wdlc/shared",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./agent-application/options": "./src/agent-application/options.ts",
+    "./analytics/VisitBeacon": "./src/analytics/VisitBeacon.tsx",
+    "./analytics/collect-route": "./src/analytics/collect-route.ts",
+    "./http/client-ip": "./src/http/client-ip.ts",
+    "./human-verification/challenge": "./src/human-verification/challenge.ts",
+    "./human-verification/challenge-route": "./src/human-verification/challenge-route.ts",
+    "./network/payout-types": "./src/network/payout-types.ts",
+    "./next-config/security-headers.mjs": "./src/next-config/security-headers.mjs",
+    "./public-site/maintenance": "./src/public-site/maintenance.ts",
+    "./public-site/revalidation": "./src/public-site/revalidation.ts",
+    "./public-site/settings": "./src/public-site/settings.ts"
+  },
+  "peerDependencies": {
+    "next": "^14.2.35",
+    "react": "^18"
+  }
+}

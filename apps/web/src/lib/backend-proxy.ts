@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { backendUrl, logBackendFailure } from './backend';
-import { clientIp } from './client-ip';
+import { clientIpHeaders } from '@wdlc/shared/http/client-ip';
 
 // Public form submissions go browser -> this app's /api route -> backend, so
 // the browser never has to reach the backend directly (the API binds to
@@ -15,16 +15,6 @@ export type ProxyError = { error: string; source: 'backend' | 'proxy' };
 
 const fail = (error: string, source: ProxyError['source'], status: number) =>
   NextResponse.json({ error, source } satisfies ProxyError, { status });
-
-/**
- * Headers that carry the visitor's real IP across the proxy hop. Without them
- * the backend sees every visitor as this server: one shared rate-limit bucket,
- * and 127.0.0.1 on submission and e-signature records.
- */
-export function clientIpHeaders(req: NextRequest): Record<string, string> {
-  const ip = clientIp(req);
-  return ip ? { 'x-forwarded-for': ip, 'x-real-ip': ip } : {};
-}
 
 /** Forward a JSON POST to the backend and relay its JSON answer. */
 export async function proxyPost(req: NextRequest, path: string): Promise<NextResponse> {

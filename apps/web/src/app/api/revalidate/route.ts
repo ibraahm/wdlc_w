@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
+import { REVALIDATE_TOKEN_HEADER } from '@wdlc/shared/public-site/revalidation';
 
 const SECRET = process.env.REVALIDATE_SECRET;
 
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Accept token only via header (not query param - query params leak to access logs)
-  const token = req.headers.get('x-revalidate-token');
+  const token = req.headers.get(REVALIDATE_TOKEN_HEADER);
   if (SECRET && token !== SECRET) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

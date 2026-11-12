@@ -3,6 +3,8 @@
 import { API_URL } from './env';
 import { getSession } from './auth';
 
+export const backendUrl = (path: string) => `${API_URL}${path}`;
+
 export async function handleResponse<T>(res: Response): Promise<T> {
   if (res.ok) {
     const text = await res.text();
@@ -29,7 +31,7 @@ export class NotAuthenticatedError extends Error {
 export async function backendFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const session = await getSession();
   if (!session) throw new NotAuthenticatedError();
-  return fetch(`${API_URL}${path}`, {
+  return fetch(backendUrl(path), {
     ...init,
     headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${session.accessToken}` },
   });
@@ -55,7 +57,7 @@ export const backend = {
 
 /** Unauthenticated POST, for the sign-in and password-reset endpoints. */
 export async function publicPost<T>(path: string, body: unknown): Promise<T> {
-  return handleResponse<T>(await fetch(`${API_URL}${path}`, json('POST', body)));
+  return handleResponse<T>(await fetch(backendUrl(path), json('POST', body)));
 }
 
 /** `?a=1&b=2` from the defined, non-empty entries ('' when there are none). */

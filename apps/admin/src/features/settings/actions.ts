@@ -1,5 +1,6 @@
 'use server';
 
+import { CACHE_TAGS } from '@wdlc/shared/public-site/revalidation';
 import { runAction } from '@/lib/action';
 import { revalidatePublicSite } from '@/lib/public-site';
 import { apiSetSetting } from './api';
@@ -9,7 +10,7 @@ const PATHS = ['/settings'];
 export async function saveSettingsAction(entries: { key: string; value: unknown }[]) {
   return runAction(async () => {
     await Promise.all(entries.map(({ key, value }) => apiSetSetting(key, value)));
-    await revalidatePublicSite('cms-settings');
+    await revalidatePublicSite(CACHE_TAGS.settings);
   }, PATHS);
 }
 

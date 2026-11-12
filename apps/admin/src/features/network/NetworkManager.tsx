@@ -1,5 +1,6 @@
 'use client';
 
+import { PAYOUT_TYPES } from '@wdlc/shared/network/payout-types';
 import { useAction } from '@/lib/use-action';
 import { useState } from 'react';
 import type { NetworkCountry, PayoutDetails } from '@/features/network/types';
@@ -8,10 +9,9 @@ import { useConfirm } from '@/components/ui/Feedback';
 import { inputCls, labelCls } from '@/components/ui-admin';
 import { ErrorBox } from '@/components/page';
 
-const PAYOUT_TYPES = ['Cash Collection', 'Mobile Money', 'Bank Transfer'];
 const MOBILE_MONEY_PROVIDERS = ['M-Pesa', 'MTN Mobile Money', 'Airtel Money', 'Orange Money', 'Tigo Pesa', 'Wave', 'EcoCash', 'Telebirr'];
 
-const BLANK: Partial<NetworkCountry> = { name: '', payoutTypes: ['Cash Collection'], payoutDetails: {}, flagUrl: '', active: true };
+const BLANK: Partial<NetworkCountry> = { name: '', payoutTypes: [PAYOUT_TYPES.cash], payoutDetails: {}, flagUrl: '', active: true };
 
 export default function NetworkManager({ countries }: { countries: NetworkCountry[] }) {
   const { run, pending: isPending, error, setError } = useAction();
@@ -60,9 +60,9 @@ export default function NetworkManager({ countries }: { countries: NetworkCountr
     run(() => deleteNetworkCountryAction(id));
   }
 
-  const hasMobile = (form.payoutTypes ?? []).includes('Mobile Money');
-  const hasCash = (form.payoutTypes ?? []).includes('Cash Collection');
-  const hasBank = (form.payoutTypes ?? []).includes('Bank Transfer');
+  const hasMobile = (form.payoutTypes ?? []).includes(PAYOUT_TYPES.mobile);
+  const hasCash = (form.payoutTypes ?? []).includes(PAYOUT_TYPES.cash);
+  const hasBank = (form.payoutTypes ?? []).includes(PAYOUT_TYPES.bank);
 
   return (
     <div className="space-y-4">
@@ -91,7 +91,7 @@ export default function NetworkManager({ countries }: { countries: NetworkCountr
           <div>
             <label className={labelCls}>Payout types *</label>
             <div className="flex flex-wrap gap-4 pt-1">
-              {PAYOUT_TYPES.map((t) => (
+              {Object.values(PAYOUT_TYPES).map((t) => (
                 <label key={t} className="inline-flex items-center gap-2 text-sm text-gray-700">
                   <input type="checkbox" checked={(form.payoutTypes ?? []).includes(t)} onChange={() => togglePayout(t)} />
                   {t}

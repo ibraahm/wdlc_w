@@ -51,8 +51,7 @@ export default function FormRenderer({ form }: { form: CmsForm }) {
         // Record the consent acknowledgement alongside the submission as evidence.
         data: { ...values, _consentAcknowledged: true, _consentAt: new Date().toISOString() },
         verificationAction: 'form_submit',
-        humanVerificationToken: showHumanVerification ? humanVerification.challenge?.token : undefined,
-        humanVerificationAnswer: showHumanVerification ? humanVerification.answer.trim() : undefined,
+        ...humanVerification.fields,
       });
       if (result.ok) {
         setDone(true);

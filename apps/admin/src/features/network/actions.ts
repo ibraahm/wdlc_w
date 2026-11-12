@@ -1,5 +1,6 @@
 'use server';
 
+import { CACHE_TAGS } from '@wdlc/shared/public-site/revalidation';
 import { runAction } from '@/lib/action';
 import { revalidatePublicSite } from '@/lib/public-site';
 import * as api from './api';
@@ -10,7 +11,7 @@ const PATHS = ['/network'];
 function publish(change: () => Promise<unknown>) {
   return runAction(async () => {
     await change();
-    await revalidatePublicSite('cms-network');
+    await revalidatePublicSite(CACHE_TAGS.network);
   }, PATHS);
 }
 

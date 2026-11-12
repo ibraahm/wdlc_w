@@ -5,7 +5,7 @@ import { readAsDataUrl } from '@/lib/image';
 import { useAction } from '@/lib/use-action';
 import { useSavedFlash } from '@/lib/use-saved-flash';
 import { saveSettingsAction } from '@/features/settings/actions';
-import { LETTERHEAD_KEYS } from '@/features/settings/keys';
+import { LETTERHEAD_KEYS } from './keys';
 
 const MAX_BYTES = 500 * 1024;
 

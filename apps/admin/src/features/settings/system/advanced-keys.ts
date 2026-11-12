@@ -1,28 +1,19 @@
-// The site-setting keys that have their own control somewhere in the console.
-// Each control reads its key from here, and the advanced (raw) editor hides
-// exactly these, so a key gains or loses a dedicated control in one place.
-
-export const ANNOUNCEMENT_KEYS = { list: 'announcements', legacySingle: 'announcement' } as const;
-
-export const MAINTENANCE_KEYS = {
-  on: 'maintenanceMode',
-  message: 'maintenance.message',
-  until: 'maintenance.until',
-  formsOpen: 'maintenance.formsOpen',
-} as const;
-
-export const SEND_MONEY_KEYS = {
-  enabled: 'sendMoney.enabled',
-  transferTime: 'sendMoney.transferTime',
-  feeNote: 'sendMoney.feeNote',
-} as const;
-
-export const APPLICATION_KEYS = { draftTimeoutMinutes: 'application.draftTimeoutMinutes' } as const;
-
-export const LETTERHEAD_KEYS = { logo: 'brand.logo', address: 'brand.address' } as const;
+// Which site-setting keys have their own control somewhere in the console.
+// The advanced (raw) editor hides exactly these, so a key gains or loses a
+// dedicated control in one place. Keys the public site reads are defined in
+// @wdlc/shared/public-site/settings.
+import {
+  ANNOUNCEMENT_KEYS,
+  APPLICATION_KEYS,
+  FEATURE_KEY_PREFIX,
+  MAINTENANCE_KEYS,
+  SEND_MONEY_KEYS,
+  SOCIAL_KEY_PREFIX,
+} from '@wdlc/shared/public-site/settings';
+import { LETTERHEAD_KEYS } from '../applications/keys';
 
 // Brand & trust switches and social profiles are whole families of keys.
-const OWNED_PREFIXES = ['feature.', 'social.'];
+const OWNED_PREFIXES = [FEATURE_KEY_PREFIX, SOCIAL_KEY_PREFIX];
 
 // Bookkeeping rows, and cert.* which belongs to the training-certificate designer.
 const INTERNAL_PREFIXES = ['__seed__:', 'cert.'];

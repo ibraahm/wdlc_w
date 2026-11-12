@@ -5,14 +5,13 @@
 // their browser via the notice's form, which sets a signed cookie. Changing the
 // password signs everyone out.
 
+import { MAINTENANCE_DEFAULT_MESSAGE, MAINTENANCE_KEYS, MAINTENANCE_MESSAGE_MAX } from '@wdlc/shared/public-site/settings';
+import { MAINTENANCE_ENDPOINT } from '@wdlc/shared/public-site/maintenance';
 import { backendUrl, logBackendFailure } from './backend';
 import { routes } from './routes';
 import { decodeSettings, settingFlag, type SettingRow } from './settings';
 
 const SETTINGS_PATH = '/cms/settings/public';
-
-const DEFAULT_MESSAGE = 'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
-const MESSAGE_MAX = 280;
 
 /** Admin settings that shape the maintenance page. */
 type MaintenanceConfig = {
@@ -25,13 +24,13 @@ type MaintenanceConfig = {
 
 function readConfig(rows: SettingRow[]): MaintenanceConfig {
   const settings = decodeSettings(rows);
-  const message = settings['maintenance.message'];
-  const until = settings['maintenance.until'];
+  const message = settings[MAINTENANCE_KEYS.message];
+  const until = settings[MAINTENANCE_KEYS.until];
   return {
-    on: settingFlag(settings.maintenanceMode, false),
-    message: typeof message === 'string' && message.trim() ? message.trim().slice(0, MESSAGE_MAX) : DEFAULT_MESSAGE,
+    on: settingFlag(settings[MAINTENANCE_KEYS.on], false),
+    message: typeof message === 'string' && message.trim() ? message.trim().slice(0, MAINTENANCE_MESSAGE_MAX) : MAINTENANCE_DEFAULT_MESSAGE,
     until: typeof until === 'string' && until && !Number.isNaN(Date.parse(until)) ? until : null,
-    formsOpen: settingFlag(settings['maintenance.formsOpen'], true),
+    formsOpen: settingFlag(settings[MAINTENANCE_KEYS.formsOpen], true),
   };
 }
 
@@ -120,7 +119,7 @@ export function maintenanceHtml(opts: {
 }): string {
   const unlock = opts.canUnlock && !opts.preview
     ? `<details${opts.error ? ' open' : ''}><summary>Team access</summary>
-<form method="post" action="/api/maintenance">
+<form method="post" action="${MAINTENANCE_ENDPOINT}">
 <input type="hidden" name="next" value="${esc(opts.next)}">
 <input type="password" name="password" placeholder="Password" autocomplete="current-password" required aria-label="Team password">
 <button type="submit">Unlock</button>

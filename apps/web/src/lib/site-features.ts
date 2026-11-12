@@ -1,20 +1,10 @@
-import { routes } from '@/lib/routes';
+import { FEATURE_DEFAULTS, type FeatureKey } from '@wdlc/shared/public-site/settings';
 import { getCmsPublicSettings } from './cms';
 import { settingFlag } from './settings';
 
-// On/off switches for the brand & trust features, set in admin (Settings →
-// Website → Brand & trust features). Defaults apply until a switch is saved.
-const FEATURE_DEFAULTS = {
-  'feature.proofBar': true, // proof bar on interior key pages
-  'feature.recipientNeeds': true, // "What your recipient needs" on country pages
-  'feature.requirementFaqs': true, // sender / recipient requirement FAQs on country pages
-  'feature.trustPage': true, // the Trust & Safety page (see lib/routes.ts)
-  'feature.socialLinks': true, // "Follow us" in the footer + sameAs
-} as const;
-
-export type FeatureKey = keyof typeof FEATURE_DEFAULTS;
 type Features = Record<FeatureKey, boolean>;
 
+/** The brand & trust switches set in admin (Settings → Website → Brand & trust features). */
 export async function getFeatures(): Promise<Features> {
   const settings = await getCmsPublicSettings();
   const out = { ...FEATURE_DEFAULTS } as Features;

@@ -2,7 +2,8 @@
   "name": "wdlc",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "dev:backend": "npm --prefix backend run start:dev",

@@ -2,11 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
-type Challenge = {
-  question: string;
-  token: string;
-  expiresAt: string;
-};
+import { challengeUrl, humanVerificationFields, type Challenge } from '@wdlc/shared/human-verification/challenge';
 
 export const QUICK_CHECK_PROMPT = 'Please answer the quick check (the small sum above the submit button).';
 
@@ -30,7 +26,7 @@ export function useHumanVerification(context: string, enabled: boolean) {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/human-verification/challenge?context=${encodeURIComponent(context)}`, {
+      const res = await fetch(challengeUrl(context), {
         cache: 'no-store',
       });
       if (!res.ok) throw new Error(res.status === 429 ? 'busy' : 'unavailable');
@@ -81,6 +77,8 @@ export function useHumanVerification(context: string, enabled: boolean) {
     loading,
     refresh,
     setAnswer,
+    /** The solved challenge, as the submission body carries it. */
+    fields: humanVerificationFields(challenge?.token, answer.trim() || undefined),
   };
 }
 

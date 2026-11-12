@@ -2,7 +2,6 @@
 
 import { useState, useEffect, type FormEvent } from 'react';
 import {
-  US_COUNTRY,
   US_STATES,
   HOW_FOUND,
   BUSINESS_TYPES,
@@ -12,6 +11,9 @@ import {
   DEFAULT_DOLLAR_VOLUME,
   LOCATION_COUNTS,
   DEFAULT_LOCATIONS,
+} from '@wdlc/shared/agent-application/options';
+import {
+  US_COUNTRY,
   ESIGN_CONSENT_TEXT,
   formatUsPhoneInput,
   isValidUsPhone,
@@ -337,8 +339,7 @@ export default function AgentApplicationForm({
       // Capture the signer's real browser so the record never shows the server
       // hop ("node"); the IP still comes from the request (forwarded by nginx).
       signatureUserAgent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 500) : undefined,
-      humanVerificationToken: hv.challenge?.token,
-      humanVerificationAnswer: hv.answer.trim(),
+      ...hv.fields,
     };
 
     try {

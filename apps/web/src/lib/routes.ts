@@ -1,4 +1,4 @@
-import type { FeatureKey } from './site-features';
+import type { FeatureKey } from '@wdlc/shared/public-site/settings';
 
 // The one place internal page paths are written. Menus, the sitemap, the
 // maintenance allowlist, feature-gated links, policy dates, canonicals and

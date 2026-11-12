@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { backendUrl } from '@/lib/backend';
-import { clientIp } from '@/lib/client-ip';
+import { clientIp } from '@wdlc/shared/http/client-ip';
 
 // The visitor's country (ISO alpha-2, or null), used client-side to preselect
 // their corridor and lead with facts about their market. Uses the edge geo

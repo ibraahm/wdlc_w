@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 
 /**
- * Derive the real client IP at the web-app proxy boundary, trusting only
+ * Derive the real client IP at a Next app's proxy boundary, trusting only
  * headers our own edge sets - NOT arbitrary headers a remote client can spoof.
  *
- * Threat model: the browser talks to nginx, which proxies to this Next.js app.
+ * Threat model: the browser talks to nginx, which proxies to the Next.js app.
  * A client can send any header it likes (cf-connecting-ip, true-client-ip,
  * x-real-ip, a forged x-forwarded-for prefix). The only values we can trust are
  * the ones nginx overwrites with the real TCP peer:
@@ -34,4 +34,14 @@ export function clientIp(req: NextRequest): string {
   }
 
   return req.ip || '';
+}
+
+/**
+ * Headers that carry the visitor's real IP across the proxy hop. Without them
+ * the backend sees every visitor as the Next server: one shared rate-limit
+ * bucket, and 127.0.0.1 on submission and e-signature records.
+ */
+export function clientIpHeaders(req: NextRequest): Record<string, string> {
+  const ip = clientIp(req);
+  return ip ? { 'x-forwarded-for': ip, 'x-real-ip': ip } : {};
 }

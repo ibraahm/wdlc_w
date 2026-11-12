@@ -53,8 +53,7 @@ export default function ContactForm({
         const result = await postForm(`/api/form-submit/${formSlug}`, {
           data,
           verificationAction: action,
-          humanVerificationToken: humanVerification.challenge?.token,
-          humanVerificationAnswer: humanVerification.answer.trim(),
+          ...humanVerification.fields,
         });
         if (!result.ok) {
           const message = result.error || 'Submission failed. Please try again.';

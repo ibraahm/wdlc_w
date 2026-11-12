@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import VisitBeacon from '@/components/VisitBeacon';
+import VisitBeacon from '@wdlc/shared/analytics/VisitBeacon';
 
 export const metadata: Metadata = {
   title: 'World Direct Link Admin',
