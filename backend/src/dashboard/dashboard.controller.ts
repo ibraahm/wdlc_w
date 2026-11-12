@@ -11,17 +11,17 @@ export class DashboardController {
 
   @Get('dashboard/summary')
   summary(@CurrentUser() user: AdminAuthUser) {
-    return this.dashboard.summary(user.id, user.role);
+    return this.dashboard.summary(user);
   }
 
   @Get('search')
   search(@Query('q') q: string, @CurrentUser() user: AdminAuthUser) {
-    return this.dashboard.search(q ?? '', user.id, user.role);
+    return this.dashboard.search(q ?? '', user);
   }
 
   @Get('agent-profile/:ddFileId')
   async agentProfile(@Param('ddFileId') ddFileId: string, @CurrentUser() user: AdminAuthUser) {
-    const profile = await this.dashboard.agentProfile(ddFileId, user.id, user.role);
+    const profile = await this.dashboard.agentProfile(ddFileId, user);
     if (!profile) throw new NotFoundException('Agent record not found');
     return profile;
   }

@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { RegionScope } from './region-scope';
 
 const CSV = (v?: string | null): string[] =>
   (v ?? '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
@@ -9,20 +11,18 @@ const CSV = (v?: string | null): string[] =>
 export class RegionalService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
-  // Resolve a regional officer's data scope. Returns null for unrestricted
-  // (full admins). For a REGIONAL_OFFICER, returns their office id + the states
-  // they may see. An unassigned officer must see NOTHING, so we return the
-  // '__none__' sentinel (never a real or null office id) - returning a bare
-  // null here would match office-less records via `null === null` and leak them.
-  async scopeForAdmin(adminId: string, role?: string): Promise<{ officeId: string | null; states: string[] } | null> {
-    if (role !== 'REGIONAL_OFFICER') return null;
-    const u = await this.prisma.adminUser.findUnique({ where: { id: adminId }, select: { regionalOfficeId: true } });
-    if (!u?.regionalOfficeId) return { officeId: '__none__', states: [] };
-    const office = await this.prisma.regionalOffice.findUnique({
-      where: { id: u.regionalOfficeId },
-      select: { id: true, states: true },
-    });
-    return { officeId: office?.id ?? '__none__', states: CSV(office?.states) };
+  async scopeFor(admin: ActingAdmin): Promise<RegionScope> {
+    if (admin.role !== 'REGIONAL_OFFICER') return RegionScope.unrestricted();
+    const u = await this.prisma.adminUser.findUnique({ where: { id: admin.id }, select: { regionalOfficeId: true } });
+    const office = u?.regionalOfficeId
+      ? await this.prisma.regionalOffice.findUnique({ where: { id: u.regionalOfficeId }, select: { id: true, states: true } })
+      : null;
+    return RegionScope.forOffice(office?.id ?? null, CSV(office?.states), (officeId) => this.branchCodesOf(officeId));
+  }
+
+  private async branchCodesOf(officeId: string): Promise<string[]> {
+    const files = await this.prisma.agentDDFile.findMany({ where: { regionalOfficeId: officeId }, select: { branchCode: true } });
+    return files.map((f) => f.branchCode).filter((code): code is string => !!code);
   }
 
   // Resolve the active office covering a given state (first match wins).

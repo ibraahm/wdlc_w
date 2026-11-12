@@ -18,9 +18,12 @@ import {
   SetStageDto,
   SetRiskDto,
   RecordReviewDto,
+  AddSignatureDocDto,
+  UpdateSignatureDocDto,
 } from './dto/dd.dto';
 import { BCRYPT_ROUNDS, SETUP_LINK_HOURS } from '../common/security.constants';
 import { branchHandoverPassword } from '../common/password.rules';
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 
 const APPLICATION_SELECT = {
   id: true,
@@ -225,11 +228,10 @@ export class DDService {
   }
 
   // ── Reads ─────────────────────────────────────────────────────────────────
-  async list(stage?: string, adminId?: string, role?: string) {
-    const scope = adminId ? await this.regional.scopeForAdmin(adminId, role) : null;
-    const where: any = { archivedAt: null };
+  async list(stage: string | undefined, admin: ActingAdmin) {
+    const scope = await this.regional.scopeFor(admin);
+    const where: any = { archivedAt: null, ...scope.officeWhere() };
     if (stage) where.stage = stage;
-    if (scope) where.regionalOfficeId = scope.officeId ?? '__none__';
     const files = await this.prisma.agentDDFile.findMany({
       where,
       orderBy: { updatedAt: 'desc' },
@@ -365,7 +367,14 @@ export class DDService {
     return { ok: true, email: user.email, password };
   }
 
-  async get(id: string, adminId?: string, role?: string) {
+  /** The file as a given admin may see it; a regional officer only within their office. */
+  async get(id: string, admin: ActingAdmin) {
+    const [file, scope] = await Promise.all([this.detail(id), this.regional.scopeFor(admin)]);
+    if (!scope.allows(file.regionalOfficeId)) throw new NotFoundException('DD file not found');
+    return file;
+  }
+
+  private async detail(id: string) {
     const file = await this.prisma.agentDDFile.findUnique({
       where: { id },
       include: {
@@ -375,9 +384,6 @@ export class DDService {
       },
     });
     if (!file) throw new NotFoundException('DD file not found');
-    // Regional officers may only open files within their office.
-    const scope = adminId ? await this.regional.scopeForAdmin(adminId, role) : null;
-    if (scope && file.regionalOfficeId !== scope.officeId) throw new NotFoundException('DD file not found');
     // Enrich each document with its catalog date policy + computed due date so
     // the UI can label the date as received/expiry and show the recheck date.
     const documents = file.documents.map((d) => {
@@ -411,28 +417,20 @@ export class DDService {
     return { ...file, documents, criticalIssues, lifecycle };
   }
 
-  // ── Manual document-signature tracking (sent / signed, by hand) ─────────────
-  async addSignatureDoc(
-    ddFileId: string,
-    dto: { label: string; method?: string },
-    adminId?: string,
-  ) {
+  // Manual document-signature tracking (sent / signed, by hand). It is
+  // operational record-keeping, so these three are deliberately not audited.
+  async addSignatureDoc(ddFileId: string, dto: AddSignatureDocDto) {
     const file = await this.prisma.agentDDFile.findUnique({ where: { id: ddFileId }, select: { id: true } });
     if (!file) throw new NotFoundException('DD file not found');
     const label = (dto.label || '').trim();
     if (!label) throw new BadRequestException('A document name is required.');
-    void adminId; // signature tracking is operational record-keeping - not audited
     const row = await this.prisma.dDSignatureDoc.create({
       data: { ddFileId, label, method: dto.method?.trim() || null },
     });
     return row;
   }
 
-  async updateSignatureDoc(
-    id: string,
-    dto: { label?: string; status?: string; method?: string | null; sentAt?: string | null; signedAt?: string | null; notes?: string | null },
-    adminId?: string,
-  ) {
+  async updateSignatureDoc(id: string, dto: UpdateSignatureDocDto) {
     const existing = await this.prisma.dDSignatureDoc.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Tracking row not found');
 
@@ -459,12 +457,10 @@ export class DDService {
         notes: dto.notes !== undefined ? (dto.notes?.trim() || null) : existing.notes,
       },
     });
-    void adminId; // not audited (operational tracking)
     return updated;
   }
 
-  async deleteSignatureDoc(id: string, adminId?: string) {
-    void adminId; // not audited (operational tracking)
+  async deleteSignatureDoc(id: string) {
     const existing = await this.prisma.dDSignatureDoc.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Tracking row not found');
     await this.prisma.dDSignatureDoc.delete({ where: { id } });
@@ -498,21 +494,19 @@ export class DDService {
   }
 
   // Professional one-page PDF of the agent's application form (no IP / user-agent).
-  async exportApplicationPdf(id: string, adminId?: string, role?: string): Promise<{ pdf: Buffer; filename: string }> {
-    const file = await this.get(id, adminId, role);
+  async exportApplicationPdf(id: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
+    const file = await this.get(id, admin);
     const app = (file as any).application;
     if (!app) throw new BadRequestException('No application is linked to this DD file');
     const [logo, address] = await Promise.all([this.brandLogoBuffer(), this.brandAddress()]);
     const pdf = await buildAgentApplicationPdf(app, { logo, address });
-    if (adminId) {
-      await this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: app.id });
-    }
+    await this.audit.log({ action: 'agent.application.export', adminId: admin.id, entity: 'AgentApplication', entityId: app.id });
     return { pdf, filename: `application-${this.safeFileName(file.agentName)}.pdf` };
   }
 
   // Branded, regulator-presentable PDF of the whole DD file.
-  async exportFilePdf(id: string, generatedBy: string, adminId?: string, role?: string): Promise<{ pdf: Buffer; filename: string }> {
-    const file = await this.get(id, adminId, role);
+  async exportFilePdf(id: string, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
+    const file = await this.get(id, admin);
     const app = (file as any).application;
     const documents: DdFileDocRow[] = (file.documents ?? []).map((d) => {
       const cat = DD_CATALOG.find((c) => c.code === d.code);
@@ -553,9 +547,7 @@ export class DDService {
       },
       { logo, address: companyAddress },
     );
-    if (adminId) {
-      await this.audit.log({ action: 'agent.dd.file.export', adminId, entity: 'AgentDDFile', entityId: id, after: { records: documents.length } });
-    }
+    await this.audit.log({ action: 'agent.dd.file.export', adminId: admin.id, entity: 'AgentDDFile', entityId: id, after: { records: documents.length } });
     return { pdf, filename: `dd-checklist-${this.safeFileName(file.agentName)}.pdf` };
   }
 
@@ -702,7 +694,7 @@ export class DDService {
         await this.prisma.agentDocument.update({ where: { id: doc.id }, data: { status } });
       }
     }
-    return this.get(fileId);
+    return this.detail(fileId);
   }
 
   // ── File-level mutations ────────────────────────────────────────────────────

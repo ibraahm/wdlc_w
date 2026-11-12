@@ -22,21 +22,21 @@ export class RequestsAdminController {
 
   @Get()
   list(@CurrentUser() user: AdminAuthUser, @Query('status') status?: string) {
-    return this.requests.listForOffice(user.id, user.role, status);
+    return this.requests.listForOffice(user, status);
   }
 
   @Get(':id')
   get(@CurrentUser() user: AdminAuthUser, @Param('id') id: string) {
-    return this.requests.getForOffice(user.id, user.role, id);
+    return this.requests.getForOffice(user, id);
   }
 
   @Patch(':id')
   update(@CurrentUser() user: AdminAuthUser, @Param('id') id: string, @Body() dto: UpdateRequestDto) {
-    return this.requests.updateForOffice(user.id, user.role, id, dto);
+    return this.requests.updateForOffice(user, id, dto);
   }
 
   @Post(':id/messages')
   message(@CurrentUser() user: AdminAuthUser, @Param('id') id: string, @Body() dto: MessageDto) {
-    return this.requests.officeMessage(user.id, user.role, id, dto.body, user.name);
+    return this.requests.officeMessage(user, id, dto.body, user.name);
   }
 }

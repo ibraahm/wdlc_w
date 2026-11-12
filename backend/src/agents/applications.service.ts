@@ -9,6 +9,7 @@ import { RegionalService } from '../regional/regional.service';
 import { buildAgentApplicationPdf } from './application-pdf';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 
 const APPLICATION_STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
 
@@ -101,15 +102,14 @@ export class ApplicationsService {
     return { ok: true, id: app.id };
   }
 
-  async listAll(status?: string, adminId?: string, role?: string, archived = false) {
+  async listAll(status: string | undefined, admin: ActingAdmin, archived: boolean) {
     if (status && !APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
       throw new BadRequestException('Invalid application status');
     }
 
-    const scope = adminId ? await this.regional.scopeForAdmin(adminId, role) : null;
-    const where: any = {};
+    const scope = await this.regional.scopeFor(admin);
+    const where: any = { ...scope.stateWhere('businessState') };
     if (status) where.status = status;
-    if (scope) where.businessState = scope.states.length ? { in: scope.states } : '__none__';
     // Active queue hides archived records; the archived view shows only them.
     where.archivedAt = archived ? { not: null } : null;
 
@@ -132,7 +132,7 @@ export class ApplicationsService {
 
   // Archive (and reversibly hide) an application and any linked DD file. Keeps
   // the full record + audit trail - the compliance-safe alternative to delete.
-  async archive(id: string, adminId?: string) {
+  async archive(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true } } },
@@ -143,12 +143,12 @@ export class ApplicationsService {
     const now = new Date();
     await this.prisma.agentApplication.update({
       where: { id },
-      data: { archivedAt: now, archivedBy: adminId ?? null },
+      data: { archivedAt: now, archivedBy: adminId },
     });
     if (existing.ddFile) {
       await this.prisma.agentDDFile.update({
         where: { id: existing.ddFile.id },
-        data: { archivedAt: now, archivedBy: adminId ?? null },
+        data: { archivedAt: now, archivedBy: adminId },
       });
     }
     await this.audit.log({
@@ -161,7 +161,7 @@ export class ApplicationsService {
     return { ok: true };
   }
 
-  async unarchive(id: string, adminId?: string) {
+  async unarchive(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true } } },
@@ -190,7 +190,7 @@ export class ApplicationsService {
   // Hard delete, including a linked DD file - but ONLY when no evidence has been
   // collected, so compliance records are never destroyed. SUPER_ADMIN only
   // (enforced at the controller). Use archive for everything else.
-  async forceRemove(id: string, adminId?: string) {
+  async forceRemove(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: {
@@ -240,7 +240,7 @@ export class ApplicationsService {
       businessZip: string;
       businessPhone: string;
     },
-    adminId?: string,
+    adminId: string,
   ) {
     const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Application not found');
@@ -286,7 +286,7 @@ export class ApplicationsService {
   // changes, wrong email). Signature/consent/submission metadata stay
   // immutable. If the linked DD file's agentName was derived from the old
   // name it is kept in sync, so the register doesn't drift.
-  async updateApplicant(id: string, dto: UpdateApplicantDto, adminId?: string) {
+  async updateApplicant(id: string, dto: UpdateApplicantDto, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true, agentName: true } } },
@@ -376,7 +376,7 @@ export class ApplicationsService {
   async updateDetails(
     id: string,
     dto: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
-    adminId?: string,
+    adminId: string,
   ) {
     const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Application not found');
@@ -404,7 +404,7 @@ export class ApplicationsService {
     return updated;
   }
 
-  async setStatus(id: string, status: string, adminId?: string) {
+  async setStatus(id: string, status: string, adminId: string) {
     if (!APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
       throw new BadRequestException('Invalid application status');
     }
@@ -441,28 +441,26 @@ export class ApplicationsService {
     });
 
     // On approval, open the agent's DD file so onboarding can begin (idempotent).
-    if (status === 'APPROVED' && adminId) {
+    if (status === 'APPROVED') {
       await this.dd.ensureFileForApplication(id, adminId);
     }
     return updated;
   }
 
   /** One-page branded PDF of a single application (works with or without a DD file). */
-  async exportPdf(id: string, adminId?: string): Promise<{ pdf: Buffer; filename: string }> {
+  async exportPdf(id: string, adminId: string): Promise<{ pdf: Buffer; filename: string }> {
     const app = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!app) throw new NotFoundException('Application not found');
     const { logo, address } = await this.dd.brandAssets();
     const pdf = await buildAgentApplicationPdf(app, { logo, address });
     const safe = `${app.firstName} ${app.lastName}`.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'applicant';
-    if (adminId) {
-      await this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
-    }
+    await this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
     return { pdf, filename: `application-${safe}.pdf` };
   }
 
   /** Excel export of the (role-scoped) application queue for reporting. */
-  async exportExcel(adminId: string, role: string | undefined, archived = false): Promise<Buffer> {
-    const apps = await this.listAll(undefined, adminId, role, archived);
+  async exportExcel(admin: ActingAdmin, archived: boolean): Promise<Buffer> {
+    const apps = await this.listAll(undefined, admin, archived);
 
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet(archived ? 'Archived applications' : 'Applications');
@@ -507,14 +505,14 @@ export class ApplicationsService {
 
     await this.audit.log({
       action: 'agent.application.export_excel',
-      adminId,
+      adminId: admin.id,
       entity: 'AgentApplication',
       after: { rows: apps.length, archived },
     });
     return Buffer.from(await wb.xlsx.writeBuffer());
   }
 
-  async remove(id: string, adminId?: string) {
+  async remove(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true } } },

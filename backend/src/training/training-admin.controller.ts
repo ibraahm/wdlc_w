@@ -206,13 +206,13 @@ export class TrainingAdminController {
       branchCode,
       courseId,
       passedOnly: passedOnly === 'true' || passedOnly === '1',
-    }, user.id, user.role);
+    }, user);
   }
 
   @Roles(FIELD_AND_AUDIT)
   @Get('report')
   report(@CurrentUser() user: AdminAuthUser) {
-    return this.training.adminReportSummary(user.id, user.role);
+    return this.training.adminReportSummary(user);
   }
 
   // ── Exceptions workflow (Phase 5) ───────────────────────────────────────────
@@ -242,13 +242,13 @@ export class TrainingAdminController {
   @Roles(FIELD_AND_AUDIT)
   @Get('compliance')
   compliance(@CurrentUser() user: AdminAuthUser) {
-    return this.training.adminComplianceSummary(user.id, user.role);
+    return this.training.adminComplianceSummary(user);
   }
 
   @Roles(FIELD_AND_AUDIT)
   @Get('evidence.csv')
   async evidenceCsv(@CurrentUser() user: AdminAuthUser, @Query() q: any, @Res() res: Response) {
-    const { csv, filename } = await this.training.adminEvidenceCsv(this.evidenceFilter(q), user.id, user.role);
+    const { csv, filename } = await this.training.adminEvidenceCsv(this.evidenceFilter(q), user);
     res.set({
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${filename}"`,
@@ -260,7 +260,7 @@ export class TrainingAdminController {
   @Get('evidence.pdf')
   async evidencePdf(@CurrentUser() user: AdminAuthUser, @Query() q: any, @Res() res: Response) {
     const by = (user as any).name || (user as any).email || user.id;
-    const { pdf, filename } = await this.training.adminEvidencePdf(this.evidenceFilter(q), by, user.id, user.role);
+    const { pdf, filename } = await this.training.adminEvidencePdf(this.evidenceFilter(q), by, user);
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${filename}"`,

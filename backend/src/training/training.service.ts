@@ -9,6 +9,7 @@ import { buildCertificatePdf } from './certificate';
 import { buildEvidencePacketPdf } from './evidence';
 import { CertificateService } from './certificate.service';
 import { RequestMeta } from '../common/request-meta.decorator';
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 
 interface Question {
   q: string;
@@ -42,19 +43,6 @@ type CourseWithCurriculum = {
 @Injectable()
 export class TrainingService {
   constructor(private prisma: PrismaService, private audit: AuditService, private regional: RegionalService, private certificate: CertificateService) {}
-
-  // Branch codes a regional officer may see (null = unrestricted full admin).
-  private async scopedBranchCodes(adminId?: string, role?: string): Promise<string[] | null> {
-    if (!adminId) return null;
-    const scope = await this.regional.scopeForAdmin(adminId, role);
-    if (!scope) return null;
-    if (!scope.officeId) return [];
-    const files = await this.prisma.agentDDFile.findMany({
-      where: { regionalOfficeId: scope.officeId },
-      select: { branchCode: true },
-    });
-    return files.map((f) => f.branchCode).filter(Boolean) as string[];
-  }
 
   // ── Audience resolution ─────────────────────────────────────────────────
   private async resolveAudience(agentId: string): Promise<{ branchCode: string | null; states: string[]; language: string }> {
@@ -1056,15 +1044,14 @@ export class TrainingService {
   }
 
   // ── ADMIN: reporting / score tracking ────────────────────────────────────
-  async adminCompletions(filter: { state?: string; branchCode?: string; courseId?: string; passedOnly?: boolean }, adminId?: string, role?: string) {
+  async adminCompletions(filter: { state?: string; branchCode?: string; courseId?: string; passedOnly?: boolean }, admin: ActingAdmin) {
     const where: any = {};
     if (filter.branchCode) where.branchCode = filter.branchCode;
     if (filter.courseId) where.courseId = filter.courseId;
     if (filter.passedOnly) where.passed = true;
     if (filter.state) where.agentState = { contains: filter.state.toUpperCase() };
-    // Region scoping: limit to the officer's office branches.
-    const scopedBranches = await this.scopedBranchCodes(adminId, role);
-    if (scopedBranches) where.branchCode = { in: scopedBranches.length ? scopedBranches : ['__none__'] };
+    // An officer's office branches take precedence over a requested branch.
+    Object.assign(where, await (await this.regional.scopeFor(admin)).branchWhere());
     const rows = await this.prisma.courseCompletion.findMany({
       where, orderBy: { completedAt: 'desc' }, take: 1000,
       include: {
@@ -1078,15 +1065,15 @@ export class TrainingService {
     }));
   }
 
-  async adminReportSummary(adminId?: string, role?: string) {
+  async adminReportSummary(admin: ActingAdmin) {
     const courses = await this.prisma.course.findMany({
       where: { status: 'PUBLISHED' },
       select: { id: true, title: true, slug: true, category: true, dueAt: true },
       orderBy: { order: 'asc' },
     });
-    const scopedBranches = await this.scopedBranchCodes(adminId, role);
+    const branchWhere = await (await this.regional.scopeFor(admin)).branchWhere();
     const completions = await this.prisma.courseCompletion.findMany({
-      where: { passed: true, ...(scopedBranches ? { branchCode: { in: scopedBranches.length ? scopedBranches : ['__none__'] } } : {}) },
+      where: { passed: true, ...branchWhere },
       select: { courseId: true, agentId: true, branchCode: true, agentState: true },
     });
     const byCourse = new Map<string, Set<string>>();
@@ -1120,9 +1107,9 @@ export class TrainingService {
   // Content older than this many days is flagged for review.
   private readonly STALE_DAYS = 365;
 
-  async adminComplianceSummary(adminId?: string, role?: string) {
+  async adminComplianceSummary(admin: ActingAdmin) {
     const now = new Date();
-    const scopedBranches = await this.scopedBranchCodes(adminId, role);
+    const branchWhere = await (await this.regional.scopeFor(admin)).branchWhere();
 
     const courses = await this.prisma.course.findMany({
       where: { status: 'PUBLISHED' },
@@ -1134,7 +1121,7 @@ export class TrainingService {
     });
 
     const agents = await this.prisma.agentUser.findMany({
-      where: { active: true, ...(scopedBranches ? { branchCode: { in: scopedBranches.length ? scopedBranches : ['__none__'] } } : {}) },
+      where: { active: true, ...branchWhere },
       select: { id: true, branchCode: true },
     });
     const branchCodes = [...new Set(agents.map((a) => a.branchCode).filter(Boolean) as string[])];
@@ -1263,8 +1250,7 @@ export class TrainingService {
   // ── ADMIN: evidence export (Phase 4) ───────────────────────────────────────
   private async adminEvidenceRows(
     filter: { courseId?: string; branchCode?: string; state?: string; from?: string; to?: string; passedOnly?: boolean },
-    adminId?: string,
-    role?: string,
+    admin: ActingAdmin,
   ) {
     const where: any = {};
     if (filter.courseId) where.courseId = filter.courseId;
@@ -1276,8 +1262,7 @@ export class TrainingService {
       if (filter.from) where.completedAt.gte = new Date(filter.from);
       if (filter.to) { const d = new Date(filter.to); d.setHours(23, 59, 59, 999); where.completedAt.lte = d; }
     }
-    const scopedBranches = await this.scopedBranchCodes(adminId, role);
-    if (scopedBranches) where.branchCode = { in: scopedBranches.length ? scopedBranches : ['__none__'] };
+    Object.assign(where, await (await this.regional.scopeFor(admin)).branchWhere());
 
     const rows = await this.prisma.courseCompletion.findMany({
       where, orderBy: { completedAt: 'desc' }, take: 5000,
@@ -1325,8 +1310,8 @@ export class TrainingService {
     return [headers, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
   }
 
-  async adminEvidenceCsv(filter: any, adminId?: string, role?: string): Promise<{ csv: string; filename: string }> {
-    const rows = await this.adminEvidenceRows(filter, adminId, role);
+  async adminEvidenceCsv(filter: any, admin: ActingAdmin): Promise<{ csv: string; filename: string }> {
+    const rows = await this.adminEvidenceRows(filter, admin);
     const headers = ['Learner', 'Email', 'Course', 'Category', 'Score', 'Result', 'Attempt', 'Branch', 'State', 'Completed', 'Acknowledged'];
     const body = rows.map((r) => [
       r.learnerName, r.email, r.courseTitle, r.category, r.score, r.passed ? 'PASS' : 'FAIL',
@@ -1335,17 +1320,15 @@ export class TrainingService {
     return { csv: this.toCsv(headers, body), filename: `training-evidence-${new Date().toISOString().slice(0, 10)}.csv` };
   }
 
-  async adminEvidencePdf(filter: any, generatedBy: string, adminId?: string, role?: string): Promise<{ pdf: Buffer; filename: string }> {
-    const rows = await this.adminEvidenceRows(filter, adminId, role);
+  async adminEvidencePdf(filter: any, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
+    const rows = await this.adminEvidenceRows(filter, admin);
     const courseTitle = filter.courseId
       ? (await this.prisma.course.findUnique({ where: { id: filter.courseId }, select: { title: true } }))?.title ?? filter.courseId
       : 'All courses';
     const range = `${filter.from ?? 'start'} → ${filter.to ?? 'today'}`;
     const filterSummary = `Course: ${courseTitle} · Branch: ${filter.branchCode ?? 'All'} · State: ${filter.state ?? 'All'} · ${range}`;
     const pdf = await buildEvidencePacketPdf({ generatedAt: new Date(), generatedBy, filterSummary, rows });
-    if (adminId) {
-      await this.audit.log({ action: 'training.evidence.export', adminId, entity: 'Course', entityId: filter.courseId ?? 'all', after: { records: rows.length, filterSummary } });
-    }
+    await this.audit.log({ action: 'training.evidence.export', adminId: admin.id, entity: 'Course', entityId: filter.courseId ?? 'all', after: { records: rows.length, filterSummary } });
     return { pdf, filename: `training-evidence-${new Date().toISOString().slice(0, 10)}.pdf` };
   }
 }

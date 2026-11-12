@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 
 type Factor = { key: string; label: string; rating: number };
 
@@ -15,25 +16,25 @@ function ratingFromScore(avg: number): string {
 export class RiskService {
   constructor(private prisma: PrismaService, private audit: AuditService, private regional: RegionalService) {}
 
-  private async fileInScope(ddFileId: string, adminId: string, role?: string) {
+  private async fileInScope(ddFileId: string, admin: ActingAdmin) {
     const file = await this.prisma.agentDDFile.findUnique({
       where: { id: ddFileId },
       select: { id: true, branchCode: true, regionalOfficeId: true },
     });
     if (!file) throw new NotFoundException('DD file not found');
-    const scope = await this.regional.scopeForAdmin(adminId, role);
-    if (scope && file.regionalOfficeId !== scope.officeId) throw new NotFoundException('DD file not found');
+    const scope = await this.regional.scopeFor(admin);
+    if (!scope.allows(file.regionalOfficeId)) throw new NotFoundException('DD file not found');
     return file;
   }
 
-  async listForFile(ddFileId: string, adminId: string, role?: string) {
-    await this.fileInScope(ddFileId, adminId, role);
+  async listForFile(ddFileId: string, admin: ActingAdmin) {
+    await this.fileInScope(ddFileId, admin);
     const rows = await this.prisma.riskAssessment.findMany({ where: { ddFileId }, orderBy: { createdAt: 'desc' } });
     return rows.map((r) => ({ ...r, factors: JSON.parse(r.factors || '[]') }));
   }
 
-  async create(ddFileId: string, dto: any, adminId: string, role?: string) {
-    const file = await this.fileInScope(ddFileId, adminId, role);
+  async create(ddFileId: string, dto: any, admin: ActingAdmin) {
+    const file = await this.fileInScope(ddFileId, admin);
 
     const raw: Factor[] = Array.isArray(dto.factors) ? dto.factors : [];
     const factors = raw
@@ -45,7 +46,7 @@ export class RiskService {
     const score = Math.round((avg / 3) * 100);
     const rating = ratingFromScore(avg);
 
-    const admin = await this.prisma.adminUser.findUnique({ where: { id: adminId }, select: { name: true, email: true } });
+    const assessor = await this.prisma.adminUser.findUnique({ where: { id: admin.id }, select: { name: true, email: true } });
 
     const assessment = await this.prisma.riskAssessment.create({
       data: {
@@ -56,7 +57,7 @@ export class RiskService {
         score,
         rating,
         notes: dto.notes ? String(dto.notes).slice(0, 4000) : null,
-        assessedBy: admin?.name || admin?.email || null,
+        assessedBy: assessor?.name || assessor?.email || null,
       },
     });
 
@@ -64,7 +65,7 @@ export class RiskService {
     await this.prisma.agentDDFile.update({ where: { id: ddFileId }, data: { riskRating: rating } });
 
     await this.audit.log({
-      action: 'agent.dd.risk_assessment', adminId, entity: 'AgentDDFile', entityId: ddFileId,
+      action: 'agent.dd.risk_assessment', adminId: admin.id, entity: 'AgentDDFile', entityId: ddFileId,
       after: { rating, score },
     });
 

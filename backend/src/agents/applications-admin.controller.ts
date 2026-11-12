@@ -19,7 +19,7 @@ export class ApplicationsAdminController {
     @Query('status') status?: string,
     @Query('archived') archived?: string,
   ) {
-    return this.applications.listAll(status, user.id, user.role, archived === 'true');
+    return this.applications.listAll(status, user, archived === 'true');
   }
 
   // Excel of the (role-scoped) queue. Registered before any :id route so
@@ -27,7 +27,7 @@ export class ApplicationsAdminController {
   @Roles(FIELD)
   @Get('export.xlsx')
   async exportExcel(@CurrentUser() user: AdminAuthUser, @Query('archived') archived: string | undefined, @Res() res: Response) {
-    const buf = await this.applications.exportExcel(user.id, user.role, archived === 'true');
+    const buf = await this.applications.exportExcel(user, archived === 'true');
     const stamp = new Date().toISOString().slice(0, 10);
     res.set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

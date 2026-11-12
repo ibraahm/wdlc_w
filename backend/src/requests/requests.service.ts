@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
 import { safeHttpUrl } from '../training/sanitize';
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 
 const TYPES = ['RISK_ASSESSMENT', 'LOCATION_DD', 'CHECKLIST', 'PHOTOS', 'OTHER'];
 const STATUSES = ['OPEN', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED', 'CLOSED'];
@@ -86,13 +87,6 @@ export class RequestsService {
   }
 
   // ── Office / admin side ─────────────────────────────────────────────────────
-  private async officeScope(adminId: string, role?: string): Promise<string | null | undefined> {
-    // undefined = unrestricted; a string = officeId; null = officer with no office (sees nothing)
-    const scope = await this.regional.scopeForAdmin(adminId, role);
-    if (!scope) return undefined;
-    return scope.officeId; // may be null
-  }
-
   // Attach agent name/email to a set of requests (no FK relation defined).
   private async withAgents(rows: any[]) {
     const ids = Array.from(new Set(rows.map((r) => r.agentId)));
@@ -107,37 +101,34 @@ export class RequestsService {
     }));
   }
 
-  async listForOffice(adminId: string, role: string | undefined, status?: string) {
-    const officeId = await this.officeScope(adminId, role);
-    const where: any = {};
+  async listForOffice(admin: ActingAdmin, status?: string) {
+    const scope = await this.regional.scopeFor(admin);
+    const where: any = { ...scope.officeWhere() };
     if (status && STATUSES.includes(status)) where.status = status;
-    if (officeId !== undefined) where.regionalOfficeId = officeId ?? '__none__';
     const rows = await this.prisma.agentRequest.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 500 });
     return this.withAgents(rows);
   }
 
-  private async assertOfficeAccess(adminId: string, role: string | undefined, request: { regionalOfficeId: string | null }) {
-    const officeId = await this.officeScope(adminId, role);
-    if (officeId !== undefined && request.regionalOfficeId !== officeId) {
-      throw new NotFoundException('Request not found');
-    }
+  private async assertOfficeAccess(admin: ActingAdmin, request: { regionalOfficeId: string | null }) {
+    const scope = await this.regional.scopeFor(admin);
+    if (!scope.allows(request.regionalOfficeId)) throw new NotFoundException('Request not found');
   }
 
-  async getForOffice(adminId: string, role: string | undefined, id: string) {
+  async getForOffice(admin: ActingAdmin, id: string) {
     const r = await this.prisma.agentRequest.findUnique({
       where: { id },
       include: { messages: { orderBy: { createdAt: 'asc' } } },
     });
     if (!r) throw new NotFoundException('Request not found');
-    await this.assertOfficeAccess(adminId, role, r);
+    await this.assertOfficeAccess(admin, r);
     const [withAgent] = await this.withAgents([r]);
     return { ...withAgent, messages: (r as any).messages };
   }
 
-  async updateForOffice(adminId: string, role: string | undefined, id: string, dto: any) {
+  async updateForOffice(admin: ActingAdmin, id: string, dto: any) {
     const r = await this.prisma.agentRequest.findUnique({ where: { id } });
     if (!r) throw new NotFoundException('Request not found');
-    await this.assertOfficeAccess(adminId, role, r);
+    await this.assertOfficeAccess(admin, r);
     const data: any = {};
     if (dto.status !== undefined) {
       if (!STATUSES.includes(dto.status)) throw new BadRequestException('Invalid status');
@@ -145,19 +136,19 @@ export class RequestsService {
     }
     if (dto.assignee !== undefined) data.assignee = dto.assignee || null;
     const updated = await this.prisma.agentRequest.update({ where: { id }, data });
-    await this.audit.log({ action: 'request.update', adminId, entity: 'AgentRequest', entityId: id, after: data });
+    await this.audit.log({ action: 'request.update', adminId: admin.id, entity: 'AgentRequest', entityId: id, after: data });
     return updated;
   }
 
-  async officeMessage(adminId: string, role: string | undefined, id: string, body: string, authorName?: string) {
+  async officeMessage(admin: ActingAdmin, id: string, body: string, authorName?: string) {
     if (!body?.trim()) throw new BadRequestException('Message is required');
     const r = await this.prisma.agentRequest.findUnique({ where: { id } });
     if (!r) throw new NotFoundException('Request not found');
-    await this.assertOfficeAccess(adminId, role, r);
+    await this.assertOfficeAccess(admin, r);
     const msg = await this.prisma.agentRequestMessage.create({
       data: { requestId: id, authorType: 'office', authorName: authorName ?? null, body: body.trim().slice(0, 5000) },
     });
-    await this.audit.log({ action: 'request.message', adminId, entity: 'AgentRequest', entityId: id });
+    await this.audit.log({ action: 'request.message', adminId: admin.id, entity: 'AgentRequest', entityId: id });
     return msg;
   }
 }

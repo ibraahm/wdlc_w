@@ -17,11 +17,11 @@ export class RiskController {
 
   @Get()
   list(@Param('id') id: string, @CurrentUser() user: AdminAuthUser) {
-    return this.risk.listForFile(id, user.id, user.role);
+    return this.risk.listForFile(id, user);
   }
 
   @Post()
   create(@Param('id') id: string, @Body() dto: CreateRiskDto, @CurrentUser() user: AdminAuthUser) {
-    return this.risk.create(id, dto, user.id, user.role);
+    return this.risk.create(id, dto, user);
   }
 }

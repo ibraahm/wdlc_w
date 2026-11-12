@@ -10,6 +10,9 @@ export interface AdminAuthUser {
   portal: 'admin';
 }
 
+/** The admin a service acts on behalf of: who to audit, and whose region scope applies. */
+export type ActingAdmin = Pick<AdminAuthUser, 'id' | 'role'>;
+
 /** What the agent-portal JWT strategy puts on the request. */
 export interface AgentAuthUser {
   id: string;

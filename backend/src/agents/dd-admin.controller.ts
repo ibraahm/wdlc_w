@@ -22,7 +22,7 @@ export class DDAdminController {
   @Roles(FIELD)
   @Get()
   list(@CurrentUser() user: AdminAuthUser, @Query('stage') stage?: string) {
-    return this.dd.list(stage, user.id, user.role);
+    return this.dd.list(stage, user);
   }
 
   @Get('dashboard')
@@ -38,14 +38,14 @@ export class DDAdminController {
   @Roles(FIELD)
   @Get(':id')
   get(@Param('id') id: string, @CurrentUser() user: AdminAuthUser) {
-    return this.dd.get(id, user.id, user.role);
+    return this.dd.get(id, user);
   }
 
   @Roles(FIELD)
   @Get(':id/pdf')
   async exportPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
     const by = (user as any).name || (user as any).email || user.id;
-    const { pdf, filename } = await this.dd.exportFilePdf(id, by, user.id, user.role);
+    const { pdf, filename } = await this.dd.exportFilePdf(id, by, user);
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${filename}"`,
@@ -57,7 +57,7 @@ export class DDAdminController {
   @Roles(FIELD)
   @Get(':id/application.pdf')
   async exportApplicationPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
-    const { pdf, filename } = await this.dd.exportApplicationPdf(id, user.id, user.role);
+    const { pdf, filename } = await this.dd.exportApplicationPdf(id, user);
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${filename}"`,
@@ -122,17 +122,17 @@ export class DDAdminController {
 
   // ── Manual document-signature tracking ──────────────────────────────────────
   @Post(':id/signatures')
-  addSignature(@Param('id') id: string, @Body() dto: AddSignatureDocDto, @CurrentUser('id') adminId: string) {
-    return this.dd.addSignatureDoc(id, dto, adminId);
+  addSignature(@Param('id') id: string, @Body() dto: AddSignatureDocDto) {
+    return this.dd.addSignatureDoc(id, dto);
   }
 
   @Patch('signatures/:sigId')
-  updateSignature(@Param('sigId') sigId: string, @Body() dto: UpdateSignatureDocDto, @CurrentUser('id') adminId: string) {
-    return this.dd.updateSignatureDoc(sigId, dto, adminId);
+  updateSignature(@Param('sigId') sigId: string, @Body() dto: UpdateSignatureDocDto) {
+    return this.dd.updateSignatureDoc(sigId, dto);
   }
 
   @Delete('signatures/:sigId')
-  deleteSignature(@Param('sigId') sigId: string, @CurrentUser('id') adminId: string) {
-    return this.dd.deleteSignatureDoc(sigId, adminId);
+  deleteSignature(@Param('sigId') sigId: string) {
+    return this.dd.deleteSignatureDoc(sigId);
   }
 }
