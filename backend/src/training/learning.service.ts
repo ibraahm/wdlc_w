@@ -396,10 +396,10 @@ export class LearningService {
 
   async submitQuiz(agentId: string, slug: string, answers: number[], meta: RequestMeta) {
     const { branchCode, states } = await this.resolveAudience(agentId);
-    const found = (await this.prisma.course.findUnique({
+    const found = await this.prisma.course.findUnique({
       where: { slug },
       include: { sections: { include: { lessons: { select: { id: true } } } } },
-    })) as any;
+    });
     const course = await this.openCourse(agentId, found, branchCode, states);
     const questions = parseQuestions(course.questions);
     if (questions.length === 0) throw new BadRequestException('This course has no quiz questions');
@@ -408,7 +408,7 @@ export class LearningService {
     }
 
     if (course.requireLessons) {
-      const lessonIds: string[] = course.sections.flatMap((s: any) => s.lessons.map((l: any) => l.id));
+      const lessonIds = course.sections.flatMap((s) => s.lessons.map((l) => l.id));
       if (lessonIds.length > 0) {
         const done = await this.prisma.lessonProgress.count({ where: { agentId, lessonId: { in: lessonIds } } });
         if (done < lessonIds.length) {

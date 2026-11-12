@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
@@ -23,7 +24,7 @@ export class TrainingReportsService {
   constructor(private prisma: PrismaService, private audit: AuditService, private regional: RegionalService) {}
 
   async completions(filter: { state?: string; branchCode?: string; courseId?: string; passedOnly?: boolean }, admin: ActingAdmin) {
-    const where: any = {};
+    const where: Prisma.CourseCompletionWhereInput = {};
     if (filter.branchCode) where.branchCode = filter.branchCode;
     if (filter.courseId) where.courseId = filter.courseId;
     if (filter.passedOnly) where.passed = true;
@@ -227,15 +228,16 @@ export class TrainingReportsService {
     filter: EvidenceFilter,
     admin: ActingAdmin,
   ) {
-    const where: any = {};
+    const where: Prisma.CourseCompletionWhereInput = {};
     if (filter.courseId) where.courseId = filter.courseId;
     if (filter.branchCode) where.branchCode = filter.branchCode.toUpperCase();
     if (filter.state) where.agentState = { contains: filter.state.toUpperCase() };
     if (filter.passedOnly) where.passed = true;
     if (filter.from || filter.to) {
-      where.completedAt = {};
-      if (filter.from) where.completedAt.gte = new Date(filter.from);
-      if (filter.to) { const d = new Date(filter.to); d.setHours(23, 59, 59, 999); where.completedAt.lte = d; }
+      const completedAt: Prisma.DateTimeFilter = {};
+      if (filter.from) completedAt.gte = new Date(filter.from);
+      if (filter.to) { const d = new Date(filter.to); d.setHours(23, 59, 59, 999); completedAt.lte = d; }
+      where.completedAt = completedAt;
     }
     Object.assign(where, await (await this.regional.scopeFor(admin)).branchWhere());
 

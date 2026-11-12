@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -111,10 +112,12 @@ export class ApplicationsService {
     }
 
     const scope = await this.regional.scopeFor(admin);
-    const where: any = { ...scope.stateWhere('businessState') };
+    const where: Prisma.AgentApplicationWhereInput = {
+      ...scope.stateWhere('businessState'),
+      // Active queue hides archived records; the archived view shows only them.
+      archivedAt: archived ? { not: null } : null,
+    };
     if (status) where.status = status;
-    // Active queue hides archived records; the archived view shows only them.
-    where.archivedAt = archived ? { not: null } : null;
 
     return this.prisma.agentApplication.findMany({
       where,

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppConfig } from '../config/app-config';
 import { AuditService } from '../audit/audit.service';
@@ -218,7 +219,7 @@ export class DDService {
 
   async list(stage: string | undefined, admin: ActingAdmin) {
     const scope = await this.regional.scopeFor(admin);
-    const where: any = { archivedAt: null, ...scope.officeWhere() };
+    const where: Prisma.AgentDDFileWhereInput = { archivedAt: null, ...scope.officeWhere() };
     if (stage) where.stage = stage;
     const files = await this.prisma.agentDDFile.findMany({
       where,

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RegionalService } from '../regional/regional.service';
@@ -13,7 +14,7 @@ function parseAttachments(input: unknown): string {
   if (input === undefined || input === null) return '[]';
   const arr = Array.isArray(input) ? input : [];
   const clean: Attachment[] = [];
-  for (const a of arr as any[]) {
+  for (const a of arr as Array<{ name?: unknown; url?: unknown; kind?: unknown } | null>) {
     // Only keep attachments whose URL is a valid http(s) link. This rejects
     // javascript:/data:/file: URLs before they are stored and later rendered
     // as clickable anchors in the admin queue and agent portal.
@@ -99,7 +100,7 @@ export class RequestsService {
 
   async listForOffice(admin: ActingAdmin, status?: string) {
     const scope = await this.regional.scopeFor(admin);
-    const where: any = { ...scope.officeWhere() };
+    const where: Prisma.AgentRequestWhereInput = { ...scope.officeWhere() };
     if (status && REQUEST_STATUSES.includes(status)) where.status = status;
     const rows = await this.prisma.agentRequest.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 500 });
     return this.withAgents(rows);

@@ -1,14 +1,19 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { sanitizeRichHtml, safeHttpUrl } from '../common/sanitize';
 import { slug } from '../common/text.util';
 import { normalizeVideoUrl } from './video.util';
 import { UpsertCourseDto, UpsertLessonDto, UpsertResourceDto, UpsertSectionDto } from './dto/training.dto';
-import { AUDIENCE, parseDueAt, parseQuestions } from './training-rules';
+import { AUDIENCE, Question, parseDueAt, parseQuestions } from './training-rules';
 import { PUBLISH_STATUS } from '../common/publish-status';
 
 const courseSlug = (text: string) => slug(text).slice(0, 80);
+
+/** The listed fields of `source` that were supplied, for a partial update. */
+const supplied = <T extends object, K extends keyof T>(source: T, keys: readonly K[]) =>
+  Object.fromEntries(keys.filter((k) => source[k] !== undefined).map((k) => [k, source[k]])) as Partial<Pick<T, K>>;
 
 /** Authoring: courses with their sections and lessons, and resources. */
 @Injectable()
@@ -49,7 +54,7 @@ export class CourseAdminService {
     if (dto.questions !== undefined) {
       const qs = typeof dto.questions === 'string' ? parseQuestions(dto.questions) : dto.questions;
       if (!Array.isArray(qs)) throw new BadRequestException('Questions must be an array');
-      qs.forEach((q: any, i: number) => {
+      qs.forEach((q: Partial<Question> | null, i: number) => {
         if (!q || typeof q.q !== 'string' || !Array.isArray(q.options) || q.options.length < 2) {
           throw new BadRequestException(`Question ${i + 1} needs text and at least two options`);
         }
@@ -98,10 +103,7 @@ export class CourseAdminService {
     const existing = await this.prisma.course.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Course not found');
     this.validateCoursePayload(dto);
-    const data: any = {};
-    for (const k of ['title', 'category', 'description', 'passingScore', 'audience', 'targetStates', 'targetBranches', 'status', 'order', 'language', 'translationGroup'] as const) {
-      if (dto[k] !== undefined) data[k] = dto[k];
-    }
+    const data: Prisma.CourseUpdateInput = supplied(dto, ['title', 'category', 'description', 'passingScore', 'audience', 'targetStates', 'targetBranches', 'status', 'order', 'language', 'translationGroup']);
     if (dto.contentHtml !== undefined) data.contentHtml = sanitizeRichHtml(dto.contentHtml);
     if (dto.requireLessons !== undefined) data.requireLessons = !!dto.requireLessons;
     if (dto.requireAck !== undefined) data.requireAck = !!dto.requireAck;
@@ -160,7 +162,7 @@ export class CourseAdminService {
   async updateSection(id: string, dto: UpsertSectionDto, adminId: string) {
     const existing = await this.prisma.courseSection.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Section not found');
-    const data: any = {};
+    const data: Prisma.CourseSectionUpdateInput = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.order !== undefined) data.order = dto.order;
     const section = await this.prisma.courseSection.update({ where: { id }, data });
@@ -197,7 +199,7 @@ export class CourseAdminService {
   async updateLesson(id: string, dto: UpsertLessonDto, adminId: string) {
     const existing = await this.prisma.lesson.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Lesson not found');
-    const data: any = {};
+    const data: Prisma.LessonUpdateInput = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.order !== undefined) data.order = dto.order;
     if (dto.contentHtml !== undefined) data.contentHtml = sanitizeRichHtml(dto.contentHtml);
@@ -239,10 +241,7 @@ export class CourseAdminService {
   async updateResource(id: string, dto: UpsertResourceDto, adminId: string) {
     const existing = await this.prisma.resource.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Resource not found');
-    const data: any = {};
-    for (const k of ['title', 'category', 'description', 'allowDownload', 'audience', 'targetStates', 'targetBranches', 'status', 'order'] as const) {
-      if (dto[k] !== undefined) data[k] = dto[k];
-    }
+    const data: Prisma.ResourceUpdateInput = supplied(dto, ['title', 'category', 'description', 'allowDownload', 'audience', 'targetStates', 'targetBranches', 'status', 'order']);
     if (dto.url !== undefined) {
       const url = safeHttpUrl(dto.url);
       if (!url) throw new BadRequestException('Resource URL must be a valid http(s) link');

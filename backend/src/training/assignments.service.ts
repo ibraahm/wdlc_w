@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateAssignmentDto, CreateExceptionDto, DecideExceptionDto, UpdateAssignmentDto } from './dto/training.dto';
@@ -10,7 +11,7 @@ export class AssignmentsService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
   async listAssignments(filter: { courseId?: string; agentId?: string; branchCode?: string; activeOnly?: boolean }) {
-    const where: any = {};
+    const where: Prisma.TrainingAssignmentWhereInput = {};
     if (filter.courseId) where.courseId = filter.courseId;
     if (filter.agentId) where.agentId = filter.agentId;
     if (filter.branchCode) where.branchCode = branchTarget(filter.branchCode.trim());
@@ -73,7 +74,7 @@ export class AssignmentsService {
   async updateAssignment(id: string, dto: UpdateAssignmentDto, adminId: string) {
     const existing = await this.prisma.trainingAssignment.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Assignment not found');
-    const data: any = {};
+    const data: Prisma.TrainingAssignmentUpdateInput = {};
     if (dto.reason !== undefined) data.reason = dto.reason;
     if (dto.note !== undefined) data.note = dto.note?.trim() || null;
     if (dto.active !== undefined) data.active = !!dto.active;
@@ -88,7 +89,7 @@ export class AssignmentsService {
   }
 
   async listExceptions(filter: { courseId?: string; agentId?: string; status?: string }) {
-    const where: any = {};
+    const where: Prisma.TrainingExceptionWhereInput = {};
     if (filter.courseId) where.courseId = filter.courseId;
     if (filter.agentId) where.agentId = filter.agentId;
     if (filter.status) where.status = filter.status.toUpperCase();

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as maxmind from 'maxmind';
+import type { CityResponse, Reader } from 'maxmind';
 import { AppConfig } from '../config/app-config';
 
 interface GeoResult {
@@ -22,15 +23,15 @@ export class GeoService {
   private readonly logger = new Logger(GeoService.name);
   constructor(private config: AppConfig) {}
 
-  private readerPromise: Promise<{ get: (ip: string) => any } | null> | null = null;
+  private readerPromise: Promise<Reader<CityResponse> | null> | null = null;
 
-  private load(): Promise<{ get: (ip: string) => any } | null> {
+  private load(): Promise<Reader<CityResponse> | null> {
     if (this.readerPromise) return this.readerPromise;
     this.readerPromise = (async () => {
       const dbPath = this.config.geoipDbPath;
       if (!dbPath) return null;
       try {
-        const reader = await maxmind.open(dbPath);
+        const reader = await maxmind.open<CityResponse>(dbPath);
         this.logger.log(`GeoIP database loaded from ${dbPath}`);
         return reader;
       } catch (err) {

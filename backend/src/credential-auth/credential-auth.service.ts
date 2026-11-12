@@ -27,7 +27,7 @@ export interface Account {
 /** The part of a Prisma account delegate the shared flows use. */
 export interface AccountDelegate<U extends Account> {
   findFirst(args: { where: Record<string, unknown> }): PromiseLike<U | null>;
-  findUnique(args: { where: any }): PromiseLike<U | null>;
+  findUnique(args: { where: { id: string } | { email: string } | { resetToken: string } }): PromiseLike<U | null>;
   update(args: { where: { id: string }; data: Record<string, unknown> }): PromiseLike<U>;
 }
 
