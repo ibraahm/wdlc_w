@@ -9,7 +9,7 @@ import { EXCEPTION_STATUS, EXCEPTION_TYPE, branchTarget, parseDueAt } from './tr
 export class AssignmentsService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
-  async adminListAssignments(filter: { courseId?: string; agentId?: string; branchCode?: string; activeOnly?: boolean }) {
+  async listAssignments(filter: { courseId?: string; agentId?: string; branchCode?: string; activeOnly?: boolean }) {
     const where: any = {};
     if (filter.courseId) where.courseId = filter.courseId;
     if (filter.agentId) where.agentId = filter.agentId;
@@ -41,7 +41,7 @@ export class AssignmentsService {
     }));
   }
 
-  async adminCreateAssignment(dto: CreateAssignmentDto, adminId: string) {
+  async createAssignment(dto: CreateAssignmentDto, adminId: string) {
     if (!dto.courseId) throw new BadRequestException('A course is required');
     if (!dto.agentId && !dto.branchCode) throw new BadRequestException('Specify an agent or a branch code');
     const reason = dto.reason;
@@ -70,7 +70,7 @@ export class AssignmentsService {
     return assignment;
   }
 
-  async adminUpdateAssignment(id: string, dto: UpdateAssignmentDto, adminId: string) {
+  async updateAssignment(id: string, dto: UpdateAssignmentDto, adminId: string) {
     const existing = await this.prisma.trainingAssignment.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Assignment not found');
     const data: any = {};
@@ -87,7 +87,7 @@ export class AssignmentsService {
     return assignment;
   }
 
-  async adminListExceptions(filter: { courseId?: string; agentId?: string; status?: string }) {
+  async listExceptions(filter: { courseId?: string; agentId?: string; status?: string }) {
     const where: any = {};
     if (filter.courseId) where.courseId = filter.courseId;
     if (filter.agentId) where.agentId = filter.agentId;
@@ -122,7 +122,7 @@ export class AssignmentsService {
     }));
   }
 
-  async adminCreateException(dto: CreateExceptionDto, userId: string) {
+  async createException(dto: CreateExceptionDto, userId: string) {
     if (!dto.courseId) throw new BadRequestException('A course is required');
     if (!dto.agentId && !dto.branchCode) throw new BadRequestException('Specify an agent or a branch code');
     const type = dto.type;
@@ -155,7 +155,7 @@ export class AssignmentsService {
     return exception;
   }
 
-  async adminDecideException(id: string, dto: DecideExceptionDto, userId: string) {
+  async decideException(id: string, dto: DecideExceptionDto, userId: string) {
     const existing = await this.prisma.trainingException.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Exception not found');
     const status = dto.status;

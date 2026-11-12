@@ -15,7 +15,7 @@ const courseSlug = (text: string) => slug(text).slice(0, 80);
 export class CourseAdminService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
-  async adminListCourses() {
+  async listCourses() {
     const courses = await this.prisma.course.findMany({
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
       include: { sections: { include: { lessons: { select: { id: true } } } } },
@@ -36,7 +36,7 @@ export class CourseAdminService {
     }));
   }
 
-  async adminGetCourse(id: string) {
+  async getCourse(id: string) {
     const course = await this.prisma.course.findUnique({
       where: { id },
       include: { sections: { orderBy: { order: 'asc' }, include: { lessons: { orderBy: { order: 'asc' } } } } },
@@ -60,7 +60,7 @@ export class CourseAdminService {
     }
   }
 
-  async adminCreateCourse(dto: UpsertCourseDto, adminId: string) {
+  async createCourse(dto: UpsertCourseDto, adminId: string) {
     this.validateCoursePayload(dto);
     const title = dto.title;
     if (!title) throw new BadRequestException('A title is required');
@@ -94,7 +94,7 @@ export class CourseAdminService {
     return course;
   }
 
-  async adminUpdateCourse(id: string, dto: UpsertCourseDto, adminId: string) {
+  async updateCourse(id: string, dto: UpsertCourseDto, adminId: string) {
     const existing = await this.prisma.course.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Course not found');
     this.validateCoursePayload(dto);
@@ -122,7 +122,7 @@ export class CourseAdminService {
     return course;
   }
 
-  async adminDeleteCourse(id: string, adminId: string) {
+  async deleteCourse(id: string, adminId: string) {
     const existing = await this.prisma.course.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Course not found');
     // Block deletion when learner evidence exists — completions and policy
@@ -146,7 +146,7 @@ export class CourseAdminService {
     return { deleted: true };
   }
 
-  async adminCreateSection(courseId: string, dto: UpsertSectionDto, adminId: string) {
+  async createSection(courseId: string, dto: UpsertSectionDto, adminId: string) {
     const course = await this.prisma.course.findUnique({ where: { id: courseId } });
     if (!course) throw new NotFoundException('Course not found');
     if (!dto.title?.trim()) throw new BadRequestException('Section title is required');
@@ -157,7 +157,7 @@ export class CourseAdminService {
     return section;
   }
 
-  async adminUpdateSection(id: string, dto: UpsertSectionDto, adminId: string) {
+  async updateSection(id: string, dto: UpsertSectionDto, adminId: string) {
     const existing = await this.prisma.courseSection.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Section not found');
     const data: any = {};
@@ -168,7 +168,7 @@ export class CourseAdminService {
     return section;
   }
 
-  async adminDeleteSection(id: string, adminId: string) {
+  async deleteSection(id: string, adminId: string) {
     const existing = await this.prisma.courseSection.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Section not found');
     await this.prisma.courseSection.delete({ where: { id } });
@@ -176,7 +176,7 @@ export class CourseAdminService {
     return { deleted: true };
   }
 
-  async adminCreateLesson(sectionId: string, dto: UpsertLessonDto, adminId: string) {
+  async createLesson(sectionId: string, dto: UpsertLessonDto, adminId: string) {
     const section = await this.prisma.courseSection.findUnique({ where: { id: sectionId } });
     if (!section) throw new NotFoundException('Section not found');
     if (!dto.title?.trim()) throw new BadRequestException('Lesson title is required');
@@ -194,7 +194,7 @@ export class CourseAdminService {
     return lesson;
   }
 
-  async adminUpdateLesson(id: string, dto: UpsertLessonDto, adminId: string) {
+  async updateLesson(id: string, dto: UpsertLessonDto, adminId: string) {
     const existing = await this.prisma.lesson.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Lesson not found');
     const data: any = {};
@@ -208,7 +208,7 @@ export class CourseAdminService {
     return lesson;
   }
 
-  async adminDeleteLesson(id: string, adminId: string) {
+  async deleteLesson(id: string, adminId: string) {
     const existing = await this.prisma.lesson.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Lesson not found');
     await this.prisma.lesson.delete({ where: { id } });
@@ -216,11 +216,11 @@ export class CourseAdminService {
     return { deleted: true };
   }
 
-  async adminListResources() {
+  async listResources() {
     return this.prisma.resource.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] });
   }
 
-  async adminCreateResource(dto: UpsertResourceDto, adminId: string) {
+  async createResource(dto: UpsertResourceDto, adminId: string) {
     if (!dto.title || !dto.url) throw new BadRequestException('Title and URL are required');
     const url = safeHttpUrl(dto.url);
     if (!url) throw new BadRequestException('Resource URL must be a valid http(s) link');
@@ -236,7 +236,7 @@ export class CourseAdminService {
     return resource;
   }
 
-  async adminUpdateResource(id: string, dto: UpsertResourceDto, adminId: string) {
+  async updateResource(id: string, dto: UpsertResourceDto, adminId: string) {
     const existing = await this.prisma.resource.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Resource not found');
     const data: any = {};
@@ -253,7 +253,7 @@ export class CourseAdminService {
     return resource;
   }
 
-  async adminDeleteResource(id: string, adminId: string) {
+  async deleteResource(id: string, adminId: string) {
     const existing = await this.prisma.resource.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Resource not found');
     const acks = await this.prisma.resourceAck.count({ where: { resourceId: id } });

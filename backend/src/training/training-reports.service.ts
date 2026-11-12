@@ -22,7 +22,7 @@ export interface EvidenceFilter {
 export class TrainingReportsService {
   constructor(private prisma: PrismaService, private audit: AuditService, private regional: RegionalService) {}
 
-  async adminCompletions(filter: { state?: string; branchCode?: string; courseId?: string; passedOnly?: boolean }, admin: ActingAdmin) {
+  async completions(filter: { state?: string; branchCode?: string; courseId?: string; passedOnly?: boolean }, admin: ActingAdmin) {
     const where: any = {};
     if (filter.branchCode) where.branchCode = filter.branchCode;
     if (filter.courseId) where.courseId = filter.courseId;
@@ -43,7 +43,7 @@ export class TrainingReportsService {
     }));
   }
 
-  async adminReportSummary(admin: ActingAdmin) {
+  async reportSummary(admin: ActingAdmin) {
     const courses = await this.prisma.course.findMany({
       where: { status: PUBLISH_STATUS.PUBLISHED },
       select: { id: true, title: true, slug: true, category: true, dueAt: true },
@@ -84,7 +84,7 @@ export class TrainingReportsService {
   // Content older than this many days is flagged for review.
   private readonly STALE_DAYS = 365;
 
-  async adminComplianceSummary(admin: ActingAdmin) {
+  async complianceSummary(admin: ActingAdmin) {
     const now = new Date();
     const branchWhere = await (await this.regional.scopeFor(admin)).branchWhere();
 
@@ -223,7 +223,7 @@ export class TrainingReportsService {
     };
   }
 
-  private async adminEvidenceRows(
+  private async evidenceRows(
     filter: EvidenceFilter,
     admin: ActingAdmin,
   ) {
@@ -285,8 +285,8 @@ export class TrainingReportsService {
     return [headers, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
   }
 
-  async adminEvidenceCsv(filter: EvidenceFilter, admin: ActingAdmin): Promise<{ csv: string; filename: string }> {
-    const rows = await this.adminEvidenceRows(filter, admin);
+  async evidenceCsv(filter: EvidenceFilter, admin: ActingAdmin): Promise<{ csv: string; filename: string }> {
+    const rows = await this.evidenceRows(filter, admin);
     const headers = ['Learner', 'Email', 'Course', 'Category', 'Score', 'Result', 'Attempt', 'Branch', 'State', 'Completed', 'Acknowledged'];
     const body = rows.map((r) => [
       r.learnerName, r.email, r.courseTitle, r.category, r.score, r.passed ? 'PASS' : 'FAIL',
@@ -295,8 +295,8 @@ export class TrainingReportsService {
     return { csv: this.toCsv(headers, body), filename: `training-evidence-${new Date().toISOString().slice(0, 10)}.csv` };
   }
 
-  async adminEvidencePdf(filter: EvidenceFilter, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
-    const rows = await this.adminEvidenceRows(filter, admin);
+  async evidencePdf(filter: EvidenceFilter, generatedBy: string, admin: ActingAdmin): Promise<{ pdf: Buffer; filename: string }> {
+    const rows = await this.evidenceRows(filter, admin);
     const courseTitle = filter.courseId
       ? (await this.prisma.course.findUnique({ where: { id: filter.courseId }, select: { title: true } }))?.title ?? filter.courseId
       : 'All courses';
