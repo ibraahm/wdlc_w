@@ -90,12 +90,11 @@ window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
             />
           </>
         )}
-        {/* Drives the SiteNav markup ([data-header], [data-menu-button],
-            [data-mobile-panel]) and the #progress bar above; the is-solid /
-            is-open classes it toggles are styled in globals.css. */}
+        {/* Drives the SiteNav markup ([data-menu-button], [data-mobile-panel])
+            and the #progress bar above; the is-open class it toggles is styled
+            in globals.css. */}
         <Script id="design-effects" strategy="afterInteractive">{`
 (function () {
-  var header = document.querySelector('[data-header]');
   var progress = document.querySelector('#progress');
   var menuButton = document.querySelector('[data-menu-button]');
   var mobilePanel = document.querySelector('[data-mobile-panel]');
@@ -104,7 +103,6 @@ window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
     var scrollY = window.scrollY;
     var max = document.documentElement.scrollHeight - window.innerHeight;
     var ratio = max > 0 ? scrollY / max : 0;
-    if (header) header.classList.toggle('is-solid', scrollY > 40);
     if (progress) progress.style.width = (ratio * 100) + '%';
   }
 

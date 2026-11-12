@@ -51,7 +51,7 @@ export default async function SiteNav({ variant = 'us' }: { variant?: SiteVarian
         ))}
       </div>
 
-      <header className="site-header" data-header>
+      <header className="site-header">
         <Link className="brand" href={home} aria-label="Home">
           <span className="brand-main">{isCompany ? company.legalName : company.shortName}</span>
           <span className="brand-sub">{isCompany ? 'Corporate' : company.tagline}</span>
