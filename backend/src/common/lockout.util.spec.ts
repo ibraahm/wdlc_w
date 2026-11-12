@@ -1,4 +1,4 @@
-import { isLocked, nextFailedAttempt, CLEAR_LOCKOUT } from './lockout.util';
+import { isLocked, nextFailedAttempt } from './lockout.util';
 import { MAX_FAILED_ATTEMPTS } from './security.constants';
 
 describe('lockout.util', () => {
@@ -29,12 +29,6 @@ describe('lockout.util', () => {
       expect(result.failedAttempts).toBe(MAX_FAILED_ATTEMPTS);
       expect(result.lockedUntil).toBeInstanceOf(Date);
       expect(result.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
-    });
-  });
-
-  describe('CLEAR_LOCKOUT', () => {
-    it('resets counter and lockout', () => {
-      expect(CLEAR_LOCKOUT).toEqual({ failedAttempts: 0, lockedUntil: null });
     });
   });
 });

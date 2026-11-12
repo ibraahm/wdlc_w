@@ -8,12 +8,12 @@ describe('AppModule', () => {
     // Imported after the environment is set: the env schema is checked on import.
     const { AppModule } = await import('./app.module');
 
+    // Compiling throws if any constructor dependency cannot be resolved.
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({})
       .compile();
 
-    expect(moduleRef).toBeDefined();
     await moduleRef.close();
   });
 });

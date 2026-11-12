@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { AdminUser } from '@prisma/client';
 import { AppConfig } from '../config/app-config';
 import { adminRealm, realmJwtOptions } from '../credential-auth/realm-facts';
+import { MailService } from '../common/mail.service';
 import { AdminAuthService } from './admin-auth.service';
 import { MAX_FAILED_ATTEMPTS } from '../common/security.constants';
 import { hashToken } from '../common/crypto.util';
@@ -47,7 +48,11 @@ function setup(user: Partial<AdminUser> | null = {}) {
   const accounts = fakeAccountDelegate<AdminUser>(user ? [{ ...baseUser, ...user }] : []);
   const sessions = fakeRefreshTokenDelegate();
   const auditLog: { action: string; adminId?: string }[] = [];
-  const mail = { sendPasswordReset: jest.fn().mockResolvedValue(undefined), sendAdminInvite: jest.fn().mockResolvedValue(undefined) };
+  const outbox: { to: string; link: string }[] = [];
+  const mail: Pick<MailService, 'sendPasswordReset' | 'sendAdminInvite'> = {
+    sendPasswordReset: async (to, link) => void outbox.push({ to, link }),
+    sendAdminInvite: async (to, link) => void outbox.push({ to, link }),
+  };
   const config = new AppConfig({ ADMIN_JWT_SECRET: SECRET, ADMIN_BASE_URL: 'https://admin.test' });
   const jwt = new JwtService(realmJwtOptions(adminRealm(config)));
   const service = new AdminAuthService(
@@ -59,7 +64,7 @@ function setup(user: Partial<AdminUser> | null = {}) {
   );
   const actions = () => auditLog.map((e) => e.action);
   const stageOf = (ticket: string) => jwt.verify(ticket, { secret: SECRET, audience: 'wdlc-admin-mfa' }).stage;
-  return { service, accounts, sessions, mail, jwt, auditLog, actions, stageOf, account: () => accounts.row('admin-1') };
+  return { service, accounts, sessions, outbox, jwt, auditLog, actions, stageOf, account: () => accounts.row('admin-1') };
 }
 
 describe('AdminAuthService', () => {
@@ -254,10 +259,10 @@ describe('AdminAuthService', () => {
 
   describe('forgot / reset password', () => {
     it('answers ok for an unknown email without sending anything', async () => {
-      const { service, mail } = setup();
+      const { service, outbox } = setup();
 
       await expect(service.forgotPassword('nobody@wdlc.test')).resolves.toEqual({ ok: true });
-      expect(mail.sendPasswordReset).not.toHaveBeenCalled();
+      expect(outbox).toEqual([]);
     });
 
     it('rejects an expired reset token', async () => {
@@ -273,10 +278,8 @@ describe('AdminAuthService', () => {
       Object.assign(ctx.account(), { failedAttempts: 3 });
 
       await ctx.service.forgotPassword('admin@wdlc.test');
-      const [to, link] = ctx.mail.sendPasswordReset.mock.calls[0];
-      expect(to).toBe('admin@wdlc.test');
-      expect(link).toMatch(/^https:\/\/admin\.test\/reset-password\?token=/);
-      const token = tokenIn(link);
+      expect(ctx.outbox).toEqual([{ to: 'admin@wdlc.test', link: expect.stringMatching(/^https:\/\/admin\.test\/reset-password\?token=/) }]);
+      const token = tokenIn(ctx.outbox[0].link);
       await ctx.service.resetPassword(token, 'newpassword1234');
 
       expect(ctx.account()).toMatchObject({ resetToken: null, resetTokenExpiry: null, failedAttempts: 0 });
@@ -312,14 +315,14 @@ describe('AdminAuthService', () => {
     });
 
     it('ties only a regional officer to an office and emails a setup link', async () => {
-      const { service, accounts, mail } = setup();
+      const { service, accounts, outbox } = setup();
 
       const officer = await service.inviteUser({ email: 'ro@wdlc.test', name: 'RO', role: 'REGIONAL_OFFICER', regionalOfficeId: 'office-1' }, 'admin-1');
       const editor = await service.inviteUser({ email: 'ed@wdlc.test', name: 'Ed', regionalOfficeId: 'office-1' }, 'admin-1');
 
       expect(officer).toMatchObject({ role: 'REGIONAL_OFFICER', regionalOfficeId: 'office-1' });
       expect(editor).toMatchObject({ role: 'EDITOR', regionalOfficeId: null });
-      expect(accounts.row(officer.id).resetToken).toBe(hashToken(tokenIn(mail.sendAdminInvite.mock.calls[0][1])));
+      expect(accounts.row(officer.id).resetToken).toBe(hashToken(tokenIn(outbox[0].link)));
     });
   });
 

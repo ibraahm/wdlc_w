@@ -47,7 +47,7 @@ function setup(agent: Partial<AgentUser> = {}) {
     } as never,
     jwt,
     { log: () => undefined } as never,
-    { sendPasswordReset: jest.fn().mockResolvedValue(undefined) } as never,
+    {} as never,
     config,
   );
   return { service, sessions, history, jwt, account: () => accounts.row('agent-1') };

@@ -1,3 +1,5 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { DDService } from './dd.service';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -12,7 +14,7 @@ type Doc = { id: string; ddFileId: string; code: string; present: boolean; expir
  * is the table: specs assert on the statuses left in it. `beforeWrite` runs
  * between the read and the writes, to simulate a concurrent edit.
  */
-function setup(docs: Doc[], files: { id: string; riskRating: string | null }[], beforeWrite: () => void = () => undefined) {
+async function setup(docs: Doc[], files: { id: string; riskRating: string | null }[], beforeWrite: () => void = () => undefined) {
   const batchSizes: number[] = [];
   const prisma = {
     agentDocument: {
@@ -31,8 +33,10 @@ function setup(docs: Doc[], files: { id: string; riskRating: string | null }[], 
       return ops.map((op) => op());
     },
   };
-  const unused = {} as never;
-  const service = new DDService(prisma as never, unused, unused, unused, unused, unused);
+  const moduleRef = await Test.createTestingModule({ providers: [DDService, { provide: PrismaService, useValue: prisma }] })
+    .useMocker(() => ({}))
+    .compile();
+  const service = moduleRef.get(DDService);
   const statuses = () => Object.fromEntries(docs.map((d) => [d.id, d.status]));
   return { service, docs, statuses, batchSizes };
 }
@@ -46,7 +50,7 @@ describe('DDService.recomputeAllStatuses', () => {
   });
 
   it('moves each document to the status its dates now imply and leaves the rest alone', async () => {
-    const { service, statuses } = setup(
+    const { service, statuses } = await setup(
       [
         // r1 is expiry-based: a past expiry flips OK → EXPIRED.
         { id: 'a', ddFileId: 'f1', code: 'r1', present: true, expiry: daysAgo(5), status: 'OK' },
@@ -70,7 +74,7 @@ describe('DDService.recomputeAllStatuses', () => {
   it('applies the risk-based recheck cadence from each file', async () => {
     // r16 (onsite review) rechecks every 3 months for HIGH risk, 12 for LOW.
     const received = daysAgo(120);
-    const { service, statuses } = setup(
+    const { service, statuses } = await setup(
       [
         { id: 'high', ddFileId: 'fh', code: 'r16', present: true, expiry: received, status: 'OK' },
         { id: 'low', ddFileId: 'fl', code: 'r16', present: true, expiry: received, status: 'OK' },
@@ -85,7 +89,7 @@ describe('DDService.recomputeAllStatuses', () => {
   });
 
   it('writes nothing when no status changes', async () => {
-    const { service, batchSizes } = setup(
+    const { service, batchSizes } = await setup(
       [{ id: 'd', ddFileId: 'f1', code: 'r1', present: true, expiry: daysAhead(365), status: 'OK' }],
       [{ id: 'f1', riskRating: 'LOW' }],
     );
@@ -99,7 +103,7 @@ describe('DDService.recomputeAllStatuses', () => {
     const docs = Array.from({ length: 2500 }, (_, i) => ({
       id: `d${i}`, ddFileId: 'f1', code: 'r1', present: true, expiry: daysAgo(5), status: 'OK',
     }));
-    const { service, batchSizes } = setup(docs, [{ id: 'f1', riskRating: 'LOW' }]);
+    const { service, batchSizes } = await setup(docs, [{ id: 'f1', riskRating: 'LOW' }]);
 
     expect(await service.recomputeAllStatuses()).toEqual({ scanned: 2500, changed: 2500 });
     expect(docs.every((d) => d.status === 'EXPIRED')).toBe(true);
@@ -108,7 +112,7 @@ describe('DDService.recomputeAllStatuses', () => {
 
   it('does not overwrite a document an admin changed mid-run', async () => {
     const docs: Doc[] = [{ id: 'a', ddFileId: 'f1', code: 'r1', present: true, expiry: daysAgo(5), status: 'OK' }];
-    const { service, statuses } = setup(docs, [{ id: 'f1', riskRating: 'LOW' }], () => {
+    const { service, statuses } = await setup(docs, [{ id: 'f1', riskRating: 'LOW' }], () => {
       docs[0].status = 'NA';
     });
 
