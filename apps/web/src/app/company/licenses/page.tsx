@@ -76,7 +76,6 @@ export default async function LicensesPage() {
         subtitle={`${company.legalName} is a state-licensed money transmitter and FinCEN-registered Money Services Business.`}
       />
 
-      {/* At a glance + verification */}
       <Section>
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200 md:grid-cols-4">
           {facts.map((f) => (
@@ -98,7 +97,6 @@ export default async function LicensesPage() {
         </div>
       </Section>
 
-      {/* State licenses */}
       <Section muted>
         <SectionHeading title="State licenses" />
 
@@ -188,7 +186,6 @@ export default async function LicensesPage() {
         </div>
       </Section>
 
-      {/* Consumer protection: rights + fraud */}
       <Section muted>
         <div className="grid gap-8 md:grid-cols-2">
           <div>
