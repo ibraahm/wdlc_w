@@ -16,10 +16,11 @@ const STATES: [string, string][] = [
 
 export type UsState = { code: string; name: string; slug: string };
 
-const toSlug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-');
+/** URL- and anchor-safe form of a state name ("New York" -> "new-york"). */
+export const stateSlug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-');
 const BY_KEY = new Map<string, UsState>();
 for (const [code, name] of STATES) {
-  const st = { code, name, slug: toSlug(name) };
+  const st = { code, name, slug: stateSlug(name) };
   BY_KEY.set(code.toLowerCase(), st);
   BY_KEY.set(name.toLowerCase(), st);
   BY_KEY.set(st.slug, st);

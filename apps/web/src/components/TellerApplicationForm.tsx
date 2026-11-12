@@ -43,9 +43,7 @@ export default function TellerApplicationForm() {
         ...hv.fields,
       });
       if (!result.ok) {
-        // This form has always worded an unreachable backend without the
-        // "Please try again later." the proxy adds; kept until the copy is unified.
-        const message = result.error || (result.status === 503 ? 'Service temporarily unavailable' : result.proxyError) || 'Submission failed. Please try again.';
+        const message = result.error || result.proxyError || 'Submission failed. Please try again.';
         if (isChallengeRejection(result.status, message)) void hv.refresh();
         setError(message);
         return;

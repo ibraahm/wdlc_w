@@ -14,7 +14,7 @@ export const generateMetadata = () =>
 
 export default async function BecomeAnAgentPage() {
 
-  const cmsForm = await getCmsForm('agent-application');
+  const cmsForm = await getCmsForm(routes.becomeAgent.formSlug);
   const optionsFor = (name: string) => cmsForm?.fields.find((f) => f.name === name)?.options;
   const draftTimeoutMinutes = await getCmsSetting<number>(APPLICATION_KEYS.draftTimeoutMinutes, DEFAULT_DRAFT_TIMEOUT_MINUTES);
 

@@ -123,8 +123,7 @@ export default async function ContactPage() {
                 <ContactForm
                   fields={fields}
                   submitLabel="Send Message"
-                  action="form_submit"
-                  formSlug="contact-us"
+                  formSlug={routes.contact.formSlug}
                   successMessage="Thanks for reaching out. We will get back to you shortly."
                 />
               </div>

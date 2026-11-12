@@ -1,35 +1,30 @@
-import { routes, corridorPath, regionPath, hiddenPaths, type SiteVariant } from '@/lib/routes';
+import { routes, corridorPath, regionPath, hiddenPaths } from '@/lib/routes';
 import Link from 'next/link';
 import { company, NMLS_RECORD_URL } from '@/lib/company';
-import { footerNav, companyFooterNav } from '@/lib/site';
-import { getCmsFooterNav } from '@/lib/cms';
-import { getCorridors } from '@/lib/corridors';
-import { getSendMoneyConfig } from '@/lib/send-money-config';
-import { regionCorridors } from '@/lib/regions';
+import type { SiteVariant } from '@/lib/site-variants';
 import { getSocialLinks } from '@/lib/social';
 import { getFeatures } from '@/lib/site-features';
 
-export default async function Footer({ variant = 'us' }: { variant?: SiteVariant }) {
+export default async function Footer({ site }: { site: SiteVariant }) {
   const year = new Date().getFullYear();
-  const isCompany = variant === 'company';
-  // Customer site: CMS-managed footer columns when present, else the static
-  // defaults. Corporate site: always the static corporate columns. Links to
-  // pages switched off in admin are left out of both.
-  const hidden = hiddenPaths(await getFeatures());
-  const columns = (isCompany ? companyFooterNav : ((await getCmsFooterNav()) ?? footerNav))
+  const [features, allColumns, keyCorridors, social] = await Promise.all([
+    getFeatures(),
+    site.footerColumns(),
+    site.footerCorridors(),
+    getSocialLinks(),
+  ]);
+  // Links to pages switched off in admin are left out.
+  const hidden = hiddenPaths(features);
+  const columns = allColumns
     .map((col) => ({ ...col, links: col.links.filter((l) => !hidden.has(l.href)) }))
     .filter((col) => col.links.length > 0);
-  // Links to our key corridors on every customer page (search engines weigh
-  // site-wide internal links). Only shown while the corridor pages are live.
-  const [cfg, corridors, social] = await Promise.all([getSendMoneyConfig(), getCorridors(), getSocialLinks()]);
-  const keyCorridors = !isCompany && cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
 
   return (
     <footer className="footer">
       <div className="shell">
         <div className="footer-grid">
           <div>
-            <strong>{isCompany ? company.legalName : company.shortName}</strong>
+            <strong>{site.brand.name}</strong>
             <span className="footer-brand-sub">{company.tagline}</span>
             <p style={{ marginBottom: '12px' }}>
               {company.address.line1}<br />
@@ -89,7 +84,7 @@ export default async function Footer({ variant = 'us' }: { variant?: SiteVariant
             <Link href={routes.terms.path}>Terms</Link>
             <Link href={routes.accessibility.path}>Accessibility</Link>
             <Link href={routes.licenses.path}>Licenses &amp; Regulatory Disclosures</Link>
-            <Link href={isCompany ? routes.home.path : routes.company.path}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
+            <Link href={site.otherSite.href}>{site.otherSite.label}</Link>
           </div>
         </div>
       </div>

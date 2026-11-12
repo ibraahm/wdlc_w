@@ -1,40 +1,16 @@
-import { routes, hiddenPaths, type SiteVariant } from '@/lib/routes';
+import { hiddenPaths } from '@/lib/routes';
 import Link from 'next/link';
-import { company } from '@/lib/company';
-import { headerNav, utilityNav, companyHeaderNav, companyUtilityNav, type NavNode } from '@/lib/site';
-import { getCmsNav, getCmsUtilityNav, type CmsNavItem } from '@/lib/cms';
+import type { SiteVariant } from '@/lib/site-variants';
 import { getFeatures } from '@/lib/site-features';
 
-function toNavNodes(items: CmsNavItem[]): NavNode[] {
-  return items.map((item) => ({
-    label: item.label,
-    href: item.href,
-    children: item.children?.filter((c) => c.visible).map((c) => ({ label: c.label, href: c.href })),
-  }));
-}
-
-// Two sites, one header component. The customer site (/us) takes its menus from
-// the CMS when the admin has configured them; the corporate site (/company) uses
-// the static corporate set so a CMS edit to the customer menu never changes it.
-// Links to pages switched off in admin (site-features) are left out of both.
-export default async function SiteNav({ variant = 'us' }: { variant?: SiteVariant }) {
-  const isCompany = variant === 'company';
-  let nav: NavNode[] = isCompany ? companyHeaderNav : headerNav;
-  let utility: { label: string; href: string }[] = isCompany ? companyUtilityNav : utilityNav;
-
-  if (!isCompany) {
-    const [cmsItems, cmsUtility] = await Promise.all([getCmsNav(), getCmsUtilityNav()]);
-    if (cmsItems && cmsItems.length > 0) nav = toNavNodes(cmsItems);
-    if (cmsUtility && cmsUtility.length > 0) utility = cmsUtility.map((i) => ({ label: i.label, href: i.href }));
-  }
-
-  const hidden = hiddenPaths(await getFeatures());
-  nav = nav
+// Links to pages switched off in admin (site-features) are left out.
+export default async function SiteNav({ site }: { site: SiteVariant }) {
+  const [menus, features] = await Promise.all([site.menus(), getFeatures()]);
+  const hidden = hiddenPaths(features);
+  const nav = menus.nav
     .filter((n) => !hidden.has(n.href))
     .map((n) => (n.children ? { ...n, children: n.children.filter((c) => !hidden.has(c.href)) } : n));
-  utility = utility.filter((u) => !hidden.has(u.href));
-
-  const home = isCompany ? routes.company.path : routes.home.path;
+  const utility = menus.utility.filter((u) => !hidden.has(u.href));
 
   return (
     <>
@@ -45,9 +21,9 @@ export default async function SiteNav({ variant = 'us' }: { variant?: SiteVarian
       </div>
 
       <header className="site-header">
-        <Link className="brand" href={home} aria-label="Home">
-          <span className="brand-main">{isCompany ? company.legalName : company.shortName}</span>
-          <span className="brand-sub">{isCompany ? 'Corporate' : company.tagline}</span>
+        <Link className="brand" href={site.home} aria-label="Home">
+          <span className="brand-main">{site.brand.name}</span>
+          <span className="brand-sub">{site.brand.sub}</span>
         </Link>
 
         <nav className="nav-links" aria-label="Primary navigation">
@@ -67,11 +43,7 @@ export default async function SiteNav({ variant = 'us' }: { variant?: SiteVarian
           )}
         </nav>
 
-        {isCompany ? (
-          <Link className="nav-cta" href={routes.home.path}>Customer site</Link>
-        ) : (
-          <Link className="nav-cta" href={routes.findAgent.path}>Find an Agent</Link>
-        )}
+        <Link className="nav-cta" href={site.cta.href}>{site.cta.label}</Link>
 
         <button
           className="menu-button"
@@ -100,7 +72,7 @@ export default async function SiteNav({ variant = 'us' }: { variant?: SiteVarian
           </div>
         ))}
         <div>
-          <Link href={isCompany ? routes.home.path : routes.company.path}>{isCompany ? 'Customer site' : 'Corporate'}</Link>
+          <Link href={site.otherSite.href}>{site.otherSite.label}</Link>
         </div>
       </div>
     </>

@@ -2,6 +2,7 @@ import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import SiteNav from '@/components/SiteNav';
 import Footer from '@/components/Footer';
+import { usSite } from '@/lib/site-variants';
 
 // Rendered inside the root layout, which no longer carries the header and
 // footer (those belong to the /us and /company section layouts), so this page
@@ -9,7 +10,7 @@ import Footer from '@/components/Footer';
 export default function NotFound() {
   return (
     <>
-      <SiteNav variant="us" />
+      <SiteNav site={usSite} />
       <main className="page-hero" style={{ minHeight: '60vh' }}>
         <div className="shell" style={{ textAlign: 'center' }}>
           <div className="eyebrow" style={{ justifyContent: 'center' }}><span /><p>404</p></div>
@@ -24,7 +25,7 @@ export default function NotFound() {
           </div>
         </div>
       </main>
-      <Footer variant="us" />
+      <Footer site={usSite} />
     </>
   );
 }

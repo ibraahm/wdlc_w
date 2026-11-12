@@ -49,8 +49,8 @@ export default async function ReportPage() {
               { name: 'transactionIds', label: 'Transaction ID(s) if known', type: 'text', optional: true },
               { name: 'description', label: 'What happened?', type: 'textarea', required: true },
             ]}
-            submitLabel="Submit Report or Complaint" action="report_or_complaint"
-            formSlug="suspicious-activity-report"
+            submitLabel="Submit Report or Complaint" verificationContext="report_or_complaint"
+            formSlug={routes.report.formSlug}
             successMessage="Thank you. Your report or complaint has been received and will be reviewed by the appropriate World Direct Link team."
           />
           <Callout variant="gold">
