@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { forgotPasswordAction } from '@/lib/actions';
-import MathChallengeField from '@/components/MathChallengeField';
+import { forgotPasswordAction } from '@/features/auth/actions';
+import MathChallengeField from '@/features/auth/MathChallengeField';
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);

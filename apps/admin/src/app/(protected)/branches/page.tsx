@@ -1,8 +1,9 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { apiListBranches, apiListRegionalOffices, type AgentBranch, type RegionalOffice } from '@/lib/api';
-import BranchesView from '@/components/BranchesView';
-import RegionalOfficesManager from '@/components/RegionalOfficesManager';
+import { can } from '@/lib/permissions';
+import { load, requireSession } from '@/lib/page';
+import { ErrorBox, PageHeader } from '@/components/page';
+import { apiListBranches, apiListRegionalOffices } from '@/features/branches/api';
+import BranchesView from '@/features/branches/BranchesView';
+import RegionalOfficesManager from '@/features/branches/RegionalOfficesManager';
 import ViewSwitch from '@/components/ViewSwitch';
 
 const VIEWS = [
@@ -10,63 +11,36 @@ const VIEWS = [
   { href: '/branches?view=offices', label: 'Regional Offices' },
 ];
 
-export const dynamic = 'force-dynamic';
-
 export default async function BranchesPage({ searchParams }: { searchParams?: { view?: string } }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const { user } = await requireSession();
 
   if (searchParams?.view === 'offices') {
-    const canManage = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER'].includes(session.user.role);
-    let offices: RegionalOffice[] = [];
-    let officeError = '';
-    try {
-      offices = await apiListRegionalOffices(session.accessToken);
-    } catch (err) {
-      officeError = err instanceof Error ? err.message : 'Failed to load regional offices';
-    }
+    const { data: offices, error } = await load(apiListRegionalOffices);
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="admin-page-title">Regional Offices</h1>
-          <p className="admin-page-sub">
-            Define offices and the states each one covers. Agents are automatically assigned to the
-            office that covers their state when their due-diligence file is opened.
-          </p>
-        </div>
+        <PageHeader title="Regional Offices">
+          Define offices and the states each one covers. Agents are automatically assigned to the
+          office that covers their state when their due-diligence file is opened.
+        </PageHeader>
         <ViewSwitch options={VIEWS} active={VIEWS[1].href} />
-        {officeError ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{officeError}</div>
+        {offices ? (
+          <RegionalOfficesManager offices={offices} canManage={can(user, 'manageRegionalOffices')} />
         ) : (
-          <RegionalOfficesManager offices={offices} canManage={canManage} />
+          <ErrorBox>{error}</ErrorBox>
         )}
       </div>
     );
   }
 
-  let branches: AgentBranch[] = [];
-  let error = '';
-  try {
-    branches = await apiListBranches(session.accessToken);
-  } catch (err) {
-    error = err instanceof Error ? err.message : 'Failed to load active agents';
-  }
-
+  const { data: branches, error } = await load(apiListBranches);
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="admin-page-title">Active Agents</h1>
-        <p className="admin-page-sub">
-          Live and on-hold branches by branch code, with the principals and tellers assigned to each.
-          Branches due for periodic review are flagged.
-        </p>
-      </div>
+      <PageHeader title="Active Agents">
+        Live and on-hold branches by branch code, with the principals and tellers assigned to each.
+        Branches due for periodic review are flagged.
+      </PageHeader>
       <ViewSwitch options={VIEWS} active={VIEWS[0].href} />
-      {error ? (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
-      ) : (
-        <BranchesView branches={branches} />
-      )}
+      {branches ? <BranchesView branches={branches} /> : <ErrorBox>{error}</ErrorBox>}
     </div>
   );
 }

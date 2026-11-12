@@ -1,22 +1,11 @@
 import Link from 'next/link';
-import { redirect, notFound } from 'next/navigation';
-import { getSession } from '@/lib/auth';
-import { apiAgentProfile, type AgentProfile } from '@/lib/api';
-import { actionLabel } from '@/lib/audit-labels';
+import { notFound } from 'next/navigation';
+import { formatDate, formatDateOnly, timeAgo } from '@/lib/format';
+import { load, requireSession } from '@/lib/page';
+import { apiAgentProfile } from '@/features/dd/api';
+import { actionLabel } from '@/features/audit/labels';
 
-export const dynamic = 'force-dynamic';
-
-function fmtDate(d?: string | null) {
-  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
-}
-function timeAgo(iso: string) {
-  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
+const dash = (text: string | null) => text ?? '-';
 
 const STAGE_STYLE: Record<string, string> = {
   ACTIVE: 'bg-green-100 text-green-700',
@@ -50,18 +39,11 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default async function AgentProfilePage({ params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  await requireSession();
+  const { data: profile } = await load(() => apiAgentProfile(params.id));
+  if (!profile) notFound();
 
-  let p: AgentProfile;
-  try {
-    p = await apiAgentProfile(session.accessToken, params.id);
-  } catch {
-    notFound();
-  }
-
-  const { ddFile, application, users, training, timeline } = p;
-  const app = application || {};
+  const { ddFile, application: app, users, training, timeline } = profile;
 
   return (
     <div className="space-y-6">
@@ -84,18 +66,17 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Business / application */}
-        <Card title="Business & contact" action={application ? <Link href={`/applications?application=${application.id}`} className="text-xs text-gold hover:underline">Open application →</Link> : undefined}>
-          {application ? (
+        <Card title="Business & contact" action={app ? <Link href={`/applications?application=${app.id}`} className="text-xs text-gold hover:underline">Open application →</Link> : undefined}>
+          {app ? (
             <div className="divide-y divide-smoke/60">
-              <Row label="Contact" value={`${app.firstName ?? ''} ${app.lastName ?? ''}`.trim()} />
+              <Row label="Contact" value={`${app.firstName} ${app.lastName}`.trim()} />
               <Row label="Company" value={app.company} />
               <Row label="Email" value={app.email} />
               <Row label="Phone" value={app.businessPhone} />
               <Row label="Location" value={[app.businessCity, app.businessState, app.businessCountry].filter(Boolean).join(', ')} />
               <Row label="Anticipated volume" value={app.anticipatedDollarVolume} />
               <Row label="Locations" value={app.totalLocations} />
-              <Row label="Applied" value={fmtDate(app.createdAt)} />
+              <Row label="Applied" value={dash(formatDate(app.createdAt))} />
             </div>
           ) : (
             <p className="text-sm text-charcoal/50">No linked application (manually created DD file).</p>
@@ -107,7 +88,6 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           </div>
         </Card>
 
-        {/* DD documents */}
         <Card title="Due-diligence documents" action={<Link href={`/agent-dd/${ddFile.id}`} className="text-xs text-gold hover:underline">Manage</Link>}>
           <div className="mb-3 flex flex-wrap gap-2 text-xs">
             {Object.entries(ddFile.documentSummary).filter(([, n]) => n > 0).map(([k, n]) => (
@@ -119,19 +99,18 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
               <div key={d.code} className="flex items-center justify-between py-1.5 text-sm">
                 <span className="truncate pr-2 text-charcoal/70">{d.label}</span>
                 <span className={`shrink-0 text-xs font-semibold ${DOC_STYLE[d.status] ?? ''}`}>
-                  {d.status}{d.expiry ? ` · ${fmtDate(d.expiry)}` : ''}
+                  {d.status}{d.expiry ? ` · ${formatDateOnly(d.expiry)}` : ''}
                 </span>
               </div>
             ))}
           </div>
           <div className="mt-3 border-t border-smoke/60 pt-3">
-            <Row label="Onboarded" value={fmtDate(ddFile.onboardedAt)} />
-            <Row label="Last reviewed" value={`${fmtDate(ddFile.lastReviewedAt)}${ddFile.reviewedBy ? ` · ${ddFile.reviewedBy}` : ''}`} />
-            <Row label="Next review due" value={fmtDate(ddFile.nextReviewDueAt)} />
+            <Row label="Onboarded" value={dash(formatDate(ddFile.onboardedAt))} />
+            <Row label="Last reviewed" value={`${dash(formatDate(ddFile.lastReviewedAt))}${ddFile.reviewedBy ? ` · ${ddFile.reviewedBy}` : ''}`} />
+            <Row label="Next review due" value={dash(formatDateOnly(ddFile.nextReviewDueAt))} />
           </div>
         </Card>
 
-        {/* Portal users */}
         <Card title={`Portal users (${users.length})`} action={<Link href="/branches" className="text-xs text-gold hover:underline">Branches</Link>}>
           {users.length === 0 ? (
             <p className="text-sm text-charcoal/50">No portal accounts yet for this branch.</p>
@@ -155,7 +134,6 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           )}
         </Card>
 
-        {/* Training */}
         <Card title="Training" action={<Link href="/training/reports" className="text-xs text-gold hover:underline">Reports</Link>}>
           {training.length === 0 ? (
             <p className="text-sm text-charcoal/50">No training completions recorded for this branch.</p>
@@ -168,7 +146,7 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
                     <div className="min-w-0">
                       <div className="truncate font-medium text-navy">{t.courseTitle}</div>
                       <div className="truncate text-xs text-charcoal/55">
-                        {u ? `${u.firstName} ${u.lastName}` : 'former user'} · {fmtDate(t.completedAt)}
+                        {u ? `${u.firstName} ${u.lastName}` : 'former user'} · {formatDate(t.completedAt)}
                       </div>
                     </div>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${t.passed ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
@@ -182,7 +160,6 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
         </Card>
       </div>
 
-      {/* Timeline */}
       <Card title="Activity timeline">
         {timeline.length === 0 ? (
           <p className="text-sm text-charcoal/50">No recorded activity.</p>

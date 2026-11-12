@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const API = process.env.API_URL || 'http://localhost:4000/api';
+import { API_URL as API } from '@/lib/env';
 
 export async function GET(req: NextRequest) {
   const context = req.nextUrl.searchParams.get('context') || 'default';

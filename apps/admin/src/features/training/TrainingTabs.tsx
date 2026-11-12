@@ -1,0 +1,33 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { isActive, type NavTab } from '@/lib/routes';
+
+export default function TrainingTabs({ tabs }: { tabs: NavTab[] }) {
+  const pathname = usePathname();
+
+  if (tabs.length <= 1) return null;
+
+  return (
+    <div className="border-b border-gray-200 mb-5">
+      <nav className="-mb-px flex flex-wrap gap-x-1" aria-label="Training sections">
+        {tabs.map((t) => {
+          const active = isActive(pathname, t.href);
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={active ? 'page' : undefined}
+              className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+                active ? 'border-gold text-navy' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-navy'
+              }`}
+            >
+              {t.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

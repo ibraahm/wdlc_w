@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { resetPasswordAction } from '@/lib/actions';
+import { resetPasswordAction } from '@/features/auth/actions';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();

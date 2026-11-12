@@ -1,21 +1,11 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth';
-import { apiGetAuditLog, apiDashboardSummary, type DashboardSummary } from '@/lib/api';
-import { actionLabel } from '@/lib/audit-labels';
-
-export const dynamic = 'force-dynamic';
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
-
+import { timeAgo } from '@/lib/format';
+import { requireSession } from '@/lib/page';
+import { PageHeader } from '@/components/page';
+import { apiGetAuditLog } from '@/features/audit/api';
+import { apiDashboardSummary } from '@/features/dashboard/api';
+import type { DashboardSummary } from '@/features/dashboard/types';
+import { actionLabel } from '@/features/audit/labels';
 
 const EMPTY: DashboardSummary = {
   applications: { total: 0, new: 0, reviewing: 0, approved: 0, rejected: 0, pending: 0 },
@@ -28,15 +18,14 @@ const EMPTY: DashboardSummary = {
 };
 
 export default async function DashboardPage() {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const { user } = await requireSession();
 
   let s: DashboardSummary = EMPTY;
   let auditItems: Awaited<ReturnType<typeof apiGetAuditLog>>['items'] = [];
 
   await Promise.allSettled([
-    apiDashboardSummary(session.accessToken).then((r) => { s = r; }),
-    apiGetAuditLog(session.accessToken, { take: 12 }).then((r) => { auditItems = r.items; }),
+    apiDashboardSummary().then((r) => { s = r; }),
+    apiGetAuditLog({ take: 12 }).then((r) => { auditItems = r.items; }),
   ]);
 
   const kpis = [
@@ -75,12 +64,9 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="admin-page-title">Dashboard</h1>
-        <p className="admin-page-sub">
-          Welcome back, {session.user.name}. Here&apos;s the state of the business at a glance.
-        </p>
-      </div>
+      <PageHeader title="Dashboard">
+        Welcome back, {user.name}. Here&apos;s the state of the business at a glance.
+      </PageHeader>
 
       <section aria-labelledby="kpi-heading">
         <h2 id="kpi-heading" className="admin-section-title">Key metrics</h2>

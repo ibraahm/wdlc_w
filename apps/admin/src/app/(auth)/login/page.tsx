@@ -3,10 +3,11 @@
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import { loginAction, mfaLoginAction, enrollSetupAction, enrollConfirmAction, type MfaStage } from '@/lib/actions';
-import MathChallengeField from '@/components/MathChallengeField';
-import GoogleSignInButton from '@/components/GoogleSignInButton';
-import CodeInput from '@/components/CodeInput';
+import { loginAction, mfaLoginAction, enrollSetupAction, enrollConfirmAction } from '@/features/auth/actions';
+import type { MfaStage } from '@/features/auth/types';
+import MathChallengeField from '@/features/auth/MathChallengeField';
+import GoogleSignInButton from '@/features/auth/GoogleSignInButton';
+import CodeInput from '@/features/auth/CodeInput';
 
 export default function LoginPage() {
   const [stage, setStage] = useState<'creds' | MfaStage>('creds');
@@ -19,8 +20,8 @@ export default function LoginPage() {
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
       const result = await loginAction(formData);
-      if (result.stage) setStage(result.stage);
-      else if (result.error) setError(result.error);
+      if (result.ok) setStage(result.data);
+      else setError(result.error);
     });
   }
 
@@ -71,9 +72,9 @@ function SecondFactor({ stage, onBack }: { stage: MfaStage; onBack: () => void }
   useEffect(() => {
     if (!enrolling) return;
     enrollSetupAction().then(async (res) => {
-      if (res.error || !res.secret || !res.otpauthUrl) { setError(res.error ?? 'Setup failed'); return; }
-      const qr = await QRCode.toDataURL(res.otpauthUrl, { margin: 1, width: 176 }).catch(() => '');
-      setSetup({ secret: res.secret, qr });
+      if (!res.ok) { setError(res.error); return; }
+      const qr = await QRCode.toDataURL(res.data.otpauthUrl, { margin: 1, width: 176 }).catch(() => '');
+      setSetup({ secret: res.data.secret, qr });
     });
   }, [enrolling]);
 
@@ -83,7 +84,7 @@ function SecondFactor({ stage, onBack }: { stage: MfaStage; onBack: () => void }
     startTransition(async () => {
       const res = await (enrolling ? enrollConfirmAction(value) : mfaLoginAction(value));
       // On success the action redirects; only failures come back.
-      if (res?.error) { setError(res.error); setCode(''); }
+      if (!res.ok) { setError(res.error); setCode(''); }
     });
   }
 

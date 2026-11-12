@@ -1,51 +1,23 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { apiComplianceSummary, apiListCourses, type ComplianceSummary, type Course } from '@/lib/api';
-import EvidenceExport from '@/components/EvidenceExport';
-
-export const dynamic = 'force-dynamic';
-
-function fmtDate(d: string | null) {
-  return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
-}
-
-function Stat({ label, value, tone }: { label: string; value: string | number; tone?: 'danger' | 'warn' }) {
-  const color = tone === 'danger' ? 'text-red-600' : tone === 'warn' ? 'text-amber-600' : 'text-gray-900';
-  return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4">
-      <div className="text-xs uppercase tracking-wide text-gray-500">{label}</div>
-      <div className={`text-2xl font-bold mt-1 ${color}`}>{value}</div>
-    </div>
-  );
-}
+import { formatDate, formatDateTime } from '@/lib/format';
+import { load, requireSession } from '@/lib/page';
+import { ErrorBox, PageHeader, StatCard as Stat } from '@/components/page';
+import { apiComplianceSummary, apiListCourses } from '@/features/training/api';
+import EvidenceExport from '@/features/training/EvidenceExport';
 
 export default async function CompliancePage() {
-  const session = await getSession();
-  if (!session) redirect('/login');
-
-  let summary: ComplianceSummary | null = null;
-  let courses: Course[] = [];
-  let fetchError = '';
-  try {
-    [summary, courses] = await Promise.all([
-      apiComplianceSummary(session.accessToken),
-      apiListCourses(session.accessToken),
-    ]);
-  } catch (err) {
-    fetchError = err instanceof Error ? err.message : 'Failed to load compliance data';
-  }
+  await requireSession();
+  const { data, error } = await load(() => Promise.all([apiComplianceSummary(), apiListCourses()]));
+  const [summary, courses] = data ?? [null, []];
+  const fmtDate = (d: string | null) => formatDate(d) ?? '—';
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Compliance Dashboard</h1>
-        <p className="text-gray-500 text-sm mt-1">
-          Completion posture across required training, plus a downloadable, regulator-ready evidence packet.
-          {summary && <> Generated {new Date(summary.generatedAt).toLocaleString()}.</>}
-        </p>
-      </div>
+      <PageHeader title="Compliance Dashboard">
+        Completion posture across required training, plus a downloadable, regulator-ready evidence packet.
+        {summary && <> Generated {formatDateTime(summary.generatedAt)}.</>}
+      </PageHeader>
 
-      {fetchError && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{fetchError}</div>}
+      <ErrorBox>{error}</ErrorBox>
 
       {summary && (
         <>
@@ -53,9 +25,9 @@ export default async function CompliancePage() {
             <Stat label="Required courses" value={summary.totals.courses} />
             <Stat label="Completion" value={`${summary.totals.completionPct}%`} />
             <Stat label="Completed" value={`${summary.totals.completed}/${summary.totals.required}`} />
-            <Stat label="Overdue" value={summary.totals.overdue} tone={summary.totals.overdue > 0 ? 'danger' : undefined} />
+            <Stat label="Overdue" value={summary.totals.overdue} tone={summary.totals.overdue > 0 ? 'red' : undefined} />
             <Stat label="Excused" value={summary.totals.excused} />
-            <Stat label="Stale content" value={summary.totals.staleCourses} tone={summary.totals.staleCourses > 0 ? 'warn' : undefined} />
+            <Stat label="Stale content" value={summary.totals.staleCourses} tone={summary.totals.staleCourses > 0 ? 'yellow' : undefined} />
           </div>
 
           <EvidenceExport courses={courses.map((c) => ({ id: c.id, title: c.title }))} />

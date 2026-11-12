@@ -1,29 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { NextRequest } from 'next/server';
+import { proxyDownload } from '@/lib/proxy';
 
-const API = process.env.API_URL || 'http://localhost:4000/api';
-
-// Proxies a certificate preview render (with the current, possibly unsaved
-// template + layout) from the backend, attaching the admin's bearer token.
+/** A certificate rendered from the posted (possibly unsaved) template and layout. */
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
-
-  const body = await req.text();
-  const res = await fetch(`${API}/admin/training/certificate/preview`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.accessToken}` },
-    body,
-  });
-  if (!res.ok) {
-    return NextResponse.json({ error: `Preview failed (${res.status})` }, { status: res.status });
-  }
-  const buf = Buffer.from(await res.arrayBuffer());
-  return new NextResponse(buf, {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': 'inline; filename="certificate-preview.pdf"',
-    },
+  return proxyDownload('/admin/training/certificate/preview', {
+    what: 'Preview',
+    contentType: 'application/pdf',
+    filename: 'certificate-preview.pdf',
+    inline: true,
+    init: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: await req.text() },
   });
 }

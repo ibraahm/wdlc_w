@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL as API, ANALYTICS_INGEST_KEY } from '@/lib/env';
 
 // Same-origin sink for the page-view beacon. Runs server-side so it can read the
 // edge/CDN geo headers and the real client IP, then forwards a compact event to
 // the backend analytics collector (authenticated by a shared ingest key). The
 // browser never talks to the backend directly and no secret is exposed.
-const API = process.env.API_URL || 'http://localhost:4000/api';
 const PORTAL = 'admin';
 
 // Edge geo headers we forward verbatim so the backend can resolve country.
@@ -32,8 +32,7 @@ export async function POST(req: NextRequest) {
   const referrer = typeof payload.referrer === 'string' ? payload.referrer : undefined;
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const key = process.env.ANALYTICS_INGEST_KEY;
-  if (key) headers['x-analytics-key'] = key;
+  if (ANALYTICS_INGEST_KEY) headers['x-analytics-key'] = ANALYTICS_INGEST_KEY;
   for (const name of GEO_HEADERS) {
     const v = req.headers.get(name);
     if (v) headers[name] = v;

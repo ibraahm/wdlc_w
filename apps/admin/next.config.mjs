@@ -1,10 +1,3 @@
-// The admin console calls the backend API from the browser, so its origin must
-// be allowlisted in connect-src.
-function apiOrigin() {
-  const raw = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || 'http://localhost:4000/api';
-  try { return new URL(raw).origin; } catch { return 'http://localhost:4000'; }
-}
-
 const isDev = process.env.NODE_ENV !== 'production';
 const scriptSrc = [
   "'self'",
@@ -19,7 +12,9 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  `connect-src 'self' ${apiOrigin()} https://accounts.google.com`,
+  // The browser never calls the backend API itself: server actions and the
+  // /api route handlers relay every request.
+  "connect-src 'self' https://accounts.google.com",
   // Google sign-in renders its prompt/button in an iframe.
   "frame-src 'self' https://accounts.google.com",
   "frame-ancestors 'none'",
@@ -34,7 +29,6 @@ const config = {
   // Lint is a CI / `npm run lint` gate, not a deploy blocker — the project has a
   // pre-existing backlog. Keeps builds green while the gate runs separately.
   eslint: { ignoreDuringBuilds: true },
-  env: { API_URL: process.env.API_URL || 'http://localhost:4000/api' },
   // Pages folded into their section (old bookmarks keep working).
   async redirects() {
     return [

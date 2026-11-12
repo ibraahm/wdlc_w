@@ -1,0 +1,27 @@
+'use server';
+
+import { runAction } from '@/lib/action';
+import { revalidatePublicSite } from '@/lib/public-site';
+import * as api from './api';
+import type { NetworkCountry } from './types';
+
+const PATHS = ['/network'];
+
+function publish(change: () => Promise<unknown>) {
+  return runAction(async () => {
+    await change();
+    await revalidatePublicSite('cms-network');
+  }, PATHS);
+}
+
+export async function createNetworkCountryAction(data: Partial<NetworkCountry>) {
+  return publish(() => api.apiCreateNetworkCountry(data));
+}
+
+export async function updateNetworkCountryAction(id: string, data: Partial<NetworkCountry>) {
+  return publish(() => api.apiUpdateNetworkCountry(id, data));
+}
+
+export async function deleteNetworkCountryAction(id: string) {
+  return publish(() => api.apiDeleteNetworkCountry(id));
+}
