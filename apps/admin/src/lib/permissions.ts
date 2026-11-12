@@ -34,9 +34,7 @@ const SUPER_ADMIN_AND_MANAGER: RoleGroup = ['SUPER_ADMIN', 'MANAGER'];
 const OPERATIONS: RoleGroup = [...COMPLIANCE, 'MANAGER'];
 const CONTENT: RoleGroup = [...OPERATIONS, 'EDITOR'];
 const FIELD: RoleGroup = [...OPERATIONS, 'REGIONAL_OFFICER'];
-const FIELD_AND_AUDIT: RoleGroup = [...FIELD, 'AUDITOR'];
 const STAFF: RoleGroup = [...CONTENT, 'REGIONAL_OFFICER'];
-const ANY_ADMIN: RoleGroup = ADMIN_ROLES;
 
 /** The backend's role groups, by the names it gives them. */
 export const ROLE_GROUPS = {
@@ -47,9 +45,7 @@ export const ROLE_GROUPS = {
   OPERATIONS,
   CONTENT,
   FIELD,
-  FIELD_AND_AUDIT,
   STAFF,
-  ANY_ADMIN,
 };
 
 export const CAPABILITIES = {
