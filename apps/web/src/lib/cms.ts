@@ -138,19 +138,6 @@ export const getCmsForm = cache(async (slug: string): Promise<CmsForm | null> =>
   }
 });
 
-export type CmsPartner = {
-  id: string;
-  name: string;
-  type: string;
-  description?: string;
-  website?: string;
-  logoUrl?: string;
-  region?: string;
-  featured: boolean;
-  active: boolean;
-  order: number;
-};
-
 export type CmsNetworkCountry = {
   id: string;
   name: string;
@@ -179,16 +166,6 @@ export const getCmsNetworkCountries = cache(async (): Promise<CmsNetworkCountry[
     return countries.length > 0 ? countries : defaultNetworkCountries;
   } catch {
     return defaultNetworkCountries;
-  }
-});
-
-export const getCmsPartners = cache(async (): Promise<CmsPartner[]> => {
-  try {
-    const res = await fetch(`${API}/cms/partners`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    return await res.json();
-  } catch {
-    return [];
   }
 });
 

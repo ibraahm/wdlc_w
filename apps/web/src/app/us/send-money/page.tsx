@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Callout, Checklist } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb, Callout, Checklist } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
@@ -144,8 +144,8 @@ export default async function SendMoneyHub() {
         heading="Ready to send money home?"
         subtext="Find your nearest authorized World Direct Link agent, or partner with us to serve your community."
       >
-        <ButtonOnDark href="/us/find-an-agent">Find an agent</ButtonOnDark>
-        <ButtonOnDark href="/us/agents/become-an-agent">Become an agent</ButtonOnDark>
+        <ButtonPrimary href="/us/find-an-agent">Find an agent</ButtonPrimary>
+        <ButtonPrimary href="/us/agents/become-an-agent">Become an agent</ButtonPrimary>
       </CtaBand>
     </>
   );

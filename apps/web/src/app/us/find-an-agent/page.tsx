@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PageHero, Section, Callout, CtaBand, ButtonOnDark } from '@/components/ui';
+import { PageHero, Section, Callout, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
@@ -117,7 +117,7 @@ export default async function FindAnAgentPage({
       )}
 
       <CtaBand heading="Want to join our authorized delegate network?">
-        <ButtonOnDark href="/us/agents/become-an-agent">Become an Agent</ButtonOnDark>
+        <ButtonPrimary href="/us/agents/become-an-agent">Become an Agent</ButtonPrimary>
       </CtaBand>
     </>
   );

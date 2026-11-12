@@ -156,7 +156,6 @@ export async function getCorridor(slug: string): Promise<Corridor | null> {
 
 /** JSON-LD Service describing the USA → country money-transfer corridor. */
 export function corridorJsonLd(c: Corridor) {
-  const methods = payoutMethods(c);
   return {
     '@context': 'https://schema.org',
     '@type': 'Service',

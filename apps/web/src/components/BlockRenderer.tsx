@@ -1,6 +1,5 @@
-import { Fragment, type ReactNode } from 'react';
 import sanitizeHtml from 'sanitize-html';
-import { PageHero, Section, Callout, CtaBand, ButtonOnDark, ButtonPrimary } from '@/components/ui';
+import { PageHero, Section, Callout, CtaBand, ButtonPrimary } from '@/components/ui';
 import NetworkMap from '@/components/NetworkMap';
 import RemittanceFact from '@/components/RemittanceFact';
 import { getCmsNetworkCountries } from '@/lib/cms';
@@ -14,7 +13,6 @@ const RICHTEXT_ALLOW: sanitizeHtml.IOptions = {
   allowedAttributes: { a: ['href', 'target', 'rel'] },
   allowedSchemes: ['https', 'http', 'mailto'],
 };
-const sh = (html: string, opts: sanitizeHtml.IOptions) => sanitizeHtml(html, opts);
 
 // Supports both Puck format ({ content: [...], root: {} }) and legacy format ([{ type, data }])
 type LegacyBlock = { type: string; data: Record<string, unknown> };
@@ -96,22 +94,6 @@ const HOME_CSS = `
 .wdl-hero-stat { display:flex; flex-direction:column; gap:4px; }
 .wdl-hero-stat-num { color:var(--navy); font-family:var(--font-heading); font-size:clamp(28px,3vw,36px); font-weight:400; line-height:1; }
 .wdl-hero-stat-label { color:var(--navy); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
-/* Two-column hero: brand copy left, transfer widget right. Stacks on mobile. */
-.wdl-hero-grid { display:grid; grid-template-columns:1.05fr minmax(340px,460px); gap:clamp(32px,5vw,72px); align-items:center; }
-.wdl-hero-grid .wdl-hero-col { min-width:0; }
-.wdl-hero-grid .wdl-hero-aside { justify-self:end; width:100%; max-width:460px; }
-.wdl-hero-grid h1 { font-size:clamp(40px,5vw,76px); margin-bottom:28px; }
-.wdl-hero-grid .wdl-hero-stats { gap:clamp(20px,3vw,40px); }
-@media (max-width:900px) {
-  /* Combined hero is tall on phones; top-align it (not centered) and give extra
-     top clearance so the first line clears the fixed header (whose utility bar
-     wraps to two lines on narrow screens) instead of hiding behind it. */
-  .wdl-hero:has(.wdl-hero-grid) { align-items:flex-start; min-height:auto; }
-  .wdl-hero:has(.wdl-hero-grid) .wdl-hero-content { padding-top:180px; }
-  .wdl-hero-grid { grid-template-columns:1fr; gap:36px; }
-  .wdl-hero-grid .wdl-hero-aside { justify-self:stretch; max-width:520px; margin:0 auto; }
-  .wdl-hero-grid h1 { font-size:clamp(40px,9vw,64px); }
-}
 
 /* About */
 .wdl-about { background:var(--ivory); padding:var(--section-y) 0; }
@@ -197,7 +179,7 @@ function RichTextBlock({ props }: { props: Record<string, unknown> }) {
     <Section>
       <div
         className="max-w-2xl space-y-4 text-lg text-charcoal/80 leading-relaxed prose"
-        dangerouslySetInnerHTML={{ __html: sh(html ?? '', RICHTEXT_ALLOW) }}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(html ?? '', RICHTEXT_ALLOW) }}
       />
     </Section>
   );
@@ -261,7 +243,7 @@ function FeatureGridBlock({ props }: { props: Record<string, unknown> }) {
 function CtaBandBlock({ props }: { props: Record<string, unknown> }) {
   return (
     <CtaBand heading={(props.heading as string) ?? ''}>
-      {!!props.buttonText && <ButtonOnDark href={props.buttonHref as string}>{props.buttonText as string}</ButtonOnDark>}
+      {!!props.buttonText && <ButtonPrimary href={props.buttonHref as string}>{props.buttonText as string}</ButtonPrimary>}
       {!!props.secondaryText && <ButtonPrimary href={props.secondaryHref as string}>{props.secondaryText as string}</ButtonPrimary>}
     </CtaBand>
   );
@@ -273,7 +255,7 @@ function SpacerBlock({ props }: { props: Record<string, unknown> }) {
 
 // ── Home page section blocks (CMS-editable) ───────────────────────────────────
 
-function HomeHeroBlock({ props, aside }: { props: Record<string, unknown>; aside?: ReactNode }) {
+function HomeHeroBlock({ props }: { props: Record<string, unknown> }) {
   const bg = str(props.backgroundImage);
   const stats = arr<{ value: string; label: string }>(props.stats);
   const heroInner = (
@@ -281,7 +263,7 @@ function HomeHeroBlock({ props, aside }: { props: Record<string, unknown>; aside
       {!!str(props.eyebrow) && (
         <div className="wdl-hero-eyebrow"><span>{str(props.eyebrow)}</span></div>
       )}
-      <h1 className="wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Connecting<br>the World, <em>since 1999.</em>'), HEADING_ALLOW) }} />
+      <h1 className="wdl-em" dangerouslySetInnerHTML={{ __html: sanitizeHtml(str(props.headingHtml, 'Connecting<br>the World, <em>since 1999.</em>'), HEADING_ALLOW) }} />
       <div className="wdl-hero-actions">
         {!!str(props.primaryText) && <a className="wdl-btn wdl-btn-primary" href={str(props.primaryHref, '#')}>{str(props.primaryText)} &rarr;</a>}
         {!!str(props.secondaryText) && <a className="wdl-btn wdl-btn-outline" href={str(props.secondaryHref, '#')}>{str(props.secondaryText)}</a>}
@@ -302,30 +284,20 @@ function HomeHeroBlock({ props, aside }: { props: Record<string, unknown>; aside
     <section className="wdl-hero" aria-label="Hero">
       {bg && <div className="wdl-hero-bg" style={{ backgroundImage: `url('${bg}')` }} />}
       <div className="wdl-hero-overlay" />
-      {aside ? (
-        // Two-column hero: brand copy on the left, transfer widget on the right.
-        <div className="wdl-container wdl-hero-content wdl-hero-grid">
-          <div className="wdl-hero-col">{heroInner}</div>
-          <div className="wdl-hero-aside">{aside}</div>
-        </div>
-      ) : (
-        <div className="wdl-container wdl-hero-content">{heroInner}</div>
-      )}
+      <div className="wdl-container wdl-hero-content">{heroInner}</div>
     </section>
   );
 }
 
-function HomeAboutBlock({ props, facts = true }: { props: Record<string, unknown>; facts?: boolean }) {
+function HomeAboutBlock({ props }: { props: Record<string, unknown> }) {
   const stats = arr<{ title: string; desc: string }>(props.stats);
   const image = str(props.image);
-  // With no image and the facts box switched off, the text takes the full width.
-  const aside = image || facts;
   return (
     <section className="wdl-about" aria-label="About">
-      <div className="wdl-container wdl-about-grid" style={aside ? undefined : { gridTemplateColumns: '1fr' }}>
+      <div className="wdl-container wdl-about-grid">
         <div>
           {!!str(props.label) && <p className="wdl-label">{str(props.label)}</p>}
-          <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Serving Families <em>Across Borders</em>'), HEADING_ALLOW) }} />
+          <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sanitizeHtml(str(props.headingHtml, 'Serving Families <em>Across Borders</em>'), HEADING_ALLOW) }} />
           {lines(props.body).map((p, i) => <p className="wdl-body-text" key={i}>{p}</p>)}
           {stats.length > 0 && (
             <div className="wdl-about-stats">
@@ -336,11 +308,9 @@ function HomeAboutBlock({ props, facts = true }: { props: Record<string, unknown
           )}
           {!!str(props.buttonText) && <a className="wdl-btn wdl-btn-outline" href={str(props.buttonHref, '#')}>{str(props.buttonText)} &rarr;</a>}
         </div>
-        {aside && (
-          <div className="wdl-about-image">
-            {image ? <img src={image} alt={str(props.label, 'About')} /> : <RemittanceFact />}
-          </div>
-        )}
+        <div className="wdl-about-image">
+          {image ? <img src={image} alt={str(props.label, 'About')} /> : <RemittanceFact />}
+        </div>
       </div>
     </section>
   );
@@ -353,7 +323,7 @@ function HomeWhyBlock({ props }: { props: Record<string, unknown> }) {
       <div className="wdl-container">
         <div style={{ marginBottom: 48 }}>
           {!!str(props.label) && <p className="wdl-label">{str(props.label)}</p>}
-          <h2 className="wdl-headline wdl-em" style={{ margin: 0 }} dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'What to Expect <em>From Us</em>'), HEADING_ALLOW) }} />
+          <h2 className="wdl-headline wdl-em" style={{ margin: 0 }} dangerouslySetInnerHTML={{ __html: sanitizeHtml(str(props.headingHtml, 'What to Expect <em>From Us</em>'), HEADING_ALLOW) }} />
         </div>
         <div className="wdl-why-grid">
           {items.map((item, i) => (
@@ -396,7 +366,7 @@ function HomeAgentCtaBlock({ props }: { props: Record<string, unknown> }) {
     <section className="wdl-agent" aria-label="Become an agent">
       <div className="wdl-container">
         {!!str(props.label) && <p className="wdl-label" style={{ color: 'var(--gold)' }}>{str(props.label)}</p>}
-        <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Grow Your Business <em>With Our Network</em>'), HEADING_ALLOW) }} />
+        <h2 className="wdl-headline wdl-em" dangerouslySetInnerHTML={{ __html: sanitizeHtml(str(props.headingHtml, 'Grow Your Business <em>With Our Network</em>'), HEADING_ALLOW) }} />
         {lines(props.body).map((p, i) => <p className="wdl-body-text" key={i}>{p}</p>)}
         {features.length > 0 && (
           <div className="wdl-agent-features">
@@ -417,7 +387,7 @@ async function NetworkMapBlock({ props }: { props: Record<string, unknown> }) {
     <section className="wdl-net" aria-label="Global payout network">
       <div className="wdl-net-head">
         {!!str(props.label) && <p className="wdl-label">{str(props.label)}</p>}
-        <h2 className="wdl-headline wdl-em" style={{ margin: 0 }} dangerouslySetInnerHTML={{ __html: sh(str(props.headingHtml, 'Where Your <em>Money Can Go</em>'), HEADING_ALLOW) }} />
+        <h2 className="wdl-headline wdl-em" style={{ margin: 0 }} dangerouslySetInnerHTML={{ __html: sanitizeHtml(str(props.headingHtml, 'Where Your <em>Money Can Go</em>'), HEADING_ALLOW) }} />
       </div>
       <div className="wdl-container">
         <NetworkMap countries={countries} />
@@ -448,9 +418,7 @@ function LayoutWrap({ props, children }: { props: Record<string, unknown>; child
   );
 }
 
-// ── Main renderer ────────────────────────────────────────────────────────────
-
-function renderBlock(type: string, props: Record<string, unknown>, key: number, heroAside?: ReactNode, facts = true) {
+function renderBlock(type: string, props: Record<string, unknown>) {
   switch (type) {
     case 'Hero':
     case 'hero':         return <HeroBlock props={props} />;
@@ -466,8 +434,8 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number, 
     case 'CtaBand':
     case 'cta':          return <CtaBandBlock props={props} />;
     case 'Spacer':       return <SpacerBlock props={props} />;
-    case 'HomeHero':     return <HomeHeroBlock props={props} aside={heroAside} />;
-    case 'HomeAbout':    return <HomeAboutBlock props={props} facts={facts} />;
+    case 'HomeHero':     return <HomeHeroBlock props={props} />;
+    case 'HomeAbout':    return <HomeAboutBlock props={props} />;
     case 'HomeWhy':      return <HomeWhyBlock props={props} />;
     case 'HomeStats':    return <HomeStatsBlock props={props} />;
     case 'HomeAgentCta': return <HomeAgentCtaBlock props={props} />;
@@ -477,9 +445,7 @@ function renderBlock(type: string, props: Record<string, unknown>, key: number, 
   }
 }
 
-// `afterHero` is rendered directly below the HomeHero block (the key-market strip).
-// `facts` switches the "Did you know?" box in the About block (admin setting).
-export default function BlockRenderer({ blocks, heroAside, afterHero, facts = true }: { blocks: unknown; heroAside?: ReactNode; afterHero?: ReactNode; facts?: boolean }) {
+export default function BlockRenderer({ blocks }: { blocks: unknown }) {
   const normalised = normalise(blocks);
   if (normalised.length === 0) return null;
 
@@ -487,16 +453,11 @@ export default function BlockRenderer({ blocks, heroAside, afterHero, facts = tr
     <div className="wdl-blocks">
       <style dangerouslySetInnerHTML={{ __html: HOME_CSS }} />
       {normalised.map((block, i) => {
-        const inner = renderBlock(block.type, block.props, i, heroAside, facts);
+        const inner = renderBlock(block.type, block.props);
         if (inner === null) return null;
         // Spacer has no design options - render bare.
         if (block.type === 'Spacer') return <div key={i}>{inner}</div>;
-        return (
-          <Fragment key={i}>
-            <LayoutWrap props={block.props}>{inner}</LayoutWrap>
-            {block.type === 'HomeHero' && afterHero}
-          </Fragment>
-        );
+        return <LayoutWrap key={i} props={block.props}>{inner}</LayoutWrap>;
       })}
     </div>
   );

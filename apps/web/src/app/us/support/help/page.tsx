@@ -1,4 +1,4 @@
-import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonOnDark } from '@/components/ui';
+import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonPrimary } from '@/components/ui';
 import Link from 'next/link';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -106,7 +106,7 @@ export default async function HelpPage() {
       </Section>
 
       <CtaBand heading="Still need help?">
-        <ButtonOnDark href="/us/support/contact">Contact Us</ButtonOnDark>
+        <ButtonPrimary href="/us/support/contact">Contact Us</ButtonPrimary>
         <Link
           href="/us/compliance/report"
           className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-white/50 text-white font-bold hover:bg-white/10 transition-colors"

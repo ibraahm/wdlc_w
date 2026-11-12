@@ -4,12 +4,10 @@ import { getCmsPublicSettings } from './cms';
 // Website → Brand & trust features). Defaults apply until a switch is saved.
 export const FEATURE_DEFAULTS = {
   'feature.proofBar': true, // proof bar on interior key pages
-  'feature.proofBarHome': false, // ... and on the home page (the hero already shows these facts)
   'feature.recipientNeeds': true, // "What your recipient needs" on country pages
   'feature.requirementFaqs': true, // sender / recipient requirement FAQs on country pages
   'feature.trustPage': true, // /trust
   'feature.socialLinks': true, // "Follow us" in the footer + sameAs
-  'feature.remittanceFacts': true, // "Did you know?" facts on the home page
 } as const;
 
 export type FeatureKey = keyof typeof FEATURE_DEFAULTS;

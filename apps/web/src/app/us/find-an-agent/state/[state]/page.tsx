@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb } from '@/components/ui';
 import { getAgentLocations, locationSlug, type AgentLocation } from '@/lib/agents';
 import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
@@ -109,8 +109,8 @@ export default async function StateAgentsPage({ params }: { params: { state: str
       )}
 
       <CtaBand heading="Don't see a location near you?">
-        <ButtonOnDark href="/us/find-an-agent">Search the map</ButtonOnDark>
-        <ButtonOnDark href="/us/agents/become-an-agent">Become an Agent</ButtonOnDark>
+        <ButtonPrimary href="/us/find-an-agent">Search the map</ButtonPrimary>
+        <ButtonPrimary href="/us/agents/become-an-agent">Become an Agent</ButtonPrimary>
       </CtaBand>
     </>
   );

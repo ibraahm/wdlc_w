@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Card } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb, Card } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
 import { getCorridors, payoutMethods } from '@/lib/corridors';
@@ -107,11 +107,11 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
       </Section>
 
       <CtaBand heading={`Send money to ${region.name} today`} subtext="Find your nearest authorized World Direct Link agent.">
-        <ButtonOnDark href="/us/find-an-agent">Find an Agent</ButtonOnDark>
+        <ButtonPrimary href="/us/find-an-agent">Find an Agent</ButtonPrimary>
         {slug === 'east-africa' ? (
-          <ButtonOnDark href="/us/send-money/africa">All of Africa</ButtonOnDark>
+          <ButtonPrimary href="/us/send-money/africa">All of Africa</ButtonPrimary>
         ) : (
-          <ButtonOnDark href="/us/send-money/east-africa">East Africa</ButtonOnDark>
+          <ButtonPrimary href="/us/send-money/east-africa">East Africa</ButtonPrimary>
         )}
       </CtaBand>
     </>

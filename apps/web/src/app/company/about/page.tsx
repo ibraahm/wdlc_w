@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PageHero, Section, SectionHeading, FactTable, ButtonOnDark, CtaBand } from '@/components/ui';
+import { PageHero, Section, SectionHeading, FactTable, ButtonPrimary, CtaBand } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { activeJurisdictionCount, company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
@@ -160,7 +160,7 @@ export default async function AboutPage() {
       </Section>
 
       <CtaBand heading="Ready to send money?">
-        <ButtonOnDark href="/us/find-an-agent">Find an Agent</ButtonOnDark>
+        <ButtonPrimary href="/us/find-an-agent">Find an Agent</ButtonPrimary>
         <Link
           href="/us/send-money"
           className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-white/50 text-white font-semibold hover:bg-white/10 transition-colors"

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PageHero, Section, SectionHeading, Card, Checklist, CtaBand, ButtonOnDark } from '@/components/ui';
+import { PageHero, Section, SectionHeading, Card, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { company, activeJurisdictionCount, NMLS_RECORD_URL } from '@/lib/site';
 import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
@@ -97,8 +97,8 @@ export default async function TrustPage() {
       </Section>
 
       <CtaBand heading="Questions about a transfer?" subtext="Our customer support team can help, and our complaint process is open to everyone.">
-        <ButtonOnDark href="/us/support/contact">Contact us</ButtonOnDark>
-        <ButtonOnDark href="/us/compliance/report">Report a problem</ButtonOnDark>
+        <ButtonPrimary href="/us/support/contact">Contact us</ButtonPrimary>
+        <ButtonPrimary href="/us/compliance/report">Report a problem</ButtonPrimary>
       </CtaBand>
     </>
   );

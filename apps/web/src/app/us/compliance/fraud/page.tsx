@@ -1,4 +1,4 @@
-import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBand, ButtonOnDark } from '@/components/ui';
+import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
 
@@ -76,7 +76,7 @@ export default async function FraudPage() {
       </Section>
 
       <CtaBand heading="See something suspicious?">
-        <ButtonOnDark href="/us/compliance/report">Report or File a Complaint</ButtonOnDark>
+        <ButtonPrimary href="/us/compliance/report">Report or File a Complaint</ButtonPrimary>
         <a
           href="/us/support/contact"
           className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-white text-white font-semibold hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary"

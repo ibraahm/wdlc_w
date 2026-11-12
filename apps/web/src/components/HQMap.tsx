@@ -1,18 +1,10 @@
-/**
- * Embedded Google Map for World Direct Link HQ.
- * Uses Google's keyless `output=embed` map - free, no API key required.
- * Address: 5405 Memorial Drive, Suite A104, Stone Mountain, GA 30083
- */
-const HQ_QUERY = '5405 Memorial Drive, Suite A104, Stone Mountain, GA 30083';
+import { company } from '@/lib/site';
 
-export default function HQMap({
-  label = 'World Direct Link Corporate Headquarters - 5405 Memorial Drive, Stone Mountain, GA',
-  height = 340,
-}: {
-  label?: string;
-  height?: number;
-}) {
-  const q = encodeURIComponent(HQ_QUERY);
+// Google's keyless `output=embed` map: free, no API key required.
+export default function HQMap() {
+  const { line1, city, state, zip } = company.address;
+  const label = `${company.shortName} Corporate Headquarters - ${line1.split(',')[0]}, ${city}, ${state}`;
+  const q = encodeURIComponent(`${line1}, ${city}, ${state} ${zip}`);
   const src = `https://www.google.com/maps?q=${q}&output=embed`;
   const fullLink = `https://www.google.com/maps/search/?api=1&query=${q}`;
 
@@ -22,7 +14,7 @@ export default function HQMap({
         title={label}
         src={src}
         width="100%"
-        height={height}
+        height={340}
         style={{ border: 0, display: 'block' }}
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"

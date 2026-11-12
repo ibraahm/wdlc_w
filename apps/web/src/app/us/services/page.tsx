@@ -6,7 +6,7 @@ import {
   Card,
   Callout,
   CtaBand,
-  ButtonOnDark,
+  ButtonPrimary,
 } from '@/components/ui';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
 import BlockRenderer from '@/components/BlockRenderer';
@@ -110,7 +110,7 @@ export default async function ServicesPage() {
       </Section>
 
       <CtaBand heading="Find an agent to get started">
-        <ButtonOnDark href="/us/find-an-agent">Find an Agent</ButtonOnDark>
+        <ButtonPrimary href="/us/find-an-agent">Find an Agent</ButtonPrimary>
       </CtaBand>
         </>
       )}

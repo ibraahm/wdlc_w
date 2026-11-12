@@ -71,61 +71,34 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        <>
         {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
-          {/* Header and footer are rendered by the section layouts (/us and
-              /company), each with its own navigation. */}
-          {children}
-          <VisitBeacon />
-          {freshdeskWidgetId && (
-            <>
-              <Script id="freshdesk-widget-settings" strategy="afterInteractive">{`
+        {/* Header and footer are rendered by the section layouts (/us and
+            /company), each with its own navigation. */}
+        {children}
+        <VisitBeacon />
+        {freshdeskWidgetId && (
+          <>
+            <Script id="freshdesk-widget-settings" strategy="afterInteractive">{`
 window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
 !function(){if("function"!=typeof window.FreshworksWidget){var n=function(){n.q.push(arguments)};n.q=[],window.FreshworksWidget=n}}()
-              `}</Script>
-              <Script
-                id="freshdesk-widget"
-                src={`https://widget.freshworks.com/widgets/${freshdeskWidgetId}.js`}
-                strategy="lazyOnload"
-              />
-            </>
-          )}
+            `}</Script>
+            <Script
+              id="freshdesk-widget"
+              src={`https://widget.freshworks.com/widgets/${freshdeskWidgetId}.js`}
+              strategy="lazyOnload"
+            />
+          </>
+        )}
+        {/* Drives the SiteNav markup ([data-header], [data-menu-button],
+            [data-mobile-panel]) and the #progress bar above; the is-solid /
+            is-open classes it toggles are styled in globals.css. */}
         <Script id="design-effects" strategy="afterInteractive">{`
 (function () {
   var header = document.querySelector('[data-header]');
   var progress = document.querySelector('#progress');
-  var parallax = document.querySelector('[data-parallax]');
   var menuButton = document.querySelector('[data-menu-button]');
   var mobilePanel = document.querySelector('[data-mobile-panel]');
-  var story = document.querySelector('[data-story]');
-  var storyDotsEl = document.querySelector('[data-story-dots]');
-  var storySlides = Array.from(document.querySelectorAll('.story-slide'));
-
-  if (storyDotsEl && storySlides.length > 0) {
-    storyDotsEl.innerHTML = '';
-    storySlides.forEach(function (_, index) {
-      var dot = document.createElement('button');
-      dot.type = 'button';
-      dot.setAttribute('aria-label', 'Go to step ' + (index + 1));
-      dot.addEventListener('click', function () {
-        if (!story) return;
-        var top = story.offsetTop + index * window.innerHeight;
-        window.scrollTo({ top: top, behavior: 'smooth' });
-      });
-      storyDotsEl.appendChild(dot);
-    });
-  }
-
-  function updateStory() {
-    if (!story || storySlides.length === 0 || !storyDotsEl) return;
-    var rect = story.getBoundingClientRect();
-    var available = story.offsetHeight - window.innerHeight;
-    var prog = Math.max(0, Math.min(1, -rect.top / available));
-    var index = Math.min(storySlides.length - 1, Math.floor(prog * storySlides.length));
-    storySlides.forEach(function (s, i) { s.classList.toggle('is-active', i === index); });
-    Array.from(storyDotsEl.children).forEach(function (d, i) { d.classList.toggle('is-active', i === index); });
-  }
 
   function updateScroll() {
     var scrollY = window.scrollY;
@@ -133,19 +106,7 @@ window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
     var ratio = max > 0 ? scrollY / max : 0;
     if (header) header.classList.toggle('is-solid', scrollY > 40);
     if (progress) progress.style.width = (ratio * 100) + '%';
-    if (parallax) parallax.style.transform = 'translateY(' + (scrollY * 0.28) + 'px)';
-    updateStory();
   }
-
-  var revealObserver = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach(function (el) { revealObserver.observe(el); });
 
   function closeMenu() {
     if (menuButton) { menuButton.classList.remove('is-open'); menuButton.setAttribute('aria-expanded', 'false'); }
@@ -166,22 +127,11 @@ window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
     mobilePanel.querySelectorAll('a').forEach(function (link) { link.addEventListener('click', closeMenu); });
   }
 
-  document.querySelectorAll('.segments').forEach(function (group) {
-    group.querySelectorAll('button').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        group.querySelectorAll('button').forEach(function (b) { b.classList.remove('is-active'); });
-        btn.classList.add('is-active');
-      });
-    });
-  });
-
   window.addEventListener('scroll', updateScroll, { passive: true });
   window.addEventListener('resize', updateScroll);
   updateScroll();
-
 })();
         `}</Script>
-        </>
         <MaintenanceViewingBar />
       </body>
     </html>

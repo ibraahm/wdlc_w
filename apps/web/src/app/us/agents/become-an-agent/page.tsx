@@ -1,4 +1,4 @@
-import { Section, PageHero, ButtonOnDark } from '@/components/ui';
+import { Section, PageHero, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import AgentApplicationForm from '@/components/AgentApplicationForm';
 import { getCmsPage, cmsMetadata, getCmsForm, getCmsSetting } from '@/lib/cms';
@@ -29,7 +29,7 @@ export default async function BecomeAnAgentPage() {
         title="Become a World Direct Link Agent"
         subtitle="Partner with a licensed money transmitter. Earn commissions and serve your community."
       >
-        <ButtonOnDark href="#apply">Start Your Application</ButtonOnDark>
+        <ButtonPrimary href="#apply">Start Your Application</ButtonPrimary>
       </PageHero>
       <ProofBar />
 

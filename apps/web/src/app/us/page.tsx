@@ -9,7 +9,7 @@ import {
   StatStrip,
   Callout,
   CtaBand,
-  ButtonOnDark,
+  ButtonPrimary,
 } from '@/components/ui';
 import { getCorridors } from '@/lib/corridors';
 import { company, licenses, activeJurisdictionCount } from '@/lib/site';
@@ -202,8 +202,8 @@ export default async function UsHomePage() {
       </Section>
 
       <CtaBand heading="Become a World Direct Link agent" subtext="Offer money transfers in your store with our compliance training, onboarding and settlement support.">
-        <ButtonOnDark href="/us/agents/become-an-agent">Apply now</ButtonOnDark>
-        <ButtonOnDark href="/us/agents/resources">Agent resources</ButtonOnDark>
+        <ButtonPrimary href="/us/agents/become-an-agent">Apply now</ButtonPrimary>
+        <ButtonPrimary href="/us/agents/resources">Agent resources</ButtonPrimary>
       </CtaBand>
     </>
   );

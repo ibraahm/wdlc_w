@@ -3,10 +3,10 @@ import { getFeatures } from '@/lib/site-features';
 
 // The same verifiable facts, worded the same way, on every key page. Every
 // item comes from site.ts (the license list drives the count), so it can't
-// drift. Switched on/off in admin; `home` uses its own switch.
-export default async function ProofBar({ home = false }: { home?: boolean }) {
+// drift. Switched on/off in admin.
+export default async function ProofBar() {
   const f = await getFeatures();
-  if (!f['feature.proofBar'] || (home && !f['feature.proofBarHome'])) return null;
+  if (!f['feature.proofBar']) return null;
   const items = [
     'Licensed money transmitter',
     `NMLS #${company.nmls}`,

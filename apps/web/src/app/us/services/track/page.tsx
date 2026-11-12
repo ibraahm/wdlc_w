@@ -4,7 +4,7 @@ import {
   Container,
   Steps,
   CtaBand,
-  ButtonOnDark,
+  ButtonPrimary,
 } from '@/components/ui';
 import { company } from '@/lib/site';
 import { getCmsPage, cmsMetadata } from '@/lib/cms';
@@ -70,8 +70,8 @@ export default async function TrackPage() {
       </Section>
 
       <CtaBand heading="Need help?">
-        <ButtonOnDark href="/us/support/contact">Contact Us</ButtonOnDark>
-        <ButtonOnDark href="/us/compliance/report">Report a Problem</ButtonOnDark>
+        <ButtonPrimary href="/us/support/contact">Contact Us</ButtonPrimary>
+        <ButtonPrimary href="/us/compliance/report">Report a Problem</ButtonPrimary>
       </CtaBand>
         </>
       )}

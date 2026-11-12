@@ -7,7 +7,7 @@ import {
   FactTable,
   Callout,
   CtaBand,
-  ButtonOnDark,
+  ButtonPrimary,
 } from '@/components/ui';
 import { company, activeJurisdictionCount } from '@/lib/site';
 import { SITE_URL, pageTitle } from '@/lib/cms';
@@ -219,8 +219,8 @@ export default function CompanyHomePage() {
       </Section>
 
       <CtaBand heading="Looking to send money?" subtext="The customer site helps you find the nearest authorized agent and know what to bring.">
-        <ButtonOnDark href="/us">Go to the customer site</ButtonOnDark>
-        <ButtonOnDark href="/us/find-an-agent">Find an agent</ButtonOnDark>
+        <ButtonPrimary href="/us">Go to the customer site</ButtonPrimary>
+        <ButtonPrimary href="/us/find-an-agent">Find an agent</ButtonPrimary>
       </CtaBand>
     </>
   );
