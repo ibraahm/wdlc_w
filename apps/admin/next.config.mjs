@@ -24,7 +24,6 @@ const config = {
       fontSrc: ['https://fonts.gstatic.com'],
       connectSrc: ['https://accounts.google.com'],
       frameSrc: ['https://accounts.google.com'],
-      hsts: false,
     }),
 };
 

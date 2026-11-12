@@ -77,7 +77,6 @@ const config = {
       connectSrc: ['https://*.basemaps.cartocdn.com', 'https://*.tile.openstreetmap.org', ...freshdesk],
       // The embedded Google Maps HQ map.
       frameSrc: ['https://www.google.com', 'https://maps.google.com', ...freshdesk],
-      hsts: true,
     }),
 };
 

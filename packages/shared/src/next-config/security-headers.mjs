@@ -1,8 +1,6 @@
 // The security headers both Next apps send on every response. What differs
 // between the apps is passed in, so each app's config shows its own exceptions.
 
-const isDev = process.env.NODE_ENV !== 'production';
-
 /**
  * @typedef {object} SecurityHeaderOptions
  * @property {string[]} [scriptSrc]  Origins allowed besides 'self' in script-src.
@@ -10,14 +8,14 @@ const isDev = process.env.NODE_ENV !== 'production';
  * @property {string[]} [fontSrc]    Origins allowed besides 'self' in font-src.
  * @property {string[]} [connectSrc] Origins allowed besides 'self' in connect-src.
  * @property {string[]} [frameSrc]   Origins allowed besides 'self' in frame-src.
- * @property {boolean} hsts          Send Strict-Transport-Security.
  */
 
 /**
  * The value for a Next config's `headers()`.
  * @param {SecurityHeaderOptions} options
  */
-export function securityHeaders({ scriptSrc = [], styleSrc = [], fontSrc = [], connectSrc = [], frameSrc = [], hsts }) {
+export function securityHeaders({ scriptSrc = [], styleSrc = [], fontSrc = [], connectSrc = [], frameSrc = [] } = {}) {
+  const isDev = process.env.NODE_ENV !== 'production';
   const directive = (name, ...sources) => [name, "'self'", ...sources].join(' ');
   const csp = [
     "default-src 'self'",
@@ -46,10 +44,10 @@ export function securityHeaders({ scriptSrc = [], styleSrc = [], fontSrc = [], c
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        // Browsers ignore HSTS over plain HTTP, so it is inert in local dev
-        // and only takes effect behind the TLS-terminating proxy. No `preload`
-        // directive: that is a one-way, hard-to-revert commitment.
-        ...(hsts ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }] : []),
+        // Production only, where both apps sit behind the TLS-terminating
+        // proxy (browsers ignore HSTS over plain HTTP). No `preload` directive:
+        // that is a one-way, hard-to-revert commitment.
+        ...(!isDev ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }] : []),
       ],
     },
   ];
