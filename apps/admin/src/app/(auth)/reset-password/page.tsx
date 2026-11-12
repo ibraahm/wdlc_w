@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { resetPasswordAction } from '@/features/auth/actions';
+import { ADMIN_PASSWORD_HINT, ADMIN_PASSWORD_MIN_LENGTH } from '@/features/auth/password';
 import { paths } from '@/lib/routes';
 
 function ResetPasswordForm() {
@@ -49,11 +50,12 @@ function ResetPasswordForm() {
         <input type="hidden" name="token" value={token} />
         <div className="auth-field">
           <label htmlFor="newPassword" className="auth-label">New password</label>
-          <input id="newPassword" name="newPassword" type="password" required minLength={8} className="auth-input" placeholder="••••••••" />
+          <input id="newPassword" name="newPassword" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} className="auth-input" placeholder="••••••••" />
+          <p className="mt-1 text-xs text-gray-500">{ADMIN_PASSWORD_HINT}</p>
         </div>
         <div className="auth-field">
           <label htmlFor="confirmPassword" className="auth-label">Confirm new password</label>
-          <input id="confirmPassword" name="confirmPassword" type="password" required minLength={8} className="auth-input" placeholder="••••••••" />
+          <input id="confirmPassword" name="confirmPassword" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} className="auth-input" placeholder="••••••••" />
         </div>
         <button type="submit" disabled={isPending} className="auth-submit">
           {isPending ? 'Updating…' : 'Update Password'}

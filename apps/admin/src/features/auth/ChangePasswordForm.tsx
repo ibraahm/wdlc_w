@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useAction } from '@/lib/use-action';
 import { useRouter } from 'next/navigation';
 import { changePasswordAction } from '@/features/auth/actions';
+import { ADMIN_PASSWORD_HINT, ADMIN_PASSWORD_MIN_LENGTH } from '@/features/auth/password';
 import { inputCls } from '@/components/ui-admin';
 
 export default function ChangePasswordForm({
@@ -43,12 +44,12 @@ export default function ChangePasswordForm({
       </div>
       <div>
         <label htmlFor="cpw-new" className="block text-xs font-medium text-gray-700 mb-1">New password</label>
-        <input id="cpw-new" name="newPassword" type="password" required minLength={12} autoComplete="new-password" className={inputCls} />
-        <p className="text-[11px] text-gray-500 mt-1">At least 12 characters.</p>
+        <input id="cpw-new" name="newPassword" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" className={inputCls} />
+        <p className="text-[11px] text-gray-500 mt-1">{ADMIN_PASSWORD_HINT}</p>
       </div>
       <div>
         <label htmlFor="cpw-confirm" className="block text-xs font-medium text-gray-700 mb-1">Confirm new password</label>
-        <input id="cpw-confirm" name="confirmPassword" type="password" required minLength={12} autoComplete="new-password" className={inputCls} />
+        <input id="cpw-confirm" name="confirmPassword" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" className={inputCls} />
       </div>
       {error && <p role="alert" className="text-red-500 text-xs">{error}</p>}
       {done && !redirectTo && <p aria-live="polite" className="text-green-600 text-xs">Password changed.</p>}

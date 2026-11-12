@@ -23,6 +23,7 @@ import {
   apiResetPassword,
   apiChangePassword,
 } from './api';
+import { ADMIN_PASSWORD_MIN_LENGTH, ADMIN_PASSWORD_TOO_SHORT } from './password';
 import type { MfaStage, MfaStepUp } from './types';
 import { HV_ANSWER_FIELD, HV_TOKEN_FIELD, humanVerificationFields } from '@wdlc/shared/human-verification/challenge';
 
@@ -94,6 +95,7 @@ export async function forgotPasswordAction(formData: FormData) {
 export async function resetPasswordAction(formData: FormData) {
   const newPassword = text(formData, 'newPassword');
   if (newPassword !== text(formData, 'confirmPassword')) return fail('Passwords do not match');
+  if (newPassword.length < ADMIN_PASSWORD_MIN_LENGTH) return fail(ADMIN_PASSWORD_TOO_SHORT);
   return runAction(() => apiResetPassword(text(formData, 'token'), newPassword));
 }
 
@@ -101,7 +103,7 @@ export async function changePasswordAction(formData: FormData) {
   const currentPassword = text(formData, 'currentPassword');
   const newPassword = text(formData, 'newPassword');
   if (!currentPassword || !newPassword) return fail('Both fields are required');
-  if (newPassword.length < 12) return fail('New password must be at least 12 characters');
+  if (newPassword.length < ADMIN_PASSWORD_MIN_LENGTH) return fail(ADMIN_PASSWORD_TOO_SHORT);
   if (newPassword === currentPassword) return fail('New password must be different');
   return runAction(async () => {
     await apiChangePassword(currentPassword, newPassword);
