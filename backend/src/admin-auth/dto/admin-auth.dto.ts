@@ -1,7 +1,6 @@
 import { IsEmail, IsString, MinLength, MaxLength, IsOptional, IsIn, IsBoolean, Matches } from 'class-validator';
 
 import { IsAdminPassword } from '../../common/password.rules';
-import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
 import { ADMIN_ROLES, AdminRole } from '../../auth/admin-roles';
 
 export class MfaTicketDto {
@@ -14,15 +13,6 @@ export class MfaTicketCodeDto extends MfaTicketDto {
   @IsString()
   @Matches(/^\d{6}$/, { message: 'Enter the 6-digit code from your authenticator app.' })
   code: string;
-}
-
-export class AdminLoginDto extends HumanVerifiedDto {
-  @IsEmail()
-  email: string;
-
-  @IsString()
-  @MinLength(8)
-  password: string;
 }
 
 export class AdminInviteUserDto {
@@ -47,25 +37,9 @@ export class AdminInviteUserDto {
   accessExpiresAt?: string;
 }
 
-export class AdminGoogleLoginDto {
-  @IsString()
-  @MinLength(20)
-  credential: string;
-}
-
-export class AdminRefreshDto {
-  @IsString()
-  refreshToken: string;
-}
-
 export class AdminSetActiveDto {
   @IsBoolean()
   active: boolean;
-}
-
-export class AdminForgotPasswordDto extends HumanVerifiedDto {
-  @IsEmail()
-  email: string;
 }
 
 export class AdminResetPasswordDto {

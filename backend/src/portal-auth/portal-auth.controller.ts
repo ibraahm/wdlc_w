@@ -1,16 +1,13 @@
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { Request } from 'express';
 import { PortalAuthService } from './portal-auth.service';
 import {
-  AgentLoginDto,
-  AgentRefreshDto,
-  AgentForgotPasswordDto,
   AgentResetPasswordDto,
   AgentChangePasswordDto,
   VerifyEmailDto,
-  GoogleLoginDto,
 } from './dto/portal-auth.dto';
+import { ForgotPasswordDto, GoogleLoginDto, LoginDto, RefreshDto } from '../credential-auth/dto/credential-auth.dto';
+import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { CurrentUser, AgentAuthUser } from '../auth/decorators/current-user.decorator';
 import { HumanVerificationService, humanCheckFailure } from '../common/human-verification.service';
@@ -24,24 +21,22 @@ export class PortalAuthController {
     private humanVerification: HumanVerificationService,
   ) {}
 
-  // ── Public ────────────────────────────────────────────────────────────────
-
   // Public signup removed - portal accounts are issued automatically when an
   // agent application is approved (or a teller application for a branch).
 
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('login')
-  async login(@Body() dto: AgentLoginDto, @Req() req: Request) {
+  async login(@Body() dto: LoginDto, @ReqMeta() meta: RequestMeta) {
     this.humanVerification.assertHuman(dto, 'portal_login', humanCheckFailure.signIn);
-    return this.auth.login(dto.email, dto.password, req.ip, req.headers['user-agent']);
+    return this.auth.login(dto.email, dto.password, meta);
   }
 
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('refresh')
-  refresh(@Body() dto: AgentRefreshDto, @Req() req: Request) {
-    return this.auth.refresh(dto.refreshToken, req.ip, req.headers['user-agent']);
+  refresh(@Body() dto: RefreshDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.refresh(dto.refreshToken, meta);
   }
 
   // Google sign-in: authenticates an already-approved account via a Google ID
@@ -49,8 +44,8 @@ export class PortalAuthController {
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('google')
-  google(@Body() dto: GoogleLoginDto, @Req() req: Request) {
-    return this.auth.loginWithGoogle(dto.credential, req.ip, req.headers['user-agent']);
+  google(@Body() dto: GoogleLoginDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.loginWithGoogle(dto.credential, meta);
   }
 
   @Public()
@@ -63,7 +58,7 @@ export class PortalAuthController {
   @Public()
   @Throttle({ default: { ttl: 300_000, limit: 3 } })
   @Post('forgot-password')
-  async forgotPassword(@Body() dto: AgentForgotPasswordDto) {
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
     this.humanVerification.assertHuman(dto, 'portal_forgot_password', humanCheckFailure.signIn);
     return this.auth.forgotPassword(dto.email);
   }
@@ -75,20 +70,18 @@ export class PortalAuthController {
     return this.auth.resetPassword(dto.token, dto.newPassword);
   }
 
-  // ── Authenticated ─────────────────────────────────────────────────────────
-
   @Get('me')
   me(@CurrentUser() user: AgentAuthUser) {
     return user;
   }
 
   @Post('logout')
-  logout(@Body() dto: AgentRefreshDto, @CurrentUser('id') id: string) {
+  logout(@Body() dto: RefreshDto, @CurrentUser('id') id: string) {
     return this.auth.logout(dto.refreshToken, id);
   }
 
   @Post('change-password')
-  changePassword(@CurrentUser('id') id: string, @Body() dto: AgentChangePasswordDto, @Req() req: Request) {
-    return this.auth.changePassword(id, dto, req.ip, req.headers['user-agent']);
+  changePassword(@CurrentUser('id') id: string, @Body() dto: AgentChangePasswordDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.changePassword(id, dto, meta);
   }
 }

@@ -1,0 +1,111 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { AgentUser } from '@prisma/client';
+import { AppConfig } from '../config/app-config';
+import { PortalAuthService } from './portal-auth.service';
+import { hashToken } from '../common/crypto.util';
+import { fakeAccountDelegate } from '../credential-auth/testing/fake-account-delegate';
+import { fakeRefreshTokenDelegate } from '../credential-auth/testing/fake-refresh-token-delegate';
+
+jest.mock('bcrypt', () => ({
+  hash: jest.fn(async (plain: string) => `hashed:${plain}`),
+  compare: jest.fn(async (plain: string, hash: string) => hash === `hashed:${plain}`),
+}));
+
+const SECRET = 'agent-test-secret';
+const META = { ip: '1.2.3.4', userAgent: 'ua' };
+
+const baseAgent = {
+  id: 'agent-1',
+  email: 'agent@wdlc.test',
+  firstName: 'Ana',
+  lastName: 'Agent',
+  phone: null,
+  status: 'ACTIVE',
+  passwordHash: 'hashed:correct',
+  active: true,
+  emailVerified: true,
+  failedAttempts: 0,
+  lockedUntil: null,
+  mustChangePassword: false,
+  resetToken: null,
+  resetTokenExpiry: null,
+} as unknown as AgentUser;
+
+function setup(agent: Partial<AgentUser> = {}) {
+  const accounts = fakeAccountDelegate<AgentUser>([{ ...baseAgent, ...agent }]);
+  const sessions = fakeRefreshTokenDelegate();
+  const history: { success: boolean; failReason?: string }[] = [];
+  const jwt = new JwtService({});
+  const service = new PortalAuthService(
+    {
+      agentUser: accounts,
+      agentRefreshToken: sessions,
+      agentLoginHistory: { create: async ({ data }: { data: (typeof history)[number] }) => history.push(data) },
+    } as never,
+    jwt,
+    { log: () => undefined } as never,
+    { sendPasswordReset: jest.fn().mockResolvedValue(undefined) } as never,
+    new AppConfig({ AGENT_JWT_SECRET: SECRET }),
+  );
+  return { service, sessions, history, jwt, account: () => accounts.row('agent-1') };
+}
+
+describe('PortalAuthService', () => {
+  it('signs an active, verified agent straight in and records the login', async () => {
+    const { service, sessions, history, jwt } = setup({ failedAttempts: 2 });
+
+    const result = await service.login('agent@wdlc.test', 'correct', META);
+
+    expect(jwt.verify(result.accessToken, { secret: SECRET, audience: 'wdlc-agent' })).toMatchObject({ sub: 'agent-1', portal: 'agent' });
+    expect(sessions.rows).toEqual([expect.objectContaining({ tokenHash: hashToken(result.refreshToken), agentId: 'agent-1' })]);
+    expect(result.agent).toMatchObject({ id: 'agent-1', emailVerified: true });
+    expect(history).toEqual([expect.objectContaining({ success: true })]);
+  });
+
+  it('counts a wrong password toward the lockout and records why it failed', async () => {
+    const { service, account, history } = setup();
+
+    await expect(service.login('agent@wdlc.test', 'wrong', META)).rejects.toThrow(UnauthorizedException);
+    expect(account().failedAttempts).toBe(1);
+    expect(history).toEqual([expect.objectContaining({ success: false, failReason: 'BAD_PASSWORD' })]);
+  });
+
+  it.each([
+    [{ emailVerified: false }, 'EMAIL_NOT_VERIFIED'],
+    [{ active: false }, 'ACCOUNT_INACTIVE'],
+    [{ status: 'SUSPENDED' }, 'ACCOUNT_INACTIVE'],
+  ])('refuses %j even with the right password', async (state, failReason) => {
+    const { service, sessions, history } = setup(state as Partial<AgentUser>);
+
+    await expect(service.login('agent@wdlc.test', 'correct', META)).rejects.toThrow(ForbiddenException);
+    expect(sessions.rows).toHaveLength(0);
+    expect(history).toEqual([expect.objectContaining({ success: false, failReason })]);
+  });
+
+  it('completing a reset link verifies and activates the account', async () => {
+    const { service, account } = setup({
+      emailVerified: false,
+      active: false,
+      resetToken: hashToken('tok'),
+      resetTokenExpiry: new Date(Date.now() + 60_000),
+    });
+
+    await service.resetPassword('tok', 'NewPassw0rd!');
+
+    expect(account()).toMatchObject({ emailVerified: true, active: true, resetToken: null });
+    await expect(service.login('agent@wdlc.test', 'NewPassw0rd!', META)).resolves.toHaveProperty('accessToken');
+  });
+
+  it('changing the password keeps the caller signed in with a fresh session only', async () => {
+    const { service, sessions } = setup({ mustChangePassword: true });
+    const before = await service.login('agent@wdlc.test', 'correct', META);
+
+    const after = await service.changePassword('agent-1', { currentPassword: 'correct', newPassword: 'NewPassw0rd!' }, META);
+
+    expect(after.agent).toMatchObject({ mustChangePassword: false });
+    const active = sessions.rows.filter((r) => r.revokedAt === null);
+    expect(active).toEqual([expect.objectContaining({ tokenHash: hashToken(after.refreshToken) })]);
+    await expect(service.refresh(before.refreshToken, META)).rejects.toThrow(UnauthorizedException);
+  });
+});
