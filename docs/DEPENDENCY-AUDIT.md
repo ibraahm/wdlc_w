@@ -11,7 +11,7 @@ runtime). Re-evaluate on each dependency bump.
 | Package | Severity | Where | Fix |
 |---|---|---|---|
 | `multer` (2.0.2) | High | `@nestjs/platform-express` bundled an old copy; used by the admin location-import upload (`FileInterceptor`) - the one genuinely reachable runtime finding | Added `overrides: { "multer": "^2.1.1" }` in `backend/package.json` to force the patched version (same major, drop-in) |
-| `next` 14.2.29 → `^14.2.35` | High | All three apps | Bumped to the latest 14.2.x, which backports the Server-Component DoS, CSP-nonce XSS, cache-poisoning, and image-optimizer advisories |
+| `next` 14.2.29 → `^14.2.35` | High | Every Next app | Bumped to the latest 14.2.x, which backports the Server-Component DoS, CSP-nonce XSS, cache-poisoning, and image-optimizer advisories |
 | `xlsx` | High | Backend Excel import (prototype pollution / ReDoS, no upstream fix) | Replaced with `exceljs` |
 
 ## Accepted (not reachable in production runtime)
