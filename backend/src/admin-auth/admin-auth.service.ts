@@ -6,23 +6,26 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
 import { AdminUser } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppConfig } from '../config/app-config';
-import { AuditService } from '../audit/audit.service';
+import { AuditEntry, AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { generateBase32Secret, verifyTotp, otpauthUrl } from './totp.util';
+import { hashToken } from '../common/crypto.util';
 import { isLocked, nextFailedAttempt, CLEAR_LOCKOUT } from '../common/lockout.util';
+import { verifyPassword } from '../common/password.util';
 import {
   ADMIN_RT_DAYS,
+  BCRYPT_ROUNDS,
   JWT_AUDIENCE_ADMIN_MFA,
   ADMIN_MFA_TICKET_EXPIRES,
 } from '../common/security.constants';
-import { ACCOUNT_LOCKED_MESSAGE, CredentialAuthService } from '../credential-auth/credential-auth.service';
-import { adminRealm } from '../credential-auth/realm-facts';
-import { setupLinkToken, unusablePasswordHash } from '../credential-auth/link-token';
-import { RefreshTokenStore } from '../credential-auth/refresh-token.store';
+import { resetLinkToken, setupLinkToken, unusablePasswordHash } from '../common/link-token';
+import { verifiedGoogleEmail } from './google-identity';
+import { RefreshTokenStore } from './refresh-token.store';
 import { AdminInviteUserDto } from './dto/admin-auth.dto';
 
 // 'mfa' = enrolled, must enter a code; 'enroll' = 2FA is mandatory but not yet set up.
@@ -30,6 +33,7 @@ type MfaStage = 'mfa' | 'enroll';
 type MfaStepUp = { mfaRequired: true; ticket: string } | { mfaSetupRequired: true; ticket: string };
 
 const ACCOUNT_INACTIVE_MESSAGE = 'Account is not active - contact support';
+const ACCOUNT_LOCKED_MESSAGE = 'Account temporarily locked - try again later';
 
 const publicUser = (u: AdminUser) => ({
   id: u.id,
@@ -40,35 +44,67 @@ const publicUser = (u: AdminUser) => ({
   regionalOfficeId: u.regionalOfficeId ?? null,
 });
 
+/**
+ * Admin sign-in: password check with lockout or Google identity, then the
+ * mandatory second factor, access/refresh tokens, forgot / reset / change
+ * password, and managing the admin accounts themselves.
+ */
 @Injectable()
-export class AdminAuthService extends CredentialAuthService<AdminUser> {
+export class AdminAuthService {
+  private readonly sessions: RefreshTokenStore;
+
   constructor(
     private prisma: PrismaService,
-    jwt: JwtService,
-    audit: AuditService,
-    mail: MailService,
-    config: AppConfig,
+    private jwt: JwtService,
+    private audit: AuditService,
+    private mail: MailService,
+    private config: AppConfig,
   ) {
-    super(jwt, audit, mail, {
-      ...adminRealm(config),
-      accounts: prisma.adminUser,
-      sessions: new RefreshTokenStore(prisma.adminRefreshToken, 'adminId', ADMIN_RT_DAYS),
-      googleClientId: config.adminGoogleClientId,
-      noGoogleAccountMessage: 'No admin account is linked to this Google email.',
-      accountEntity: 'AdminUser',
-    });
+    this.sessions = new RefreshTokenStore(prisma.adminRefreshToken, ADMIN_RT_DAYS);
   }
 
-  protected claims(user: AdminUser) {
-    return { role: user.role };
+  private record(action: string, adminId: string | undefined, extra: Partial<AuditEntry> = {}): void {
+    this.audit.log({ action: `admin.${action}`, ...(adminId ? { adminId } : {}), ...extra });
   }
 
-  protected present(user: AdminUser) {
-    return { user: publicUser(user) };
+  /** Where the admin console takes a reset or first-password token. */
+  private resetLink(token: string): string {
+    return `${this.config.adminUrl}/reset-password?token=${token}`;
   }
 
-  protected async onSignInRefused(user: AdminUser, reason: 'BAD_PASSWORD' | 'LOCKED', meta: RequestMeta) {
-    this.record(reason === 'LOCKED' ? 'login.locked' : 'login.failed', user.id, meta);
+  /**
+   * Resolves an email + password to its account, or throws. Unknown emails and
+   * wrong passwords are indistinguishable to the caller; the lockout is only
+   * revealed to someone who has the right password.
+   */
+  private async checkCredentials(email: string, password: string, meta: RequestMeta): Promise<AdminUser> {
+    // Matched case-insensitively (and trimmed) so a different-case address than
+    // the one on file doesn't read as wrong credentials.
+    const user = await this.prisma.adminUser.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } } });
+
+    // Always verify the password (dummy compare when the account is missing) so
+    // neither the response nor its timing reveals whether the email exists.
+    const passwordValid = await verifyPassword(password, user?.passwordHash);
+
+    if (!user || !passwordValid) {
+      if (user) {
+        await this.prisma.adminUser.update({ where: { id: user.id }, data: nextFailedAttempt(user.failedAttempts) });
+        this.record('login.failed', user.id, meta);
+      }
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (isLocked(user.lockedUntil)) {
+      this.record('login.locked', user.id, meta);
+      throw new UnauthorizedException(ACCOUNT_LOCKED_MESSAGE);
+    }
+    return user;
+  }
+
+  private async issueTokens(user: AdminUser, meta: RequestMeta) {
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role: user.role, portal: 'admin' });
+    const refreshToken = await this.sessions.issue(user.id, meta);
+    return { accessToken, refreshToken };
   }
 
   // Two-factor is mandatory for every admin, so a correct password never yields
@@ -82,9 +118,15 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
     return this.stepUp(user, meta);
   }
 
-  // Google replaces the password, not the second factor.
+  // Google replaces the password, not the second factor. It only ever proves
+  // the identity of an account that already exists.
   async loginWithGoogle(credential: string, meta: RequestMeta): Promise<MfaStepUp> {
-    const user = await this.accountForGoogle(credential, meta);
+    const email = await verifiedGoogleEmail(this.config.adminGoogleClientId, credential);
+    const user = await this.prisma.adminUser.findUnique({ where: { email } });
+    if (!user) {
+      this.record('login.google.no_account', undefined, { entity: 'AdminUser', after: { email }, ip: meta.ip, userAgent: meta.userAgent });
+      throw new ForbiddenException('No admin account is linked to this Google email.');
+    }
     if (isLocked(user.lockedUntil)) throw new UnauthorizedException(ACCOUNT_LOCKED_MESSAGE);
     if (!user.active) throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
 
@@ -135,7 +177,7 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
   private async completeLogin(user: AdminUser, meta: RequestMeta) {
     await this.prisma.adminUser.update({ where: { id: user.id }, data: { ...CLEAR_LOCKOUT, lastLoginAt: new Date() } });
     this.record('login.success', user.id, meta);
-    return { ...(await this.issueTokens(user, meta)), ...this.present(user) };
+    return { ...(await this.issueTokens(user, meta)), user: publicUser(user) };
   }
 
   async loginWithCode(ticket: string, code: string, meta: RequestMeta) {
@@ -162,8 +204,62 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
     return this.completeLogin(user, meta);
   }
 
+  async refresh(rawToken: string, meta: RequestMeta) {
+    const outcome = await this.sessions.rotate(rawToken);
+    if (!outcome.valid || !outcome.ownerId) {
+      if (outcome.reuseDetected) this.record('token.reuse_detected', outcome.ownerId, { ip: meta.ip });
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const user = await this.prisma.adminUser.findUnique({ where: { id: outcome.ownerId } });
+    if (!user || !user.active) throw new UnauthorizedException('Account inactive');
+    return { ...(await this.issueTokens(user, meta)), user: publicUser(user) };
+  }
+
+  async logout(rawToken: string, userId: string) {
+    await this.sessions.revoke(rawToken, userId);
+    this.record('logout', userId);
+    return { ok: true };
+  }
+
+  /** Always answers `{ ok: true }` so the response never reveals whether the account exists. */
+  async forgotPassword(email: string) {
+    const user = await this.prisma.adminUser.findUnique({ where: { email } });
+    if (!user || !user.active) return { ok: true };
+
+    const reset = resetLinkToken();
+    await this.prisma.adminUser.update({ where: { id: user.id }, data: reset.columns });
+    void this.mail.sendPasswordReset(email, this.resetLink(reset.raw));
+    this.record('password_reset.requested', user.id);
+    return { ok: true };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const user = await this.prisma.adminUser.findUnique({ where: { resetToken: hashToken(token) } });
+    if (!user || !user.resetTokenExpiry || user.resetTokenExpiry < new Date()) {
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await this.prisma.adminUser.update({
+      where: { id: user.id },
+      data: { passwordHash, resetToken: null, resetTokenExpiry: null, ...CLEAR_LOCKOUT },
+    });
+    await this.sessions.revokeAll(user.id);
+    this.record('password_reset.completed', user.id);
+    return { ok: true };
+  }
+
+  /** Swaps the password after checking the current one, and signs the account out everywhere. */
   async changePassword(adminId: string, currentPassword: string, newPassword: string) {
-    await this.replacePassword(adminId, currentPassword, newPassword);
+    const user = await this.prisma.adminUser.findUnique({ where: { id: adminId } });
+    if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await this.prisma.adminUser.update({ where: { id: adminId }, data: { passwordHash, mustChangePassword: false } });
+    await this.sessions.revokeAll(adminId);
+    this.record('password_change', adminId);
     return { ok: true };
   }
 
@@ -189,7 +285,7 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
         ...setup.columns,
       },
     });
-    void this.mail.sendAdminInvite(dto.email, this.realm.setupLink(setup.raw), dto.name);
+    void this.mail.sendAdminInvite(dto.email, this.resetLink(setup.raw), dto.name);
     this.record('user.invite', actorId, { entity: 'AdminUser', entityId: user.id, after: { email: user.email, role: user.role, accessExpiresAt } });
     return publicUser(user);
   }
@@ -206,7 +302,7 @@ export class AdminAuthService extends CredentialAuthService<AdminUser> {
   async resetUserMfa(targetId: string, actorId: string) {
     if (targetId === actorId) throw new ForbiddenException('Ask another Super Admin to reset your own two-factor');
     await this.prisma.adminUser.update({ where: { id: targetId }, data: { mfaEnabled: false, mfaSecret: null } });
-    await this.realm.sessions.revokeAll(targetId);
+    await this.sessions.revokeAll(targetId);
     this.record('user.mfa_reset', actorId, { entity: 'AdminUser', entityId: targetId });
     return { ok: true };
   }

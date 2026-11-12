@@ -8,8 +8,11 @@ import {
   AdminInviteUserDto,
   MfaTicketDto,
   MfaTicketCodeDto,
+  ForgotPasswordDto,
+  GoogleLoginDto,
+  LoginDto,
+  RefreshDto,
 } from './dto/admin-auth.dto';
-import { ForgotPasswordDto, GoogleLoginDto, LoginDto, RefreshDto } from '../credential-auth/dto/credential-auth.dto';
 import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';

@@ -6,7 +6,7 @@ const OWNER_ID = 'admin-1';
 
 function setup(lifetimeDays = 30) {
   const delegate = fakeRefreshTokenDelegate();
-  return { delegate, store: new RefreshTokenStore(delegate, 'adminId', lifetimeDays) };
+  return { delegate, store: new RefreshTokenStore(delegate, lifetimeDays) };
 }
 
 describe('RefreshTokenStore', () => {

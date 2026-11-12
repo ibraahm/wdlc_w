@@ -2,13 +2,13 @@ import { UnauthorizedException, BadRequestException, ConflictException, Forbidde
 import { JwtService } from '@nestjs/jwt';
 import { AdminUser } from '@prisma/client';
 import { AppConfig } from '../config/app-config';
-import { adminRealm, realmJwtOptions } from '../credential-auth/realm-facts';
+import { adminJwtOptions } from './admin-jwt.options';
 import { MailService } from '../common/mail.service';
 import { AdminAuthService } from './admin-auth.service';
 import { MAX_FAILED_ATTEMPTS } from '../common/security.constants';
 import { hashToken } from '../common/crypto.util';
-import { fakeAccountDelegate } from '../credential-auth/testing/fake-account-delegate';
-import { fakeRefreshTokenDelegate } from '../credential-auth/testing/fake-refresh-token-delegate';
+import { fakeAccountDelegate } from './testing/fake-account-delegate';
+import { fakeRefreshTokenDelegate } from './testing/fake-refresh-token-delegate';
 
 // Real bcrypt at cost 12 would make this suite slow; a transparent stand-in
 // keeps "right password" / "wrong password" meaningful.
@@ -54,7 +54,7 @@ function setup(user: Partial<AdminUser> | null = {}) {
     sendAdminInvite: async (to, link) => void outbox.push({ to, link }),
   };
   const config = new AppConfig({ ADMIN_JWT_SECRET: SECRET, ADMIN_BASE_URL: 'https://admin.test' });
-  const jwt = new JwtService(realmJwtOptions(adminRealm(config)));
+  const jwt = new JwtService(adminJwtOptions(config));
   const service = new AdminAuthService(
     { adminUser: accounts, adminRefreshToken: sessions } as never,
     jwt,

@@ -1,7 +1,7 @@
 type Row = Record<string, any>;
 
 /**
- * In-memory stand-in for a Prisma account delegate (adminUser / agentUser),
+ * In-memory stand-in for the Prisma adminUser delegate,
  * supporting the lookups the auth services make. `rows` is exposed so specs
  * can assert on the resulting account state.
  */

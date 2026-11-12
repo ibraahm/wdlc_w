@@ -2,19 +2,13 @@ import { addDays } from 'date-fns';
 import { generateToken, hashToken } from '../common/crypto.util';
 import { RequestMeta } from '../common/request-meta.decorator';
 
-type OwnerKey = 'adminId' | 'agentId';
-
 interface RefreshTokenRow {
   revokedAt: Date | null;
   expiresAt: Date;
   adminId?: string;
-  agentId?: string;
 }
 
-/**
- * The part of a Prisma refresh-token delegate this store uses. The admin and
- * agent tables share their columns apart from the owner FK.
- */
+/** The part of the Prisma admin refresh-token delegate this store uses. */
 export interface RefreshTokenDelegate {
   create(args: { data: Record<string, unknown> }): PromiseLike<unknown>;
   findUnique(args: { where: { tokenHash: string } }): PromiseLike<RefreshTokenRow | null>;
@@ -28,16 +22,9 @@ interface RotateOutcome {
   ownerId?: string;
 }
 
-/**
- * Refresh-token mechanics (issue / rotate / revoke) for one owner table. Only
- * the hash of a token is ever stored.
- */
+/** Refresh-token mechanics (issue / rotate / revoke) for admin sessions. Only the hash of a token is ever stored. */
 export class RefreshTokenStore {
-  constructor(
-    private readonly delegate: RefreshTokenDelegate,
-    private readonly ownerKey: OwnerKey,
-    private readonly lifetimeDays: number,
-  ) {}
+  constructor(private readonly delegate: RefreshTokenDelegate, private readonly lifetimeDays: number) {}
 
   /** Creates a new refresh token and returns the raw (un-hashed) value. */
   async issue(ownerId: string, meta: RequestMeta = {}): Promise<string> {
@@ -45,7 +32,7 @@ export class RefreshTokenStore {
     await this.delegate.create({
       data: {
         tokenHash: hashToken(raw),
-        [this.ownerKey]: ownerId,
+        adminId: ownerId,
         expiresAt: addDays(new Date(), this.lifetimeDays),
         ip: meta.ip,
         userAgent: meta.userAgent,
@@ -64,7 +51,7 @@ export class RefreshTokenStore {
     const stored = await this.delegate.findUnique({ where: { tokenHash } });
     if (!stored) return { valid: false, reuseDetected: false };
 
-    const ownerId = stored[this.ownerKey];
+    const ownerId = stored.adminId;
     if (stored.revokedAt || stored.expiresAt < new Date()) {
       if (ownerId) await this.revokeAll(ownerId);
       return { valid: false, reuseDetected: true, ownerId };
@@ -77,7 +64,7 @@ export class RefreshTokenStore {
   /** Revokes a single token (logout). */
   async revoke(rawToken: string, ownerId: string): Promise<void> {
     await this.delegate.updateMany({
-      where: { tokenHash: hashToken(rawToken), [this.ownerKey]: ownerId },
+      where: { tokenHash: hashToken(rawToken), adminId: ownerId },
       data: { revokedAt: new Date() },
     });
   }
@@ -85,7 +72,7 @@ export class RefreshTokenStore {
   /** Revokes every active token for an owner (password change/reset, reuse). */
   async revokeAll(ownerId: string): Promise<void> {
     await this.delegate.updateMany({
-      where: { [this.ownerKey]: ownerId, revokedAt: null },
+      where: { adminId: ownerId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
   }

@@ -1,7 +1,7 @@
 import * as bcrypt from 'bcrypt';
 import { addHours, addMinutes } from 'date-fns';
-import { generateToken, hashToken } from '../common/crypto.util';
-import { BCRYPT_ROUNDS, PASSWORD_RESET_MINUTES, SETUP_LINK_HOURS } from '../common/security.constants';
+import { generateToken, hashToken } from './crypto.util';
+import { BCRYPT_ROUNDS, PASSWORD_RESET_MINUTES, SETUP_LINK_HOURS } from './security.constants';
 
 /**
  * A single-use token for an emailed link: `raw` goes in the link, `columns` on

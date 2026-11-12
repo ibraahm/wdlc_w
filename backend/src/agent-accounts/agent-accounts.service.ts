@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AgentUser } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
-import { setupLinkToken, unusablePasswordHash } from '../credential-auth/link-token';
+import { setupLinkToken, unusablePasswordHash } from '../common/link-token';
 import { CLEAR_LOCKOUT } from '../common/lockout.util';
 import { branchHandoverPassword } from '../common/password.rules';
 import { BCRYPT_ROUNDS } from '../common/security.constants';

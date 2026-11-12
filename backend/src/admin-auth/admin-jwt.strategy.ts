@@ -1,13 +1,13 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { Strategy } from 'passport-jwt';
+import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppConfig } from '../config/app-config';
 import { AdminRole } from '../auth/admin-roles';
 import { AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { ADMIN_JWT_STRATEGY } from '../auth/guards/jwt-auth.guards';
-import { adminRealm } from '../credential-auth/realm-facts';
-import { assertNotLocked, assertPortal, bearerJwtOptions } from '../credential-auth/jwt-strategy.util';
+import { isLocked } from '../common/lockout.util';
+import { JWT_AUDIENCE_ADMIN, JWT_ISSUER } from '../common/security.constants';
 
 interface AdminJwtPayload {
   sub: string;
@@ -19,16 +19,23 @@ interface AdminJwtPayload {
 @Injectable()
 export class AdminJwtStrategy extends PassportStrategy(Strategy, ADMIN_JWT_STRATEGY) {
   constructor(private prisma: PrismaService, config: AppConfig) {
-    super(bearerJwtOptions(adminRealm(config).accessToken));
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: config.adminJwtSecret,
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE_ADMIN,
+    });
   }
 
   async validate(payload: AdminJwtPayload): Promise<AdminAuthUser> {
-    assertPortal(payload, 'admin');
+    if (payload.portal !== 'admin') throw new UnauthorizedException('Invalid token portal');
     const user = await this.prisma.adminUser.findUnique({ where: { id: payload.sub } });
     if (!user || !user.active) {
       throw new UnauthorizedException('Account inactive or not found');
     }
-    assertNotLocked(user);
+    // Locked since the token was issued.
+    if (isLocked(user.lockedUntil)) throw new UnauthorizedException('Account temporarily locked');
     // Time-bound roles (e.g. AUDITOR) lose access after their expiry.
     if (user.accessExpiresAt && user.accessExpiresAt < new Date()) {
       throw new UnauthorizedException('Access period has expired');
