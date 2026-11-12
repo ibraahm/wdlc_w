@@ -1,4 +1,5 @@
 import { buildCertificatePdf, DEFAULT_CERT_LAYOUT } from './certificate';
+import { PNG_1x1, isPdf } from '../common/testing/pdf-fixtures';
 
 const sample = {
   learnerName: 'Jordan A. Sample',
@@ -11,15 +12,6 @@ const sample = {
 };
 
 // A valid 1x1 transparent PNG.
-const PNG_1x1 = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-);
-
-function isPdf(buf: Buffer): boolean {
-  return buf.length > 0 && buf.subarray(0, 5).toString('latin1') === '%PDF-';
-}
-
 describe('buildCertificatePdf', () => {
   it('renders the built-in design when no template is supplied', async () => {
     const pdf = await buildCertificatePdf(sample);

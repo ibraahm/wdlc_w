@@ -1,4 +1,5 @@
 import { buildAgentApplicationPdf } from './application-pdf';
+import { isPdf } from '../common/testing/pdf-fixtures';
 
 const app = {
   id: 'app_1234567890',
@@ -39,10 +40,6 @@ const app = {
   signatureIp: '203.0.113.5',
   signatureUserAgent: 'node',
 } as any;
-
-function isPdf(buf: Buffer): boolean {
-  return buf.length > 0 && buf.subarray(0, 5).toString('latin1') === '%PDF-';
-}
 
 describe('buildAgentApplicationPdf', () => {
   it('produces a valid PDF', async () => {

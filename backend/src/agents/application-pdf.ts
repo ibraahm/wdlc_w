@@ -1,4 +1,5 @@
-import PDFDocument from 'pdfkit';
+import { GOLD, NAVY, drawImage, longDate, longDateTimeWithZone, renderPdf } from '../common/pdf-kit';
+import { companyLegalLine } from '../common/company';
 import { applicantAddress, applicantContactName, applicantDisplayName } from './applicant.util';
 
 type PdfApplication = {
@@ -43,19 +44,7 @@ type PdfApplication = {
   // NOTE: signer IP and user-agent are intentionally NOT rendered on this form.
 };
 
-const NAVY = '#0f2742';
-const GOLD = '#c8960c';
 const M = 48;
-
-function fmtDate(d?: Date | null): string {
-  return d ? d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
-}
-
-function fmtDateTime(d?: Date | null): string {
-  return d
-    ? d.toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })
-    : '—';
-}
 
 function choice(primary: string | null, other?: string | null): string {
   if (primary === 'Other' && other) return other.trim();
@@ -71,38 +60,24 @@ function yesNo(flag: boolean, detail?: string | null): string {
 // A clean, professional one-page rendering of the agent application form.
 // Intentionally excludes signer IP and user-agent (server/network metadata).
 export async function buildAgentApplicationPdf(app: PdfApplication, brand?: { logo?: Buffer; address?: string | null }): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'LETTER', margin: M });
-    const chunks: Buffer[] = [];
-    doc.on('data', (c) => chunks.push(Buffer.from(c)));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
+  return renderPdf({ size: 'LETTER', margin: M }, (doc) => {
 
     const W = doc.page.width;
     const right = W - M;
     const contentW = right - M;
     let y = M;
 
-    // ── Header ────────────────────────────────────────────────────────────────
-    let logoBottom = M;
-    if (brand?.logo) {
-      try {
-        doc.image(brand.logo, M, M, { fit: [150, 46] });
-        logoBottom = M + 46;
-      } catch {
-        /* ignore unreadable logo */
-      }
-    }
+    const logoDrawn = !!brand?.logo && drawImage(doc, brand.logo, M, M, { fit: [150, 46] });
+    const logoBottom = logoDrawn ? M + 46 : M;
     doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(18).text('Agent Application', M, M + 2, { width: contentW, align: 'right' });
-    doc.fillColor(GOLD).font('Helvetica').fontSize(9).text(`World Direct Link, Corp.  ·  NMLS #1119263${brand?.address ? `  ·  ${brand.address}` : ''}`, M, M + 25, { width: contentW, align: 'right', lineBreak: false });
+    doc.fillColor(GOLD).font('Helvetica').fontSize(9).text(`${companyLegalLine('  ·  ')}${brand?.address ? `  ·  ${brand.address}` : ''}`, M, M + 25, { width: contentW, align: 'right', lineBreak: false });
     doc.fillColor('#666').font('Helvetica').fontSize(8.5)
-      .text(`Application ${app.id.slice(-8).toUpperCase()}   ·   Submitted ${fmtDate(app.createdAt)}`, M, M + 39, { width: contentW, align: 'right' });
+      .text(`Application ${app.id.slice(-8).toUpperCase()}   ·   Submitted ${longDate(app.createdAt)}`, M, M + 39, { width: contentW, align: 'right' });
 
     y = Math.max(logoBottom, M + 52) + 8;
     doc.moveTo(M, y).lineTo(right, y).lineWidth(1).strokeColor(NAVY).stroke();
     y += 10;
 
-    // ── Layout helpers ─────────────────────────────────────────────────────────
     const colW = (contentW - 16) / 2;
     const col2X = M + colW + 16;
 
@@ -129,24 +104,20 @@ export async function buildAgentApplicationPdf(app: PdfApplication, brand?: { lo
 
     const address = applicantAddress(app);
 
-    // ── Applicant ──────────────────────────────────────────────────────────────
     heading('Applicant');
     row('Applicant type', app.applicantType === 'INDIVIDUAL' ? 'Individual' : 'Business',
       'Business / legal name', applicantDisplayName(app));
     row('Contact name', applicantContactName(app), 'Preferred language', choice(app.preferredLanguage, app.preferredLanguageOther));
     row('Email', app.email, 'Business phone', app.businessPhone);
 
-    // ── Business location ───────────────────────────────────────────────────────
     heading('Business location');
     row('Business address', address);
     row('Business type', choice(app.businessType, app.businessTypeOther), 'How they found us', choice(app.howFound, app.howFoundOther));
 
-    // ── Operations ──────────────────────────────────────────────────────────────
     heading('Operations');
     row('Products to offer', app.productsOffered, 'Anticipated monthly volume (USD)', app.anticipatedDollarVolume || app.monthlyVolume);
     row('Total locations', app.totalLocations);
 
-    // ── Money-services history ──────────────────────────────────────────────────
     heading('Money-services history');
     row('Currently provides money services', yesNo(app.currentlyProvides, choice(app.currentProvider, app.currentProviderOther) === '—' ? null : choice(app.currentProvider, app.currentProviderOther)),
       'Provided in the past', yesNo(app.providedPast, choice(app.pastProvider, app.pastProviderOther) === '—' ? null : choice(app.pastProvider, app.pastProviderOther)));
@@ -155,10 +126,9 @@ export async function buildAgentApplicationPdf(app: PdfApplication, brand?: { lo
     // legacy — shows the same set of fields.
     row('Additional comments', app.comments);
 
-    // ── Certification & signature (no IP / user-agent) ──────────────────────────
     heading('Certification & electronic signature');
-    row('Signed by', [app.signatureName, app.signatureTitle].filter(Boolean).join(' — ') || '—', 'Accepted on', fmtDate(app.signatureAcceptedAt));
-    row('Signed on the signer’s device', fmtDateTime(app.signatureClientTimestamp));
+    row('Signed by', [app.signatureName, app.signatureTitle].filter(Boolean).join(' — ') || '—', 'Accepted on', longDate(app.signatureAcceptedAt));
+    row('Signed on the signer’s device', longDateTimeWithZone(app.signatureClientTimestamp));
     if ((app.signatureConsentText ?? '').trim()) {
       doc.fillColor('#555').font('Helvetica-Oblique').fontSize(8).text(app.signatureConsentText!.trim(), M, y, { width: contentW });
       y += doc.heightOfString(app.signatureConsentText!.trim(), { width: contentW }) + 6;
@@ -166,8 +136,7 @@ export async function buildAgentApplicationPdf(app: PdfApplication, brand?: { lo
     doc.fillColor(app.signatureConsent ? '#166534' : '#b91c1c').font('Helvetica-Bold').fontSize(9)
       .text(app.signatureConsent ? '✓ Consent to electronic signature provided' : 'Consent to electronic signature not recorded', M, y);
 
-    // ── Footer ──────────────────────────────────────────────────────────────────
-    // Keep it inside the printable area, otherwise pdfkit spills onto a 2nd page.
+    // The footer is kept inside the printable area, otherwise pdfkit spills onto a 2nd page.
     const footY = doc.page.height - M - 40;
     doc.fillColor('#999').font('Helvetica').fontSize(7.5)
       .text(
@@ -175,6 +144,5 @@ export async function buildAgentApplicationPdf(app: PdfApplication, brand?: { lo
         M, footY, { width: contentW, align: 'center', lineBreak: false },
       );
 
-    doc.end();
   });
 }

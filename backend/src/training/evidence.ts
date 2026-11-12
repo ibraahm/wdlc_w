@@ -1,4 +1,5 @@
-import PDFDocument from 'pdfkit';
+import { GOLD, NAVY, renderPdf, shortDate } from '../common/pdf-kit';
+import { companyLegalLine } from '../common/company';
 
 interface EvidenceRow {
   learnerName: string;
@@ -23,15 +24,10 @@ interface EvidencePacketData {
 
 // A regulator-presentable packet listing training completions on file.
 export async function buildEvidencePacketPdf(data: EvidencePacketData): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'LETTER', layout: 'portrait', margin: 48 });
-    const chunks: Buffer[] = [];
-    doc.on('data', (c) => chunks.push(Buffer.from(c)));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
+  return renderPdf({ size: 'LETTER', layout: 'portrait', margin: 48 }, (doc) => {
 
-    const navy = '#0f2742';
-    const gold = '#c8960c';
+    const navy = NAVY;
+    const gold = GOLD;
     const left = doc.page.margins.left; // 48
     const usable = doc.page.width - doc.page.margins.left - doc.page.margins.right; // ~516
     const bottomLimit = doc.page.height - 60;
@@ -47,16 +43,11 @@ export async function buildEvidencePacketPdf(data: EvidencePacketData): Promise<
       acknowledged: { x: 444, w: 72, label: 'Acknowl.' },
     };
 
-    const fmtDate = (d: Date) =>
-      d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-
-    // --- Header ---
     doc.fillColor(navy).font('Helvetica-Bold').fontSize(20)
       .text('Training Evidence Packet', left, 48);
     doc.fillColor(gold).font('Helvetica').fontSize(11)
-      .text('World Direct Link, Corp. — NMLS #1119263', left, 76);
+      .text(companyLegalLine(' — '), left, 76);
 
-    // --- Metadata block ---
     let y = 100;
     doc.fillColor('#666').font('Helvetica').fontSize(9.5);
     doc.text(
@@ -77,11 +68,9 @@ export async function buildEvidencePacketPdf(data: EvidencePacketData): Promise<
     doc.text(`Records: ${data.rows.length}`, left, y);
     y = doc.y + 14;
 
-    // Empty state: centered gray message instead of a table.
     if (data.rows.length === 0) {
       doc.fillColor('#999').font('Helvetica').fontSize(12)
         .text('No matching training records.', left, y + 40, { width: usable, align: 'center' });
-      doc.end();
       return;
     }
 
@@ -99,7 +88,6 @@ export async function buildEvidencePacketPdf(data: EvidencePacketData): Promise<
 
     y = drawColumnHeader(y);
 
-    // --- Rows ---
     doc.font('Helvetica').fontSize(8);
     for (const r of data.rows) {
       // Pagination: start a fresh page + re-draw the header when out of room.
@@ -122,13 +110,12 @@ export async function buildEvidencePacketPdf(data: EvidencePacketData): Promise<
       cell(`${r.score}%`, cols.score);
       cell(r.passed ? 'Pass' : 'Fail', cols.result, r.passed ? '#1a7f37' : '#b3261e');
       cell(r.branchCode ?? '—', cols.branch);
-      cell(fmtDate(r.completedAt), cols.completed);
-      cell(r.acknowledgedAt ? fmtDate(r.acknowledgedAt) : '—', cols.acknowledged);
+      cell(shortDate(r.completedAt), cols.completed);
+      cell(r.acknowledgedAt ? shortDate(r.acknowledgedAt) : '—', cols.acknowledged);
 
       y += 13;
     }
 
-    // --- Footer note (inline after the last row) ---
     y += 10;
     if (y + 24 > bottomLimit) {
       doc.addPage();
@@ -140,6 +127,5 @@ export async function buildEvidencePacketPdf(data: EvidencePacketData): Promise<
         left, y, { width: usable },
       );
 
-    doc.end();
   });
 }

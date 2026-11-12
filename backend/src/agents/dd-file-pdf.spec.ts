@@ -1,9 +1,5 @@
 import { buildDdFilePdf, type DdFilePdfData } from './dd-file-pdf';
-
-const PNG_1x1 = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-);
+import { PNG_1x1, isPdf } from '../common/testing/pdf-fixtures';
 
 const data: DdFilePdfData = {
   generatedAt: new Date('2026-06-17T12:00:00Z'),
@@ -25,10 +21,6 @@ const data: DdFilePdfData = {
     { section: 'ONGOING', label: 'OFAC re-screen (annual)', status: 'EXPIRED', present: true, expiry: new Date('2025-06-16T00:00:00Z') },
   ],
 };
-
-function isPdf(buf: Buffer): boolean {
-  return buf.length > 0 && buf.subarray(0, 5).toString('latin1') === '%PDF-';
-}
 
 describe('buildDdFilePdf', () => {
   it('renders a PDF without a logo', async () => {
