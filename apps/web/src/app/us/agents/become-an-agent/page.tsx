@@ -46,7 +46,6 @@ export default async function BecomeAnAgentPage() {
             <AgentApplicationForm
               draftTimeoutMinutes={draftTimeoutMinutes}
               businessTypeOptions={optionsFor('businessType')}
-              productOptions={optionsFor('productsOffered')}
               howFoundOptions={optionsFor('howFound')}
             />
           </div>

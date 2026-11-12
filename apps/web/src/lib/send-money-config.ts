@@ -1,4 +1,5 @@
 import { getCmsSetting } from './cms';
+import { settingFlag } from './settings';
 
 // Admin-controlled copy for the Send Money widget. No fees, rates, or receive
 // amounts are ever shown (the platform is non-transactional and agent-settled),
@@ -16,12 +17,12 @@ export const SEND_MONEY_DEFAULTS: Omit<SendMoneyConfig, 'enabled'> = {
 
 export async function getSendMoneyConfig(): Promise<SendMoneyConfig> {
   const [enabled, transferTime, feeNote] = await Promise.all([
-    getCmsSetting<boolean>('sendMoney.enabled', true),
+    getCmsSetting<unknown>('sendMoney.enabled', true),
     getCmsSetting<string>('sendMoney.transferTime', SEND_MONEY_DEFAULTS.transferTime),
     getCmsSetting<string>('sendMoney.feeNote', SEND_MONEY_DEFAULTS.feeNote),
   ]);
   return {
-    enabled: enabled !== false,
+    enabled: settingFlag(enabled, true),
     transferTime: (transferTime || SEND_MONEY_DEFAULTS.transferTime).toString().slice(0, 60),
     feeNote: (feeNote || SEND_MONEY_DEFAULTS.feeNote).toString().slice(0, 80),
   };

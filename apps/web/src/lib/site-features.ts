@@ -1,5 +1,6 @@
 import { routes } from '@/lib/routes';
 import { getCmsPublicSettings } from './cms';
+import { settingFlag } from './settings';
 
 // On/off switches for the brand & trust features, set in admin (Settings →
 // Website → Brand & trust features). Defaults apply until a switch is saved.
@@ -15,13 +16,8 @@ export type FeatureKey = keyof typeof FEATURE_DEFAULTS;
 export type Features = Record<FeatureKey, boolean>;
 
 export async function getFeatures(): Promise<Features> {
-  let settings: Record<string, unknown> = {};
-  try { settings = await getCmsPublicSettings(); } catch { /* defaults */ }
+  const settings = await getCmsPublicSettings();
   const out = { ...FEATURE_DEFAULTS } as Features;
-  for (const key of Object.keys(FEATURE_DEFAULTS) as FeatureKey[]) {
-    const v = settings[key];
-    if (v === true || v === 'true') out[key] = true;
-    else if (v === false || v === 'false') out[key] = false;
-  }
+  for (const key of Object.keys(FEATURE_DEFAULTS) as FeatureKey[]) out[key] = settingFlag(settings[key], FEATURE_DEFAULTS[key]);
   return out;
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { company } from '@/lib/site';
-import { BYPASS_COOKIE, BYPASS_DAYS, VIEWING_COOKIE, bypassToken, loadConfig, maintenanceHtml, maintenancePassword } from '@/lib/maintenance';
+import { BYPASS_COOKIE, BYPASS_DAYS, VIEWING_COOKIE, bypassToken, constantTimeEqual, loadConfig, maintenanceHtml, maintenancePassword } from '@/lib/maintenance';
 
 // Team unlock for maintenance mode (see lib/maintenance.ts). POST with the
 // password sets the bypass cookie; ?lock=1 clears it; ?preview=1 shows the
@@ -13,19 +13,12 @@ function safeNext(raw: unknown): string {
   return s.startsWith('/') && !s.startsWith('//') ? s : '/';
 }
 
-function equal(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 export async function POST(req: NextRequest) {
   const form = await req.formData().catch(() => null);
   const next = safeNext(form?.get('next'));
   const password = maintenancePassword();
   const given = form?.get('password');
-  if (!password || typeof given !== 'string' || !equal(given, password)) {
+  if (!password || typeof given !== 'string' || !constantTimeEqual(given, password)) {
     // Slow down guessing.
     await new Promise((r) => setTimeout(r, 1000));
     return new NextResponse(

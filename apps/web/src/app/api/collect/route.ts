@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { backendUrl } from '@/lib/backend';
+import { clientIp } from '@/lib/client-ip';
 
 // Same-origin sink for the page-view beacon. Runs server-side so it can read the
 // edge/CDN geo headers and the real client IP, then forwards a compact event to
 // the backend analytics collector (authenticated by a shared ingest key). The
 // browser never talks to the backend directly and no secret is exposed.
-const API = process.env.API_URL || 'http://localhost:4000/api';
 const PORTAL = 'web';
 
 // Edge geo headers we forward verbatim so the backend can resolve country.
@@ -40,14 +41,11 @@ export async function POST(req: NextRequest) {
   }
   const ua = req.headers.get('user-agent');
   if (ua) headers['user-agent'] = ua;
-  // Trust only what our own edge sets: X-Real-IP, or the last (appended) XFF hop.
-  const ip =
-    req.headers.get('x-real-ip') ||
-    req.headers.get('x-forwarded-for')?.split(',').pop()?.trim();
+  const ip = clientIp(req);
   if (ip) headers['x-visitor-ip'] = ip;
 
   try {
-    await fetch(`${API}/analytics/collect`, {
+    await fetch(backendUrl('/analytics/collect'), {
       method: 'POST',
       headers,
       body: JSON.stringify({ portal: PORTAL, path, referrer }),

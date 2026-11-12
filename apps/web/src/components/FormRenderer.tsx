@@ -3,10 +3,8 @@
 import { routes } from '@/lib/routes';
 import { useState, type FormEvent } from 'react';
 import type { CmsForm, CmsFormField } from '@/lib/cms';
-import { HumanVerificationField, useHumanVerification } from './HumanVerification';
-
-const inputCls =
-  'w-full rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none';
+import { HumanVerificationField, QUICK_CHECK_PROMPT, isChallengeRejection, useHumanVerification } from './HumanVerification';
+import { inputCls, postForm } from './form-shared';
 
 // Renders any CMS-built form dynamically from its field definitions.
 export default function FormRenderer({ form }: { form: CmsForm }) {
@@ -43,32 +41,27 @@ export default function FormRenderer({ form }: { form: CmsForm }) {
     setPending(true);
 
     if (showHumanVerification && (!humanVerification.challenge || !humanVerification.answer.trim())) {
-      setError('Please answer the quick check (the small sum above the submit button).');
+      setError(QUICK_CHECK_PROMPT);
       setPending(false);
       return;
     }
 
     try {
-      const res = await fetch(`/api/form-submit/${form.slug}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const result = await postForm(`/api/form-submit/${form.slug}`, {
         // Record the consent acknowledgement alongside the submission as evidence.
-        body: JSON.stringify({
-          data: { ...values, _consentAcknowledged: true, _consentAt: new Date().toISOString() },
-          verificationAction: 'form_submit',
-          humanVerificationToken: showHumanVerification ? humanVerification.challenge?.token : undefined,
-          humanVerificationAnswer: showHumanVerification ? humanVerification.answer.trim() : undefined,
-        }),
+        data: { ...values, _consentAcknowledged: true, _consentAt: new Date().toISOString() },
+        verificationAction: 'form_submit',
+        humanVerificationToken: showHumanVerification ? humanVerification.challenge?.token : undefined,
+        humanVerificationAnswer: showHumanVerification ? humanVerification.answer.trim() : undefined,
       });
-      if (!res.ok) {
-        const j = await res.json().catch(() => null);
-        throw new Error(j?.message || 'Submission failed');
+      if (result.ok) {
+        setDone(true);
+      } else {
+        const message = result.error || 'Submission failed';
+        if (isChallengeRejection(result.status, message)) void humanVerification.refresh();
+        setError(message);
       }
-      setDone(true);
     } catch (err) {
-      if (/security|quick check/i.test(err instanceof Error ? err.message : '')) {
-        void humanVerification.refresh(); // challenge is single-use - get a fresh one
-      }
       setError(err instanceof Error ? err.message : 'Submission failed');
     } finally {
       setPending(false);

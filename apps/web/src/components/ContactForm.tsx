@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { HumanVerificationField, useHumanVerification } from './HumanVerification';
+import { HumanVerificationField, QUICK_CHECK_PROMPT, isChallengeRejection, useHumanVerification } from './HumanVerification';
+import { postForm } from './form-shared';
 
 export type Field =
   | { name: string; label: string; type: 'text' | 'email' | 'tel'; required?: boolean; optional?: boolean }
@@ -37,7 +38,7 @@ export default function ContactForm({
 
     if (formSlug) {
       if (!humanVerification.challenge || !humanVerification.answer.trim()) {
-        setError('Please answer the quick check (the small sum above the submit button).');
+        setError(QUICK_CHECK_PROMPT);
         setPending(false);
         return;
       }
@@ -49,28 +50,24 @@ export default function ContactForm({
         if (el) data[field.name] = el.value;
       }
       try {
-        const res = await fetch(`/api/form-submit/${formSlug}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            data,
-            verificationAction: action,
-            humanVerificationToken: humanVerification.challenge?.token,
-            humanVerificationAnswer: humanVerification.answer.trim(),
-          }),
+        const result = await postForm(`/api/form-submit/${formSlug}`, {
+          data,
+          verificationAction: action,
+          humanVerificationToken: humanVerification.challenge?.token,
+          humanVerificationAnswer: humanVerification.answer.trim(),
         });
-        if (!res.ok) {
-          const j = await res.json().catch(() => null);
-          throw new Error(j?.message || 'Submission failed. Please try again.');
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : '';
-        if (/security|quick check/i.test(message)) {
-          void humanVerification.refresh(); // challenge is single-use - get a fresh one
-          setError(/quick check/i.test(message) ? message : "The quick check answer wasn't right. We've loaded a new question - please try again.");
+        if (!result.ok) {
+          const message = result.error || 'Submission failed. Please try again.';
+          if (isChallengeRejection(result.status, message)) {
+            void humanVerification.refresh();
+            setError(/quick check/i.test(message) ? message : "The quick check answer wasn't right. We've loaded a new question - please try again.");
+          } else {
+            setError(message);
+          }
           setPending(false);
           return;
         }
+      } catch (err) {
         setError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
         setPending(false);
         return;

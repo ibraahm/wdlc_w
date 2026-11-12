@@ -1,8 +1,9 @@
 import { cache } from 'react';
+import { fetchJson } from './backend';
 import { defaultNetworkCountries } from './networkDefaults';
 import { SITE_URL } from './routes';
+import { decodeSettings, type SettingRow } from './settings';
 
-const API = process.env.API_URL || 'http://localhost:4000/api';
 const BRAND = 'World Direct Link';
 
 // Titles carry the brand exactly once: the root layout sets no title template,
@@ -37,71 +38,38 @@ export type CmsPage = {
 
 // React cache() deduplicates calls with the same slug within a single request -
 // generateMetadata and the page component both call this but only one fetch fires.
-export const getCmsPage = cache(async (slug: string): Promise<CmsPage | null> => {
-  try {
-    const res = await fetch(`${API}/cms/pages/published/${slug}`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-});
+export const getCmsPage = cache((slug: string) =>
+  fetchJson<CmsPage | null>(`/cms/pages/published/${slug}`, { fallback: null, revalidate: 60, missingOk: true }));
 
-// Nav is fetched once per layout render and cached at the ISR level.
-export const getCmsNav = cache(async (): Promise<CmsNavItem[] | null> => {
-  try {
-    const res = await fetch(`${API}/cms/nav`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return null;
-    const items: CmsNavItem[] = await res.json();
-    return items.filter((i) => i.location === 'HEADER' && i.visible);
-  } catch {
-    return null;
-  }
-});
+// Every visible menu item, all locations, in one request per render.
+const getNavItems = cache(() => fetchJson<CmsNavItem[] | null>('/cms/nav', { fallback: null, revalidate: 60 }));
 
-// Top utility-bar nav (always-visible links above the primary menu).
-export const getCmsUtilityNav = cache(async (): Promise<CmsNavItem[] | null> => {
-  try {
-    const res = await fetch(`${API}/cms/nav`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return null;
-    const items: CmsNavItem[] = await res.json();
-    return items.filter((i) => i.location === 'UTILITY' && i.visible);
-  } catch {
-    return null;
-  }
-});
+async function navAt(location: 'HEADER' | 'UTILITY' | 'FOOTER'): Promise<CmsNavItem[] | null> {
+  const items = await getNavItems();
+  return Array.isArray(items) ? items.filter((i) => i.location === location && i.visible) : null;
+}
+
+export const getCmsNav = () => navAt('HEADER');
+export const getCmsUtilityNav = () => navAt('UTILITY');
 
 // Footer link columns, grouped by each item's `column`. Returns null when no
 // CMS footer items exist so the caller can fall back to its static defaults.
-export const getCmsFooterNav = cache(async (): Promise<CmsFooterColumn[] | null> => {
-  try {
-    const res = await fetch(`${API}/cms/nav?location=FOOTER`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    const items: CmsNavItem[] = await res.json();
-    const footer = items.filter((i) => i.location === 'FOOTER' && i.visible);
-    if (footer.length === 0) return null;
+export async function getCmsFooterNav(): Promise<CmsFooterColumn[] | null> {
+  const footer = await navAt('FOOTER');
+  if (!footer || footer.length === 0) return null;
 
-    const cols: CmsFooterColumn[] = [];
-    for (const item of footer.sort((a, b) => a.order - b.order)) {
-      const title = item.column?.trim() || 'More';
-      let col = cols.find((c) => c.title === title);
-      if (!col) {
-        col = { title, links: [] };
-        cols.push(col);
-      }
-      col.links.push({ label: item.label, href: item.href });
+  const cols: CmsFooterColumn[] = [];
+  for (const item of [...footer].sort((a, b) => a.order - b.order)) {
+    const title = item.column?.trim() || 'More';
+    let col = cols.find((c) => c.title === title);
+    if (!col) {
+      col = { title, links: [] };
+      cols.push(col);
     }
-    return cols;
-  } catch {
-    return null;
+    col.links.push({ label: item.label, href: item.href });
   }
-});
+  return cols;
+}
 
 export type CmsFormField = {
   id: string;
@@ -127,16 +95,9 @@ export type CmsForm = {
   recaptcha: boolean;
 };
 
-// Fetch a single published, CMS-built form by slug.
-export const getCmsForm = cache(async (slug: string): Promise<CmsForm | null> => {
-  try {
-    const res = await fetch(`${API}/cms/forms/${slug}`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-});
+/** A published, CMS-built form by slug. */
+export const getCmsForm = cache((slug: string) =>
+  fetchJson<CmsForm | null>(`/cms/forms/${slug}`, { fallback: null, revalidate: 60, missingOk: true }));
 
 export type CmsNetworkCountry = {
   id: string;
@@ -154,59 +115,27 @@ export type CmsNetworkCountry = {
   updatedAt?: string;
 };
 
+// Tagged so an admin change to the network map (adding a country, toggling one
+// Active/Hidden) refreshes the map, the Send Money widget, the hub and the
+// corridor pages on the live site at once, via /api/revalidate
+// { tag: 'cms-network' } - instead of waiting out the 60s cache.
 export const getCmsNetworkCountries = cache(async (): Promise<CmsNetworkCountry[]> => {
-  try {
-    // Tagged so an admin change to the network map (adding a country, toggling
-    // one Active/Hidden) refreshes the map, the Send Money widget, the hub and
-    // the corridor pages on the live site at once, via /api/revalidate
-    // { tag: 'cms-network' } - instead of waiting out the 60s cache.
-    const res = await fetch(`${API}/cms/network`, { next: { revalidate: 60, tags: ['cms-network'] } });
-    if (!res.ok) return defaultNetworkCountries;
-    const countries: CmsNetworkCountry[] = await res.json();
-    return countries.length > 0 ? countries : defaultNetworkCountries;
-  } catch {
-    return defaultNetworkCountries;
-  }
+  const countries = await fetchJson<CmsNetworkCountry[]>('/cms/network', { fallback: [], revalidate: 60, tags: ['cms-network'] });
+  return countries.length > 0 ? countries : defaultNetworkCountries;
 });
 
-// Fetch all public (allowlisted) settings in a single request. The backend
-// returns rows as { key, value } where value is a serialized JSON string, so
-// each value is parsed here into a key → value map. Cached per render.
-export const getCmsPublicSettings = cache(async (): Promise<Record<string, unknown>> => {
-  try {
-    // Tagged so an admin save can force-refresh this on the live site
-    // immediately (via /api/revalidate { tag: 'cms-settings' }) instead of
-    // waiting out the 60s cache - this is what makes the announcement banner
-    // and feature toggles appear right after saving.
-    const res = await fetch(`${API}/cms/settings/public`, { next: { revalidate: 60, tags: ['cms-settings'] } });
-    if (!res.ok) return {};
-    const rows = (await res.json()) as { key: string; value: string }[];
-    const map: Record<string, unknown> = {};
-    for (const row of rows) {
-      try {
-        map[row.key] = JSON.parse(row.value);
-      } catch {
-        map[row.key] = row.value;
-      }
-    }
-    return map;
-  } catch {
-    return {};
-  }
-});
+// All public (allowlisted) settings in a single request, as a key -> value map.
+// Tagged so an admin save can force-refresh this on the live site immediately
+// (via /api/revalidate { tag: 'cms-settings' }) instead of waiting out the 60s
+// cache - this is what makes the announcement banner and feature toggles
+// appear right after saving.
+export const getCmsPublicSettings = cache(async (): Promise<Record<string, unknown>> =>
+  decodeSettings(await fetchJson<SettingRow[]>('/cms/settings/public', { fallback: [], revalidate: 60, tags: ['cms-settings'] })));
 
-// Read a single public site setting (parsed JSON) by key, with a typed
-// fallback. Backed by the batched public-settings fetch above, so multiple
-// reads in one render share a single backend request.
-export const getCmsSetting = cache(async <T,>(key: string, fallback: T): Promise<T> => {
-  try {
-    const settings = await getCmsPublicSettings();
-    const value = settings[key];
-    return (value ?? fallback) as T;
-  } catch {
-    return fallback;
-  }
-});
+/** One public site setting by key, with a typed fallback. */
+export async function getCmsSetting<T>(key: string, fallback: T): Promise<T> {
+  return ((await getCmsPublicSettings())[key] ?? fallback) as T;
+}
 
 // Build Next.js Metadata from a CMS page, with static fallbacks.
 //
@@ -241,23 +170,8 @@ export type NewsPostSummary = {
 
 export type NewsPostFull = NewsPostSummary & { body: string };
 
-export const getCmsNewsPosts = cache(async (category?: string): Promise<NewsPostSummary[]> => {
-  try {
-    const qs = category ? `?category=${category}` : '';
-    const res = await fetch(`${API}/cms/news${qs}`, { next: { revalidate: 120 } });
-    if (!res.ok) return [];
-    return await res.json();
-  } catch {
-    return [];
-  }
-});
+export const getCmsNewsPosts = cache((category?: string) =>
+  fetchJson<NewsPostSummary[]>(`/cms/news${category ? `?category=${category}` : ''}`, { fallback: [], revalidate: 120 }));
 
-export const getCmsNewsPost = cache(async (slug: string): Promise<NewsPostFull | null> => {
-  try {
-    const res = await fetch(`${API}/cms/news/${slug}`, { next: { revalidate: 120 } });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-});
+export const getCmsNewsPost = cache((slug: string) =>
+  fetchJson<NewsPostFull | null>(`/cms/news/${slug}`, { fallback: null, revalidate: 120, missingOk: true }));

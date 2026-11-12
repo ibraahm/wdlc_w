@@ -8,6 +8,16 @@ type Challenge = {
   expiresAt: string;
 };
 
+export const QUICK_CHECK_PROMPT = 'Please answer the quick check (the small sum above the submit button).';
+
+/**
+ * True when a submission was turned down by the quick check. A challenge is
+ * single-use, so the form must load a fresh one before the visitor retries.
+ * The backend answers 403 for this; the wording match covers its messages.
+ */
+export const isChallengeRejection = (status: number, message: string) =>
+  status === 403 || /security|quick check/i.test(message);
+
 export function useHumanVerification(context: string, enabled: boolean) {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [answer, setAnswer] = useState('');

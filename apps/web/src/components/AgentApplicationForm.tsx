@@ -12,7 +12,6 @@ import {
   DEFAULT_DOLLAR_VOLUME,
   LOCATION_COUNTS,
   DEFAULT_LOCATIONS,
-  inputCls,
   ESIGN_CONSENT_TEXT,
   formatUsPhoneInput,
   isValidUsPhone,
@@ -21,23 +20,18 @@ import {
   isValidUsZip,
 } from './agent-application-utils';
 import { Field, YesNo, Stepper } from './agent-application-fields';
+import { HumanVerificationField, QUICK_CHECK_PROMPT, isChallengeRejection, useHumanVerification } from './HumanVerification';
+import { inputCls, postForm } from './form-shared';
 
 type ApplicantType = 'INDIVIDUAL' | 'BUSINESS';
 
 interface AgentApplicationFormProps {
   // Minutes of inactivity before a locally saved draft is considered expired.
   draftTimeoutMinutes?: number;
-  // CMS-controlled select options (admin → Forms → Agent Application). Fall back
-  // to the built-in lists when the CMS has nothing configured.
+  // Select options from the CMS form "agent-application"; the built-in lists
+  // apply when it has none.
   businessTypeOptions?: string[];
-  productOptions?: string[];
   howFoundOptions?: string[];
-}
-
-interface HumanVerificationChallenge {
-  question: string;
-  token: string;
-  expiresAt: string;
 }
 
 interface ZipLookupResult {
@@ -53,17 +47,11 @@ export default function AgentApplicationForm({
   businessTypeOptions,
   howFoundOptions,
 }: AgentApplicationFormProps = {}) {
-  // CMS options with built-in fallbacks.
   const businessTypeList = businessTypeOptions?.length ? businessTypeOptions : BUSINESS_TYPES;
-  const productList = PRODUCTS;
   const howFoundList = howFoundOptions?.length ? howFoundOptions : HOW_FOUND;
-
-  // Wizard state
   const [applicantType, setApplicantType] = useState<ApplicantType | null>(null);
   const [step, setStep] = useState(0); // 0 = type selection
   const [draftRestored, setDraftRestored] = useState(false);
-
-  // Contact
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -71,8 +59,6 @@ export default function AgentApplicationForm({
   const [company, setCompany] = useState('');
   const [businessType, setBusinessType] = useState('');
   const [businessTypeOther, setBusinessTypeOther] = useState('');
-
-  // Location
   const [country, setCountry] = useState(US_COUNTRY);
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('');
@@ -92,8 +78,6 @@ export default function AgentApplicationForm({
   const [monthlyVolume, setMonthlyVolume] = useState('');
   const [anticipatedDollarVolume, setAnticipatedDollarVolume] = useState(DEFAULT_DOLLAR_VOLUME);
   const [totalLocations, setTotalLocations] = useState(DEFAULT_LOCATIONS);
-
-  // Finish
   const [howFound, setHowFound] = useState('');
   const [howFoundOther, setHowFoundOther] = useState('');
   const [comments, setComments] = useState('');
@@ -106,33 +90,11 @@ export default function AgentApplicationForm({
   const [pending, setPending] = useState(false);
   const [zipLookupLoading, setZipLookupLoading] = useState(false);
   const [zipLookupMessage, setZipLookupMessage] = useState('');
-  const [humanChallenge, setHumanChallenge] = useState<HumanVerificationChallenge | null>(null);
-  const [humanAnswer, setHumanAnswer] = useState('');
-  const [humanLoading, setHumanLoading] = useState(false);
-  const [humanError, setHumanError] = useState('');
-  const showHumanVerification = true;
 
   const isBusiness = applicantType === 'BUSINESS';
 
-  async function loadHumanChallenge() {
-    setHumanLoading(true);
-    setHumanError('');
-    try {
-      const res = await fetch('/api/human-verification/challenge?context=agent_application', {
-        cache: 'no-store',
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.question || !data.token) {
-        throw new Error(data.error || 'Verification question unavailable');
-      }
-      setHumanChallenge(data as HumanVerificationChallenge);
-      setHumanAnswer('');
-    } catch {
-      setHumanError('Verification question unavailable. Please try again.');
-    } finally {
-      setHumanLoading(false);
-    }
-  }
+  // The question is only needed on the last step, where the form is signed.
+  const hv = useHumanVerification('agent_application', step === 4);
 
   // ── Draft auto-save (localStorage) with a CMS-configured expiry ────────────
   // Restore a saved draft on mount if it hasn't expired.
@@ -202,12 +164,6 @@ export default function AgentApplicationForm({
       businessTypeOther, country, street, city, stateField, zip, productsOffered,
       currentProvider, pastProvider, monthlyVolume, anticipatedDollarVolume, totalLocations, howFound,
       howFoundOther, comments, signatureName, signatureTitle, signatureConsent]);
-
-  useEffect(() => {
-    if (step !== 4 || humanChallenge || humanLoading) return;
-    void loadHumanChallenge();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, humanChallenge, humanLoading]);
 
   useEffect(() => {
     if (currentlyProvides !== false) return;
@@ -301,11 +257,9 @@ export default function AgentApplicationForm({
       if (howFound === 'Other' && !howFoundOther.trim()) return 'Please specify how you found us.';
       if (!signatureName.trim()) return 'Please type your full legal name as your electronic signature.';
       if (!signatureConsent) return 'Please accept the electronic signature certification.';
-      if (showHumanVerification) {
-        if (humanError) return humanError;
-        if (!humanChallenge) return 'Verification question is loading. Please try again.';
-        if (!humanAnswer.trim()) return 'Please answer the quick check (the small sum above the submit button).';
-      }
+      if (hv.error) return hv.error;
+      if (!hv.challenge) return 'Verification question is loading. Please try again.';
+      if (!hv.answer.trim()) return QUICK_CHECK_PROMPT;
     }
     return '';
   }
@@ -340,10 +294,9 @@ export default function AgentApplicationForm({
     setError('');
     setPending(true);
 
-    const humanReady = !!humanChallenge && !!humanAnswer.trim();
-    if (!humanReady) {
-      if (!humanChallenge) void loadHumanChallenge();
-      setError('Please answer the quick check (the small sum above the submit button).');
+    if (!hv.challenge || !hv.answer.trim()) {
+      if (!hv.challenge) void hv.refresh();
+      setError(QUICK_CHECK_PROMPT);
       setPending(false);
       return;
     }
@@ -384,23 +337,15 @@ export default function AgentApplicationForm({
       // Capture the signer's real browser so the record never shows the server
       // hop ("node"); the IP still comes from the request (forwarded by nginx).
       signatureUserAgent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 500) : undefined,
-      humanVerificationToken: humanChallenge?.token,
-      humanVerificationAnswer: humanAnswer.trim(),
+      humanVerificationToken: hv.challenge?.token,
+      humanVerificationAnswer: hv.answer.trim(),
     };
 
     try {
-      const res = await fetch('/api/agent-application', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const message: string = data.error || data.message || 'Submission failed. Please review the form and try again.';
-        if (res.status === 403 || /security|quick check/i.test(message)) {
-          // Challenges are single-use - fetch a fresh question for the retry.
-          void loadHumanChallenge();
-        }
+      const result = await postForm('/api/agent-application', payload);
+      if (!result.ok) {
+        const message = result.error || result.proxyError || 'Submission failed. Please review the form and try again.';
+        if (isChallengeRejection(result.status, message)) void hv.refresh();
         setError(message);
         setPending(false);
         return;
@@ -629,7 +574,7 @@ export default function AgentApplicationForm({
             <Field label="Which products do you plan to offer to consumers?" required>
               <select value={productsOffered} onChange={(e) => setProductsOffered(e.target.value)} className={inputCls}>
                 <option value="" disabled>Select…</option>
-                {productList.map((p) => <option key={p} value={p}>{p}</option>)}
+                {PRODUCTS.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </Field>
 
@@ -737,29 +682,14 @@ export default function AgentApplicationForm({
               </label>
             </div>
 
-            {showHumanVerification && (
-              <Field label={humanChallenge?.question ?? 'Human verification'} required>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    value={humanAnswer}
-                    onChange={(e) => setHumanAnswer(e.target.value)}
-                    inputMode="numeric"
-                    pattern="-?[0-9]*"
-                    disabled={!humanChallenge || humanLoading}
-                    className={inputCls}
-                  />
-                  <button
-                    type="button"
-                    onClick={loadHumanChallenge}
-                    disabled={humanLoading}
-                    className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg border border-[#d9e0e8] text-ink/70 font-semibold hover:bg-gray-50 transition-colors disabled:opacity-60"
-                  >
-                    {humanLoading ? 'Loading...' : 'Refresh'}
-                  </button>
-                </div>
-                {humanError && <p className="mt-1 text-xs text-[#a73535] font-medium">{humanError}</p>}
-              </Field>
-            )}
+            <HumanVerificationField
+              answer={hv.answer}
+              challenge={hv.challenge}
+              error={hv.error}
+              loading={hv.loading}
+              onAnswerChange={hv.setAnswer}
+              onRefresh={() => { void hv.refresh(); }}
+            />
 
             <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 text-sm">
               <p className="font-semibold text-primary-strong mb-2">Review summary</p>

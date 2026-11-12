@@ -49,8 +49,6 @@ export const DEFAULT_DOLLAR_VOLUME = '$100,000 - $250,000';
 export const LOCATION_COUNTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
 export const DEFAULT_LOCATIONS = '1';
 
-export const inputCls =
-  'w-full rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none';
 
 export const ESIGN_CONSENT_TEXT =
   'I certify that the information in this application is true and complete, and I agree that typing my name below is my electronic signature.';

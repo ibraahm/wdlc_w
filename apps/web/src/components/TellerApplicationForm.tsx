@@ -2,10 +2,8 @@
 
 import { routes } from '@/lib/routes';
 import { useState, type FormEvent } from 'react';
-import { HumanVerificationField, useHumanVerification } from './HumanVerification';
-
-const inputCls =
-  'w-full rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none';
+import { HumanVerificationField, QUICK_CHECK_PROMPT, isChallengeRejection, useHumanVerification } from './HumanVerification';
+import { inputCls, postForm } from './form-shared';
 
 const CONSENT_TEXT =
   'I certify the information provided is true and complete, and I consent to a background check as part of the teller credentialing process. Typing my name below is my electronic signature.';
@@ -33,26 +31,24 @@ export default function TellerApplicationForm() {
     if (!consent || !values.signatureName.trim())
       return setError('Please sign and consent to the background check.');
     if (!hv.challenge || !hv.answer.trim())
-      return setError('Please answer the quick check (the small sum above the submit button).');
+      return setError(QUICK_CHECK_PROMPT);
 
     setError('');
     setPending(true);
     try {
-      const res = await fetch('/api/teller-application', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...values,
-          branchCode: values.branchCode.trim().toLowerCase(),
-          signatureConsent: true,
-          humanVerificationToken: hv.challenge?.token,
-          humanVerificationAnswer: hv.answer.trim(),
-        }),
+      const result = await postForm('/api/teller-application', {
+        ...values,
+        branchCode: values.branchCode.trim().toLowerCase(),
+        signatureConsent: true,
+        humanVerificationToken: hv.challenge?.token,
+        humanVerificationAnswer: hv.answer.trim(),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (res.status === 403 || /security|quick check/i.test(String(data.error))) void hv.refresh();
-        setError(data.error || 'Submission failed. Please try again.');
+      if (!result.ok) {
+        // This form has always worded an unreachable backend without the
+        // "Please try again later." the proxy adds; kept until the copy is unified.
+        const message = result.error || (result.status === 503 ? 'Service temporarily unavailable' : result.proxyError) || 'Submission failed. Please try again.';
+        if (isChallengeRejection(result.status, message)) void hv.refresh();
+        setError(message);
         return;
       }
       setDone(true);

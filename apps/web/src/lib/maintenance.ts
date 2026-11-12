@@ -5,7 +5,11 @@
 // their browser via the notice's form, which sets a signed cookie. Changing the
 // password signs everyone out.
 
+import { backendUrl, logBackendFailure } from './backend';
 import { routes } from './routes';
+import { decodeSettings, settingFlag, type SettingRow } from './settings';
+
+const SETTINGS_PATH = '/cms/settings/public';
 
 export const BYPASS_COOKIE = 'wdl_maint';
 export const BYPASS_DAYS = 7;
@@ -13,11 +17,11 @@ export const BYPASS_DAYS = 7;
 // maintenance mode, so the page can show a "maintenance is on" reminder.
 export const VIEWING_COOKIE = 'wdl_maint_view';
 
-export const DEFAULT_MESSAGE = 'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
-export const MESSAGE_MAX = 280;
+const DEFAULT_MESSAGE = 'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
+const MESSAGE_MAX = 280;
 
 /** Admin settings that shape the maintenance page. */
-export type MaintenanceConfig = {
+type MaintenanceConfig = {
   on: boolean;
   message: string;
   /** Expected return time (ISO), or null when not given. */
@@ -25,40 +29,33 @@ export type MaintenanceConfig = {
   formsOpen: boolean;
 };
 
-// Settings are JSON, sometimes double-encoded by older saves.
-function decode(raw: string | undefined): unknown {
-  let v: unknown = raw;
-  for (let i = 0; i < 2 && typeof v === 'string'; i++) {
-    try { v = JSON.parse(v); } catch { break; }
-  }
-  return v;
-}
-
-export function readConfig(rows: { key: string; value: string }[]): MaintenanceConfig {
-  const get = (key: string) => decode(rows.find((r) => r.key === key)?.value);
-  const message = get('maintenance.message');
-  const until = get('maintenance.until');
-  const formsOpen = get('maintenance.formsOpen');
+function readConfig(rows: SettingRow[]): MaintenanceConfig {
+  const settings = decodeSettings(rows);
+  const message = settings['maintenance.message'];
+  const until = settings['maintenance.until'];
   return {
-    on: get('maintenanceMode') === true || get('maintenanceMode') === 'true',
+    on: settingFlag(settings.maintenanceMode, false),
     message: typeof message === 'string' && message.trim() ? message.trim().slice(0, MESSAGE_MAX) : DEFAULT_MESSAGE,
     until: typeof until === 'string' && until && !Number.isNaN(Date.parse(until)) ? until : null,
-    formsOpen: formsOpen !== false && formsOpen !== 'false',
+    formsOpen: settingFlag(settings['maintenance.formsOpen'], true),
   };
 }
 
-// Cached briefly so the middleware doesn't fetch settings on every request.
-const API = process.env.API_URL || 'http://localhost:4000/api';
+// The gate runs in the edge middleware on every page request, where Next's
+// data cache (lib/backend fetchJson) is not available and a slow backend must
+// not hold pages up. So it keeps its own short in-memory cache, a hard timeout,
+// and on failure the last known state.
 const TTL_MS = 15_000;
 let cached: { cfg: MaintenanceConfig; at: number } | null = null;
 
 export async function loadConfig(fresh = false): Promise<MaintenanceConfig> {
   if (!fresh && cached && Date.now() - cached.at < TTL_MS) return cached.cfg;
   try {
-    const res = await fetch(`${API}/cms/settings/public`, { cache: 'no-store', signal: AbortSignal.timeout(1500) });
-    if (!res.ok) throw new Error(String(res.status));
-    cached = { cfg: readConfig((await res.json()) as { key: string; value: string }[]), at: Date.now() };
-  } catch {
+    const res = await fetch(backendUrl(SETTINGS_PATH), { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cached = { cfg: readConfig((await res.json()) as SettingRow[]), at: Date.now() };
+  } catch (err) {
+    logBackendFailure(SETTINGS_PATH, err);
     // API unreachable: keep the last known state (or stay open).
     cached = { cfg: cached?.cfg ?? readConfig([]), at: Date.now() };
   }
@@ -82,6 +79,14 @@ async function hmac(secret: string, msg: string): Promise<string> {
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** String comparison whose timing does not reveal where the inputs differ. */
+export function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 /** Cookie value for a bypass that expires at `exp` (ms since epoch). */
 export async function bypassToken(password: string, exp: number): Promise<string> {
   return `${exp}.${await hmac(password, `maintenance-bypass:${exp}`)}`;
@@ -91,11 +96,7 @@ export async function isValidBypass(value: string | undefined, password: string 
   if (!value || !password) return false;
   const exp = Number(value.split('.')[0]);
   if (!Number.isFinite(exp) || exp < Date.now()) return false;
-  const expected = await bypassToken(password, exp);
-  if (expected.length !== value.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ value.charCodeAt(i);
-  return diff === 0;
+  return constantTimeEqual(await bypassToken(password, exp), value);
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

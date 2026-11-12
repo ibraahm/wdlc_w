@@ -50,19 +50,15 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Maintenance mode is handled by middleware.ts (with a team unlock).
-  // Admin-controlled site notices (up to 3). Prefer the new `announcements`
-  // array; fall back to the legacy single `announcement` object.
-  const parse = (raw: unknown): unknown => {
-    if (typeof raw === 'string') { try { return JSON.parse(raw); } catch { return null; } }
-    return raw;
-  };
+  // Admin-controlled site notices (up to 3). The `announcements` array is what
+  // admin writes today; the single `announcement` object is the older key, still
+  // read because databases saved before the change may hold only that.
   let announcements: AnnouncementConfig[] = [];
-  const arrRaw = parse(await getCmsSetting<unknown>('announcements', null));
-  if (Array.isArray(arrRaw)) {
-    announcements = arrRaw.filter((a) => a && typeof a === 'object').slice(0, 3) as AnnouncementConfig[];
+  const list = await getCmsSetting<unknown>('announcements', null);
+  if (Array.isArray(list)) {
+    announcements = list.filter((a) => a && typeof a === 'object').slice(0, 3) as AnnouncementConfig[];
   } else {
-    const single = parse(await getCmsSetting<unknown>('announcement', null));
+    const single = await getCmsSetting<unknown>('announcement', null);
     if (single && typeof single === 'object') announcements = [single as AnnouncementConfig];
   }
   const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
