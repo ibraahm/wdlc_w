@@ -17,7 +17,7 @@ import {
 import { getCorridors } from '@/lib/corridors';
 import { company } from '@/lib/company';
 import { licenses, activeJurisdictionCount } from '@/lib/site';
-import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
+import { websiteJsonLd } from '@/lib/seo-schema';
 
 // Customer homepage. One job: guide a customer to an authorized agent (and a
 // business to the agent application). Nothing here sells or quotes a transfer:
@@ -26,9 +26,9 @@ import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-schema';
 
 export const generateMetadata = () =>
   pageMetadata(routes.home, {
-    title: 'Find a Money Transfer Agent Near You | World Direct Link',
+    title: 'Find a Money Transfer Agent Near You',
     description:
-      `Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter since 1999 (NMLS ${company.nmls}).`,
+      `Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter since ${company.foundedYear} (NMLS ${company.nmls}).`,
   });
 
 const PAYOUT_OPTIONS = ['Cash pickup', 'Bank deposit', 'Mobile wallet'];
@@ -39,14 +39,13 @@ export default async function UsHomePage() {
 
   return (
     <>
-      <JsonLd data={organizationJsonLd()} />
       <JsonLd data={websiteJsonLd()} />
 
       {/* Hero: the locator is the page's task card. Plain GET form, no client JS. */}
       <section className="page-hero page-hero-light" id="find">
         <div className="shell home-hero-grid">
           <div>
-            <div className="eyebrow"><span /><p style={{ color: 'var(--gold)', margin: 0, maxWidth: 'none' }}>Authorized agent network · since 1999</p></div>
+            <div className="eyebrow"><span /><p style={{ color: 'var(--gold)', margin: 0, maxWidth: 'none' }}>{`Authorized agent network · since ${company.foundedYear}`}</p></div>
             <h1>Find your <em>nearest agent.</em></h1>
             <p>
               World Direct Link transfers are completed in person at authorized agents in your community.
@@ -91,7 +90,7 @@ export default async function UsHomePage() {
 
       <StatStrip
         stats={[
-          { value: '1999', label: 'Founded in Georgia' },
+          { value: company.foundedYear, label: `Founded in ${company.foundedState}` },
           { value: String(activeJurisdictionCount), label: 'Licensed jurisdictions' },
           { value: company.nmls, label: 'NMLS ID' },
           { value: 'FinCEN', label: 'Registered MSB' },

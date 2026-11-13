@@ -1,4 +1,4 @@
-import { pageTitle } from '@/lib/company';
+import { brandedOnce } from '@/lib/page-metadata';
 import { notFound } from 'next/navigation';
 import { hasDedicatedFormPage } from '@/lib/routes';
 import { PageHero, Section } from '@/components/ui';
@@ -8,13 +8,13 @@ import FormRenderer from '@/components/FormRenderer';
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   if (hasDedicatedFormPage(params.slug)) {
     return {
-      title: pageTitle('Not Found | World Direct Link'),
+      title: 'Not Found',
     };
   }
 
   const form = await getCmsForm(params.slug);
   return {
-    title: pageTitle(form ? `${form.name} | World Direct Link` : 'Form | World Direct Link'),
+    title: form ? brandedOnce(form.name) : 'Form',
     description: form?.description,
     // Ad-hoc CMS forms are transactional, not content: keep them out of the
     // index (they are also deliberately absent from the sitemap) so they do

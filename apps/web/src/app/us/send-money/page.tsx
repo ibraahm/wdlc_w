@@ -1,6 +1,7 @@
 import { payoutMethods } from '@/lib/network';
 import JsonLd from '@/components/JsonLd';
 import { company } from '@/lib/company';
+import { seoMetadata } from '@/lib/page-metadata';
 import { routes, corridorPath, regionPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -12,12 +13,12 @@ import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { groupByRegion, type RegionKey } from '@/lib/regions';
 
-export const metadata: Metadata = {
-  title: 'Send Money to Somalia, Kenya, Africa & Worldwide from the USA | World Direct Link',
+export const metadata: Metadata = seoMetadata({
+  path: routes.sendMoney.path,
+  title: 'Send Money to Somalia, Kenya, Africa & Worldwide from the USA',
   description:
     `Send money from the United States to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.`,
-  alternates: { canonical: absoluteUrl(routes.sendMoney.path) },
-};
+});
 
 // Regions with their own landing page (linked from the group heading).
 const REGION_LINKS: Partial<Record<RegionKey, { href: string; label: string }>> = {
@@ -94,7 +95,7 @@ export default async function SendMoneyHub() {
             <h1 className="page-title">Send Money from the USA, Worldwide</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
               World Direct Link is a licensed U.S. money transmitter (NMLS {company.nmls}) helping
-              families send money home since 1999.{' '}
+              {`families send money home since ${company.foundedYear}.`}{' '}
               {enabled
                 ? 'Choose a destination country to see how your recipient can be paid - cash pickup, bank deposit, or mobile wallet.'
                 : 'Visit any authorized agent to start a transfer - cash pickup, bank deposit, or mobile wallet payout.'}

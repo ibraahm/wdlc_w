@@ -1,6 +1,7 @@
 import { payoutMethods } from '@/lib/network';
 import JsonLd from '@/components/JsonLd';
-import { routes, corridorPath, regionPath, absoluteUrl, SITE_ROOT } from '@/lib/routes';
+import { routes, corridorPath, regionPath, absoluteUrl } from '@/lib/routes';
+import { seoMetadata } from '@/lib/page-metadata';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -20,10 +21,9 @@ export async function regionMetadata(slug: RegionPageSlug): Promise<Metadata> {
   const region = REGION_PAGES[slug];
   const list = regionCorridors(slug, await getCorridors());
   const named = list.slice(0, 4).map((c) => c.name).join(', ');
-  const title = `Send Money to ${region.name} from the USA | World Direct Link`;
-  const description = `Send money from the United States to ${named}${list.length > 4 ? ' and more' : ''} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}) since 1999. Cash pickup, bank deposit and mobile wallet payout.`;
-  const url = absoluteUrl(regionPath(slug));
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website' } };
+  const title = `Send Money to ${region.name} from the USA`;
+  const description = `Send money from the United States to ${named}${list.length > 4 ? ' and more' : ''} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}) since ${company.foundedYear}. Cash pickup, bank deposit and mobile wallet payout.`;
+  return seoMetadata({ path: regionPath(slug), title, description });
 }
 
 export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
@@ -48,7 +48,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
     },
     {
       q: 'Is World Direct Link licensed?',
-      a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID ${company.nmls}), serving families since 1999.`,
+      a: `Yes. World Direct Link, Corp. is a FinCEN-registered Money Services Business and state-licensed money transmitter (NMLS ID ${company.nmls}), serving families since ${company.foundedYear}.`,
     },
   ];
   const path = regionPath(slug);
@@ -63,13 +63,13 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
       }} />
       <JsonLd data={faqJsonLd(faqs)} />
       <JsonLd data={breadcrumbJsonLd([
-        { name: 'Home', path: SITE_ROOT },
+        { name: 'Home', path: routes.home.path },
         { name: 'Send Money', path: routes.sendMoney.path },
         { name: region.name, path },
       ])} />
 
       <Section>
-        <Breadcrumb items={[{ label: 'Home', href: SITE_ROOT }, { label: 'Send Money', href: routes.sendMoney.path }, { label: region.name }]} />
+        <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Send Money', href: routes.sendMoney.path }, { label: region.name }]} />
         <div className="eyebrow"><span /><p>USA → {region.name}</p></div>
         <h1 className="page-title">Send Money to {region.name} from the USA</h1>
         <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '62ch' }}>

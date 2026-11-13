@@ -5,7 +5,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.accessibility, {
-    title: 'Accessibility Statement | World Direct Link',
+    title: 'Accessibility Statement',
     description: 'World Direct Link, Corp. is committed to digital accessibility for all users.',
   });
 

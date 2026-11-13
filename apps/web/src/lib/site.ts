@@ -2,7 +2,7 @@
 // Company facts live in lib/company.ts; page paths in lib/routes.ts.
 
 import { company } from './company';
-import { routes, corridorPath, regionPath } from './routes';
+import { routes, corridorPath, pressReleasesPath, regionPath } from './routes';
 
 export type NavNode = { label: string; href: string; children?: { label: string; href: string }[] };
 
@@ -159,7 +159,7 @@ export const companyFooterNav: { title: string; links: { label: string; href: st
     links: [
       { label: 'About World Direct Link', href: routes.about.path },
       { label: 'Newsroom', href: routes.news.path },
-      { label: 'Press Releases', href: `${routes.news.path}?type=press` },
+      { label: 'Press Releases', href: pressReleasesPath },
     ],
   },
   {

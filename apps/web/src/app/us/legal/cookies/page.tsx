@@ -5,7 +5,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.cookies, {
-    title: 'Cookie Policy | World Direct Link',
+    title: 'Cookie Policy',
     description: 'How World Direct Link, Corp. uses cookies and similar technologies on this website.',
   });
 

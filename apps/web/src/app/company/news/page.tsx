@@ -16,8 +16,8 @@ const parseFilter = (v?: string): Filter => (v === 'news' || v === 'press' ? v :
 export async function generateMetadata({ searchParams }: { searchParams?: { type?: string } }) {
   const press = parseFilter(searchParams?.type) === 'press';
   return pageMetadata(routes.news, press
-    ? { title: 'Press Releases | World Direct Link', description: 'Official announcements and press releases from World Direct Link, Corp.' }
-    : { title: 'Newsroom | World Direct Link', description: 'Company news, press releases, community initiatives, and service updates from World Direct Link, Corp.' });
+    ? { title: 'Press Releases', description: 'Official announcements and press releases from World Direct Link, Corp.' }
+    : { title: 'Newsroom', description: 'Company news, press releases, community initiatives, and service updates from World Direct Link, Corp.' });
 }
 
 function FeaturedStory({ post }: { post: NewsPostSummary }) {

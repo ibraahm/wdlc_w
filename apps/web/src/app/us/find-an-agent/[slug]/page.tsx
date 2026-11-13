@@ -13,6 +13,7 @@ import {
   ButtonSecondary,
 } from '@/components/ui';
 import { company } from '@/lib/company';
+import { seoMetadata } from '@/lib/page-metadata';
 import { getAgentLocations, getAgentLocationBySlug, locationSlug, type AgentLocation } from '@/lib/agents';
 import { MONEY_SERVICES, FEATURED_CORRIDORS, locationDisplayName, fullAddress, locationJsonLd } from '@/lib/locations-seo';
 
@@ -32,22 +33,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const loc = await getAgentLocationBySlug(slug);
-  if (!loc) return { title: 'Location not found | World Direct Link' };
+  if (!loc) return { title: 'Location not found' };
 
   const place = [loc.city, loc.state].filter(Boolean).join(', ');
-  const title = `${locationDisplayName(loc)} | World Direct Link, Corp. Money Transfer`;
+  const title = { absolute: `${locationDisplayName(loc)} | ${company.legalName} Money Transfer` };
   const description =
     `Send money to Somalia, Ethiopia, Africa and the Middle East from ${place || 'this location'}. ` +
     `World Direct Link, Corp. authorized money-transmission agent - international money transfer, ` +
     `remittance, cash pickup, bank deposit and mobile wallet payout.`;
-  const url = absoluteUrl(agentLocationPath(slug));
-
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'website' },
-  };
+  return seoMetadata({ path: agentLocationPath(slug), title, description });
 }
 
 function mapsLinks(loc: AgentLocation) {

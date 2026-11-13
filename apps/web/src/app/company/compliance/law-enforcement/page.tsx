@@ -5,7 +5,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.lawEnforcement, {
-    title: 'Law Enforcement Requests | World Direct Link',
+    title: 'Law Enforcement Requests',
     description: 'How law enforcement agencies can submit lawful records requests to World Direct Link, Corp.',
   });
 

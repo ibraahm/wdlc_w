@@ -1,32 +1,31 @@
 import { formatPublishedDate } from '@/lib/format';
 import JsonLd from '@/components/JsonLd';
-import { routes, newsPostPath, absoluteUrl, SITE_URL } from '@/lib/routes';
+import { routes, newsPostPath, pressReleasesPath, absoluteUrl } from '@/lib/routes';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Section } from '@/components/ui';
-import { company, pageTitle } from '@/lib/company';
+import { company } from '@/lib/company';
+import { brandedOnce, seoMetadata } from '@/lib/page-metadata';
+import { organizationRef } from '@/lib/seo-schema';
 import { getCmsNewsPost } from '@/lib/cms';
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const post = await getCmsNewsPost(params.slug);
-  if (!post) return { title: pageTitle('Not Found | World Direct Link') };
-  const url = absoluteUrl(newsPostPath(post.slug));
-  return {
-    title: pageTitle(`${post.title} | World Direct Link`),
+  if (!post) return { title: 'Not Found' };
+  return seoMetadata({
+    path: newsPostPath(post.slug),
+    title: brandedOnce(post.title),
     description: post.summary,
-    alternates: { canonical: url },
     // Articles get the `article` OG type with a real publish date so social
     // and search previews show it as dated news, not a generic web page.
     openGraph: {
       type: 'article',
-      url,
       title: post.title,
-      description: post.summary,
       publishedTime: post.publishedAt ?? post.createdAt,
       ...(post.author ? { authors: [post.author] } : {}),
       ...(post.imageUrl ? { images: [post.imageUrl] } : {}),
     },
-  };
+  });
 }
 
 export default async function NewsPostPage({ params }: { params: { slug: string } }) {
@@ -34,7 +33,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
   if (!post) notFound();
 
   const isPress = post.category === 'PRESS';
-  const backHref = isPress ? `${routes.news.path}?type=press` : routes.news.path;
+  const backHref = isPress ? pressReleasesPath : routes.news.path;
   const backLabel = isPress ? 'Press Releases' : 'Newsroom';
   const url = absoluteUrl(newsPostPath(post.slug));
 
@@ -49,15 +48,8 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
     mainEntityOfPage: url,
     url,
     ...(post.imageUrl ? { image: [post.imageUrl] } : {}),
-    author: post.author
-      ? { '@type': 'Person', name: post.author }
-      : { '@type': 'Organization', name: company.legalName },
-    publisher: {
-      '@type': 'Organization',
-      '@id': `${SITE_URL}/#organization`,
-      name: company.legalName,
-      logo: { '@type': 'ImageObject', url: `${SITE_URL}/opengraph-image` },
-    },
+    author: post.author ? { '@type': 'Person', name: post.author } : organizationRef,
+    publisher: organizationRef,
   };
 
   return (

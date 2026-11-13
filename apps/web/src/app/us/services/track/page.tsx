@@ -12,7 +12,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.track, {
-    title: 'Check on Your Transfer | World Direct Link',
+    title: 'Check on Your Transfer',
     description: 'How to get an update on a transfer you have already sent, and how to report a problem.',
   });
 

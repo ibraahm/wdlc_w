@@ -1,14 +1,14 @@
-import { pageTitle } from '@/lib/company';
-import { routes, absoluteUrl } from '@/lib/routes';
+import { seoMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
 import type { Metadata } from 'next';
 import { PageHero, Section } from '@/components/ui';
 import TellerApplicationForm from '@/components/TellerApplicationForm';
 
-export const metadata: Metadata = {
-  title: pageTitle('Teller Application | World Direct Link'),
+export const metadata: Metadata = seoMetadata({
+  path: routes.tellerApplication.path,
+  title: 'Teller Application',
   description: 'Apply to work as a teller at an authorized World Direct Link agent branch.',
-  alternates: { canonical: absoluteUrl(routes.tellerApplication.path) },
-};
+});
 
 export default function TellerApplicationPage() {
   return (

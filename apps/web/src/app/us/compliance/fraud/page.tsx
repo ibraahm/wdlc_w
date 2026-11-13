@@ -4,7 +4,7 @@ import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBa
 
 export const generateMetadata = () =>
   pageMetadata(routes.fraud, {
-    title: 'Protect Yourself from Fraud | World Direct Link',
+    title: 'Protect Yourself from Fraud',
     description: 'Stay alert to common money-transfer scams and learn how to protect yourself when sending money with World Direct Link.',
   });
 

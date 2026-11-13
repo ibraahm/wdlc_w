@@ -1,6 +1,7 @@
 import JsonLd from '@/components/JsonLd';
 import { company } from '@/lib/company';
-import { routes, corridorPath, regionPath, agentStatePath, agentLocationPath, absoluteUrl, SITE_URL } from '@/lib/routes';
+import { seoMetadata } from '@/lib/page-metadata';
+import { routes, corridorPath, regionPath, agentStatePath, agentLocationPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -28,13 +29,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: { state: string } }): Promise<Metadata> {
   const found = await agentsIn(params.state);
-  if (!found) return { title: 'Agent locations | World Direct Link' };
+  if (!found) return { title: 'Agent locations' };
   const { st, agents } = found;
   const cities = Array.from(new Set(agents.map((a) => a.city).filter(Boolean))).slice(0, 3).join(', ');
-  const title = `Money Transfer Agents in ${st.name} | Send Money to Somalia, Kenya & Africa | World Direct Link`;
+  const title = `Money Transfer Agents in ${st.name} | Send Money to Somalia, Kenya & Africa`;
   const description = `${agents.length} World Direct Link agent location${agents.length === 1 ? '' : 's'} in ${st.name}${cities ? ` (${cities})` : ''}. Send money from ${st.name} to Somalia, Kenya, East Africa and worldwide with a licensed money transmitter (NMLS ${company.nmls}).`;
-  const url = absoluteUrl(agentStatePath(st.slug));
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website' } };
+  return seoMetadata({ path: agentStatePath(st.slug), title, description });
 }
 
 export default async function StateAgentsPage({ params }: { params: { state: string } }) {
@@ -54,7 +54,7 @@ export default async function StateAgentsPage({ params }: { params: { state: str
 
   return (
     <>
-      <JsonLd data={networkJsonLd(agents, `${SITE_URL}${path}`)} />
+      <JsonLd data={networkJsonLd(agents, absoluteUrl(path), `${company.legalName} authorized agent locations in ${st.name}`)} />
       <JsonLd data={breadcrumbJsonLd([
         { name: 'Home', path: routes.home.path },
         { name: 'Find an Agent', path: routes.findAgent.path },

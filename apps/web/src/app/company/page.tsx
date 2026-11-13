@@ -1,5 +1,4 @@
-import JsonLd from '@/components/JsonLd';
-import { routes, absoluteUrl } from '@/lib/routes';
+import { routes, pressReleasesPath } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
@@ -11,34 +10,33 @@ import {
   CtaBand,
   ButtonPrimary,
 } from '@/components/ui';
-import { company, pageTitle } from '@/lib/company';
+import { company } from '@/lib/company';
+import { seoMetadata } from '@/lib/page-metadata';
 import { activeJurisdictionCount } from '@/lib/site';
-import { organizationJsonLd } from '@/lib/seo-schema';
 
 // Corporate homepage: who we are, mission and vision, how we grow, how we
 // govern, newsroom and contact. Every fact comes from the company's own
 // published copy (About pages and site.ts). No growth figures are published,
 // so none are shown.
 
-export const metadata: Metadata = {
-  title: pageTitle('World Direct Link, Corp. | Corporate'),
+export const metadata: Metadata = seoMetadata({
+  path: routes.company.path,
+  title: { absolute: `${company.legalName} | Corporate` },
   description:
-    'World Direct Link, Corp. is a privately held, Georgia-founded money transmitter serving diaspora families in the United States since 1999 through authorized agents. Mission, governance, compliance program, newsroom and partnerships.',
-  alternates: { canonical: absoluteUrl(routes.company.path) },
-};
+    `${company.legalName} is a privately held, ${company.foundedState}-founded money transmitter serving diaspora families in the United States since ${company.foundedYear} through authorized agents. Mission, governance, compliance program, newsroom and partnerships.`,
+});
 
 export default function CompanyHomePage() {
   return (
     <>
-      <JsonLd data={organizationJsonLd()} />
 
       <section className="page-hero page-hero-light">
         <div className="shell home-hero-grid" style={{ alignItems: 'end' }}>
           <div>
             <div className="eyebrow"><span /><p style={{ color: 'var(--gold)', margin: 0, maxWidth: 'none' }}>{company.legalName}</p></div>
-            <h1>Connecting the world, <em>since 1999.</em></h1>
+            <h1>Connecting the world, <em>{`since ${company.foundedYear}.`}</em></h1>
             <p>
-              A privately held, family-founded money transmitter, organized in Georgia in 1999 to serve immigrant,
+              A privately held, family-founded money transmitter, organized in {company.foundedState} in {company.foundedYear} to serve immigrant,
               refugee and diaspora families in the United States through authorized agents, under state licenses and
               federal registration.
             </p>
@@ -48,7 +46,7 @@ export default function CompanyHomePage() {
             </div>
           </div>
           <div className="hero-facts" aria-label="Company at a glance">
-            <div><b>1999</b><span>Organized in Georgia, Nov 2</span></div>
+            <div><b>{company.foundedYear}</b><span>Organized in Georgia, Nov 2</span></div>
             <div><b>{activeJurisdictionCount}</b><span>Licensed U.S. jurisdictions</span></div>
             <div><b>{company.nmls}</b><span>NMLS ID</span></div>
             <div><b>Private</b><span>No outside investment, ever</span></div>
@@ -122,7 +120,7 @@ export default function CompanyHomePage() {
       <Section>
         <SectionHeading eyebrow="Our story" title="Three chapters" subtitle="The dates are the company's own records; the chapters between them are the work of agents and families." />
         <div className="grid gap-5 lg:grid-cols-3">
-          <Card title="1999 · Organized in Georgia">Incorporated on {company.foundedDisplay}, as North American Money Transfer, Inc., and licensed in Georgia as a seller of payment instruments and money transmitter in the same year. Georgia remains our home state and regulator of record.</Card>
+          <Card title={`${company.foundedYear} · Organized in ${company.foundedState}`}>Incorporated on {company.foundedDisplay}, as North American Money Transfer, Inc., and licensed in Georgia as a seller of payment instruments and money transmitter in the same year. Georgia remains our home state and regulator of record.</Card>
           <Card title="2018 · Became World Direct Link, Corp.">The company adopted its current name effective February 14, 2018, reflecting a network that reaches well beyond North America to Africa, the Middle East, the Caribbean and beyond.</Card>
           <Card title={`Today · ${activeJurisdictionCount} licensed jurisdictions`}>Active money transmitter licenses across the United States, a vetted correspondent network for payout, and an agent network supported by onboarding, training and a compliance program.</Card>
         </div>
@@ -183,7 +181,7 @@ export default function CompanyHomePage() {
             <SectionHeading eyebrow="Newsroom" title="Company news and press" subtitle="Announcements, community initiatives, service updates and press releases from World Direct Link, Corp." />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px' }}>
               <Link className="button button-navy" href={routes.news.path}>Visit the newsroom</Link>
-              <Link className="button button-outline" href={`${routes.news.path}/press`}>Press releases</Link>
+              <Link className="button button-outline" href={pressReleasesPath}>Press releases</Link>
             </div>
           </div>
           <Card title="Media inquiries">

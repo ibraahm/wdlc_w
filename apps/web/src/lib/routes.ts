@@ -19,9 +19,6 @@ const COMPANY = '/company';
 const LEGAL = `${US}/legal`;
 const FORMS = `${US}/forms`;
 
-/** The bare domain root. Not a page: next.config.mjs redirects it to the customer home. */
-export const SITE_ROOT = '/';
-
 export type SiteRoute = {
   path: string;
   /** Slug of the CMS page whose SEO title and description override this page's metadata. */
@@ -43,12 +40,6 @@ export type SiteRoute = {
   openDuringMaintenance?: true;
   /** Admin switch that turns the page, and every menu link to it, on or off. */
   feature?: FeatureKey;
-  /**
-   * False where the page's metadata has never carried a self-referencing
-   * canonical. Kept as-is so search-visible output does not change silently;
-   * these pages most likely should emit one.
-   */
-  canonical?: false;
 };
 
 const page = { priority: 0.7, changeFrequency: 'monthly' } as const;
@@ -57,21 +48,21 @@ const page = { priority: 0.7, changeFrequency: 'monthly' } as const;
 export const routes = {
   home: { path: US, cmsSlug: 'home', sitemap: { priority: 1, changeFrequency: 'weekly' } },
   company: { path: COMPANY, sitemap: { priority: 0.9, changeFrequency: 'monthly' } },
-  about: { path: `${COMPANY}/about`, cmsSlug: 'about', sitemap: page, canonical: false },
-  services: { path: `${US}/services`, cmsSlug: 'services', sitemap: page, canonical: false },
-  track: { path: `${US}/services/track`, cmsSlug: 'services/track', sitemap: page, canonical: false },
+  about: { path: `${COMPANY}/about`, cmsSlug: 'about', sitemap: page },
+  services: { path: `${US}/services`, cmsSlug: 'services', sitemap: page },
+  track: { path: `${US}/services/track`, cmsSlug: 'services/track', sitemap: page },
   sendMoney: { path: `${US}/send-money`, sitemap: page },
   findAgent: { path: `${US}/find-an-agent`, sitemap: page },
-  becomeAgent: { path: `${US}/agents/become-an-agent`, cmsSlug: 'agents/become-an-agent', formSlug: 'agent-application', sitemap: page, openDuringMaintenance: true, canonical: false },
+  becomeAgent: { path: `${US}/agents/become-an-agent`, cmsSlug: 'agents/become-an-agent', formSlug: 'agent-application', sitemap: page, openDuringMaintenance: true },
   agentResources: { path: `${US}/agents/resources`, cmsSlug: 'agents/resources', sitemap: page },
   partners: { path: `${US}/agents/partners`, cmsSlug: 'agents/partners', sitemap: page },
-  compliance: { path: `${COMPANY}/compliance`, cmsSlug: 'compliance', effectiveDate: '2026-06-20', sitemap: page, canonical: false },
+  compliance: { path: `${COMPANY}/compliance`, cmsSlug: 'compliance', effectiveDate: '2026-06-20', sitemap: page },
   fraud: { path: `${US}/compliance/fraud`, cmsSlug: 'compliance/fraud', sitemap: page },
-  report: { path: `${US}/compliance/report`, cmsSlug: 'compliance/report', formSlug: 'suspicious-activity-report', sitemap: page, openDuringMaintenance: true, canonical: false },
+  report: { path: `${US}/compliance/report`, cmsSlug: 'compliance/report', formSlug: 'suspicious-activity-report', sitemap: page, openDuringMaintenance: true },
   lawEnforcement: { path: `${COMPANY}/compliance/law-enforcement`, cmsSlug: 'compliance/law-enforcement', sitemap: page },
   complianceResources: { path: `${COMPANY}/compliance/resources`, cmsSlug: 'compliance/resources', sitemap: page },
-  news: { path: `${COMPANY}/news`, cmsSlug: 'news', sitemap: page, canonical: false },
-  licenses: { path: `${COMPANY}/licenses`, cmsSlug: 'licenses', effectiveDate: '2026-06-20', sitemap: page, canonical: false },
+  news: { path: `${COMPANY}/news`, cmsSlug: 'news', sitemap: page },
+  licenses: { path: `${COMPANY}/licenses`, cmsSlug: 'licenses', effectiveDate: '2026-06-20', sitemap: page },
   trust: { path: `${US}/trust`, sitemap: page, feature: 'feature.trustPage' },
   help: { path: `${US}/support/help`, cmsSlug: 'support/help', sitemap: page },
   contact: { path: `${US}/support/contact`, cmsSlug: 'support/contact', formSlug: 'contact-us', sitemap: page, openDuringMaintenance: true },
@@ -85,8 +76,6 @@ export const routes = {
   tellerApplication: { path: `${US}/agents/teller-application`, openDuringMaintenance: true },
 } as const satisfies Record<string, SiteRoute>;
 
-type RouteKey = keyof typeof routes;
-
 const allRoutes: SiteRoute[] = Object.values(routes);
 
 // Dynamic routes.
@@ -98,6 +87,8 @@ export const regionPath = (slug: string) => `${routes.sendMoney.path}/${slug}`;
 export const agentLocationPath = (slug: string) => `${routes.findAgent.path}/${slug}`;
 export const agentStatePath = (stateSlug: string) => `${routes.findAgent.path}/state/${stateSlug}`;
 export const newsPostPath = (slug: string) => `${routes.news.path}/${slug}`;
+/** The newsroom filtered to press releases. A view of the newsroom, not a page of its own. */
+export const pressReleasesPath = `${routes.news.path}?type=press`;
 
 // No page in the table submits to 'complaint', but the generic form page has
 // always refused it too.

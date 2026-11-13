@@ -1,7 +1,6 @@
 import { formatDate } from '@/lib/format';
-import JsonLd from '@/components/JsonLd';
 import { pageMetadata } from '@/lib/page-metadata';
-import { routes, SITE_URL } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { stateSlug } from '@/lib/us-states';
 import { PageHero, Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';
 import { company, NMLS_RECORD_URL } from '@/lib/company';
@@ -14,7 +13,7 @@ const LAST_UPDATED = formatDate(routes.licenses.effectiveDate);
 
 export const generateMetadata = () =>
   pageMetadata(routes.licenses, {
-    title: 'Licenses & Regulatory Disclosures | World Direct Link',
+    title: 'Licenses & Regulatory Disclosures',
     description:
       `World Direct Link is a FinCEN-registered Money Services Business and a state-licensed money transmitter (NMLS ID ${company.nmls}). View our licenses by state, regulator contacts, and required consumer disclosures.`,
   });
@@ -46,19 +45,6 @@ export default async function LicensesPage() {
   const homeYear = home?.since?.match(/\d{4}/)?.[0];
   const noticeStates = rows.filter((r) => stateDisclosures[r.state]).map((r) => r.state);
 
-  // Organization structured data so the licensing identity is machine-readable.
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FinancialService',
-    name: company.legalName,
-    url: SITE_URL,
-    telephone: company.tollFree,
-    foundingDate: company.founded,
-    areaServed: 'US',
-    identifier: { '@type': 'PropertyValue', propertyID: 'NMLS', value: company.nmls },
-    sameAs: [NMLS_RECORD_URL, FINCEN_MSB_URL],
-  };
-
   const facts = [
     { label: 'NMLS ID', value: company.nmls },
     { label: 'FinCEN', value: 'Registered MSB' },
@@ -68,8 +54,6 @@ export default async function LicensesPage() {
 
   return (
     <>
-      <JsonLd data={jsonLd} />
-
       <PageHero
         eyebrow="Regulatory information"
         title="Licenses & Regulatory Disclosures"

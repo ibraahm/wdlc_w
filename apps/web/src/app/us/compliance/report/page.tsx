@@ -10,7 +10,7 @@ const CFPB_REMITTANCE_URL =
 
 export const generateMetadata = () =>
   pageMetadata(routes.report, {
-    title: 'Report Fraud or File a Complaint | World Direct Link',
+    title: 'Report Fraud or File a Complaint',
     description: 'Report fraud or file a complaint with World Direct Link, learn your rights on money transfers sent abroad, and how to escalate to the CFPB or your state regulator.',
   });
 

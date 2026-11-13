@@ -4,7 +4,7 @@ import { PageHero, Section } from '@/components/ui';
 
 export const generateMetadata = () =>
   pageMetadata(routes.partners, {
-    title: 'Partners | World Direct Link',
+    title: 'Partners',
     description: 'World Direct Link partners - coming soon.',
   });
 

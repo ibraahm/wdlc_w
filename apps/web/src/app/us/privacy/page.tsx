@@ -5,7 +5,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.privacy, {
-    title: 'Privacy Policy | World Direct Link',
+    title: 'Privacy Policy',
     description: 'Privacy policy for World Direct Link, Corp.',
   });
 

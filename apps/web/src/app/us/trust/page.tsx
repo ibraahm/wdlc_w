@@ -1,9 +1,10 @@
 import JsonLd from '@/components/JsonLd';
-import { routes, absoluteUrl } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import type { Metadata } from 'next';
 import { PageHero, Section, SectionHeading, Card, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { company, NMLS_RECORD_URL } from '@/lib/company';
+import { seoMetadata } from '@/lib/page-metadata';
 import { activeJurisdictionCount } from '@/lib/site';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { notFound } from 'next/navigation';
@@ -11,11 +12,11 @@ import { getFeatures } from '@/lib/site-features';
 
 // One place that links everything a customer, bank or partner checks before
 // trusting a money transmitter. Facts only - each card leads to the full page.
-export const metadata: Metadata = {
-  title: 'Trust & Safety | World Direct Link',
+export const metadata: Metadata = seoMetadata({
+  path: routes.trust.path,
+  title: 'Trust & Safety',
   description: `How World Direct Link protects customers and their transfers: state licenses (NMLS ${company.nmls}), compliance program, fraud awareness, complaints and privacy - all in one place.`,
-  alternates: { canonical: absoluteUrl(routes.trust.path) },
-};
+});
 
 const LINKS: { title: string; href: string; body: string }[] = [
   { title: 'Licenses & disclosures', href: routes.licenses.path, body: `Our money transmitter licenses in ${activeJurisdictionCount} U.S. jurisdictions, with license numbers and state regulator contacts.` },

@@ -5,7 +5,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.agentResources, {
-    title: 'Agent Resources | World Direct Link',
+    title: 'Agent Resources',
     description: 'Tools and documents World Direct Link authorized delegates need to stay compliant and serve customers well.',
   });
 

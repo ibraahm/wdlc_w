@@ -37,12 +37,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     : [];
 
   // Corridor pages (USA → country) - the programmatic money-transfer SEO set.
-  const corridorEntries: MetadataRoute.Sitemap = corridors.map((c) => ({
-    url: absoluteUrl(corridorPath(c.slug)),
-    ...(c.updatedAt ? { lastModified: new Date(c.updatedAt) } : {}),
-    changeFrequency: 'weekly' as const,
-    priority: 0.8,
-  }));
+  // Like the regional pages, they answer 404 while Send Money is switched off.
+  const corridorEntries: MetadataRoute.Sitemap = enabled
+    ? corridors.map((c) => ({
+        url: absoluteUrl(corridorPath(c.slug)),
+        ...(c.updatedAt ? { lastModified: new Date(c.updatedAt) } : {}),
+        changeFrequency: 'weekly' as const,
+        priority: 0.8,
+      }))
+    : [];
 
   const stateSlugs = new Set(locations.map((l) => usState(l.state)?.slug).filter(Boolean) as string[]);
   const stateEntries: MetadataRoute.Sitemap = Array.from(stateSlugs).map((slug) => ({

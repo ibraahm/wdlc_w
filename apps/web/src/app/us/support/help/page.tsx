@@ -6,7 +6,7 @@ import Link from 'next/link';
 
 export const generateMetadata = () =>
   pageMetadata(routes.help, {
-    title: 'Help Center | World Direct Link',
+    title: 'Help Center',
     description: 'Find answers about sending money, fees, refunds, and your consumer rights with World Direct Link.',
   });
 

@@ -1,5 +1,6 @@
 import { company } from './company';
-import { corridorPath, absoluteUrl, SITE_URL } from '@/lib/routes';
+import { corridorPath, absoluteUrl } from '@/lib/routes';
+import { organizationRef } from './seo-schema';
 import { getCmsNetworkCountries } from './cms';
 import { payoutMethods, type NetworkCountry } from './network';
 import { countryFacts, displayCountryName, isOriginCountry } from './country-facts';
@@ -149,11 +150,7 @@ export function corridorJsonLd(c: Corridor) {
     '@type': 'Service',
     serviceType: 'Money transfer',
     name: `Send money from the USA to ${c.name}`,
-    provider: {
-      '@type': 'FinancialService',
-      name: company.legalName,
-      url: SITE_URL,
-    },
+    provider: organizationRef,
     areaServed: [
       { '@type': 'Country', name: 'United States' },
       { '@type': 'Country', name: c.name },
@@ -173,7 +170,7 @@ export function corridorFaqs(c: Corridor, requirements = true): { q: string; a: 
   return [
     {
       q: `How can I send money from the USA to ${c.name}?`,
-      a: `Visit an authorized World Direct Link agent location in the United States to send money to ${c.name}. World Direct Link is a licensed U.S. money transmitter (NMLS ID ${company.nmls}) serving families since 1999.`,
+      a: `Visit an authorized World Direct Link agent location in the United States to send money to ${c.name}. World Direct Link is a licensed U.S. money transmitter (NMLS ID ${company.nmls}) serving families since ${company.foundedYear}.`,
     },
     {
       q: `How is money received in ${c.name}?`,

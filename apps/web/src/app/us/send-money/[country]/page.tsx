@@ -2,7 +2,8 @@ import { countryFacts } from '@/lib/country-facts';
 import { payoutMethods } from '@/lib/network';
 import JsonLd from '@/components/JsonLd';
 import { company } from '@/lib/company';
-import { routes, corridorPath, absoluteUrl } from '@/lib/routes';
+import { seoMetadata } from '@/lib/page-metadata';
+import { routes, corridorPath } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -34,19 +35,13 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: { country: string } }): Promise<Metadata> {
   const c = await getCorridor(params.country);
-  if (!c) return { title: 'Corridor not found | World Direct Link' };
+  if (!c) return { title: 'Corridor not found' };
   const methods = payoutMethodsWithPartners(c);
   const facts = countryFacts(c.name);
-  const title = `Send Money to ${c.name} from the USA | World Direct Link`;
+  const title = `Send Money to ${c.name} from the USA`;
   const currencyBit = facts ? ` ${c.name}'s currency is the ${facts.currency} (${facts.code}).` : '';
   const description = `Send money from the United States to ${c.name} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}). Payout by ${methods.join(', ')}.${currencyBit} Find an agent near you.`;
-  const url = absoluteUrl(corridorPath(c.slug));
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'website' },
-  };
+  return seoMetadata({ path: corridorPath(c.slug), title, description });
 }
 
 export default async function CorridorPage({ params }: { params: { country: string } }) {
@@ -83,7 +78,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
             <h1 className="page-title">Send Money to {c.name} from the USA</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
               Send money from the United States to {c.name}{facts ? `, in ${facts.region},` : ''} with World
-              Direct Link - a licensed U.S. money transmitter serving families since 1999. Your
+              Direct Link - a licensed U.S. money transmitter serving families since {company.foundedYear}. Your
               recipient in {c.name} can receive funds by {methods.join(', ')}
               {facts ? `, and ${c.name}'s national currency is the ${facts.currency} (${facts.code})` : ''}.
             </p>

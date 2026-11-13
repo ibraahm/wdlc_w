@@ -5,7 +5,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.terms, {
-    title: 'Terms of Use | World Direct Link',
+    title: 'Terms of Use',
     description: 'Terms of use for the World Direct Link, Corp. website.',
   });
 

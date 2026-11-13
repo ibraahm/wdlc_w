@@ -8,7 +8,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.contact, {
-    title: 'Contact Us | World Direct Link',
+    title: 'Contact Us',
     description: 'Contact World Direct Link headquarters, customer support, claims, or general support from one place.',
   });
 

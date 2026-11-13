@@ -3,6 +3,9 @@ import Link from 'next/link';
 import SiteNav from '@/components/SiteNav';
 import Footer from '@/components/Footer';
 import { usSite } from '@/lib/site-variants';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Page not found' };
 
 // Rendered inside the root layout, which no longer carries the header and
 // footer (those belong to the /us and /company section layouts), so this page

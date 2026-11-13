@@ -4,7 +4,7 @@ import { PageHero, Section, SectionHeading, Checklist, Callout, Card, EffectiveD
 
 export const generateMetadata = () =>
   pageMetadata(routes.compliance, {
-    title: 'Compliance & Anti-Money Laundering | World Direct Link',
+    title: 'Compliance & Anti-Money Laundering',
     description: 'World Direct Link maintains a comprehensive, risk-based BSA/AML compliance program.',
   });
 

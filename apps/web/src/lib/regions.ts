@@ -1,3 +1,4 @@
+import { company } from './company';
 import { countryFacts } from './country-facts';
 import type { Corridor } from './corridors';
 
@@ -53,13 +54,13 @@ export const REGION_PAGES = {
     name: 'East Africa',
     match: (c: Corridor) => regionOf(c) === 'east-africa',
     intro:
-      'Send money from the United States to Somalia, Kenya and across East Africa and the Horn of Africa with World Direct Link, a licensed U.S. money transmitter since 1999.',
+      `Send money from the United States to Somalia, Kenya and across East Africa and the Horn of Africa with World Direct Link, a licensed U.S. money transmitter since ${company.foundedYear}.`,
   },
   africa: {
     name: 'Africa',
     match: (c: Corridor) => regionOf(c) === 'east-africa' || regionOf(c) === 'africa',
     intro:
-      'Send money from the United States to East, West, Central, North and Southern Africa with World Direct Link, a licensed U.S. money transmitter since 1999.',
+      `Send money from the United States to East, West, Central, North and Southern Africa with World Direct Link, a licensed U.S. money transmitter since ${company.foundedYear}.`,
   },
 } as const;
 

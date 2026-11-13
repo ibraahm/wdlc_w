@@ -9,6 +9,10 @@ import { company } from '@/lib/company';
 import { SITE_URL } from '@/lib/routes';
 import { FRESHDESK_WIDGET_ID } from '@/lib/public-env';
 import { getCmsSetting } from '@/lib/cms';
+import { OPEN_GRAPH_DEFAULTS, TITLE_TEMPLATE } from '@/lib/page-metadata';
+import { organizationJsonLd } from '@/lib/seo-schema';
+import { getSocialLinks } from '@/lib/social';
+import JsonLd from '@/components/JsonLd';
 import localFont from 'next/font/local';
 
 // Self-hosted brand fonts (latin subset, OFL - licenses in src/fonts): no
@@ -38,14 +42,13 @@ const body = localFont({
 });
 
 export const metadata: Metadata = {
-  // No title template: every page title already ends with the brand.
-  title: `${company.legalName} - ${company.tagline}`,
+  // Pages give a bare title and the template adds the brand; a page whose
+  // title already names the brand sets `title.absolute`.
+  title: { default: `${company.legalName} - ${company.tagline}`, template: TITLE_TEMPLATE },
   description:
-    `World Direct Link, Corp. is a licensed U.S. money transmitter (NMLS ${company.nmls}) helping customers support their families abroad since 1999.`,
+    `${company.legalName} is a licensed U.S. money transmitter (NMLS ${company.nmls}) helping customers support their families abroad since ${company.foundedYear}.`,
   metadataBase: new URL(SITE_URL),
-  openGraph: { siteName: company.legalName, type: 'website' },
-  // The file-based opengraph-image is auto-used for both og:image and
-  // twitter:image; this sets the large-image card type for X/Twitter shares.
+  openGraph: OPEN_GRAPH_DEFAULTS,
   // No title/description here: Next merges this object down into every page,
   // so a fixed title would make every page's card read as the company name.
   twitter: { card: 'summary_large_image' },
@@ -66,10 +69,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
 
   const freshdeskWidgetId = FRESHDESK_WIDGET_ID;
+  const socialProfiles = (await getSocialLinks()).map((l) => l.url);
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
+        <JsonLd data={organizationJsonLd(socialProfiles)} />
         {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
         {/* Header and footer are rendered by the section layouts (/us and

@@ -5,7 +5,7 @@ import { company } from '@/lib/company';
 
 export const generateMetadata = () =>
   pageMetadata(routes.electronicCommunications, {
-    title: 'Electronic Communications Consent | World Direct Link',
+    title: 'Electronic Communications Consent',
     description:
       'Consent to receive disclosures and communications electronically from World Direct Link, Corp.',
   });

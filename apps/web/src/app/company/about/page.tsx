@@ -8,8 +8,8 @@ import { activeJurisdictionCount } from '@/lib/site';
 
 export const generateMetadata = () =>
   pageMetadata(routes.about, {
-    title: 'About Us | World Direct Link',
-    description: `World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS ${company.nmls}) headquartered in Stone Mountain, Georgia, operating since 1999.`,
+    title: 'About Us',
+    description: `World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS ${company.nmls}) headquartered in Stone Mountain, Georgia, operating since ${company.foundedYear}.`,
   });
 
 export default async function AboutPage() {
@@ -19,7 +19,7 @@ export default async function AboutPage() {
       <PageHero
         eyebrow="About Us"
         title="About World Direct Link"
-        subtitle="A licensed U.S. money transmitter since 1999."
+        subtitle={`A licensed U.S. money transmitter since ${company.foundedYear}.`}
       />
       <ProofBar />
 
@@ -28,7 +28,7 @@ export default async function AboutPage() {
         <div className="max-w-3xl space-y-6 text-lg text-gray-700 leading-relaxed">
           <p>
             World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money
-            Services Business headquartered in Stone Mountain, Georgia. Since 1999, we have provided
+            Services Business headquartered in Stone Mountain, Georgia. Since {company.foundedYear}, we have provided
             in-person money transfer services through authorized agent locations in the United States and
             established payout partners abroad.
           </p>

@@ -1,6 +1,7 @@
 import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
 import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
+import { company } from '@/lib/company';
 import { Section, PageHero, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import AgentApplicationForm from './_form/AgentApplicationForm';
@@ -8,7 +9,7 @@ import { getCmsForm, getCmsSetting } from '@/lib/cms';
 
 export const generateMetadata = () =>
   pageMetadata(routes.becomeAgent, {
-    title: 'Become an Agent | World Direct Link',
+    title: 'Become an Agent',
     description: 'Partner with World Direct Link to offer money transfer services, earn commissions, and serve your community with ongoing support.',
   });
 
@@ -50,7 +51,7 @@ export default async function BecomeAnAgentPage() {
               <ul className="space-y-3 text-sm text-gray-700">
                 {[
                   { icon: '💰', text: 'Earn commissions on every transfer - no upfront fees' },
-                  { icon: '🏘️', text: 'Serve your community with a licensed money transmitter operating since 1999' },
+                  { icon: '🏘️', text: `Serve your community with a licensed money transmitter operating since ${company.foundedYear}` },
                   { icon: '🎓', text: 'Setup, marketing, training, and ongoing support included' },
                   { icon: '⚙️', text: 'Simple system - no complex hardware required' },
                   { icon: '📞', text: 'Dedicated onboarding team and ongoing support' },
@@ -67,7 +68,7 @@ export default async function BecomeAnAgentPage() {
               <h3 className="font-bold text-gray-900">Built for local growth</h3>
               <ul className="space-y-2 text-sm text-gray-600">
                 {[
-                  'A licensed money transmitter since 1999',
+                  `A licensed money transmitter since ${company.foundedYear}`,
                   'Local service with global payout reach',
                   'Ongoing setup, marketing, and training support',
                   'No upfront investment or fees',
