@@ -187,6 +187,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
         <div className="flex flex-wrap gap-2">
           {others.map((o) => (
             <Link
+              prefetch={false}
               key={o.slug}
               href={corridorPath(o.slug)}
               className="rounded-full border border-[#e4e9ef] bg-white px-4 py-2 text-sm font-medium text-ink hover:border-primary"

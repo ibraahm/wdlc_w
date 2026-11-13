@@ -16,12 +16,12 @@ export default async function SiteNav({ site }: { site: SiteVariant }) {
     <>
       <div className="utility-bar" aria-label="Utility navigation">
         {utility.map((item) => (
-          <Link key={item.href} href={item.href}>{item.label}</Link>
+          <Link prefetch={false} key={item.href} href={item.href}>{item.label}</Link>
         ))}
       </div>
 
       <header className="site-header">
-        <Link className="brand" href={site.home} aria-label="Home">
+        <Link prefetch={false} className="brand" href={site.home} aria-label="Home">
           <span className="brand-main">{site.brand.name}</span>
           <span className="brand-sub">{site.brand.sub}</span>
         </Link>
@@ -30,20 +30,20 @@ export default async function SiteNav({ site }: { site: SiteVariant }) {
           {nav.map((item) =>
             item.children && item.children.length > 0 ? (
               <div className="nav-item" key={item.href}>
-                <Link href={item.href}>{item.label}</Link>
+                <Link prefetch={false} href={item.href}>{item.label}</Link>
                 <div className="nav-dropdown">
                   {item.children.map((child) => (
-                    <Link key={child.href} href={child.href}>{child.label}</Link>
+                    <Link prefetch={false} key={child.href} href={child.href}>{child.label}</Link>
                   ))}
                 </div>
               </div>
             ) : (
-              <Link key={item.href} href={item.href}>{item.label}</Link>
+              <Link prefetch={false} key={item.href} href={item.href}>{item.label}</Link>
             )
           )}
         </nav>
 
-        <Link className="nav-cta" href={site.cta.href}>{site.cta.label}</Link>
+        <Link prefetch={false} className="nav-cta" href={site.cta.href}>{site.cta.label}</Link>
 
         <button
           className="menu-button"
@@ -61,18 +61,18 @@ export default async function SiteNav({ site }: { site: SiteVariant }) {
       <div className="mobile-panel" data-mobile-panel>
         {nav.map((item) => (
           <div key={item.href}>
-            <Link href={item.href}>{item.label}</Link>
+            <Link prefetch={false} href={item.href}>{item.label}</Link>
             {item.children && item.children.length > 0 && (
               <div className="mobile-sub" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px', paddingLeft: '16px' }}>
                 {item.children.map((child) => (
-                  <Link key={child.href} href={child.href}>{child.label}</Link>
+                  <Link prefetch={false} key={child.href} href={child.href}>{child.label}</Link>
                 ))}
               </div>
             )}
           </div>
         ))}
         <div>
-          <Link href={site.otherSite.href}>{site.otherSite.label}</Link>
+          <Link prefetch={false} href={site.otherSite.href}>{site.otherSite.label}</Link>
         </div>
       </div>
     </>

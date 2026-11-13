@@ -41,7 +41,7 @@ export default async function Footer({ site }: { site: SiteVariant }) {
               <span className="footer-col-label">{col.title}</span>
               <div className="footer-links">
                 {col.links.map((link) => (
-                  <Link key={`${col.title}-${link.href}-${link.label}`} href={link.href}>{link.label}</Link>
+                  <Link prefetch={false} key={`${col.title}-${link.href}-${link.label}`} href={link.href}>{link.label}</Link>
                 ))}
               </div>
             </nav>
@@ -52,11 +52,11 @@ export default async function Footer({ site }: { site: SiteVariant }) {
           <nav aria-label="Send money to" className="footer-corridors">
             <span className="footer-col-label">Send money to</span>
             {keyCorridors.map((c) => (
-              <Link key={c.slug} href={corridorPath(c.slug)}>{c.name}</Link>
+              <Link prefetch={false} key={c.slug} href={corridorPath(c.slug)}>{c.name}</Link>
             ))}
-            <Link href={regionPath('east-africa')}>East Africa</Link>
-            <Link href={regionPath('africa')}>Africa</Link>
-            <Link href={routes.sendMoney.path}>All countries</Link>
+            <Link prefetch={false} href={regionPath('east-africa')}>East Africa</Link>
+            <Link prefetch={false} href={regionPath('africa')}>Africa</Link>
+            <Link prefetch={false} href={routes.sendMoney.path}>All countries</Link>
           </nav>
         )}
 
@@ -78,13 +78,13 @@ export default async function Footer({ site }: { site: SiteVariant }) {
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
             <span>&copy; {year} {company.legalName}</span>
-            <Link href={routes.privacy.path}>Privacy</Link>
-            <Link href={routes.cookies.path}>Cookies</Link>
-            <Link href={routes.electronicCommunications.path}>E-Sign Consent</Link>
-            <Link href={routes.terms.path}>Terms</Link>
-            <Link href={routes.accessibility.path}>Accessibility</Link>
-            <Link href={routes.licenses.path}>Licenses &amp; Regulatory Disclosures</Link>
-            <Link href={site.otherSite.href}>{site.otherSite.label}</Link>
+            <Link prefetch={false} href={routes.privacy.path}>Privacy</Link>
+            <Link prefetch={false} href={routes.cookies.path}>Cookies</Link>
+            <Link prefetch={false} href={routes.electronicCommunications.path}>E-Sign Consent</Link>
+            <Link prefetch={false} href={routes.terms.path}>Terms</Link>
+            <Link prefetch={false} href={routes.accessibility.path}>Accessibility</Link>
+            <Link prefetch={false} href={routes.licenses.path}>Licenses &amp; Regulatory Disclosures</Link>
+            <Link prefetch={false} href={site.otherSite.href}>{site.otherSite.label}</Link>
           </div>
         </div>
       </div>

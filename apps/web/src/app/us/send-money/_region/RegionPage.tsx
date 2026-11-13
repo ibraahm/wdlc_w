@@ -84,6 +84,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((c) => (
             <Link
+              prefetch={false}
               key={c.slug}
               href={corridorPath(c.slug)}
               className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 hover:border-primary"

@@ -92,7 +92,7 @@ export default async function FindAnAgentPage({
           <h2>Browse by state</h2>
           <div className="mt-4 flex flex-wrap gap-2">
             {states.map(([st, n]) => (
-              <Link key={st.code} href={agentStatePath(st.slug)} className="rounded-full border border-[#e4e9ef] bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
+              <Link prefetch={false} key={st.code} href={agentStatePath(st.slug)} className="rounded-full border border-[#e4e9ef] bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
                 {st.name} <span className="text-ink/50">({n})</span>
               </Link>
             ))}
@@ -107,7 +107,7 @@ export default async function FindAnAgentPage({
           <ul className="location-index">
             {agents.map((a) => (
               <li key={a.id}>
-                <Link href={agentLocationPath(locationSlug(a))}>{locationDisplayName(a)}</Link>
+                <Link prefetch={false} href={agentLocationPath(locationSlug(a))}>{locationDisplayName(a)}</Link>
                 {fullAddress(a) ? <span> - {fullAddress(a)}</span> : null}
               </li>
             ))}

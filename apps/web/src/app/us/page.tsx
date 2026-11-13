@@ -136,7 +136,7 @@ export default async function UsHomePage() {
             <p style={{ color: 'var(--muted)', marginTop: '12px' }}>Each destination page explains how the receiver collects and which payout methods are available.</p>
             <div className="chip-row">
               {corridors.slice(0, 14).map((c) => (
-                <Link key={c.slug} href={corridorPath(c.slug)}>{c.name}</Link>
+                <Link prefetch={false} key={c.slug} href={corridorPath(c.slug)}>{c.name}</Link>
               ))}
             </div>
             <p style={{ marginTop: '24px' }}><Link className="textlink" href={routes.sendMoney.path}>See every destination</Link></p>

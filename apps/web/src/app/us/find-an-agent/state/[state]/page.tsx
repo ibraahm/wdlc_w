@@ -81,7 +81,7 @@ export default async function StateAgentsPage({ params }: { params: { state: str
               <ul className="location-index">
                 {list.map((a) => (
                   <li key={a.id}>
-                    <Link href={agentLocationPath(locationSlug(a))}>{locationDisplayName(a)}</Link>
+                    <Link prefetch={false} href={agentLocationPath(locationSlug(a))}>{locationDisplayName(a)}</Link>
                     {fullAddress(a) ? <span> - {fullAddress(a)}</span> : null}
                     {a.publicPhone ? <span> · <a href={`tel:${a.publicPhone}`}>{a.publicPhone}</a></span> : null}
                   </li>
@@ -97,7 +97,7 @@ export default async function StateAgentsPage({ params }: { params: { state: str
           <SectionHeading title={`Send money from ${st.name} to`} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {keyCorridors.map((c) => (
-              <Link key={c.slug} href={corridorPath(c.slug)} className="rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 font-semibold text-ink hover:border-primary">
+              <Link prefetch={false} key={c.slug} href={corridorPath(c.slug)} className="rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 font-semibold text-ink hover:border-primary">
                 {c.name}
               </Link>
             ))}
