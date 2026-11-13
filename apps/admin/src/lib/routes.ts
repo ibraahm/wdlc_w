@@ -41,13 +41,13 @@ export const auditPath = (query: URLSearchParams) => `${paths.audit}${query.size
  * Where a global-search result opens, from its kind and id. The backend also
  * sends an href; it is ignored so console paths are defined only here.
  */
-export function searchResultPath(result: { type: 'Application' | 'DD file' | 'Portal user' | 'Teller app'; id: string }): string {
+export function searchResultPath(result: { type: 'Application' | 'DD file' | 'Branch staff' | 'Teller app'; id: string }): string {
   switch (result.type) {
     case 'Application':
       return applicationPath(result.id);
     case 'DD file':
       return agentProfilePath(result.id);
-    case 'Portal user':
+    case 'Branch staff':
       return paths.branches;
     case 'Teller app':
       return tellerApplicationsPath;

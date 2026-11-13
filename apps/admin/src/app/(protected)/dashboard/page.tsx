@@ -133,7 +133,7 @@ export default async function DashboardPage() {
           </div>
         ) : (
           <div className="rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-800">
-            All clear. No expiring documents, reviews due, or unverified users.
+            All clear. No expiring documents or reviews due.
           </div>
         )}
       </section>

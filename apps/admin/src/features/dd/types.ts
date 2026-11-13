@@ -89,6 +89,6 @@ export type AgentProfile = {
     compliant: boolean;
   };
   application: AgentApplication | null;
-  users: { id: string; firstName: string; lastName: string; email: string; phone: string | null; role: string; status: string; active: boolean; emailVerified: boolean; lastLoginAt: string | null; createdAt: string }[];
+  users: { id: string; firstName: string; lastName: string; email: string; phone: string | null; role: string; status: string; active: boolean; createdAt: string }[];
   timeline: { id: string; action: string; createdAt: string; actor: string | null }[];
 };

@@ -2,45 +2,14 @@
 
 import { searchMatcher } from '@/lib/search';
 import { useMemo, useState } from 'react';
-import { useAction } from '@/lib/use-action';
 import Link from 'next/link';
 import type { AgentBranch, BranchUser } from '@/features/branches/types';
-import { resendBranchUserSetupAction, verifyBranchUserAction, generateBranchUserPasswordAction } from '@/features/branches/actions';
 import { formatDate, formatDateOnly } from '@/lib/format';
 import { stageBadge, stageLabel } from '@/features/dd/status';
 import { ddFilePath } from '@/lib/routes';
 
 function UserChip({ u }: { u: BranchUser }) {
   const isPrincipal = u.role === 'PRINCIPAL';
-  const notSetUp = !u.lastLoginAt; // never signed in → hasn't completed account setup
-  const { run, pending } = useAction();
-  const [msg, setMsg] = useState('');
-  const [cred, setCred] = useState<{ email: string; password: string } | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  function resend() {
-    setMsg(''); setCred(null);
-    run(() => resendBranchUserSetupAction(u.id), { onDone: () => setMsg('Setup email sent ✓'), onError: setMsg });
-  }
-
-  function verify() {
-    setMsg(''); setCred(null);
-    run(() => verifyBranchUserAction(u.id), { onDone: () => setMsg('Verified & activated ✓'), onError: setMsg });
-  }
-
-  function generatePassword() {
-    setMsg(''); setCred(null); setCopied(false);
-    run(() => generateBranchUserPasswordAction(u.id), { onDone: setCred, onError: setMsg });
-  }
-
-  function copyCred() {
-    if (!cred) return;
-    navigator.clipboard?.writeText(`Email: ${cred.email}\nPassword: ${cred.password}`).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }
-
   return (
     <div className={`rounded-lg border px-3 py-2 ${u.active ? 'border-gray-200 bg-white' : 'border-gray-200 bg-gray-50 opacity-70'}`}>
       <div className="flex items-center justify-between gap-3">
@@ -53,58 +22,10 @@ function UserChip({ u }: { u: BranchUser }) {
           </p>
           <p className="truncate text-xs text-gray-500">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p>
         </div>
-        <div className="shrink-0 text-right">
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${notSetUp ? 'bg-amber-100 text-amber-700' : u.active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}`}>
-            {notSetUp ? 'Pending setup' : u.active ? u.status : 'Inactive'}
-          </span>
-          <p className="mt-0.5 text-[10px] text-gray-400">{u.lastLoginAt ? `Last in ${(formatDate(u.lastLoginAt) ?? '-')}` : 'Never signed in'}</p>
-        </div>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${u.active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}`}>
+          {u.active ? u.status : 'Inactive'}
+        </span>
       </div>
-      <div className="mt-2 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={resend}
-          disabled={pending}
-          className="rounded-md border border-gray-300 px-2 py-1 text-[11px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-        >
-          {pending ? 'Sending…' : notSetUp ? 'Resend setup email' : 'Resend access email'}
-        </button>
-        {notSetUp && (
-          <button
-            type="button"
-            onClick={verify}
-            disabled={pending}
-            title="Mark this user's email verified and account active (lets them sign in now)"
-            className="rounded-md border border-green-300 px-2 py-1 text-[11px] font-semibold text-green-700 hover:bg-green-50 disabled:opacity-50"
-          >
-            Verify &amp; activate
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={generatePassword}
-          disabled={pending}
-          title="Set this user's password to BRANCHCODE@2026WDLC and activate the account"
-          className="rounded-md border border-indigo-300 px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
-        >
-          Generate password
-        </button>
-        {msg && <span className={`text-[11px] ${msg.includes('✓') ? 'text-green-600' : 'text-red-600'}`}>{msg}</span>}
-      </div>
-
-      {cred && (
-        <div className="mt-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs">
-          <p className="font-semibold text-indigo-900">Login created — share securely with this user:</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-indigo-900">
-            <span>Email: <span className="font-bold">{cred.email}</span></span>
-            <span>Password: <span className="font-bold">{cred.password}</span></span>
-          </div>
-          <button type="button" onClick={copyCred} className="mt-1 rounded border border-indigo-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100">
-            {copied ? 'Copied ✓' : 'Copy login'}
-          </button>
-          <p className="mt-1 text-[10px] text-indigo-700">This password won&apos;t be shown again. It&apos;s temporary — the user must set their own password on first sign-in.</p>
-        </div>
-      )}
     </div>
   );
 }
@@ -139,11 +60,11 @@ function BranchCard({ b }: { b: AgentBranch }) {
 
       <div className="mt-4">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-          Portal users - {principals.length} principal{principals.length === 1 ? '' : 's'}, {tellers.length} teller{tellers.length === 1 ? '' : 's'}
+          Branch staff - {principals.length} principal{principals.length === 1 ? '' : 's'}, {tellers.length} teller{tellers.length === 1 ? '' : 's'}
         </p>
         {b.users.length === 0 ? (
           <p className="rounded-lg border border-dashed border-gray-300 px-3 py-3 text-sm text-gray-400">
-            No portal accounts yet. The principal account is created when the DD file is activated.
+            No staff on record yet. The principal is recorded when the DD file is activated.
           </p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
@@ -183,7 +104,7 @@ export default function BranchesView({ branches }: { branches: AgentBranch[] }) 
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search branch code, agent, or user…"
+          placeholder="Search branch code, agent, or staff…"
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm sm:max-w-xs"
         />
         <div className="flex items-center gap-4 text-sm text-gray-600">

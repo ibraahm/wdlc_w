@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
+import { BranchStaffService } from '../branch-staff/branch-staff.service';
 import { RequestMeta } from '../common/request-meta.decorator';
 import { SubmitTellerDto, TELLER_STATUS, UpdateTellerDto } from './dto/teller.dto';
 import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
@@ -10,12 +10,11 @@ import { DD_STAGE } from './dd-catalog';
 /**
  * Teller (branch employee) applications. A teller applies against an existing
  * agent branch code; compliance runs the background check, can correct the
- * branch code, and approval issues a portal login (TELLER role) via the same
- * one-time setup-link flow used for principals.
+ * branch code, and approval puts the teller on that branch's roster.
  */
 @Injectable()
 export class TellersService {
-  constructor(private prisma: PrismaService, private audit: AuditService, private accounts: AgentAccountsService) {}
+  constructor(private prisma: PrismaService, private audit: AuditService, private staff: BranchStaffService) {}
 
   async submit(data: Omit<SubmitTellerDto, keyof HumanVerifiedDto>, meta: RequestMeta) {
     // Only staff of a live branch can apply. Business owners often land here by
@@ -48,17 +47,17 @@ export class TellersService {
       const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode } });
       if (!branch) throw new BadRequestException(`No agent branch with code ${branchCode}`);
       if (branch.stage !== DD_STAGE.ACTIVE) throw new BadRequestException(`Branch ${branchCode} is not ACTIVE (${branch.stage})`);
-      const { user, created } = await this.accounts.provision({
+      const { user, created } = await this.staff.record({
         email: app.email,
         firstName: app.firstName,
         lastName: app.lastName,
         phone: app.phone,
         branchCode,
         role: 'TELLER',
-        existingAccountTakesRole: true,
+        existingRecordTakesRole: true,
       });
       if (created) {
-        this.audit.log({ action: 'teller.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode } });
+        this.audit.log({ action: 'teller.branch_user.recorded', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode } });
       }
     }
 

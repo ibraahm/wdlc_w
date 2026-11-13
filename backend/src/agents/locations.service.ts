@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GeocodeService } from './geocode.service';
 import { Readable } from 'stream';
 import ExcelJS from 'exceljs';
-import { AGENT_STATUS } from '../agent-accounts/agent-account';
+import { STAFF_STATUS } from '../branch-staff/branch-staff';
 
 interface ImportRow {
   businessName: string;
@@ -44,14 +44,14 @@ export class LocationsService {
       longitude: true,
     } as const;
 
-    const [adminLocations, portalLocations] = await Promise.all([
+    const [adminLocations, staffLocations] = await Promise.all([
       this.prisma.agentLocation.findMany({
         where: { active: true, latitude: { not: null }, longitude: { not: null } },
         select,
       }),
       this.prisma.agentUser.findMany({
         where: {
-          status: AGENT_STATUS.ACTIVE,
+          status: STAFF_STATUS.ACTIVE,
           showOnMap: true,
           latitude: { not: null },
           longitude: { not: null },
@@ -60,7 +60,7 @@ export class LocationsService {
       }),
     ]);
 
-    return [...adminLocations, ...portalLocations]
+    return [...adminLocations, ...staffLocations]
       .map((location) => ({
         ...location,
         latitude: location.latitude!,

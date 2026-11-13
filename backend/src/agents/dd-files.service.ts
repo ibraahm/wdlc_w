@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { AgentAccountsService } from '../agent-accounts/agent-accounts.service';
+import { BranchStaffService } from '../branch-staff/branch-staff.service';
 import { RegionalService } from '../regional/regional.service';
 import { DD_CATALOG, DD_DOC_STATUS, DD_STAGE, DDStage, allowedNextStages, docPolicy } from './dd-catalog';
 import { assertPlausibleDate, currentDocStatus, effectiveDueDate, summarizeDocStatuses } from './dd-status.util';
@@ -91,7 +91,7 @@ export class DdFilesService {
   constructor(
     private prisma: PrismaService,
     private audit: AuditService,
-    private accounts: AgentAccountsService,
+    private staff: BranchStaffService,
     private regional: RegionalService,
     private brand: BrandAssets,
   ) {}
@@ -228,8 +228,8 @@ export class DdFilesService {
 
   /**
    * Active agent register: every branch that is live (ACTIVE) or on hold
-   * (SUSPENDED) with its assigned branch code, each joined to the portal users
-   * (principals + tellers) provisioned under that code. Surfaces ongoing review
+   * (SUSPENDED) with its assigned branch code, each joined to the staff
+   * (principal + tellers) on record under that code. Surfaces ongoing review
    * dates so active agents get revisited.
    */
   async listActiveBranches() {
@@ -244,7 +244,7 @@ export class DdFilesService {
           where: { branchCode: { in: codes } },
           select: {
             id: true, firstName: true, lastName: true, email: true, phone: true,
-            role: true, status: true, active: true, branchCode: true, lastLoginAt: true, createdAt: true,
+            role: true, status: true, active: true, branchCode: true, createdAt: true,
           },
           orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
         })
@@ -405,11 +405,8 @@ export class DdFilesService {
     return updated;
   }
 
-  /**
-   * Activation side effect: issue a portal login for the principal named on
-   * the linked application.
-   */
-  private async provisionPortalAccount(file: { id: string; branchCode: string | null; applicationId: string | null }, adminId: string) {
+  /** Activation side effect: the principal named on the linked application goes on the branch's roster. */
+  private async recordPrincipal(file: { id: string; branchCode: string | null; applicationId: string | null }, adminId: string) {
     if (!file.applicationId || !file.branchCode) return;
     const app = await this.prisma.agentApplication.findUnique({
       where: { id: file.applicationId },
@@ -417,17 +414,17 @@ export class DdFilesService {
     });
     if (!app?.email) return;
 
-    const { user, created } = await this.accounts.provision({
+    const { user, created } = await this.staff.record({
       email: app.email,
       firstName: app.firstName,
       lastName: app.lastName,
       phone: app.businessPhone,
       branchCode: file.branchCode,
       role: 'PRINCIPAL',
-      existingAccountTakesRole: false,
+      existingRecordTakesRole: false,
     });
     this.audit.log({
-      action: created ? 'agent.portal.provisioned' : 'agent.portal.relinked',
+      action: created ? 'agent.branch_user.recorded' : 'agent.branch_user.relinked',
       adminId,
       entity: 'AgentUser',
       entityId: user.id,
@@ -456,12 +453,12 @@ export class DdFilesService {
     if (dto.stage === DD_STAGE.ACTIVE && !file.onboardedAt) data.onboardedAt = new Date();
     const updated = await this.prisma.agentDDFile.update({ where: { id }, data });
 
-    // Lifecycle side effects: ACTIVE issues portal credentials for the branch;
-    // SUSPENDED/TERMINATED cuts portal access for everyone on the branch.
+    // Lifecycle side effects: ACTIVE puts the principal on the branch's roster;
+    // SUSPENDED/TERMINATED marks everyone on the branch inactive.
     if (dto.stage === DD_STAGE.ACTIVE) {
-      await this.provisionPortalAccount(updated, adminId);
+      await this.recordPrincipal(updated, adminId);
     } else if ((dto.stage === DD_STAGE.SUSPENDED || dto.stage === DD_STAGE.TERMINATED) && updated.branchCode) {
-      await this.accounts.deactivateBranch(updated.branchCode);
+      await this.staff.markBranchInactive(updated.branchCode);
     }
     this.audit.log({
       action: 'agent.dd.stage.change',

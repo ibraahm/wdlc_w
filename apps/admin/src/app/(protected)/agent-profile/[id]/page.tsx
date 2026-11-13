@@ -108,9 +108,9 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
           </div>
         </Card>
 
-        <Card title={`Portal users (${users.length})`} action={canOpen(user, paths.branches) ? <Link href={paths.branches} className="text-xs text-gold hover:underline">Branches</Link> : undefined}>
+        <Card title={`Branch staff (${users.length})`} action={canOpen(user, paths.branches) ? <Link href={paths.branches} className="text-xs text-gold hover:underline">Branches</Link> : undefined}>
           {users.length === 0 ? (
-            <p className="text-sm text-charcoal/50">No portal accounts yet for this branch.</p>
+            <p className="text-sm text-charcoal/50">No staff on record yet for this branch.</p>
           ) : (
             <div className="divide-y divide-smoke/60">
               {users.map((u) => (
@@ -123,7 +123,6 @@ export default async function AgentProfilePage({ params }: { params: { id: strin
                   </div>
                   <div className="shrink-0 text-right text-xs">
                     <div className={u.status === 'ACTIVE' ? 'text-green-700' : 'text-amber-700'}>{u.status}</div>
-                    <div className="text-charcoal/45">{u.emailVerified ? 'verified' : 'unverified'}{u.lastLoginAt ? ` · ${timeAgo(u.lastLoginAt)}` : ''}</div>
                   </div>
                 </div>
               ))}

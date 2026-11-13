@@ -94,8 +94,8 @@ describe('global search results', () => {
     expect(searchResultPath({ type: 'DD file', id: 'dd9' })).toBe(`${paths.agentProfile}/dd9`);
   });
 
-  it('opens the list a portal user or teller application is on', () => {
-    expect(searchResultPath({ type: 'Portal user', id: 'u1' })).toBe(paths.branches);
+  it('opens the list a branch staff member or teller application is on', () => {
+    expect(searchResultPath({ type: 'Branch staff', id: 'u1' })).toBe(paths.branches);
     expect(readApplicationsQuery(searchParamsOf(searchResultPath({ type: 'Teller app', id: 't1' }))).tellers).toBe(true);
   });
 });

@@ -3,7 +3,6 @@ import type { Response } from 'express';
 import { DdFilesService } from './dd-files.service';
 import { DdDocumentsService } from './dd-documents.service';
 import { DdSignaturesService } from './dd-signatures.service';
-import { DdPortalUsersService } from './dd-portal-users.service';
 import {
   CreateDDFileDto,
   UpdateDocumentDto,
@@ -26,7 +25,6 @@ export class DDAdminController {
     private files: DdFilesService,
     private documents: DdDocumentsService,
     private signatures: DdSignaturesService,
-    private portalUsers: DdPortalUsersService,
   ) {}
 
   @Roles(FIELD)
@@ -64,21 +62,6 @@ export class DDAdminController {
   async exportApplicationPdf(@Param('id') id: string, @CurrentUser() user: AdminAuthUser, @Res() res: Response) {
     const { pdf, filename } = await this.files.exportApplicationPdf(id, user);
     sendFile(res, { body: pdf, filename, contentType: PDF });
-  }
-
-  @Post('users/:userId/resend-setup')
-  resendSetup() {
-    return this.portalUsers.resendPortalSetup();
-  }
-
-  @Post('users/:userId/verify')
-  verifyUser(@Param('userId') userId: string, @CurrentUser('id') adminId: string) {
-    return this.portalUsers.verifyPortalUser(userId, adminId);
-  }
-
-  @Post('users/:userId/generate-password')
-  generatePassword(@Param('userId') userId: string, @CurrentUser('id') adminId: string) {
-    return this.portalUsers.generatePortalPassword(userId, adminId);
   }
 
   @Post()

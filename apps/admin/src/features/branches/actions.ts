@@ -1,23 +1,11 @@
 'use server';
 
-import { runAction, runActionWithResult } from '@/lib/action';
+import { runAction } from '@/lib/action';
 import * as api from './api';
 import type { RegionalOfficeInput } from './types';
 import { paths } from '@/lib/routes';
 
 const PATHS = [paths.branches];
-
-export async function resendBranchUserSetupAction(userId: string) {
-  return runAction(() => api.apiResendBranchUserSetup(userId), PATHS);
-}
-
-export async function verifyBranchUserAction(userId: string) {
-  return runAction(() => api.apiVerifyBranchUser(userId), PATHS);
-}
-
-export async function generateBranchUserPasswordAction(userId: string) {
-  return runActionWithResult(() => api.apiGenerateBranchUserPassword(userId), PATHS);
-}
 
 export async function createRegionalOfficeAction(data: RegionalOfficeInput) {
   return runAction(() => api.apiCreateRegionalOffice(data), PATHS);

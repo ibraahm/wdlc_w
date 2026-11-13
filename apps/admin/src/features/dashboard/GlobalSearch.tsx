@@ -9,11 +9,11 @@ import { searchResultPath } from '@/lib/routes';
 const TYPE_STYLE: Record<string, string> = {
   Application: 'bg-blue-50 text-blue-700',
   'DD file': 'bg-purple-50 text-purple-700',
-  'Portal user': 'bg-green-50 text-green-700',
+  'Branch staff': 'bg-green-50 text-green-700',
   'Teller app': 'bg-amber-50 text-amber-700',
 };
 
-// CRM-style global search across applications, DD files, portal users, and
+// CRM-style global search across applications, DD files, branch staff, and
 // teller applications. Debounced, keyboard-navigable.
 export default function GlobalSearch() {
   const router = useRouter();

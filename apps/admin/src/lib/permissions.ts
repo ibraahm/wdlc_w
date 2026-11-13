@@ -78,7 +78,7 @@ export const CAPABILITIES = {
   // admin/agent-dd/:id/risk-assessments: list and create
   assessRisk: FIELD,
 
-  // admin/agent-dd/branches, admin/agent-dd/users/*, admin/regional-offices list
+  // admin/agent-dd/branches, admin/regional-offices list
   viewBranches: OPERATIONS,
   // admin/regional-offices: create, update
   manageRegionalOffices: COMPLIANCE,

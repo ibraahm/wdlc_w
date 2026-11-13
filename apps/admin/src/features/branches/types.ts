@@ -7,7 +7,6 @@ export type BranchUser = {
   role: string; // PRINCIPAL | TELLER
   status: string;
   active: boolean;
-  lastLoginAt?: string | null;
 };
 
 export type AgentBranch = {

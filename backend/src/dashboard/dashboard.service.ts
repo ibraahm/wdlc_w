@@ -4,7 +4,7 @@ import { RegionalService } from '../regional/regional.service';
 import { ActingAdmin } from '../auth/decorators/current-user.decorator';
 import { summarizeDocStatuses } from '../agents/dd-status.util';
 import { DDDocStatus, DDStage } from '../agents/dd-catalog';
-import { AgentRole } from '../agent-accounts/agent-account';
+import { StaffRole } from '../branch-staff/branch-staff';
 import { ApplicationStatus } from '../agents/dto/application.dto';
 import { TELLER_STATUS } from '../agents/dto/teller.dto';
 import { SUBMISSION_STATUS } from '../cms/dto/form.dto';
@@ -30,7 +30,6 @@ export class DashboardService {
       docsByStatus,
       reviewsDue,
       agentUsers,
-      unverifiedUsers,
       tellerPending,
       submissionsOpen,
     ] = await Promise.all([
@@ -39,7 +38,6 @@ export class DashboardService {
       this.prisma.agentDocument.groupBy({ by: ['status'], _count: { _all: true }, where: docWhere }),
       this.prisma.agentDDFile.count({ where: { ...ddWhere, nextReviewDueAt: { lt: now } } }),
       this.prisma.agentUser.groupBy({ by: ['role'], _count: { _all: true }, where: branchWhere }),
-      this.prisma.agentUser.count({ where: { ...branchWhere, emailVerified: false } }),
       this.prisma.tellerApplication.count({ where: { status: { in: [TELLER_STATUS.NEW, TELLER_STATUS.UNDER_REVIEW] }, ...branchWhere } }),
       // Form submissions belong to no region, so a regional officer is shown none.
       scope.restricted ? Promise.resolve(0) : this.prisma.formSubmission.count({ where: { status: { in: [SUBMISSION_STATUS.NEW, SUBMISSION_STATUS.IN_PROGRESS] } } }),
@@ -48,7 +46,7 @@ export class DashboardService {
     const appStatus = (s: ApplicationStatus) => appsByStatus.find((r) => r.status === s)?._count._all ?? 0;
     const stage = (s: DDStage) => ddByStage.find((r) => r.stage === s)?._count._all ?? 0;
     const docStatus = (s: DDDocStatus) => docsByStatus.find((r) => r.status === s)?._count._all ?? 0;
-    const roleCount = (r: AgentRole) => agentUsers.find((u) => u.role === r)?._count._all ?? 0;
+    const roleCount = (r: StaffRole) => agentUsers.find((u) => u.role === r)?._count._all ?? 0;
 
     const applicationsTotal = appsByStatus.reduce((n, r) => n + r._count._all, 0);
 
@@ -72,10 +70,9 @@ export class DashboardService {
       },
       branches: {
         active: stage('ACTIVE'),
-        portalUsers: roleCount('PRINCIPAL') + roleCount('TELLER'),
+        staff: roleCount('PRINCIPAL') + roleCount('TELLER'),
         principals: roleCount('PRINCIPAL'),
         tellers: roleCount('TELLER'),
-        unverifiedUsers,
       },
       dd: {
         expired: docStatus('EXPIRED'),
@@ -89,7 +86,7 @@ export class DashboardService {
   }
 
   // Agent 360: one record tying together the DD file, the originating
-  // application, the branch's portal users, and a timeline.
+  // application, the branch's staff, and a timeline.
   async agentProfile(ddFileId: string, admin: ActingAdmin) {
     const file = await this.prisma.agentDDFile.findUnique({
       where: { id: ddFileId },
@@ -109,7 +106,7 @@ export class DashboardService {
           where: { branchCode: file.branchCode },
           select: {
             id: true, firstName: true, lastName: true, email: true, phone: true,
-            role: true, status: true, active: true, emailVerified: true, lastLoginAt: true, createdAt: true,
+            role: true, status: true, active: true, createdAt: true,
           },
           orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
         })
@@ -205,7 +202,7 @@ export class DashboardService {
         href: `/agent-profile/${d.id}`,
       })),
       ...users.map((u) => ({
-        type: 'Portal user' as const,
+        type: 'Branch staff' as const,
         id: u.id,
         title: `${u.firstName} ${u.lastName}`,
         subtitle: `${u.email}${u.branchCode ? ` · ${u.branchCode}` : ''} · ${u.role}`,
@@ -227,7 +224,7 @@ export class DashboardService {
 }
 
 type SearchResult = {
-  type: 'Application' | 'DD file' | 'Portal user' | 'Teller app';
+  type: 'Application' | 'DD file' | 'Branch staff' | 'Teller app';
   id: string;
   title: string;
   subtitle: string;
