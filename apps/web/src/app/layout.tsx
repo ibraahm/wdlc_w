@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import Script from 'next/script';
 import VisitBeacon from '@wdlc/shared/analytics/VisitBeacon';
 import { ANNOUNCEMENT_KEYS, MAX_ANNOUNCEMENTS } from '@wdlc/shared/public-site/settings';
 import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
 import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
+import FreshdeskWidget from '@/components/FreshdeskWidget';
 import { company } from '@/lib/company';
 import { SITE_URL } from '@/lib/routes';
 import { FRESHDESK_WIDGET_ID } from '@/lib/public-env';
@@ -40,6 +40,41 @@ const body = localFont({
   display: 'swap',
   fallback: ['system-ui', 'sans-serif'],
 });
+
+// The scroll progress bar and the mobile menu, as a plain inline script: it
+// runs as the page is parsed, without waiting for React. Clicks are handled on
+// the document because the header ([data-menu-button], [data-mobile-panel] in
+// SiteNav) is replaced when a visitor moves between /us and /company. The
+// is-open class it toggles is styled in globals.css.
+const DESIGN_EFFECTS = `(function () {
+  var progress = document.getElementById('progress');
+
+  function updateScroll() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = max > 0 ? window.scrollY / max : 0;
+    if (progress) progress.style.width = (ratio * 100) + '%';
+  }
+
+  function setMenu(open) {
+    var button = document.querySelector('[data-menu-button]');
+    var panel = document.querySelector('[data-mobile-panel]');
+    if (button) { button.classList.toggle('is-open', open); button.setAttribute('aria-expanded', String(open)); }
+    if (panel) panel.classList.toggle('is-open', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!(target instanceof Element)) return;
+    var button = target.closest('[data-menu-button]');
+    if (button) setMenu(!button.classList.contains('is-open'));
+    else if (target.closest('[data-mobile-panel] a')) setMenu(false);
+  });
+
+  window.addEventListener('scroll', updateScroll, { passive: true });
+  window.addEventListener('resize', updateScroll);
+  updateScroll();
+})();`;
 
 export const metadata: Metadata = {
   // Pages give a bare title and the template adds the brand; a page whose
@@ -81,59 +116,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             /company), each with its own navigation. */}
         {children}
         <VisitBeacon />
-        {freshdeskWidgetId && (
-          <>
-            <Script id="freshdesk-widget-settings" strategy="afterInteractive">{`
-window.fwSettings = { widget_id: ${JSON.stringify(freshdeskWidgetId)} };
-!function(){if("function"!=typeof window.FreshworksWidget){var n=function(){n.q.push(arguments)};n.q=[],window.FreshworksWidget=n}}()
-            `}</Script>
-            <Script
-              id="freshdesk-widget"
-              src={`https://widget.freshworks.com/widgets/${freshdeskWidgetId}.js`}
-              strategy="lazyOnload"
-            />
-          </>
-        )}
-        {/* Drives the SiteNav markup ([data-menu-button], [data-mobile-panel])
-            and the #progress bar above; the is-open class it toggles is styled
-            in globals.css. */}
-        <Script id="design-effects" strategy="afterInteractive">{`
-(function () {
-  var progress = document.querySelector('#progress');
-  var menuButton = document.querySelector('[data-menu-button]');
-  var mobilePanel = document.querySelector('[data-mobile-panel]');
-
-  function updateScroll() {
-    var scrollY = window.scrollY;
-    var max = document.documentElement.scrollHeight - window.innerHeight;
-    var ratio = max > 0 ? scrollY / max : 0;
-    if (progress) progress.style.width = (ratio * 100) + '%';
-  }
-
-  function closeMenu() {
-    if (menuButton) { menuButton.classList.remove('is-open'); menuButton.setAttribute('aria-expanded', 'false'); }
-    if (mobilePanel) mobilePanel.classList.remove('is-open');
-    document.body.style.overflow = '';
-  }
-
-  if (menuButton) {
-    menuButton.addEventListener('click', function () {
-      var open = !menuButton.classList.contains('is-open');
-      menuButton.classList.toggle('is-open', open);
-      menuButton.setAttribute('aria-expanded', String(open));
-      if (mobilePanel) mobilePanel.classList.toggle('is-open', open);
-      document.body.style.overflow = open ? 'hidden' : '';
-    });
-  }
-  if (mobilePanel) {
-    mobilePanel.querySelectorAll('a').forEach(function (link) { link.addEventListener('click', closeMenu); });
-  }
-
-  window.addEventListener('scroll', updateScroll, { passive: true });
-  window.addEventListener('resize', updateScroll);
-  updateScroll();
-})();
-        `}</Script>
+        {freshdeskWidgetId && <FreshdeskWidget widgetId={freshdeskWidgetId} />}
+        <script dangerouslySetInnerHTML={{ __html: DESIGN_EFFECTS }} />
         <MaintenanceViewingBar />
       </body>
     </html>
