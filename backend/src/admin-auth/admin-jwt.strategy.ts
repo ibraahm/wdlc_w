@@ -13,7 +13,6 @@ interface AdminJwtPayload {
   sub: string;
   email: string;
   role: string;
-  portal: 'admin';
 }
 
 @Injectable()
@@ -29,7 +28,6 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, ADMIN_JWT_STRAT
   }
 
   async validate(payload: AdminJwtPayload): Promise<AdminAuthUser> {
-    if (payload.portal !== 'admin') throw new UnauthorizedException('Invalid token portal');
     const user = await this.prisma.adminUser.findUnique({ where: { id: payload.sub } });
     if (!user || !user.active) {
       throw new UnauthorizedException('Account inactive or not found');
@@ -40,6 +38,6 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, ADMIN_JWT_STRAT
     if (user.accessExpiresAt && user.accessExpiresAt < new Date()) {
       throw new UnauthorizedException('Access period has expired');
     }
-    return { id: user.id, email: user.email, role: user.role as AdminRole, name: user.name, portal: 'admin' };
+    return { id: user.id, email: user.email, role: user.role as AdminRole, name: user.name };
   }
 }

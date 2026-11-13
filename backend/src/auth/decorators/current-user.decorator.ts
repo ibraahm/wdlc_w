@@ -7,7 +7,6 @@ export interface AdminAuthUser {
   email: string;
   role: AdminRole;
   name: string;
-  portal: 'admin';
 }
 
 /** The admin a service acts on behalf of: who to audit, and whose region scope applies. */

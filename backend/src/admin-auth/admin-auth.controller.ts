@@ -33,7 +33,7 @@ export class AdminAuthController {
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('login')
   login(@Body() dto: LoginDto, @ReqMeta() meta: RequestMeta) {
-    // Defense in depth for the admin portal: rate limiting + account lockout
+    // Defense in depth for the admin console: rate limiting + account lockout
     // + a server-signed human-verification challenge.
     this.humanVerification.assertHuman(dto, 'admin_login', humanCheckFailure.signIn);
     return this.auth.login(dto.email, dto.password, meta);

@@ -102,6 +102,7 @@ export class AdminAuthService {
   }
 
   private async issueTokens(user: AdminUser, meta: RequestMeta) {
+    // `portal` is no longer checked; it stays in the token so a rollback to a build that still checks it accepts these sessions.
     const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role: user.role, portal: 'admin' });
     const refreshToken = await this.sessions.issue(user.id, meta);
     return { accessToken, refreshToken };
