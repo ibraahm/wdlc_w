@@ -94,8 +94,8 @@ export default async function SendMoneyHub() {
             <div className="eyebrow"><span /><p>Money transfer from the USA</p></div>
             <h1 className="page-title">Send Money from the USA, Worldwide</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
-              World Direct Link is a licensed U.S. money transmitter (NMLS {company.nmls}) helping
-              {`families send money home since ${company.foundedYear}.`}{' '}
+              World Direct Link is a licensed U.S. money transmitter (NMLS {company.nmls})
+              {` helping families send money home since ${company.foundedYear}. `}
               {enabled
                 ? 'Choose a destination country to see how your recipient can be paid - cash pickup, bank deposit, or mobile wallet.'
                 : 'Visit any authorized agent to start a transfer - cash pickup, bank deposit, or mobile wallet payout.'}

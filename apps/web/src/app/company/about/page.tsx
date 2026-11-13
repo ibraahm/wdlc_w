@@ -27,10 +27,7 @@ export default async function AboutPage() {
       <Section>
         <div className="max-w-3xl space-y-6 text-lg text-gray-700 leading-relaxed">
           <p>
-            World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money
-            Services Business headquartered in Stone Mountain, Georgia. Since {company.foundedYear}, we have provided
-            in-person money transfer services through authorized agent locations in the United States and
-            established payout partners abroad.
+            {`World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business headquartered in Stone Mountain, Georgia. Since ${company.foundedYear}, we have provided in-person money transfer services through authorized agent locations in the United States and established payout partners abroad.`}
           </p>
           <p>
             Nearly all of the transfers we handle are family support - money our customers send home for

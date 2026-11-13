@@ -77,9 +77,9 @@ export default async function CorridorPage({ params }: { params: { country: stri
             <div className="eyebrow"><span /><p>USA → {c.name}</p></div>
             <h1 className="page-title">Send Money to {c.name} from the USA</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
-              Send money from the United States to {c.name}{facts ? `, in ${facts.region},` : ''} with World
-              Direct Link - a licensed U.S. money transmitter serving families since {company.foundedYear}. Your
-              recipient in {c.name} can receive funds by {methods.join(', ')}
+              Send money from the United States to {c.name}{facts ? `, in ${facts.region},` : ''}
+              {` with World Direct Link - a licensed U.S. money transmitter serving families since ${company.foundedYear}. Your recipient in `}
+              {c.name} can receive funds by {methods.join(', ')}
               {facts ? `, and ${c.name}'s national currency is the ${facts.currency} (${facts.code})` : ''}.
             </p>
             <div style={{ marginTop: '28px', display: 'flex', flexWrap: 'wrap', gap: '12px' }}>

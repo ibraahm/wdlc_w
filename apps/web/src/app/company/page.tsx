@@ -36,9 +36,7 @@ export default function CompanyHomePage() {
             <div className="eyebrow"><span /><p style={{ color: 'var(--gold)', margin: 0, maxWidth: 'none' }}>{company.legalName}</p></div>
             <h1>Connecting the world, <em>{`since ${company.foundedYear}.`}</em></h1>
             <p>
-              A privately held, family-founded money transmitter, organized in {company.foundedState} in {company.foundedYear} to serve immigrant,
-              refugee and diaspora families in the United States through authorized agents, under state licenses and
-              federal registration.
+              {`A privately held, family-founded money transmitter, organized in ${company.foundedState} in ${company.foundedYear} to serve immigrant, refugee and diaspora families in the United States through authorized agents, under state licenses and federal registration.`}
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', marginTop: '40px' }}>
               <Link className="button button-navy" href="#partners">Partner with us</Link>
