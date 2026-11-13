@@ -67,10 +67,23 @@ const config = {
       ...us.flatMap((s) => [P(`/${s}`, `/us/${s}`), P(`/${s}/:path+`, `/us/${s}/:path+`)]),
     ];
   },
+  // The newsroom's filtered views keep their query-string address and are
+  // served from prerendered pages (app/company/news/view/[filter]).
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/company/news',
+          has: [{ type: 'query', key: 'type', value: '(?<filter>news|press)' }],
+          destination: '/company/news/view/:filter',
+        },
+      ],
+    };
+  },
   // Fonts (next/font/local) and Leaflet are bundled, so no third-party style
   // or font origins are needed.
-  headers: async () =>
-    securityHeaders({
+  headers: async () => [
+    ...securityHeaders({
       scriptSrc: freshdesk,
       fontSrc: freshdesk,
       // Map tiles for the agent locator.
@@ -78,6 +91,9 @@ const config = {
       // The embedded Google Maps HQ map.
       frameSrc: ['https://www.google.com', 'https://maps.google.com', ...freshdesk],
     }),
+    // Files in public/ are otherwise revalidated on every use.
+    { source: '/flags/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
+  ],
 };
 
 export default config;

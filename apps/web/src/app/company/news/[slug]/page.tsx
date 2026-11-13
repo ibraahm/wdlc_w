@@ -7,7 +7,13 @@ import { Section } from '@/components/ui';
 import { company } from '@/lib/company';
 import { brandedOnce, seoMetadata } from '@/lib/page-metadata';
 import { organizationRef } from '@/lib/seo-schema';
-import { getCmsNewsPost } from '@/lib/cms';
+import { getCmsNewsPost, getCmsNewsPosts } from '@/lib/cms';
+
+// Published posts are prerendered and refreshed with their data; a post
+// published later is rendered on first request and then cached the same way.
+export async function generateStaticParams() {
+  return (await getCmsNewsPosts()).map((post) => ({ slug: post.slug }));
+}
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const post = await getCmsNewsPost(params.slug);
