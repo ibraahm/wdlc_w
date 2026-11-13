@@ -34,8 +34,8 @@ export default async function CookiePolicyPage() {
             <ul>
               <li>
                 <strong>Strictly necessary</strong> - required for the site to function and to keep it
-                secure. This includes the session and security tokens used by our agent and admin
-                portals.
+                secure. This includes the session and security tokens used by our internal admin
+                application.
               </li>
               <li>
                 <strong>Security / anti-fraud</strong> - our public forms use a simple verification
@@ -63,8 +63,7 @@ export default async function CookiePolicyPage() {
             <h2>Managing cookies</h2>
             <p>
               Most browsers let you refuse or delete cookies through their settings. Blocking strictly
-              necessary cookies may prevent parts of the site (such as the agent or admin portals) from
-              working.
+              necessary cookies may prevent parts of the site from working.
             </p>
 
             <h2>Changes</h2>

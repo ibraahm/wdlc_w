@@ -22,16 +22,15 @@ export default async function ElectronicCommunicationsPage() {
               <em>Last updated: {new Date().getFullYear()}.</em> This Electronic Communications Consent
               (the &ldquo;E-SIGN Consent&rdquo;) describes how {company.legalName} provides notices,
               disclosures, and other communications to you electronically. By submitting a form on this
-              website, creating an agent portal account, or otherwise consenting where indicated, you
-              agree to the terms below.
+              website or otherwise consenting where indicated, you agree to the terms below.
             </p>
 
             <h2>Your consent</h2>
             <p>
               You consent to receive communications, agreements, disclosures, and notices
-              (&ldquo;Communications&rdquo;) from us electronically - by email, by messages within our
-              portals, or by posting to this website - rather than on paper. Your consent applies to the
-              Communications associated with the request, account, or service for which you provide it.
+              (&ldquo;Communications&rdquo;) from us electronically - by email or by posting to this
+              website - rather than on paper. Your consent applies to the Communications associated with
+              the request or service for which you provide it.
             </p>
 
             <h2>Hardware and software you need</h2>
@@ -45,9 +44,8 @@ export default async function ElectronicCommunicationsPage() {
 
             <h2>Keeping your information current</h2>
             <p>
-              You are responsible for keeping your email address and contact information up to date. Agent
-              portal users can update their details in their profile; for other inquiries, contact us
-              using the details below.
+              You are responsible for keeping your email address and contact information up to date. To
+              change them, contact us using the details below.
             </p>
 
             <h2>Withdrawing consent</h2>

@@ -1,7 +1,8 @@
 # World Direct Link - WDLC Platform
 
-Monorepo for the **World Direct Link, Corp.** money-transmitter platform: a NestJS API, the
-public website, and an admin back-office for content, compliance and operations.
+Monorepo for the **World Direct Link, Corp.** corporate website: the public site, the NestJS
+API behind it, and an internal admin console for content, compliance and operations, used
+only by company employees. No money moves through this software.
 
 - Run it locally: **[SETUP.md](./SETUP.md)**
 - Install on a server, deploy, operate: **[deploy/DEPLOYMENT.md](./deploy/DEPLOYMENT.md)**
@@ -29,7 +30,7 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
 |-------|-----------|
 | API | NestJS 10, Prisma, PostgreSQL |
 | Frontends | Next.js 14 App Router, TypeScript, Tailwind CSS |
-| Auth | JWT with separate admin and agent signing secrets, rotating refresh tokens in httpOnly cookies, bcrypt; optional Google sign-in for admins |
+| Auth | JWT admin sessions, rotating refresh tokens in httpOnly cookies, bcrypt; optional Google sign-in for admins |
 | Email | SMTP, or SendGrid when SMTP is not configured; logged to the console when neither is |
 | Documents | `pdfkit` (agent application and due-diligence PDFs), `exceljs` (location import) |
 | Bot protection | Server-signed math challenge on logins and public forms; `@nestjs/throttler` rate limits |
@@ -48,7 +49,7 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
   app's own `/api/*` route handlers, which forward to the API with the visitor's IP.
 - **The admin** calls the API server-side (server components, server actions, middleware). It
   covers navigation, news, the agent and partner network, agent applications and
-  due-diligence files, branches and users, form submissions, visitor analytics, the audit
+  due-diligence files, branches and their staff roster, form submissions, visitor analytics, the audit
   log, and site settings including maintenance mode.
   A saved site setting or network-map change asks the website to refresh at once; news,
   menus, pages and agent locations appear when the website's own cache expires (1-2 minutes).
@@ -61,7 +62,9 @@ Only admins sign in. Tokens are signed with `ADMIN_JWT_SECRET`.
   `REGIONAL_OFFICER`, `AUDITOR`. No sign-up;
   admins are created by a `SUPER_ADMIN`. Cookies `aat` (access) and `art` (refresh), refreshed
   by the admin app's middleware.
-- **Agent** - accounts are issued when an application is approved; there is no sign-up.
+- **Agents and tellers** do not sign in anywhere. The admin keeps a roster of each branch's
+  principal and tellers, recorded when a due-diligence file is activated or a teller
+  application is approved.
 
 Refresh tokens are stored hashed and rotate on every use. Cookies are `secure` in production,
 so the admin must be served over HTTPS.
