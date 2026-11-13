@@ -15,7 +15,6 @@ export class AuditController {
   list(
     @Query('entity') entity?: string,
     @Query('adminId') adminId?: string,
-    @Query('agentId') agentId?: string,
     @Query('action') action?: string,
     @Query('actorType') actorType?: string,
     @Query('from') from?: string,
@@ -26,7 +25,6 @@ export class AuditController {
     return this.audit.list({
       entity,
       adminId,
-      agentId,
       action,
       actorType,
       from,
