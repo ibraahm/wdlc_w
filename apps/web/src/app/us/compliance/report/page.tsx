@@ -1,28 +1,22 @@
+import { pageMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, FactTable, Steps } from '@/components/ui';
 import ContactForm from '@/components/ContactForm';
-import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
+import { company } from '@/lib/company';
 
 const CFPB_COMPLAINT_URL = 'https://www.consumerfinance.gov/complaint/';
 const CFPB_REMITTANCE_URL =
   'https://www.consumerfinance.gov/ask-cfpb/what-is-a-remittance-transfer-and-what-are-my-rights-en-1161/';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('compliance/report');
-  return cmsMetadata(page, {
-    title: 'Report Fraud or File a Complaint | World Direct Link',
+export const generateMetadata = () =>
+  pageMetadata(routes.report, {
+    title: 'Report Fraud or File a Complaint',
     description: 'Report fraud or file a complaint with World Direct Link, learn your rights on money transfers sent abroad, and how to escalate to the CFPB or your state regulator.',
   });
-}
 
 export default async function ReportPage() {
-  const cmsPage = await getCmsPage('compliance/report');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
     <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
       <PageHero
         eyebrow="Compliance"
         title="Report Fraud or File a Complaint"
@@ -55,8 +49,8 @@ export default async function ReportPage() {
               { name: 'transactionIds', label: 'Transaction ID(s) if known', type: 'text', optional: true },
               { name: 'description', label: 'What happened?', type: 'textarea', required: true },
             ]}
-            submitLabel="Submit Report or Complaint" action="report_or_complaint"
-            formSlug="suspicious-activity-report"
+            submitLabel="Submit Report or Complaint" verificationContext="report_or_complaint"
+            formSlug={routes.report.formSlug}
             successMessage="Thank you. Your report or complaint has been received and will be reviewed by the appropriate World Direct Link team."
           />
           <Callout variant="gold">
@@ -126,7 +120,7 @@ export default async function ReportPage() {
                 body: (
                   <>
                     Each state&rsquo;s financial regulator is listed with its license on our{' '}
-                    <a href="/company/licenses" className="underline">Licenses &amp; Regulatory Disclosures</a> page. Several states also
+                    <a href={routes.licenses.path} className="underline">Licenses &amp; Regulatory Disclosures</a> page. Several states also
                     require a specific consumer notice - select your state there to read it.
                   </>
                 ),
@@ -143,11 +137,9 @@ export default async function ReportPage() {
         />
         <Callout variant="gold">
           View all license and regulatory information at{' '}
-          <a href="/company/licenses" className="font-semibold underline">worlddirectlink.com/licenses</a>.
+          <a href={routes.licenses.path} className="font-semibold underline">worlddirectlink.com/licenses</a>.
         </Callout>
       </Section>
-        </>
-      )}
     </>
   );
 }

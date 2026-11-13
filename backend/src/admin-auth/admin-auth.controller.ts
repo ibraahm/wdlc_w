@@ -1,31 +1,27 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { Request } from 'express';
 import { AdminAuthService } from './admin-auth.service';
 import {
-  AdminLoginDto,
-  AdminCreateUserDto,
-  AdminRefreshDto,
-  AdminForgotPasswordDto,
   AdminResetPasswordDto,
   AdminChangePasswordDto,
   AdminSetActiveDto,
   AdminInviteUserDto,
-  AdminGoogleLoginDto,
   MfaTicketDto,
   MfaTicketCodeDto,
+  ForgotPasswordDto,
+  GoogleLoginDto,
+  LoginDto,
+  RefreshDto,
 } from './dto/admin-auth.dto';
+import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
-import { AdminJwtAuthGuard } from './admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { HumanVerificationService } from '../common/human-verification.service';
-import { ForbiddenException } from '@nestjs/common';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { HumanVerificationService, humanCheckFailure } from '../common/human-verification.service';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 
-// All routes use the admin JWT guard; RolesGuard enforces the @Roles() on
-// user-management endpoints (without it those decorators are inert).
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('admin/auth')
 export class AdminAuthController {
   constructor(
@@ -33,17 +29,14 @@ export class AdminAuthController {
     private humanVerification: HumanVerificationService,
   ) {}
 
-  // ── Public endpoints ──────────────────────────────────────────────────────
-
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('login')
-  login(@Body() dto: AdminLoginDto, @Req() req: Request) {
-    // Defense in depth for the admin portal: rate limiting + account lockout
+  login(@Body() dto: LoginDto, @ReqMeta() meta: RequestMeta) {
+    // Defense in depth for the admin console: rate limiting + account lockout
     // + a server-signed human-verification challenge.
-    if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'admin_login'))
-      throw new ForbiddenException('Security check failed. Please answer the verification question.');
-    return this.auth.login(dto.email, dto.password, req.ip, req.headers['user-agent']);
+    this.humanVerification.assertHuman(dto, 'admin_login', humanCheckFailure.signIn);
+    return this.auth.login(dto.email, dto.password, meta);
   }
 
   // Second leg of sign-in. The ticket from /login (or /google) already proves the
@@ -51,8 +44,8 @@ export class AdminAuthController {
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('login/mfa')
-  loginMfa(@Body() dto: MfaTicketCodeDto, @Req() req: Request) {
-    return this.auth.loginWithCode(dto.ticket, dto.code, req.ip, req.headers['user-agent']);
+  loginMfa(@Body() dto: MfaTicketCodeDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.loginWithCode(dto.ticket, dto.code, meta);
   }
 
   @Public()
@@ -65,30 +58,29 @@ export class AdminAuthController {
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('login/enroll/confirm')
-  enrollConfirm(@Body() dto: MfaTicketCodeDto, @Req() req: Request) {
-    return this.auth.enrollConfirm(dto.ticket, dto.code, req.ip, req.headers['user-agent']);
+  enrollConfirm(@Body() dto: MfaTicketCodeDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.enrollConfirm(dto.ticket, dto.code, meta);
   }
 
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('refresh')
-  refresh(@Body() dto: AdminRefreshDto, @Req() req: Request) {
-    return this.auth.refresh(dto.refreshToken, req.ip, req.headers['user-agent']);
+  refresh(@Body() dto: RefreshDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.refresh(dto.refreshToken, meta);
   }
 
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('google')
-  google(@Body() dto: AdminGoogleLoginDto, @Req() req: Request) {
-    return this.auth.loginWithGoogle(dto.credential, req.ip, req.headers['user-agent']);
+  google(@Body() dto: GoogleLoginDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.loginWithGoogle(dto.credential, meta);
   }
 
   @Public()
   @Throttle({ default: { ttl: 300_000, limit: 3 } })
   @Post('forgot-password')
-  forgotPassword(@Body() dto: AdminForgotPasswordDto) {
-    if (!this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, 'admin_forgot_password'))
-      throw new ForbiddenException('Security check failed. Please answer the verification question.');
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    this.humanVerification.assertHuman(dto, 'admin_forgot_password', humanCheckFailure.signIn);
     return this.auth.forgotPassword(dto.email);
   }
 
@@ -98,15 +90,13 @@ export class AdminAuthController {
     return this.auth.resetPassword(dto.token, dto.newPassword);
   }
 
-  // ── Authenticated endpoints ───────────────────────────────────────────────
-
   @Get('me')
-  me(@CurrentUser() user: AuthUser) {
+  me(@CurrentUser() user: AdminAuthUser) {
     return user;
   }
 
   @Post('logout')
-  logout(@Body() dto: AdminRefreshDto, @CurrentUser('id') id: string) {
+  logout(@Body() dto: RefreshDto, @CurrentUser('id') id: string) {
     return this.auth.logout(dto.refreshToken, id);
   }
 
@@ -115,7 +105,6 @@ export class AdminAuthController {
     return this.auth.changePassword(id, dto.currentPassword, dto.newPassword);
   }
 
-  // ── Two-factor (authenticator app) ────────────────────────────────────────
   // Enrollment happens during sign-in and 2FA can't be turned off, so only the
   // status is exposed here.
   @Get('2fa/status')
@@ -123,27 +112,19 @@ export class AdminAuthController {
     return this.auth.mfaStatus(id);
   }
 
-  // ── SUPER_ADMIN only ──────────────────────────────────────────────────────
-
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Get('users')
   listUsers() {
     return this.auth.listUsers();
   }
 
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Post('users/invite')
   inviteUser(@Body() dto: AdminInviteUserDto, @CurrentUser('id') id: string) {
     return this.auth.inviteUser(dto, id);
   }
 
-  @Roles('SUPER_ADMIN')
-  @Post('users')
-  createUser(@Body() dto: AdminCreateUserDto, @CurrentUser('id') id: string) {
-    return this.auth.createUser(dto, id);
-  }
-
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Patch('users/:id/active')
   setActive(
     @Param('id') targetId: string,
@@ -153,7 +134,7 @@ export class AdminAuthController {
     return this.auth.setUserActive(targetId, dto.active, id);
   }
 
-  @Roles('SUPER_ADMIN')
+  @Roles(SUPER_ADMIN_ONLY)
   @Post('users/:id/reset-2fa')
   resetMfa(@Param('id') targetId: string, @CurrentUser('id') id: string) {
     return this.auth.resetUserMfa(targetId, id);

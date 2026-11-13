@@ -1,34 +1,27 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useAction } from '@/lib/use-action';
 import Link from 'next/link';
-import { forgotPasswordAction } from '@/lib/actions';
-import MathChallengeField from '@/components/MathChallengeField';
+import { forgotPasswordAction } from '@/features/auth/actions';
+import MathChallengeField from '@/features/auth/MathChallengeField';
+import { paths } from '@/lib/routes';
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error } = useAction();
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError('');
     const formData = new FormData(e.currentTarget);
-    startTransition(async () => {
-      const result = await forgotPasswordAction(formData);
-      if (result.ok) {
-        setSent(true);
-      } else {
-        setError(result.error ?? 'Something went wrong');
-      }
-    });
+    run(() => forgotPasswordAction(formData), { onDone: () => setSent(true), refresh: false });
   }
 
   if (sent) {
     return (
       <div style={{ textAlign: 'center', padding: '16px 0' }}>
         <div className="auth-success" style={{ marginBottom: '20px' }}>If an account exists, reset instructions have been sent.</div>
-        <Link href="/login" className="auth-link" style={{ fontSize: '0.82rem' }}>Back to sign in</Link>
+        <Link href={paths.login} className="auth-link" style={{ fontSize: '0.82rem' }}>Back to sign in</Link>
       </div>
     );
   }
@@ -51,7 +44,7 @@ export default function ForgotPasswordPage() {
       </form>
 
       <p className="auth-footer">
-        <Link href="/login" className="auth-link">Back to sign in</Link>
+        <Link href={paths.login} className="auth-link">Back to sign in</Link>
       </p>
     </>
   );

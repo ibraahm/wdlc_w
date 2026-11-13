@@ -1,38 +1,23 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { policyEffectiveDate, formatPolicyDate } from '@/lib/site';
+import { formatDate } from '@/lib/format';
+import type { SiteRoute } from '@/lib/routes';
 
-// ── Shell container ───────────────────────────────────────────────────────────
 export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`shell ${className}`}>{children}</div>;
 }
 
-// ── Policy effective date ─────────────────────────────────────────────────────
-// Consistent "Effective date" line for legal / policy pages. Reads the central
-// source of truth in site.ts by route path. When the page is CMS-managed, pass
-// the CMS `updatedAt` so the shown date tracks the actual last edit; otherwise
-// the maintained constant date is used. Never renders an auto-generated year.
-export function EffectiveDate({
-  path,
-  cmsUpdatedAt,
-  label = 'Effective date',
-  className = '',
-}: {
-  path: string;
-  cmsUpdatedAt?: string | null;
-  label?: string;
-  className?: string;
-}) {
-  const date = cmsUpdatedAt ? formatPolicyDate(cmsUpdatedAt) : policyEffectiveDate(path);
-  if (!date) return null;
+// "Effective date" line for legal / policy pages, from the route's maintained
+// date in lib/routes.ts. Never renders an auto-generated year.
+export function EffectiveDate({ route, className = '' }: { route: SiteRoute; className?: string }) {
+  if (!route.effectiveDate) return null;
   return (
     <p className={`text-sm text-gray-500 ${className}`}>
-      <time dateTime={cmsUpdatedAt ?? undefined}>{label}: {date}</time>
+      <time>Effective date: {formatDate(route.effectiveDate)}</time>
     </p>
   );
 }
 
-// ── Page hero (interior pages) ───────────────────────────────────────────────
 export function PageHero({
   eyebrow,
   title,
@@ -42,7 +27,6 @@ export function PageHero({
   eyebrow?: string;
   title: string;
   subtitle?: string;
-  tone?: string; // kept for API compat, unused
   children?: ReactNode;
 }) {
   return (
@@ -66,7 +50,6 @@ export function PageHero({
   );
 }
 
-// ── Section wrapper ──────────────────────────────────────────────────────────
 export function Section({
   children,
   className = '',
@@ -89,11 +72,10 @@ export function Section({
   );
 }
 
-// ── Buttons ──────────────────────────────────────────────────────────────────
 type BtnProps = { href: string; children: ReactNode; external?: boolean; className?: string };
 
-export function ButtonPrimary({ href, children, external, className = '' }: BtnProps) {
-  const cls = `button button-gold ${className}`;
+function LinkButton({ kind, href, children, external, className = '' }: BtnProps & { kind: 'gold' | 'outline' }) {
+  const cls = `button button-${kind} ${className}`;
   return external ? (
     <a href={href} className={cls} target="_blank" rel="noopener noreferrer">{children}</a>
   ) : (
@@ -101,26 +83,15 @@ export function ButtonPrimary({ href, children, external, className = '' }: BtnP
   );
 }
 
-// Outlined button for light backgrounds (on dark sections use ButtonOnDark).
-export function ButtonSecondary({ href, children, external, className = '' }: BtnProps) {
-  const cls = `button button-outline ${className}`;
-  return external ? (
-    <a href={href} className={cls} target="_blank" rel="noopener noreferrer">{children}</a>
-  ) : (
-    <Link href={href} className={cls}>{children}</Link>
-  );
+export function ButtonPrimary(props: BtnProps) {
+  return <LinkButton kind="gold" {...props} />;
 }
 
-export function ButtonOnDark({ href, children, external, className = '' }: BtnProps) {
-  const cls = `button button-gold ${className}`;
-  return external ? (
-    <a href={href} className={cls} target="_blank" rel="noopener noreferrer">{children}</a>
-  ) : (
-    <Link href={href} className={cls}>{children}</Link>
-  );
+/** Outlined button, for light backgrounds only. */
+export function ButtonSecondary(props: BtnProps) {
+  return <LinkButton kind="outline" {...props} />;
 }
 
-// ── Section heading ───────────────────────────────────────────────────────────
 export function SectionHeading({
   title,
   children,
@@ -157,17 +128,19 @@ export function SectionHeading({
   );
 }
 
-// ── Card (light) ──────────────────────────────────────────────────────────────
 export function Card({
   title,
   children,
   href,
   icon,
+  heading: Heading = 'h3',
 }: {
   title: string;
   children?: ReactNode;
   href?: string;
   icon?: ReactNode;
+  /** 'h2' where no section heading comes between the cards and the page's h1; looks the same. */
+  heading?: 'h2' | 'h3';
 }) {
   const inner = (
     <div className="card-light" style={{ height: '100%' }}>
@@ -176,7 +149,7 @@ export function Card({
           {icon}
         </div>
       )}
-      <h3 style={{ fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.4rem', color: 'var(--navy)', margin: '0 0 10px' }}>{title}</h3>
+      <Heading style={{ fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.4rem', lineHeight: 'inherit', color: 'var(--navy)', margin: '0 0 10px' }}>{title}</Heading>
       {children && <div style={{ color: 'var(--muted)', fontSize: '0.88rem', lineHeight: 1.85, fontWeight: 300 }}>{children}</div>}
       {href && (
         <div style={{ marginTop: '20px', color: 'var(--gold)', fontSize: '0.58rem', letterSpacing: '0.22em', textTransform: 'uppercase' }}>
@@ -188,13 +161,11 @@ export function Card({
   return href ? <Link href={href} style={{ display: 'block', height: '100%' }}>{inner}</Link> : inner;
 }
 
-// ── Callout ───────────────────────────────────────────────────────────────────
-export function Callout({ children, variant = 'gold' }: { children: ReactNode; variant?: 'gold' | 'info' | 'warning' | 'success' }) {
+export function Callout({ children, variant = 'gold' }: { children: ReactNode; variant?: 'gold' | 'info' | 'warning' }) {
   const cls = variant === 'gold' ? 'callout-gold' : variant === 'warning' ? 'callout-warning' : 'callout-info';
   return <div className={cls}>{children}</div>;
 }
 
-// ── Checklist ────────────────────────────────────────────────────────────────
 export function Checklist({ items }: { items: ReactNode[] }) {
   return (
     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -208,7 +179,6 @@ export function Checklist({ items }: { items: ReactNode[] }) {
   );
 }
 
-// ── Numbered steps ────────────────────────────────────────────────────────────
 export function Steps({ items }: { items: { title: string; body?: ReactNode }[] }) {
   return (
     <div className="timeline" style={{ marginTop: '20px' }}>
@@ -223,7 +193,6 @@ export function Steps({ items }: { items: { title: string; body?: ReactNode }[] 
   );
 }
 
-// ── Stat strip ────────────────────────────────────────────────────────────────
 export function StatStrip({ stats }: { stats: { value: string; label: string }[] }) {
   return (
     <div className="stat-strip" style={{ '--stat-cols': stats.length } as CSSProperties}>
@@ -237,7 +206,6 @@ export function StatStrip({ stats }: { stats: { value: string; label: string }[]
   );
 }
 
-// ── Accordion ────────────────────────────────────────────────────────────────
 export function Accordion({ items }: { items: { q: string; a: ReactNode }[] }) {
   return (
     <div style={{ borderTop: '1px solid var(--smoke)' }}>
@@ -254,7 +222,6 @@ export function Accordion({ items }: { items: { q: string; a: ReactNode }[] }) {
   );
 }
 
-// ── Fact table ────────────────────────────────────────────────────────────────
 export function FactTable({ rows }: { rows: { label: string; value: ReactNode }[] }) {
   return (
     <dl style={{ borderTop: '1px solid var(--smoke)' }}>
@@ -268,7 +235,6 @@ export function FactTable({ rows }: { rows: { label: string; value: ReactNode }[
   );
 }
 
-// ── CTA band ──────────────────────────────────────────────────────────────────
 export function CtaBand({
   heading,
   subtext,
@@ -297,7 +263,6 @@ export function CtaBand({
   );
 }
 
-// ── Breadcrumb ────────────────────────────────────────────────────────────────
 export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
   return (
     <nav aria-label="Breadcrumb" style={{ marginBottom: '32px' }}>
@@ -317,7 +282,6 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
   );
 }
 
-// ── Prose ─────────────────────────────────────────────────────────────────────
 export function Prose({ children }: { children: ReactNode }) {
   return <div className="prose-content">{children}</div>;
 }

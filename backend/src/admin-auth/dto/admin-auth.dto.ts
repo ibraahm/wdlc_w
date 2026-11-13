@@ -1,6 +1,34 @@
 import { IsEmail, IsString, MinLength, MaxLength, IsOptional, IsIn, IsBoolean, Matches } from 'class-validator';
 
-export const ADMIN_ROLES = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'REGIONAL_OFFICER', 'AUDITOR'] as const;
+import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
+import { IsAdminPassword } from '../../common/password.rules';
+import { ADMIN_ROLES, AdminRole } from '../../auth/admin-roles';
+
+export class LoginDto extends HumanVerifiedDto {
+  @IsEmail()
+  email: string;
+
+  @IsString()
+  @MinLength(8)
+  password: string;
+}
+
+export class RefreshDto {
+  @IsString()
+  refreshToken: string;
+}
+
+export class ForgotPasswordDto extends HumanVerifiedDto {
+  @IsEmail()
+  email: string;
+}
+
+export class GoogleLoginDto {
+  // The Google Identity Services ID token (a signed JWT). Verified server-side.
+  @IsString()
+  @MinLength(20)
+  credential: string;
+}
 
 export class MfaTicketDto {
   @IsString()
@@ -14,49 +42,6 @@ export class MfaTicketCodeDto extends MfaTicketDto {
   code: string;
 }
 
-export class AdminLoginDto {
-  @IsEmail()
-  email: string;
-
-  @IsString()
-  @MinLength(8)
-  password: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationToken?: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationAnswer?: string;
-}
-
-export class AdminCreateUserDto {
-  @IsEmail()
-  email: string;
-
-  @IsString()
-  @MinLength(2)
-  name: string;
-
-  @IsString()
-  @MinLength(12, { message: 'Admin passwords must be at least 12 characters' })
-  password: string;
-
-  @IsOptional()
-  @IsIn(ADMIN_ROLES, { message: `role must be one of: ${ADMIN_ROLES.join(', ')}` })
-  role?: string;
-
-  @IsOptional()
-  @IsString()
-  regionalOfficeId?: string;
-
-  // ISO date/time after which a time-bound role (e.g. AUDITOR) loses access.
-  @IsOptional()
-  @IsString()
-  accessExpiresAt?: string;
-}
-
 export class AdminInviteUserDto {
   @IsEmail()
   email: string;
@@ -67,7 +52,7 @@ export class AdminInviteUserDto {
 
   @IsOptional()
   @IsIn(ADMIN_ROLES, { message: `role must be one of: ${ADMIN_ROLES.join(', ')}` })
-  role?: string;
+  role?: AdminRole;
 
   @IsOptional()
   @IsString()
@@ -79,41 +64,16 @@ export class AdminInviteUserDto {
   accessExpiresAt?: string;
 }
 
-export class AdminGoogleLoginDto {
-  @IsString()
-  @MinLength(20)
-  credential: string;
-}
-
-export class AdminRefreshDto {
-  @IsString()
-  refreshToken: string;
-}
-
 export class AdminSetActiveDto {
   @IsBoolean()
   active: boolean;
-}
-
-export class AdminForgotPasswordDto {
-  @IsEmail()
-  email: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationToken?: string;
-
-  @IsOptional()
-  @IsString()
-  humanVerificationAnswer?: string;
 }
 
 export class AdminResetPasswordDto {
   @IsString()
   token: string;
 
-  @IsString()
-  @MinLength(12)
+  @IsAdminPassword()
   newPassword: string;
 }
 
@@ -121,7 +81,6 @@ export class AdminChangePasswordDto {
   @IsString()
   currentPassword: string;
 
-  @IsString()
-  @MinLength(12)
+  @IsAdminPassword()
   newPassword: string;
 }

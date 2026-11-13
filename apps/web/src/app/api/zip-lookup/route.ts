@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { clientIp } from '@wdlc/shared/http/client-ip';
 
 const RATE_LIMIT = 30;
 const WINDOW_MS = 60_000;
@@ -18,8 +19,7 @@ function checkRateLimit(ip: string): boolean {
 }
 
 export async function GET(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-  if (!checkRateLimit(ip)) {
+  if (!checkRateLimit(clientIp(req) || 'unknown')) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 

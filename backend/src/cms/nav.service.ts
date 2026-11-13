@@ -28,7 +28,7 @@ export class NavService {
     const item = await this.prisma.navItem.create({
       data: { label: dto.label, href: dto.href, location: dto.location ?? 'HEADER', column: dto.column, order: dto.order ?? 0, parentId: dto.parentId, visible: dto.visible ?? true },
     });
-    await this.audit.log({ action: 'nav.create', adminId, entity: 'NavItem', entityId: item.id, after: dto });
+    this.audit.log({ action: 'nav.create', adminId, entity: 'NavItem', entityId: item.id, after: dto });
     return item;
   }
 
@@ -47,7 +47,7 @@ export class NavService {
         ...(dto.visible !== undefined ? { visible: dto.visible } : {}),
       },
     });
-    await this.audit.log({ action: 'nav.update', adminId, entity: 'NavItem', entityId: id, before: existing, after: dto });
+    this.audit.log({ action: 'nav.update', adminId, entity: 'NavItem', entityId: id, before: existing, after: dto });
     return updated;
   }
 
@@ -55,7 +55,7 @@ export class NavService {
     const existing = await this.prisma.navItem.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Nav item ${id} not found`);
     await this.prisma.navItem.delete({ where: { id } });
-    await this.audit.log({ action: 'nav.delete', adminId, entity: 'NavItem', entityId: id, before: existing });
+    this.audit.log({ action: 'nav.delete', adminId, entity: 'NavItem', entityId: id, before: existing });
     return { ok: true };
   }
 

@@ -1,3 +1,4 @@
+import { routes, pressReleasesPath } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
@@ -7,39 +8,35 @@ import {
   FactTable,
   Callout,
   CtaBand,
-  ButtonOnDark,
+  ButtonPrimary,
 } from '@/components/ui';
-import { company, activeJurisdictionCount } from '@/lib/site';
-import { SITE_URL, pageTitle } from '@/lib/cms';
-import { organizationJsonLd } from '@/lib/seo-schema';
-import { jsonLdScript } from '@/lib/locations-seo';
+import { company } from '@/lib/company';
+import { seoMetadata } from '@/lib/page-metadata';
+import { activeJurisdictionCount } from '@/lib/site';
 
 // Corporate homepage: who we are, mission and vision, how we grow, how we
 // govern, newsroom and contact. Every fact comes from the company's own
 // published copy (About pages and site.ts). No growth figures are published,
 // so none are shown.
 
-export const metadata: Metadata = {
-  title: pageTitle('World Direct Link, Corp. | Corporate'),
+export const metadata: Metadata = seoMetadata({
+  path: routes.company.path,
+  title: { absolute: `${company.legalName} | Corporate` },
   description:
-    'World Direct Link, Corp. is a privately held, Georgia-founded money transmitter serving diaspora families in the United States since 1999 through authorized agents. Mission, governance, compliance program, newsroom and partnerships.',
-  alternates: { canonical: `${SITE_URL}/company` },
-};
+    `${company.legalName} is a privately held, ${company.foundedState}-founded money transmitter serving diaspora families in the United States since ${company.foundedYear} through authorized agents. Mission, governance, compliance program, newsroom and partnerships.`,
+});
 
 export default function CompanyHomePage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationJsonLd()) }} />
 
       <section className="page-hero page-hero-light">
         <div className="shell home-hero-grid" style={{ alignItems: 'end' }}>
           <div>
             <div className="eyebrow"><span /><p style={{ color: 'var(--gold)', margin: 0, maxWidth: 'none' }}>{company.legalName}</p></div>
-            <h1>Connecting the world, <em>since 1999.</em></h1>
+            <h1>Connecting the world, <em>{`since ${company.foundedYear}.`}</em></h1>
             <p>
-              A privately held, family-founded money transmitter, organized in Georgia in 1999 to serve immigrant,
-              refugee and diaspora families in the United States through authorized agents, under state licenses and
-              federal registration.
+              {`A privately held, family-founded money transmitter, organized in ${company.foundedState} in ${company.foundedYear} to serve immigrant, refugee and diaspora families in the United States through authorized agents, under state licenses and federal registration.`}
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', marginTop: '40px' }}>
               <Link className="button button-navy" href="#partners">Partner with us</Link>
@@ -47,7 +44,7 @@ export default function CompanyHomePage() {
             </div>
           </div>
           <div className="hero-facts" aria-label="Company at a glance">
-            <div><b>1999</b><span>Organized in Georgia, Nov 2</span></div>
+            <div><b>{company.foundedYear}</b><span>Organized in Georgia, Nov 2</span></div>
             <div><b>{activeJurisdictionCount}</b><span>Licensed U.S. jurisdictions</span></div>
             <div><b>{company.nmls}</b><span>NMLS ID</span></div>
             <div><b>Private</b><span>No outside investment, ever</span></div>
@@ -121,7 +118,7 @@ export default function CompanyHomePage() {
       <Section>
         <SectionHeading eyebrow="Our story" title="Three chapters" subtitle="The dates are the company's own records; the chapters between them are the work of agents and families." />
         <div className="grid gap-5 lg:grid-cols-3">
-          <Card title="1999 · Organized in Georgia">Incorporated on {company.foundedDisplay}, as North American Money Transfer, Inc., and licensed in Georgia as a seller of payment instruments and money transmitter in the same year. Georgia remains our home state and regulator of record.</Card>
+          <Card title={`${company.foundedYear} · Organized in ${company.foundedState}`}>Incorporated on {company.foundedDisplay}, as North American Money Transfer, Inc., and licensed in Georgia as a seller of payment instruments and money transmitter in the same year. Georgia remains our home state and regulator of record.</Card>
           <Card title="2018 · Became World Direct Link, Corp.">The company adopted its current name effective February 14, 2018, reflecting a network that reaches well beyond North America to Africa, the Middle East, the Caribbean and beyond.</Card>
           <Card title={`Today · ${activeJurisdictionCount} licensed jurisdictions`}>Active money transmitter licenses across the United States, a vetted correspondent network for payout, and an agent network supported by onboarding, training and a compliance program.</Card>
         </div>
@@ -151,10 +148,10 @@ export default function CompanyHomePage() {
       <Section id="governance">
         <SectionHeading eyebrow="Governance and compliance" title="Built to the standard regulators expect" subtitle="The commitments behind every transaction, and the places to go when something needs attention." />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <Card title="BSA/AML program" href="/company/compliance">Customer identification, transaction monitoring, suspicious-activity reporting, OFAC sanctions screening and independent review, applied across every agent and corridor.</Card>
-          <Card title="Correspondent due diligence" href="/us/agents/partners">Payout partners undergo annual due diligence and ongoing risk-based monitoring before and while they deliver funds for our customers.</Card>
-          <Card title="Agent oversight" href="/us/agents/resources">A board-approved due-diligence checklist, risk-based re-review cadence, and required training with certification in BSA/AML, sanctions screening and fraud prevention.</Card>
-          <Card title="Consumer protection" href="/company/licenses">Written pre-payment disclosures, receipts, error-resolution rights and a published complaint process under federal remittance rules, with state regulator contacts listed for every license.</Card>
+          <Card title="BSA/AML program" href={routes.compliance.path}>Customer identification, transaction monitoring, suspicious-activity reporting, OFAC sanctions screening and independent review, applied across every agent and corridor.</Card>
+          <Card title="Correspondent due diligence" href={routes.partners.path}>Payout partners undergo annual due diligence and ongoing risk-based monitoring before and while they deliver funds for our customers.</Card>
+          <Card title="Agent oversight" href={routes.agentResources.path}>A board-approved due-diligence checklist, risk-based re-review cadence, and required training with certification in BSA/AML, sanctions screening and fraud prevention.</Card>
+          <Card title="Consumer protection" href={routes.licenses.path}>Written pre-payment disclosures, receipts, error-resolution rights and a published complaint process under federal remittance rules, with state regulator contacts listed for every license.</Card>
         </div>
       </Section>
 
@@ -163,15 +160,15 @@ export default function CompanyHomePage() {
         <div className="grid gap-5 lg:grid-cols-3">
           <Card title="Become an authorized agent">
             <p>For retailers and community businesses in a licensed jurisdiction. Compliance training, onboarding and settlement support are provided.</p>
-            <div style={{ marginTop: '20px' }}><Link className="button button-navy" href="/us/agents/become-an-agent">Apply as an agent</Link></div>
+            <div style={{ marginTop: '20px' }}><Link className="button button-navy" href={routes.becomeAgent.path}>Apply as an agent</Link></div>
           </Card>
           <Card title="Payout and correspondent partners">
             <p>Banks, mobile money operators and cash-payout networks in destination markets. Inquiries go to our operations team.</p>
-            <div style={{ marginTop: '20px' }}><Link className="button button-outline" href="/us/agents/partners">Partnership inquiries</Link></div>
+            <div style={{ marginTop: '20px' }}><Link className="button button-outline" href={routes.partners.path}>Partnership inquiries</Link></div>
           </Card>
           <Card title="Agent resources">
             <p>Regulatory notices, training material and support for authorized agents.</p>
-            <div style={{ marginTop: '20px' }}><Link className="button button-outline" href="/us/agents/resources">Agent resources</Link></div>
+            <div style={{ marginTop: '20px' }}><Link className="button button-outline" href={routes.agentResources.path}>Agent resources</Link></div>
           </Card>
         </div>
       </Section>
@@ -181,8 +178,8 @@ export default function CompanyHomePage() {
           <div>
             <SectionHeading eyebrow="Newsroom" title="Company news and press" subtitle="Announcements, community initiatives, service updates and press releases from World Direct Link, Corp." />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px' }}>
-              <Link className="button button-navy" href="/company/news">Visit the newsroom</Link>
-              <Link className="button button-outline" href="/company/news/press">Press releases</Link>
+              <Link className="button button-navy" href={routes.news.path}>Visit the newsroom</Link>
+              <Link className="button button-outline" href={pressReleasesPath}>Press releases</Link>
             </div>
           </div>
           <Card title="Media inquiries">
@@ -200,11 +197,11 @@ export default function CompanyHomePage() {
             <p>{company.address.line1}<br />{company.address.city}, {company.address.state} {company.address.zip}</p>
             <p style={{ marginTop: '10px' }}>Toll-free {company.tollFree}<br />Office {company.phone}</p>
           </Card>
-          <Card title="Customer support and complaints" href="/us/compliance/report">
+          <Card title="Customer support and complaints" href={routes.report.path}>
             <p style={{ color: 'var(--navy)', fontWeight: 400 }}>{company.emails.compliance}</p>
             <p>Questions about a transaction or a disclosure, and complaints. The process is published on the compliance pages.</p>
           </Card>
-          <Card title="Agents, partners, general" href="/us/agents/become-an-agent">
+          <Card title="Agents, partners, general" href={routes.becomeAgent.path}>
             <p style={{ color: 'var(--navy)', fontWeight: 400 }}>{company.emails.general}</p>
             <p>Prospective agents, payout partners and general company inquiries.</p>
           </Card>
@@ -219,8 +216,8 @@ export default function CompanyHomePage() {
       </Section>
 
       <CtaBand heading="Looking to send money?" subtext="The customer site helps you find the nearest authorized agent and know what to bring.">
-        <ButtonOnDark href="/us">Go to the customer site</ButtonOnDark>
-        <ButtonOnDark href="/us/find-an-agent">Find an agent</ButtonOnDark>
+        <ButtonPrimary href={routes.home.path}>Go to the customer site</ButtonPrimary>
+        <ButtonPrimary href={routes.findAgent.path}>Find an agent</ButtonPrimary>
       </CtaBand>
     </>
   );

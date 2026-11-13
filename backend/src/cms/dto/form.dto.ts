@@ -5,16 +5,19 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
+import { enumOf } from '../../common/enum-of';
 
-export class SubmitFormDto {
+const SUBMISSION_STATUSES = ['NEW', 'IN_PROGRESS', 'RESPONDED', 'CLOSED'] as const;
+export const SUBMISSION_STATUS = enumOf(SUBMISSION_STATUSES);
+
+export class SubmitFormDto extends HumanVerifiedDto {
   @IsObject() data: Record<string, unknown>;
   @IsOptional() @IsString() @MaxLength(120) verificationAction?: string;
-  @IsOptional() @IsString() @MaxLength(3000) humanVerificationToken?: string;
-  @IsOptional() @IsString() @MaxLength(40) humanVerificationAnswer?: string;
 }
 
 export class SetSubmissionStatusDto {
-  @IsString() @IsIn(['NEW', 'IN_PROGRESS', 'RESPONDED', 'CLOSED']) status: string;
+  @IsString() @IsIn(SUBMISSION_STATUSES) status: string;
   @IsOptional() @IsString() @MaxLength(120) assignee?: string;
 }
 

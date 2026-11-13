@@ -1,14 +1,33 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { DDService } from './dd.service';
-import { CreateApplicationDto, UpdateApplicantDto } from './dto/application.dto';
+import { DdFilesService } from './dd-files.service';
+import {
+  APPLICATION_STATUS,
+  APPLICATION_STATUSES,
+  ApplicationStatus,
+  CreateApplicationDto,
+  UpdateApplicantDto,
+  UpdateApplicationAddressDto,
+  UpdateApplicationDetailsDto,
+} from './dto/application.dto';
 import { MailService } from '../common/mail.service';
 import { RegionalService } from '../regional/regional.service';
 import { buildAgentApplicationPdf } from './application-pdf';
+import { RequestMeta } from '../common/request-meta.decorator';
+import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { isoDate, slug } from '../common/text.util';
+import { BrandAssets } from '../common/brand-assets.service';
+import { ENTITY_TYPE, applicantContactName, applicantDisplayName } from './applicant.util';
+import { DD_STAGE } from './dd-catalog';
 
-const APPLICATION_STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
+const ADDRESS_FIELDS = ['businessStreet', 'businessCity', 'businessState', 'businessZip', 'businessCountry', 'businessPhone'] as const;
+type Address = Record<(typeof ADDRESS_FIELDS)[number], string | null>;
+const addressOf = <T extends Address>(source: T) =>
+  Object.fromEntries(ADDRESS_FIELDS.map((k) => [k, source[k]])) as Pick<T, (typeof ADDRESS_FIELDS)[number]>;
 
 @Injectable()
 export class ApplicationsService {
@@ -17,12 +36,13 @@ export class ApplicationsService {
   constructor(
     private prisma: PrismaService,
     private audit: AuditService,
-    private dd: DDService,
+    private ddFiles: DdFilesService,
     private mail: MailService,
     private regional: RegionalService,
+    private brand: BrandAssets,
   ) {}
 
-  async create(dto: CreateApplicationDto, ctx?: { ip?: string; userAgent?: string }) {
+  async create(dto: Omit<CreateApplicationDto, keyof HumanVerifiedDto>, meta: RequestMeta) {
     if (dto.currentlyProvides && !dto.currentProvider?.trim()) {
       throw new BadRequestException('Current money transfer company name is required.');
     }
@@ -35,7 +55,7 @@ export class ApplicationsService {
 
     const app = await this.prisma.agentApplication.create({
       data: {
-        applicantType: dto.applicantType ?? 'BUSINESS',
+        applicantType: dto.applicantType ?? ENTITY_TYPE.BUSINESS,
         firstName: dto.firstName,
         lastName: dto.lastName,
         company: dto.company ?? null,
@@ -71,12 +91,12 @@ export class ApplicationsService {
         signatureConsentText: dto.signatureConsentText,
         signatureClientTimestamp: dto.signatureClientTimestamp ? new Date(dto.signatureClientTimestamp) : null,
         signatureAcceptedAt: new Date(),
-        signatureIp: ctx?.ip ?? null,
+        signatureIp: meta.ip ?? null,
         // Prefer the browser-reported user-agent so the signature record is the
         // real browser, not the server-to-server hop ("node").
-        signatureUserAgent: dto.signatureUserAgent?.trim() || ctx?.userAgent || null,
-        ip: ctx?.ip ?? null,
-        userAgent: dto.signatureUserAgent?.trim() || ctx?.userAgent || null,
+        signatureUserAgent: dto.signatureUserAgent?.trim() || meta.userAgent || null,
+        ip: meta.ip ?? null,
+        userAgent: dto.signatureUserAgent?.trim() || meta.userAgent || null,
       },
     });
 
@@ -84,7 +104,7 @@ export class ApplicationsService {
       const pdf = await buildAgentApplicationPdf(app);
       await this.mail.sendAgentApplicationNotification({
         applicationId: app.id,
-        applicantName: `${app.firstName} ${app.lastName}`.trim(),
+        applicantName: applicantContactName(app),
         businessName: app.company,
         email: app.email,
         phone: app.businessPhone,
@@ -99,17 +119,18 @@ export class ApplicationsService {
     return { ok: true, id: app.id };
   }
 
-  async listAll(status?: string, adminId?: string, role?: string, archived = false) {
-    if (status && !APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
+  async listAll(status: string | undefined, admin: ActingAdmin, archived: boolean) {
+    if (status && !(APPLICATION_STATUSES as readonly string[]).includes(status)) {
       throw new BadRequestException('Invalid application status');
     }
 
-    const scope = adminId ? await this.regional.scopeForAdmin(adminId, role) : null;
-    const where: any = {};
+    const scope = await this.regional.scopeFor(admin);
+    const where: Prisma.AgentApplicationWhereInput = {
+      ...scope.stateWhere('businessState'),
+      // Active queue hides archived records; the archived view shows only them.
+      archivedAt: archived ? { not: null } : null,
+    };
     if (status) where.status = status;
-    if (scope) where.businessState = scope.states.length ? { in: scope.states } : '__none__';
-    // Active queue hides archived records; the archived view shows only them.
-    where.archivedAt = archived ? { not: null } : null;
 
     return this.prisma.agentApplication.findMany({
       where,
@@ -130,7 +151,7 @@ export class ApplicationsService {
 
   // Archive (and reversibly hide) an application and any linked DD file. Keeps
   // the full record + audit trail - the compliance-safe alternative to delete.
-  async archive(id: string, adminId?: string) {
+  async archive(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true } } },
@@ -141,15 +162,15 @@ export class ApplicationsService {
     const now = new Date();
     await this.prisma.agentApplication.update({
       where: { id },
-      data: { archivedAt: now, archivedBy: adminId ?? null },
+      data: { archivedAt: now, archivedBy: adminId },
     });
     if (existing.ddFile) {
       await this.prisma.agentDDFile.update({
         where: { id: existing.ddFile.id },
-        data: { archivedAt: now, archivedBy: adminId ?? null },
+        data: { archivedAt: now, archivedBy: adminId },
       });
     }
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.archive',
       adminId,
       entity: 'AgentApplication',
@@ -159,7 +180,7 @@ export class ApplicationsService {
     return { ok: true };
   }
 
-  async unarchive(id: string, adminId?: string) {
+  async unarchive(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true } } },
@@ -176,7 +197,7 @@ export class ApplicationsService {
         data: { archivedAt: null, archivedBy: null },
       });
     }
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.unarchive',
       adminId,
       entity: 'AgentApplication',
@@ -185,10 +206,10 @@ export class ApplicationsService {
     return { ok: true };
   }
 
-  // Hard delete, including a linked DD file - but ONLY when no evidence has been
-  // collected, so compliance records are never destroyed. SUPER_ADMIN only
-  // (enforced at the controller). Use archive for everything else.
-  async forceRemove(id: string, adminId?: string) {
+  // Hard delete, including a linked DD file and any evidence on it. SUPER_ADMIN
+  // only (enforced at the controller); the audit entry records whether evidence
+  // was destroyed. Use archive for everything else.
+  async forceRemove(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: {
@@ -197,9 +218,6 @@ export class ApplicationsService {
     });
     if (!existing) throw new NotFoundException('Application not found');
 
-    // SUPER_ADMIN-only force delete (enforced at the controller). Evidence no
-    // longer blocks it - the linked DD file and its documents are removed too.
-    // The deletion itself is always audited so there's a record of what went.
     const hadEvidence = !!existing.ddFile?.documents.some(
       (d) => d.present || (d.dropboxUrl && d.dropboxUrl.trim()),
     );
@@ -210,14 +228,14 @@ export class ApplicationsService {
     }
 
     await this.prisma.agentApplication.delete({ where: { id } });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.force_delete',
       adminId,
       entity: 'AgentApplication',
       entityId: id,
       before: {
         status: existing.status,
-        applicant: `${existing.firstName} ${existing.lastName}`.trim(),
+        applicant: applicantContactName(existing),
         company: existing.company,
         hadDdFile: !!existing.ddFile,
         hadEvidence,
@@ -228,54 +246,19 @@ export class ApplicationsService {
 
   // Correct the business/service address on an application (e.g. a home address
   // was entered). Allowed even when locked; the DD file reads address from here.
-  async updateAddress(
-    id: string,
-    dto: {
-      businessStreet: string;
-      businessCountry: string;
-      businessState: string;
-      businessCity: string;
-      businessZip: string;
-      businessPhone: string;
-    },
-    adminId?: string,
-  ) {
+  async updateAddress(id: string, dto: UpdateApplicationAddressDto, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Application not found');
 
-    const before = {
-      businessStreet: existing.businessStreet,
-      businessCity: existing.businessCity,
-      businessState: existing.businessState,
-      businessZip: existing.businessZip,
-      businessCountry: existing.businessCountry,
-      businessPhone: existing.businessPhone,
-    };
-    const updated = await this.prisma.agentApplication.update({
-      where: { id },
-      data: {
-        businessStreet: dto.businessStreet,
-        businessCountry: dto.businessCountry,
-        businessState: dto.businessState,
-        businessCity: dto.businessCity,
-        businessZip: dto.businessZip,
-        businessPhone: dto.businessPhone,
-      },
-    });
-    await this.audit.log({
+    const after = addressOf(dto);
+    const updated = await this.prisma.agentApplication.update({ where: { id }, data: after });
+    this.audit.log({
       action: 'agent.application.address.update',
       adminId,
       entity: 'AgentApplication',
       entityId: id,
-      before,
-      after: {
-        businessStreet: dto.businessStreet,
-        businessCity: dto.businessCity,
-        businessState: dto.businessState,
-        businessZip: dto.businessZip,
-        businessCountry: dto.businessCountry,
-        businessPhone: dto.businessPhone,
-      },
+      before: addressOf(existing),
+      after,
     });
     return updated;
   }
@@ -284,7 +267,7 @@ export class ApplicationsService {
   // changes, wrong email). Signature/consent/submission metadata stay
   // immutable. If the linked DD file's agentName was derived from the old
   // name it is kept in sync, so the register doesn't drift.
-  async updateApplicant(id: string, dto: UpdateApplicantDto, adminId?: string) {
+  async updateApplicant(id: string, dto: UpdateApplicantDto, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true, agentName: true } } },
@@ -347,16 +330,15 @@ export class ApplicationsService {
     const updated = await this.prisma.agentApplication.update({ where: { id }, data });
 
     // Keep a derived DD-file name in step with the corrected applicant.
-    const derive = (company: string | null, first: string, last: string) => company?.trim() || `${first} ${last}`.trim();
-    const oldDerived = derive(existing.company, existing.firstName, existing.lastName);
-    const newDerived = derive(updated.company, updated.firstName, updated.lastName);
+    const oldDerived = applicantDisplayName(existing);
+    const newDerived = applicantDisplayName(updated);
     let ddRenamed = false;
     if (existing.ddFile && existing.ddFile.agentName === oldDerived && newDerived !== oldDerived) {
       await this.prisma.agentDDFile.update({ where: { id: existing.ddFile.id }, data: { agentName: newDerived } });
       ddRenamed = true;
     }
 
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.applicant.update',
       adminId,
       entity: 'AgentApplication',
@@ -371,11 +353,7 @@ export class ApplicationsService {
   // Admin correction of anticipated volume / locations (legacy applications
   // predate the fixed selections). Audited with before/after values - the
   // stored application record only changes through an explicit, logged edit.
-  async updateDetails(
-    id: string,
-    dto: { anticipatedDollarVolume?: string; totalLocations?: string; comments?: string },
-    adminId?: string,
-  ) {
+  async updateDetails(id: string, dto: UpdateApplicationDetailsDto, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Application not found');
 
@@ -387,7 +365,7 @@ export class ApplicationsService {
     if (Object.keys(data).length === 0) return existing;
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.details.update',
       adminId,
       entity: 'AgentApplication',
@@ -402,11 +380,7 @@ export class ApplicationsService {
     return updated;
   }
 
-  async setStatus(id: string, status: string, adminId?: string) {
-    if (!APPLICATION_STATUSES.includes(status as (typeof APPLICATION_STATUSES)[number])) {
-      throw new BadRequestException('Invalid application status');
-    }
-
+  async setStatus(id: string, status: ApplicationStatus, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { stage: true } } },
@@ -418,8 +392,8 @@ export class ApplicationsService {
     // would show an active branch under a rejected application. The DD file
     // must be resolved first (moved back to review, or terminated - a
     // TERMINATED file no longer blocks, since nothing is live under it).
-    const ddAdvanced = existing.ddFile && ['DD_IN_PROGRESS', 'ACTIVE', 'SUSPENDED'].includes(existing.ddFile.stage);
-    if (ddAdvanced && status !== 'APPROVED') {
+    const ddAdvanced = existing.ddFile && ([DD_STAGE.DD_IN_PROGRESS, DD_STAGE.ACTIVE, DD_STAGE.SUSPENDED] as string[]).includes(existing.ddFile.stage);
+    if (ddAdvanced && status !== APPLICATION_STATUS.APPROVED) {
       throw new BadRequestException(
         `This application's due-diligence file is already ${existing.ddFile!.stage.replace(/_/g, ' ').toLowerCase()}. ` +
           'Update the DD file stage first - the application follows the DD lifecycle once onboarding has started.',
@@ -428,8 +402,7 @@ export class ApplicationsService {
 
     const updated = await this.prisma.agentApplication.update({ where: { id }, data: { status } });
 
-    // Audit every transition (previously unlogged - compliance gap).
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.status.change',
       adminId,
       entity: 'AgentApplication',
@@ -439,28 +412,25 @@ export class ApplicationsService {
     });
 
     // On approval, open the agent's DD file so onboarding can begin (idempotent).
-    if (status === 'APPROVED' && adminId) {
-      await this.dd.ensureFileForApplication(id, adminId);
+    if (status === APPLICATION_STATUS.APPROVED) {
+      await this.ddFiles.ensureFileForApplication(id, adminId);
     }
     return updated;
   }
 
   /** One-page branded PDF of a single application (works with or without a DD file). */
-  async exportPdf(id: string, adminId?: string): Promise<{ pdf: Buffer; filename: string }> {
+  async exportPdf(id: string, adminId: string): Promise<{ pdf: Buffer; filename: string }> {
     const app = await this.prisma.agentApplication.findUnique({ where: { id } });
     if (!app) throw new NotFoundException('Application not found');
-    const { logo, address } = await this.dd.brandAssets();
-    const pdf = await buildAgentApplicationPdf(app, { logo, address });
-    const safe = `${app.firstName} ${app.lastName}`.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'applicant';
-    if (adminId) {
-      await this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
-    }
+    const pdf = await buildAgentApplicationPdf(app, await this.brand.load());
+    const safe = slug(applicantContactName(app)) || 'applicant';
+    this.audit.log({ action: 'agent.application.export', adminId, entity: 'AgentApplication', entityId: id });
     return { pdf, filename: `application-${safe}.pdf` };
   }
 
   /** Excel export of the (role-scoped) application queue for reporting. */
-  async exportExcel(adminId: string, role: string | undefined, archived = false): Promise<Buffer> {
-    const apps = await this.listAll(undefined, adminId, role, archived);
+  async exportExcel(admin: ActingAdmin, archived: boolean): Promise<Buffer> {
+    const apps = await this.listAll(undefined, admin, archived);
 
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet(archived ? 'Archived applications' : 'Applications');
@@ -496,41 +466,41 @@ export class ApplicationsService {
     for (const a of apps) {
       ws.addRow({
         ...a,
-        createdAt: a.createdAt.toISOString().slice(0, 10),
-        signatureAcceptedAt: a.signatureAcceptedAt ? a.signatureAcceptedAt.toISOString().slice(0, 10) : '',
+        createdAt: isoDate(a.createdAt),
+        signatureAcceptedAt: a.signatureAcceptedAt ? isoDate(a.signatureAcceptedAt) : '',
         declinedBefore: a.declinedBefore ? 'Yes' : 'No',
         ddStage: a.ddFile?.stage ?? '',
       });
     }
 
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.export_excel',
-      adminId,
+      adminId: admin.id,
       entity: 'AgentApplication',
       after: { rows: apps.length, archived },
     });
     return Buffer.from(await wb.xlsx.writeBuffer());
   }
 
-  async remove(id: string, adminId?: string) {
+  async remove(id: string, adminId: string) {
     const existing = await this.prisma.agentApplication.findUnique({
       where: { id },
       include: { ddFile: { select: { id: true } } },
     });
     if (!existing) throw new NotFoundException('Application not found');
-    if (existing.ddFile || existing.status === 'APPROVED') {
+    if (existing.ddFile || existing.status === APPLICATION_STATUS.APPROVED) {
       throw new BadRequestException('Cannot delete an approved application or one linked to a DD file');
     }
 
     await this.prisma.agentApplication.delete({ where: { id } });
-    await this.audit.log({
+    this.audit.log({
       action: 'agent.application.delete',
       adminId,
       entity: 'AgentApplication',
       entityId: id,
       before: {
         status: existing.status,
-        applicant: `${existing.firstName} ${existing.lastName}`.trim(),
+        applicant: applicantContactName(existing),
         company: existing.company,
       },
     });

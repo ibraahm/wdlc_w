@@ -1,29 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  USER_COOKIE,
+  SESSION_COOKIES,
+  parseUserCookie,
+  refreshTokens,
+  sessionCookies,
+} from '@/lib/session';
+import { PROTECTED_PREFIXES, SIGNED_OUT_PATHS, landingPath, paths } from '@/lib/routes';
 
-const API = process.env.API_URL || 'http://localhost:4000/api';
-const IS_PROD = process.env.NODE_ENV === 'production';
-
-const PROTECTED_PREFIXES = ['/dashboard', '/settings', '/users', '/partners', '/network', '/agents', '/applications', '/audit', '/news', '/submissions', '/navigation', '/agent-dd', '/agent-profile', '/branches', '/requests', '/training', '/change-password'];
-const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password'];
-
-function isProtected(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'));
-}
-
-// True when the signed-in user was given a password by another admin and hasn't
-// chosen their own yet (flag stored in the `auser` session cookie).
-function mustChangePassword(req: NextRequest): boolean {
-  try {
-    const raw = req.cookies.get('auser')?.value;
-    return raw ? !!JSON.parse(raw).mustChangePassword : false;
-  } catch {
-    return false;
-  }
-}
-
-function isPublicAuth(pathname: string): boolean {
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
-}
+const under = (prefixes: readonly string[], pathname: string) =>
+  prefixes.some((p) => pathname === p || pathname.startsWith(p + '/'));
 
 function isTokenExpired(token: string): boolean {
   try {
@@ -37,87 +25,39 @@ function isTokenExpired(token: string): boolean {
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const to = (path: string) => NextResponse.redirect(new URL(path, req.url));
 
-  const aat = req.cookies.get('aat')?.value;
-  const art = req.cookies.get('art')?.value;
+  const accessToken = req.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
+  const signedIn = !!accessToken && !isTokenExpired(accessToken);
 
-  const hasValidAat = aat && !isTokenExpired(aat);
+  const user = parseUserCookie(req.cookies.get(USER_COOKIE)?.value);
 
-  // Redirect logged-in users away from auth pages
-  if (isPublicAuth(pathname) && hasValidAat) {
-    return NextResponse.redirect(new URL('/dashboard', req.url));
+  if (under(SIGNED_OUT_PATHS, pathname) && signedIn) return to(landingPath(user));
+  if (pathname === '/') return to(signedIn ? landingPath(user) : paths.login);
+  if (!under(PROTECTED_PREFIXES, pathname)) return NextResponse.next();
+
+  // An admin whose password was set by someone else must choose their own
+  // before going anywhere else.
+  const proceed = (mustChangePassword: boolean | undefined) =>
+    mustChangePassword && !pathname.startsWith(paths.account) ? to(paths.account) : NextResponse.next();
+
+  if (signedIn) return proceed(user?.mustChangePassword);
+
+  if (refreshToken) {
+    try {
+      const result = await refreshTokens(refreshToken);
+      const response = proceed(result.user?.mustChangePassword);
+      for (const [name, value, options] of sessionCookies(result)) response.cookies.set(name, value, options);
+      return response;
+    } catch {
+      // refresh rejected or backend unreachable - sign in again
+    }
   }
 
-  // Root redirect
-  if (pathname === '/') {
-    if (hasValidAat) {
-      return NextResponse.redirect(new URL('/dashboard', req.url));
-    }
-    return NextResponse.redirect(new URL('/login', req.url));
-  }
-
-  if (isProtected(pathname)) {
-    if (hasValidAat) {
-      if (mustChangePassword(req) && !pathname.startsWith('/change-password')) {
-        return NextResponse.redirect(new URL('/change-password', req.url));
-      }
-      return NextResponse.next();
-    }
-
-    if (art) {
-      try {
-        const refreshRes = await fetch(`${API}/admin/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken: art }),
-        });
-
-        if (refreshRes.ok) {
-          const data = await refreshRes.json();
-          const needsChange = !!data.user?.mustChangePassword && !pathname.startsWith('/change-password');
-          const response = needsChange
-            ? NextResponse.redirect(new URL('/change-password', req.url))
-            : NextResponse.next();
-
-          response.cookies.set('aat', data.accessToken, {
-            httpOnly: true,
-            secure: IS_PROD,
-            sameSite: 'lax',
-            path: '/',
-            maxAge: 900,
-          });
-          response.cookies.set('art', data.refreshToken, {
-            httpOnly: true,
-            secure: IS_PROD,
-            sameSite: 'lax',
-            path: '/',
-            maxAge: 604800,
-          });
-          response.cookies.set('auser', JSON.stringify(data.user), {
-            httpOnly: true,
-            secure: IS_PROD,
-            sameSite: 'lax',
-            path: '/',
-            maxAge: 900,
-          });
-
-          return response;
-        }
-      } catch {
-        // Refresh failed - fall through to redirect
-      }
-    }
-
-    const loginUrl = new URL('/login', req.url);
-    loginUrl.searchParams.set('next', pathname);
-    const response = NextResponse.redirect(loginUrl);
-    response.cookies.delete('aat');
-    response.cookies.delete('art');
-    response.cookies.delete('auser');
-    return response;
-  }
-
-  return NextResponse.next();
+  const response = to(paths.login);
+  for (const name of SESSION_COOKIES) response.cookies.delete(name);
+  return response;
 }
 
 export const config = {

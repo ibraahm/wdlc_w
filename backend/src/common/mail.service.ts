@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as sgMail from '@sendgrid/mail';
 import nodemailer, { type Transporter } from 'nodemailer';
+import { AppConfig } from '../config/app-config';
+import { PASSWORD_RESET_MINUTES, SETUP_LINK_HOURS } from './security.constants';
+import { COMPANY_LEGAL_NAME, COMPANY_NMLS } from './company';
 
 type MailAttachment = {
   filename: string;
@@ -8,75 +11,47 @@ type MailAttachment = {
   contentType: string;
 };
 
-function hasSmtpConfig() {
-  return !!process.env.SMTP_HOST;
-}
-
-function hasSendGridConfig() {
-  return !!process.env.SENDGRID_API_KEY;
-}
-
-function boolEnv(value: string | undefined, fallback: boolean) {
-  if (value === undefined || value === '') return fallback;
-  return ['1', 'true', 'yes'].includes(value.toLowerCase());
-}
-
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private readonly smtpTransport: Transporter | null;
 
-  constructor() {
-    const port = parseInt(process.env.SMTP_PORT || '587', 10);
-    const secure = boolEnv(process.env.SMTP_SECURE, false);
-    this.smtpTransport = hasSmtpConfig()
+  constructor(private config: AppConfig) {
+    const smtp = config.smtp;
+    this.smtpTransport = smtp
       ? nodemailer.createTransport({
-          host: process.env.SMTP_HOST,
-          port,
-          secure, // true for 465; false for 587 (STARTTLS)
-          requireTLS: !secure, // force STARTTLS upgrade on 587 - many hosts (Yahoo) reject plain
-          auth: process.env.SMTP_USER
-            ? {
-                user: process.env.SMTP_USER,
-                pass: process.env.SMTP_PASS || '',
-              }
-            : undefined,
+          host: smtp.host,
+          port: smtp.port,
+          secure: smtp.secure, // true for 465; false for 587 (STARTTLS)
+          requireTLS: !smtp.secure, // force STARTTLS upgrade on 587 - many hosts (Yahoo) reject plain
+          auth: smtp.user ? { user: smtp.user, pass: smtp.pass } : undefined,
           connectionTimeout: 10_000,
           greetingTimeout: 10_000,
           socketTimeout: 20_000,
         })
       : null;
 
-    if (!this.smtpTransport && hasSendGridConfig()) {
-      sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
+    if (!smtp && config.sendgridApiKey) {
+      sgMail.setApiKey(config.sendgridApiKey);
     }
 
     // Verify SMTP credentials at boot so failures are visible immediately
     // (auth, host, port, TLS) instead of silently swallowed on first send.
-    if (this.smtpTransport) {
+    if (smtp && this.smtpTransport) {
       this.smtpTransport.verify()
-        .then(() => this.logger.log(`SMTP ready: ${process.env.SMTP_HOST}:${port} as ${process.env.SMTP_USER}`))
+        .then(() => this.logger.log(`SMTP ready: ${smtp.host}:${smtp.port} as ${smtp.user}`))
         .catch((err: Error) =>
-          this.logger.error(`SMTP verify FAILED (${process.env.SMTP_HOST}:${port} as ${process.env.SMTP_USER}): ${err.message}`),
+          this.logger.error(`SMTP verify FAILED (${smtp.host}:${smtp.port} as ${smtp.user}): ${err.message}`),
         );
     }
   }
 
-  private fromAddress() {
-    return {
-      email: process.env.SMTP_FROM_EMAIL || process.env.SENDGRID_FROM_EMAIL || 'info@worlddirectlink.com',
-      name: process.env.SMTP_FROM_NAME || 'World Direct Link',
-    };
-  }
-
   private async sendRaw(to: string, subject: string, html: string, attachments: MailAttachment[] = []) {
-    const from = this.fromAddress();
+    const from = this.config.mailFrom;
 
-    if (!this.smtpTransport && !hasSendGridConfig()) {
-      const linkMatch = html.match(/href="(https?:\/\/[^"]+)"/);
-      const link = linkMatch ? linkMatch[1] : '(no link found)';
+    if (!this.smtpTransport && !this.config.sendgridApiKey) {
       this.logger.log(
-        `DEV MAIL | To: ${to} | Subject: ${subject} | Link: ${link} | Attachments: ${attachments.length}`,
+        `DEV MAIL | To: ${to} | Subject: ${subject} | Link: ${firstLink(html) ?? '(no link found)'} | Attachments: ${attachments.length}`,
       );
       return;
     }
@@ -108,10 +83,10 @@ export class MailService {
     } catch (err) {
       // Surface the real reason (auth, connection, sender not allowed) and, so a
       // credential/reset email is never lost during setup, log the recovery link.
-      const linkMatch = html.match(/href="(https?:\/\/[^"]+)"/);
+      const link = firstLink(html);
       this.logger.error(
         `Email send FAILED | To: ${to} | Subject: ${subject} | Reason: ${(err as Error).message}` +
-          (linkMatch ? ` | Recovery link: ${linkMatch[1]}` : ''),
+          (link ? ` | Recovery link: ${link}` : ''),
       );
       throw err;
     }
@@ -119,7 +94,7 @@ export class MailService {
 
   /** A staff reply to a public form submission (contact / claim / support). */
   sendSubmissionReply(to: string, subject: string, message: string) {
-    const safe = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+    const safe = escapeHtml(message).replace(/\n/g, '<br/>');
     return this.sendRaw(
       to,
       subject,
@@ -131,73 +106,34 @@ export class MailService {
     );
   }
 
-  sendPortalWelcome(to: string, token: string, firstName: string, branchCode: string) {
-    // The agent portal is retired (kept on the archive/portal branch). Don't
-    // email agents a link to a site that isn't running.
-    if (process.env.AGENT_PORTAL_ENABLED !== 'true') {
-      this.logger.log(`Agent portal disabled - skipped portal welcome email to ${to}`);
-      return Promise.resolve();
-    }
-    const base = process.env.PORTAL_BASE_URL || 'http://localhost:3001';
-    const link = `${base}/reset-password?token=${token}&welcome=1`;
-    return this.sendRaw(
-      to,
-      'Your World Direct Link agent portal access',
-      emailLayout('Welcome to World Direct Link', `
-        <p>Hello ${escapeHtml(firstName)},</p>
-        <p>Your agent account has been approved. Your branch code is <strong>${escapeHtml(branchCode)}</strong> - keep it for all correspondence.</p>
-        <p>Set your password to access the agent portal (training and resources). This link expires in <strong>48 hours</strong>.</p>
-        <p style="text-align:center;margin:32px 0">
-          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Set Up My Account</a>
-        </p>
-        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>
-        <p style="font-size:13px;color:#6b7280">If this wasn't expected, contact compliance before using the link.</p>
-      `),
-    );
-  }
-
-  sendPasswordReset(to: string, token: string, portal: 'admin' | 'agent') {
-    const base =
-      portal === 'admin'
-        ? process.env.ADMIN_BASE_URL || 'http://localhost:3002'
-        : process.env.PORTAL_BASE_URL || 'http://localhost:3001';
-    const link = `${base}/reset-password?token=${token}`;
+  sendPasswordReset(to: string, link: string) {
     return this.sendRaw(
       to,
       'Reset your World Direct Link password',
       emailLayout('Password reset request', `
         <p>We received a request to reset the password for your <strong>World Direct Link</strong> account.</p>
-        <p>Click the button below to choose a new password. This link expires in <strong>30 minutes</strong>.</p>
-        <p style="text-align:center;margin:32px 0">
-          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Reset Password</a>
-        </p>
-        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>
+        <p>Click the button below to choose a new password. This link expires in <strong>${PASSWORD_RESET_MINUTES} minutes</strong>.</p>
+        ${actionButton(link, 'Reset Password')}
         <p style="font-size:13px;color:#6b7280">If you did not request a password reset, ignore this email. Your password will not change.</p>
       `),
     );
   }
 
-  sendAdminInvite(to: string, token: string, name: string) {
-    const base = process.env.ADMIN_BASE_URL || 'http://localhost:3002';
-    const link = `${base}/reset-password?token=${token}`;
+  sendAdminInvite(to: string, link: string, name: string) {
     return this.sendRaw(
       to,
       'You have been invited to the World Direct Link admin console',
       emailLayout('Welcome to World Direct Link', `
         <p>Hello ${escapeHtml(name)},</p>
         <p>You have been invited to the <strong>World Direct Link</strong> admin console.
-        Click the button below to set your password. This link expires in <strong>48 hours</strong>.</p>
-        <p style="text-align:center;margin:32px 0">
-          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Set Your Password</a>
-        </p>
-        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>
+        Click the button below to set your password. This link expires in <strong>${SETUP_LINK_HOURS} hours</strong>.</p>
+        ${actionButton(link, 'Set Your Password')}
         <p style="font-size:13px;color:#6b7280">After setting your password you can also sign in with Google using this email address.</p>
       `),
     );
   }
 
   sendAgentApplicationNotification(params: {
-    to?: string;
     applicationId: string;
     applicantName: string;
     businessName?: string | null;
@@ -205,11 +141,7 @@ export class MailService {
     phone: string;
     pdf: Buffer;
   }) {
-    const to =
-      params.to ||
-      process.env.AGENT_APPLICATION_NOTIFY_EMAIL ||
-      process.env.APPLICATION_NOTIFY_EMAIL ||
-      'info@worlddirectlink.com';
+    const to = this.config.applicationNotifyTo;
     const subject = `Agent application received: ${params.businessName || params.applicantName}`;
     return this.sendRaw(
       to,
@@ -236,6 +168,18 @@ export class MailService {
   }
 }
 
+/** The first link in an email body - logged so a setup/reset link is never lost when mail cannot be sent. */
+function firstLink(html: string): string | null {
+  return html.match(/href="(https?:\/\/[^"]+)"/)?.[1] ?? null;
+}
+
+function actionButton(link: string, label: string): string {
+  return `<p style="text-align:center;margin:32px 0">
+          <a href="${link}" style="background:#0b1f3a;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">${label}</a>
+        </p>
+        <p style="font-size:13px;color:#6b7280">Or copy this link: <a href="${link}">${link}</a></p>`;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -255,7 +199,7 @@ function emailLayout(heading: string, body: string): string {
       <tr><td style="height:4px;background:${gold};line-height:4px;font-size:0">&nbsp;</td></tr>
       <tr><td style="background:${navy};padding:30px 36px;text-align:center">
         <div style="color:#ffffff;font-size:23px;font-weight:700;letter-spacing:.5px">WORLD DIRECT LINK</div>
-        <div style="color:${gold};font-size:11px;letter-spacing:4px;text-transform:uppercase;margin-top:7px">Corp. &bull; NMLS #1119263</div>
+        <div style="color:${gold};font-size:11px;letter-spacing:4px;text-transform:uppercase;margin-top:7px">Corp. &bull; ${COMPANY_NMLS}</div>
       </td></tr>
       <tr><td style="padding:36px">
         <h1 style="margin:0 0 18px;color:${navy};font-size:21px;font-weight:700">${heading}</h1>
@@ -263,10 +207,10 @@ function emailLayout(heading: string, body: string): string {
       </td></tr>
       <tr><td style="background:#f7f6f2;padding:22px 36px;border-top:1px solid #ece9e1">
         <div style="font-size:12px;color:#6b7280;line-height:1.6">
-          <strong style="color:${navy}">World Direct Link, Corp.</strong> &bull; NMLS #1119263<br>
+          <strong style="color:${navy}">${COMPANY_LEGAL_NAME}</strong> &bull; ${COMPANY_NMLS}<br>
           This is an automated message — please don't reply directly to it.
         </div>
-        <div style="font-size:11px;color:#9ca3af;margin-top:10px">&copy; ${new Date().getFullYear()} World Direct Link, Corp. All rights reserved.</div>
+        <div style="font-size:11px;color:#9ca3af;margin-top:10px">&copy; ${new Date().getFullYear()} ${COMPANY_LEGAL_NAME} All rights reserved.</div>
       </td></tr>
     </table>
   </td></tr></table>

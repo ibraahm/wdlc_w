@@ -1,26 +1,23 @@
-import { Section, PageHero, ButtonOnDark } from '@/components/ui';
+import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
+import { pageMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
+import { company } from '@/lib/company';
+import { Section, PageHero, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
-import AgentApplicationForm from '@/components/AgentApplicationForm';
-import { getCmsPage, cmsMetadata, getCmsForm, getCmsSetting } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
+import AgentApplicationForm from './_form/AgentApplicationForm';
+import { getCmsForm, getCmsSetting } from '@/lib/cms';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('agents/become-an-agent');
-  return cmsMetadata(page, {
-    title: 'Become an Agent | World Direct Link',
+export const generateMetadata = () =>
+  pageMetadata(routes.becomeAgent, {
+    title: 'Become an Agent',
     description: 'Partner with World Direct Link to offer money transfer services, earn commissions, and serve your community with ongoing support.',
   });
-}
 
 export default async function BecomeAnAgentPage() {
-  const cmsPage = await getCmsPage('agents/become-an-agent');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
 
-  const cmsForm = await getCmsForm('agent-application');
+  const cmsForm = await getCmsForm(routes.becomeAgent.formSlug);
   const optionsFor = (name: string) => cmsForm?.fields.find((f) => f.name === name)?.options;
-  const draftTimeoutMinutes = await getCmsSetting<number>('application.draftTimeoutMinutes', 30);
-
-  if (cmsBlocks) return <BlockRenderer blocks={cmsBlocks} />;
+  const draftTimeoutMinutes = await getCmsSetting<number>(APPLICATION_KEYS.draftTimeoutMinutes, DEFAULT_DRAFT_TIMEOUT_MINUTES);
 
   return (
     <>
@@ -29,14 +26,13 @@ export default async function BecomeAnAgentPage() {
         title="Become a World Direct Link Agent"
         subtitle="Partner with a licensed money transmitter. Earn commissions and serve your community."
       >
-        <ButtonOnDark href="#apply">Start Your Application</ButtonOnDark>
+        <ButtonPrimary href="#apply">Start Your Application</ButtonPrimary>
       </PageHero>
       <ProofBar />
 
       <Section>
         <div className="grid lg:grid-cols-5 gap-10 items-start">
 
-          {/* Form - left, larger column */}
           <div className="lg:col-span-3" id="apply">
             <h2 className="text-xl font-bold text-gray-900 mb-1">Agent Application</h2>
             <p className="text-sm text-gray-500 mb-6">
@@ -45,19 +41,17 @@ export default async function BecomeAnAgentPage() {
             <AgentApplicationForm
               draftTimeoutMinutes={draftTimeoutMinutes}
               businessTypeOptions={optionsFor('businessType')}
-              productOptions={optionsFor('productsOffered')}
               howFoundOptions={optionsFor('howFound')}
             />
           </div>
 
-          {/* Benefits sidebar - right */}
           <div className="lg:col-span-2 space-y-6 lg:sticky lg:top-8">
             <div className="rounded-xl border border-[#d9e0e8] bg-white p-6 space-y-4">
               <h3 className="font-bold text-gray-900">Why partner with WDL?</h3>
               <ul className="space-y-3 text-sm text-gray-700">
                 {[
                   { icon: '💰', text: 'Earn commissions on every transfer - no upfront fees' },
-                  { icon: '🏘️', text: 'Serve your community with a licensed money transmitter operating since 1999' },
+                  { icon: '🏘️', text: `Serve your community with a licensed money transmitter operating since ${company.foundedYear}` },
                   { icon: '🎓', text: 'Setup, marketing, training, and ongoing support included' },
                   { icon: '⚙️', text: 'Simple system - no complex hardware required' },
                   { icon: '📞', text: 'Dedicated onboarding team and ongoing support' },
@@ -74,7 +68,7 @@ export default async function BecomeAnAgentPage() {
               <h3 className="font-bold text-gray-900">Built for local growth</h3>
               <ul className="space-y-2 text-sm text-gray-600">
                 {[
-                  'A licensed money transmitter since 1999',
+                  `A licensed money transmitter since ${company.foundedYear}`,
                   'Local service with global payout reach',
                   'Ongoing setup, marketing, and training support',
                   'No upfront investment or fees',
@@ -102,7 +96,7 @@ export default async function BecomeAnAgentPage() {
             {/* Kept low-key: business owners were picking this by mistake. */}
             <p className="text-xs text-gray-500">
               Already employed at a World Direct Link location? Staff use the{' '}
-              <a href="/us/agents/teller-application" className="underline">teller application</a> (branch code required).
+              <a href={routes.tellerApplication.path} className="underline">teller application</a> (branch code required).
             </p>
           </div>
 

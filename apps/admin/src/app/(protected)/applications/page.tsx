@@ -1,101 +1,68 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { apiListApplications, apiListTellerApplications, type AgentApplication, type TellerApplication } from '@/lib/api';
-import ApplicationsManager from '@/components/ApplicationsManager';
-import TellersManager from '@/components/TellersManager';
+import { can } from '@/lib/permissions';
+import { load, requireSession } from '@/lib/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
+import { apiListApplications, apiListTellerApplications } from '@/features/applications/api';
+import ApplicationsManager from '@/features/applications/ApplicationsManager';
+import TellersManager from '@/features/applications/TellersManager';
 import ViewSwitch from '@/components/ViewSwitch';
-
-export const dynamic = 'force-dynamic';
+import { paths, readApplicationsQuery, tellerApplicationsPath, type ApplicationsQuery, canOpen } from '@/lib/routes';
 
 const VIEWS = [
-  { href: '/applications', label: 'Agents' },
-  { href: '/applications?type=teller', label: 'Tellers' },
+  { href: paths.applications, label: 'Agents' },
+  { href: tellerApplicationsPath, label: 'Tellers' },
 ];
-// Teller applications are limited to these roles by the API.
-const TELLER_ROLES = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER'];
 
 export default async function ApplicationsPage({
   searchParams,
 }: {
-  searchParams?: { application?: string; view?: string; type?: string };
+  searchParams?: ApplicationsQuery;
 }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
-  const showSwitch = TELLER_ROLES.includes(session.user.role);
-  const switcher = showSwitch ? <ViewSwitch options={VIEWS} active={searchParams?.type === 'teller' ? VIEWS[1].href : VIEWS[0].href} /> : null;
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.applications)) return <AccessDenied user={user} />;
+  // The backend only serves teller applications to these roles, so the others get no switch.
+  const showTellers = can(user, 'viewTellerApplications');
+  const query = readApplicationsQuery(searchParams);
+  const tellerView = showTellers && query.tellers;
+  const switcher = showTellers ? <ViewSwitch options={VIEWS} active={VIEWS[tellerView ? 1 : 0].href} /> : null;
 
-  if (searchParams?.type === 'teller' && showSwitch) {
-    let items: TellerApplication[] = [];
-    let tellerError = '';
-    try {
-      items = await apiListTellerApplications(session.accessToken);
-    } catch (err) {
-      tellerError = err instanceof Error ? err.message : 'Failed to load teller applications';
-    }
+  if (tellerView) {
+    const { data: items, error } = await load(apiListTellerApplications);
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="admin-page-title">Teller Applications</h1>
-          <p className="admin-page-sub">
-            Staff applying to work at an existing location. Verify the branch code, complete the background check, then approve.
-          </p>
-        </div>
+        <PageHeader title="Teller Applications">
+          Staff applying to work at an existing location. Verify the branch code, complete the background check, then approve.
+        </PageHeader>
         {switcher}
-        {tellerError ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{tellerError}</div>
-        ) : (
-          <TellersManager items={items} />
-        )}
+        {items ? <TellersManager items={items} canDecide={can(user, 'decideTellerApplications')} /> : <ErrorBox>{error}</ErrorBox>}
       </div>
     );
   }
 
   // The archived list is only fetched when the archived view is open - it can
   // grow without bound and would otherwise weigh down every visit.
-  const viewArchived = searchParams?.view === 'archived';
-
-  let applications: AgentApplication[] = [];
-  let archivedApplications: AgentApplication[] = [];
-  let error = '';
-
-  try {
-    [applications, archivedApplications] = await Promise.all([
-      apiListApplications(session.accessToken),
-      viewArchived ? apiListApplications(session.accessToken, true) : Promise.resolve([]),
-    ]);
-  } catch (err) {
-    error = err instanceof Error ? err.message : 'Failed to load applications';
-  }
-
-  const role = session.user.role;
-  const canApprove = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER'].includes(role);
-  const canManage = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER'].includes(role);
-  const canHardDelete = role === 'SUPER_ADMIN';
+  const viewArchived = query.archived;
+  const { data, error } = await load(() =>
+    Promise.all([apiListApplications(), viewArchived ? apiListApplications(true) : Promise.resolve([])]),
+  );
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="admin-page-title">Agent Applications</h1>
-        <p className="admin-section-subtitle">
-          Review public Become an Agent submissions, confirm the owner and address details, and approve qualified leads into due diligence.
-        </p>
-      </div>
+      <PageHeader title="Agent Applications">
+        Review public Become an Agent submissions, confirm the owner and address details, and approve qualified leads into due diligence.
+      </PageHeader>
       {switcher}
-
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      ) : (
+      {data ? (
         <ApplicationsManager
-          applications={applications}
-          archivedApplications={archivedApplications}
-          canApprove={canApprove}
-          canManage={canManage}
-          canHardDelete={canHardDelete}
-          initialExpandedId={searchParams?.application}
+          applications={data[0]}
+          archivedApplications={data[1]}
+          canApprove={can(user, 'decideApplications')}
+          canManage={can(user, 'editApplications')}
+          canHardDelete={can(user, 'hardDeleteApplications')}
+          initialExpandedId={query.expandedId}
           viewArchived={viewArchived}
         />
+      ) : (
+        <ErrorBox>{error}</ErrorBox>
       )}
     </div>
   );

@@ -1,23 +1,16 @@
-import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBand, ButtonOnDark } from '@/components/ui';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
+import { pageMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
+import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('compliance/fraud');
-  return cmsMetadata(page, {
-    path: '/us/compliance/fraud',
-    title: 'Protect Yourself from Fraud | World Direct Link',
+export const generateMetadata = () =>
+  pageMetadata(routes.fraud, {
+    title: 'Protect Yourself from Fraud',
     description: 'Stay alert to common money-transfer scams and learn how to protect yourself when sending money with World Direct Link.',
   });
-}
 
 export default async function FraudPage() {
-  const cmsPage = await getCmsPage('compliance/fraud');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
     <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
       <PageHero
         eyebrow="Compliance"
         title="Protect Yourself from Fraud"
@@ -76,16 +69,14 @@ export default async function FraudPage() {
       </Section>
 
       <CtaBand heading="See something suspicious?">
-        <ButtonOnDark href="/us/compliance/report">Report or File a Complaint</ButtonOnDark>
+        <ButtonPrimary href={routes.report.path}>Report or File a Complaint</ButtonPrimary>
         <a
-          href="/us/support/contact"
+          href={routes.contact.path}
           className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-white text-white font-semibold hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary"
         >
           Contact Us
         </a>
       </CtaBand>
-        </>
-      )}
     </>
   );
 }

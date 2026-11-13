@@ -19,9 +19,7 @@ export class HealthController {
   @Public()
   @Get('ready')
   async ready() {
-    try {
-      await this.prisma.$queryRaw`SELECT 1`;
-    } catch {
+    if (!(await this.prisma.isReachable())) {
       throw new ServiceUnavailableException({ status: 'error', database: 'down' });
     }
     return { status: 'ok', database: 'up', timestamp: new Date().toISOString() };

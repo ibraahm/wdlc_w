@@ -14,7 +14,7 @@ const config: Config = {
         smoke: '#e8e4dc',
         charcoal: '#2c2c2c',
         ink: '#1a1f29',
-        // Legacy aliases kept for any component not yet migrated
+        // The colour utilities most components use (text-primary, bg-primary-strong, ...).
         primary: '#0b1f3a',
         'primary-strong': '#050e1a',
         secondary: '#c8960c',

@@ -21,14 +21,12 @@ describe('computeDocStatus', () => {
     expect(computeDocStatus({ present: true, dateBasis: 'NONE', now: NOW })).toBe('OK');
   });
 
-  // ── EXPIRY basis (the date IS the due date) ──────────────────────────────
   it('EXPIRY: OK beyond the 60-day window, EXPIRING inside it, EXPIRED past', () => {
     expect(computeDocStatus({ present: true, dateBasis: 'EXPIRY', date: days(EXPIRING_WINDOW_DAYS + 1), now: NOW })).toBe('OK');
     expect(computeDocStatus({ present: true, dateBasis: 'EXPIRY', date: days(EXPIRING_WINDOW_DAYS), now: NOW })).toBe('EXPIRING');
     expect(computeDocStatus({ present: true, dateBasis: 'EXPIRY', date: days(-1), now: NOW })).toBe('EXPIRED');
   });
 
-  // ── RECEIVED basis (due = received + recheckMonths) ──────────────────────
   it('RECEIVED: a one-time record (no recheck) is OK once present', () => {
     expect(computeDocStatus({ present: true, dateBasis: 'RECEIVED', date: monthsAgo(60), now: NOW })).toBe('OK');
   });

@@ -1,16 +1,14 @@
-import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonOnDark } from '@/components/ui';
+import { company } from '@/lib/company';
+import { pageMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
+import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonPrimary } from '@/components/ui';
 import Link from 'next/link';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('support/help');
-  return cmsMetadata(page, {
-    path: '/us/support/help',
-    title: 'Help Center | World Direct Link',
+export const generateMetadata = () =>
+  pageMetadata(routes.help, {
+    title: 'Help Center',
     description: 'Find answers about sending money, fees, refunds, and your consumer rights with World Direct Link.',
   });
-}
 
 const rights = [
   {
@@ -42,7 +40,7 @@ const faqs = [
   },
   {
     q: 'How do I track a transfer?',
-    a: 'Contact the agent location where you sent it (their details are on your receipt), or call 800-939-7185 with your receipt. If something is wrong, you can report it on our complaint page - see Check on a Transfer for the steps.',
+    a: `Contact the agent location where you sent it (their details are on your receipt), or call ${company.tollFree} with your receipt. If something is wrong, you can report it on our complaint page - see Check on a Transfer for the steps.`,
   },
   {
     q: 'Why might my recipient get less than I sent?',
@@ -50,17 +48,13 @@ const faqs = [
   },
   {
     q: 'How do I cancel or get a refund?',
-    a: 'You may cancel within 30 minutes of payment for a full refund, as long as the funds have not already been picked up. Contact the authorized delegate location where you sent the transfer or call 800-939-7185.',
+    a: `You may cancel within 30 minutes of payment for a full refund, as long as the funds have not already been picked up. Contact the authorized delegate location where you sent the transfer or call ${company.tollFree}.`,
   },
 ];
 
 export default async function HelpPage() {
-  const cmsPage = await getCmsPage('support/help');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
     <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
       <PageHero
         eyebrow="News & Support"
         title="Help Center"
@@ -106,16 +100,14 @@ export default async function HelpPage() {
       </Section>
 
       <CtaBand heading="Still need help?">
-        <ButtonOnDark href="/us/support/contact">Contact Us</ButtonOnDark>
+        <ButtonPrimary href={routes.contact.path}>Contact Us</ButtonPrimary>
         <Link
-          href="/us/compliance/report"
+          href={routes.report.path}
           className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-white/50 text-white font-bold hover:bg-white/10 transition-colors"
         >
           Report or File a Complaint
         </Link>
       </CtaBand>
-        </>
-      )}
     </>
   );
 }

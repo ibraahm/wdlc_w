@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-// ── Shared primitives ─────────────────────────────────────────────────────────
-// One definition per control so every screen gets the same navy/gold styling,
-// instead of each component re-typing its own Tailwind strings.
+// Shared primitives: one definition per control so every screen gets the same
+// navy/gold styling.
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md';
@@ -21,7 +20,7 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
   md: 'px-4 py-2 text-sm',
 };
 
-export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', extra = '') {
+function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', extra = '') {
   return `${BUTTON_BASE} ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${extra}`.trim();
 }
 
@@ -33,16 +32,6 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
   return <button type={type} className={buttonClass(variant, size, className)} {...props} />;
-}
-
-export function ButtonLink({
-  href,
-  variant = 'primary',
-  size = 'md',
-  className = '',
-  children,
-}: { href: string; variant?: ButtonVariant; size?: ButtonSize; className?: string; children: ReactNode }) {
-  return <Link href={href} className={buttonClass(variant, size, className)}>{children}</Link>;
 }
 
 type BadgeTone = 'neutral' | 'navy' | 'gold' | 'success' | 'warning' | 'danger';
@@ -169,3 +158,8 @@ export function EmptyState({
     </div>
   );
 }
+
+// Form fields. Radius and the gold focus ring come from globals.css.
+export const inlineInputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
+export const inputCls = `w-full ${inlineInputCls}`;
+export const labelCls = 'block text-xs font-medium text-gray-600 mb-1';

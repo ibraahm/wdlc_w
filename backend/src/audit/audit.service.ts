@@ -1,11 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseJsonColumn } from '../common/json-column';
 
 export interface AuditEntry {
   action: string;
   adminId?: string;
-  agentId?: string;
-  actorType?: 'admin' | 'agent';
   entity?: string;
   entityId?: string;
   before?: unknown;
@@ -24,16 +23,14 @@ export class AuditService {
 
   // Best-effort and non-blocking: the write runs in the background so it never
   // delays or fails the calling operation. A failed write is alerted via the
-  // logger (never the before/after payloads, which may be sensitive). Callers
-  // may still `await` this — it resolves immediately.
+  // logger (never the before/after payloads, which may be sensitive).
   log(entry: AuditEntry): void {
-    const actorType = entry.actorType ?? (entry.adminId ? 'admin' : entry.agentId ? 'agent' : undefined);
+    const actorType = entry.adminId ? 'admin' : undefined;
     this.prisma.auditLog
       .create({
         data: {
           action: entry.action,
           adminId: entry.adminId,
-          agentId: entry.agentId,
           actorType,
           entity: entry.entity,
           entityId: entry.entityId,
@@ -46,7 +43,7 @@ export class AuditService {
       .catch((err) => {
         const message = err instanceof Error ? err.message : String(err);
         this.logger.error(
-          `AUDIT WRITE FAILED action=${entry.action} actor=${entry.adminId ?? entry.agentId ?? 'system'} ` +
+          `AUDIT WRITE FAILED action=${entry.action} actor=${entry.adminId ?? 'system'} ` +
             `entity=${entry.entity ?? '-'}:${entry.entityId ?? '-'} reason=${message}`,
         );
       });
@@ -55,7 +52,6 @@ export class AuditService {
   async list(params: {
     entity?: string;
     adminId?: string;
-    agentId?: string;
     action?: string;
     actorType?: string;
     from?: string;
@@ -63,11 +59,10 @@ export class AuditService {
     take?: number;
     skip?: number;
   }) {
-    const { entity, adminId, agentId, action, actorType, from, to, take = 100, skip = 0 } = params;
+    const { entity, adminId, action, actorType, from, to, take = 100, skip = 0 } = params;
     const where: Record<string, unknown> = {
       ...(entity ? { entity } : {}),
       ...(adminId ? { adminId } : {}),
-      ...(agentId ? { agentId } : {}),
       ...(action ? { action: { contains: action, mode: 'insensitive' } } : {}),
       ...(actorType ? { actorType } : {}),
     };
@@ -92,8 +87,8 @@ export class AuditService {
     ]);
     const items = raw.map((r) => ({
       ...r,
-      before: r.before ? JSON.parse(r.before) : null,
-      after: r.after ? JSON.parse(r.after) : null,
+      before: parseJsonColumn<unknown>(r.before, null),
+      after: parseJsonColumn<unknown>(r.after, null),
     }));
     return { items, total };
   }

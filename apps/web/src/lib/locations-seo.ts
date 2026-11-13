@@ -7,10 +7,11 @@
 // all of Africa, and the Middle East) WITHOUT keyword-stuffing or naming
 // competitors (which violates map-listing policies and trademark law).
 
-import { company } from './site';
-import type { AgentLocation } from './agents';
+import { company } from './company';
+import { organizationRef, usCountryCode } from './seo-schema';
+import { absoluteUrl, agentLocationPath } from './routes';
+import { locationSlug, type AgentLocation } from './agents';
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://worlddirectlink.com';
 
 // Services offered at every location - used in copy and JSON-LD serviceType.
 export const MONEY_SERVICES = [
@@ -39,7 +40,7 @@ export const FEATURED_CORRIDORS = [
 
 // areaServed for structured data: all of Africa + the Middle East. Keeping the
 // list explicit (rather than "Africa") helps engines match country-level intent.
-export const AFRICA_COUNTRIES = [
+const AFRICA_COUNTRIES = [
   'Algeria', 'Angola', 'Benin', 'Botswana', 'Burkina Faso', 'Burundi', 'Cabo Verde',
   'Cameroon', 'Central African Republic', 'Chad', 'Comoros', 'Democratic Republic of the Congo',
   'Republic of the Congo', "Côte d'Ivoire", 'Djibouti', 'Egypt', 'Equatorial Guinea',
@@ -50,13 +51,13 @@ export const AFRICA_COUNTRIES = [
   'South Sudan', 'Sudan', 'Tanzania', 'Togo', 'Tunisia', 'Uganda', 'Zambia', 'Zimbabwe',
 ] as const;
 
-export const MIDDLE_EAST_COUNTRIES = [
+const MIDDLE_EAST_COUNTRIES = [
   'Bahrain', 'Cyprus', 'Egypt', 'Iran', 'Iraq', 'Israel', 'Jordan', 'Kuwait', 'Lebanon',
   'Oman', 'Palestine', 'Qatar', 'Saudi Arabia', 'Syria', 'Turkey', 'United Arab Emirates', 'Yemen',
 ] as const;
 
 // De-duplicated union (Egypt appears in both regions) for areaServed.
-export const SERVED_COUNTRIES = Array.from(
+const SERVED_COUNTRIES = Array.from(
   new Set<string>([...AFRICA_COUNTRIES, ...MIDDLE_EAST_COUNTRIES]),
 );
 
@@ -70,22 +71,16 @@ export function fullAddress(loc: AgentLocation): string {
   return [loc.addressLine, loc.city, loc.state, loc.zip].filter(Boolean).join(', ');
 }
 
-// Serialize JSON-LD safely for embedding in a <script> tag. Escaping "<"
-// prevents a "</script>" sequence inside any business name from breaking out
-// of the script element (stored-XSS defense in depth for semi-trusted data).
-export function jsonLdScript(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
-}
-
-const parentOrganization = {
-  '@type': 'FinancialService',
-  name: company.legalName,
-  url: SITE_URL,
-  telephone: company.tollFree,
-  identifier: { '@type': 'PropertyValue', name: 'NMLS ID', value: company.nmls },
-};
-
 const areaServed = SERVED_COUNTRIES.map((name) => ({ '@type': 'Country', name }));
+
+const postalAddress = (loc: AgentLocation) => ({
+  '@type': 'PostalAddress',
+  streetAddress: loc.addressLine || undefined,
+  addressLocality: loc.city || undefined,
+  addressRegion: loc.state || undefined,
+  postalCode: loc.zip || undefined,
+  addressCountry: usCountryCode(loc.country),
+});
 
 // Per-location FinancialService node.
 export function locationJsonLd(loc: AgentLocation, canonicalUrl: string) {
@@ -94,66 +89,45 @@ export function locationJsonLd(loc: AgentLocation, canonicalUrl: string) {
     '@type': 'FinancialService',
     '@id': `${canonicalUrl}#location`,
     name: locationDisplayName(loc),
-    legalName: company.legalName,
     description:
-      `World Direct Link, Corp. authorized money-transmission location` +
+      `${company.legalName} authorized money-transmission location` +
       `${loc.city ? ` in ${loc.city}${loc.state ? `, ${loc.state}` : ''}` : ''}. ` +
       `Send money to Somalia, Ethiopia, the Horn of Africa, and other countries across Africa and the Middle East - ` +
       `international money transfer, remittance, cash pickup, bank deposit and mobile wallet payout.`,
     url: canonicalUrl,
     telephone: loc.publicPhone || company.tollFree,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: loc.addressLine || undefined,
-      addressLocality: loc.city || undefined,
-      addressRegion: loc.state || undefined,
-      postalCode: loc.zip || undefined,
-      addressCountry: loc.country || 'USA',
-    },
+    address: postalAddress(loc),
     geo: { '@type': 'GeoCoordinates', latitude: loc.latitude, longitude: loc.longitude },
     serviceType: [...MONEY_SERVICES],
     areaServed,
-    parentOrganization,
+    parentOrganization: organizationRef,
   };
 }
 
-// Network-level node for the Find an Agent index page.
-export function networkJsonLd(locations: AgentLocation[], pageUrl: string) {
+/** The agent locations listed on a page (the Find an Agent index, or one state's page). */
+export function networkJsonLd(locations: AgentLocation[], pageUrl: string, name = `${company.legalName} authorized agent locations`) {
+  const listed = locations.slice(0, 100);
   return {
     '@context': 'https://schema.org',
-    '@type': 'FinancialService',
-    name: company.legalName,
-    legalName: company.legalName,
-    description:
-      'World Direct Link, Corp. is a licensed money transmitter and FinCEN-registered ' +
-      'Money Services Business offering international money transfer and remittance to Somalia, ' +
-      'Kenya, East Africa and the Horn of Africa, and other countries across Africa and the Middle East through a network of ' +
-      'authorized agent locations across the United States.',
+    '@type': 'ItemList',
+    name,
     url: pageUrl,
-    telephone: company.tollFree,
-    identifier: { '@type': 'PropertyValue', name: 'NMLS ID', value: company.nmls },
-    serviceType: [...MONEY_SERVICES],
-    areaServed,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: company.address.line1,
-      addressLocality: company.address.city,
-      addressRegion: company.address.state,
-      postalCode: company.address.zip,
-      addressCountry: 'USA',
-    },
-    location: locations.slice(0, 100).map((loc) => ({
-      '@type': 'FinancialService',
-      name: locationDisplayName(loc),
-      telephone: loc.publicPhone || undefined,
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: loc.addressLine || undefined,
-        addressLocality: loc.city || undefined,
-        addressRegion: loc.state || undefined,
-        postalCode: loc.zip || undefined,
-        addressCountry: loc.country || 'USA',
-      },
-    })),
+    numberOfItems: listed.length,
+    itemListElement: listed.map((loc, i) => {
+      const url = absoluteUrl(agentLocationPath(locationSlug(loc)));
+      return {
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'FinancialService',
+          '@id': `${url}#location`,
+          name: locationDisplayName(loc),
+          url,
+          telephone: loc.publicPhone || undefined,
+          address: postalAddress(loc),
+          parentOrganization: organizationRef,
+        },
+      };
+    }),
   };
 }

@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,19 +9,21 @@ import {
   Post,
   Query,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { FormService } from './form.service';
 import { SubmitFormDto, SetSubmissionStatusDto, SubmissionNoteDto, SubmissionReplyDto } from './dto/form.dto';
-import { HumanVerificationService, HUMAN_CHECK_FAILED } from '../common/human-verification.service';
+import { HumanVerificationService, humanCheckFailure } from '../common/human-verification.service';
+import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
+import { AppConfig } from '../config/app-config';
+import { SignerMetadataDiagnostics } from '../common/signer-metadata.diagnostics';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { CONTENT, OPERATIONS } from '../auth/admin-roles';
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
+@AdminAccess()
 @Controller('cms/forms')
 export class FormController {
   private readonly logger = new Logger(FormController.name);
@@ -30,53 +31,52 @@ export class FormController {
   constructor(
     private forms: FormService,
     private humanVerification: HumanVerificationService,
+    private config: AppConfig,
+    private signerDiagnostics: SignerMetadataDiagnostics,
   ) {}
 
-  // ── Admin: submissions inbox ───────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Get('all-submissions')
   allSubmissions(@Query('archived') archived?: string) {
     return this.forms.listAllSubmissions(archived === 'true');
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('submissions/:submissionId/archive')
-  archiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AuthUser) {
+  archiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.archiveSubmission(submissionId, user.id, true);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch('submissions/:submissionId/unarchive')
-  unarchiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AuthUser) {
+  unarchiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.archiveSubmission(submissionId, user.id, false);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Delete('submissions/:submissionId')
-  removeSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AuthUser) {
+  removeSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.deleteSubmission(submissionId, user.id);
   }
 
-  // ── Submission case management ──────────────────────────────────────────────
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Patch('submissions/:submissionId/status')
-  setSubmissionStatus(@Param('submissionId') submissionId: string, @Body() dto: SetSubmissionStatusDto, @CurrentUser() user: AuthUser) {
-    return this.forms.setSubmissionStatus(submissionId, dto.status, user.id, dto.assignee);
+  setSubmissionStatus(@Param('submissionId') submissionId: string, @Body() dto: SetSubmissionStatusDto) {
+    return this.forms.setSubmissionStatus(submissionId, dto.status, dto.assignee);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR')
+  @Roles(CONTENT)
   @Post('submissions/:submissionId/note')
-  addSubmissionNote(@Param('submissionId') submissionId: string, @Body() dto: SubmissionNoteDto, @CurrentUser() user: AuthUser) {
+  addSubmissionNote(@Param('submissionId') submissionId: string, @Body() dto: SubmissionNoteDto, @CurrentUser() user: AdminAuthUser) {
     return this.forms.addNote(submissionId, dto.body, { id: user.id, name: user.email });
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Post('submissions/:submissionId/reply')
-  replySubmission(@Param('submissionId') submissionId: string, @Body() dto: SubmissionReplyDto, @CurrentUser() user: AuthUser) {
+  replySubmission(@Param('submissionId') submissionId: string, @Body() dto: SubmissionReplyDto, @CurrentUser() user: AdminAuthUser) {
     return this.forms.reply(submissionId, dto.subject, dto.body, { id: user.id, name: user.email });
   }
 
-  // ── Public: render + submit ────────────────────────────────────────────────
   @Public()
   @Get(':slug')
   getPublic(@Param('slug') slug: string) {
@@ -85,33 +85,22 @@ export class FormController {
 
   @Public()
   @Post(':slug/submit')
-  async submit(@Param('slug') slug: string, @Body() dto: SubmitFormDto, @Req() req: Request) {
+  async submit(@Param('slug') slug: string, @Body() dto: SubmitFormDto, @Req() req: Request, @ReqMeta() meta: RequestMeta) {
     // `recaptcha` is the form's legacy "verification required" flag in the CMS.
     const form = await this.forms.getPublic(slug) as { recaptcha?: boolean };
     const action = dto.verificationAction || 'form_submit';
-    if (process.env.NODE_ENV !== 'production') {
+    if (!this.config.isProd) {
       this.logger.log(
         `form submit received: slug=${slug} action=${action} humanTokenPresent=${!!dto.humanVerificationToken}`,
       );
     }
 
     if (form.recaptcha !== false) {
-      const ok = this.humanVerification.verify(dto.humanVerificationToken, dto.humanVerificationAnswer, action);
-      if (!ok) {
-        throw new BadRequestException(HUMAN_CHECK_FAILED);
-      }
+      this.humanVerification.assertHuman(dto, action, humanCheckFailure.cmsForm);
     }
 
-    // TEMP DIAGNOSTIC (SIGNER_METADATA_DEBUG): confirm the IP/UA recorded for
-    // public form submissions. Metadata only — no form contents/tokens. Remove
-    // once the user-agent forwarding fix is verified.
-    if (process.env.SIGNER_METADATA_DEBUG === '1') {
-      this.logger.warn(`[signer-metadata] form submit slug=${slug}  ip=${req.ip}  ua=${JSON.stringify(req.headers['user-agent'])}`);
-    }
+    this.signerDiagnostics.log(`form submit slug=${slug}`, req);
 
-    return this.forms.submit(slug, dto.data, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+    return this.forms.submit(slug, dto.data, meta);
   }
 }

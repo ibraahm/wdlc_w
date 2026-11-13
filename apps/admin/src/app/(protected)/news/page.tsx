@@ -1,35 +1,21 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { apiListNewsPosts, type NewsPost } from '@/lib/api';
-import NewsManager from '@/components/NewsManager';
+import { can } from '@/lib/permissions';
+import { load, requireSession } from '@/lib/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
+import { apiListNewsPosts } from '@/features/news/api';
+import NewsManager from '@/features/news/NewsManager';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function NewsPage() {
-  const session = await getSession();
-  if (!session) redirect('/login');
-
-  let posts: NewsPost[] = [];
-  let error = '';
-
-  try {
-    posts = await apiListNewsPosts(session.accessToken);
-  } catch (err) {
-    error = err instanceof Error ? err.message : 'Failed to load posts';
-  }
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.news)) return <AccessDenied user={user} />;
+  const { data, error } = await load(apiListNewsPosts);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">News & Press Releases</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Publish news articles and official press releases. Set category to NEWS or PRESS to control which section they appear in on the public site.
-        </p>
-      </div>
-
-      {error ? (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
-      ) : (
-        <NewsManager posts={posts} />
-      )}
+      <PageHeader title="News &amp; Press Releases">
+        Publish news articles and official press releases. Set category to NEWS or PRESS to control which section they appear in on the public site.
+      </PageHeader>
+      {data ? <NewsManager posts={data} canDelete={can(user, 'deleteContent')} /> : <ErrorBox>{error}</ErrorBox>}
     </div>
   );
 }

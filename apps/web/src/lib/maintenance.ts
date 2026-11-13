@@ -5,30 +5,22 @@
 // their browser via the notice's form, which sets a signed cookie. Changing the
 // password signs everyone out.
 
-export const BYPASS_COOKIE = 'wdl_maint';
-export const BYPASS_DAYS = 7;
-// Readable (non-httpOnly) marker set while a team member browses the site in
-// maintenance mode, so the page can show a "maintenance is on" reminder.
-export const VIEWING_COOKIE = 'wdl_maint_view';
-
-// Pages that stay up during maintenance so the public can still apply,
-// contact us, and report a problem (plus the legal pages those forms link to).
-export const OPEN_DURING_MAINTENANCE = [
-  '/us/agents/become-an-agent',
-  '/us/agents/teller-application',
-  '/us/support/contact',
-  '/us/compliance/report',
-  '/us/forms/',
-  '/us/privacy',
-  '/us/terms',
-  '/us/legal/',
-];
-
-export const DEFAULT_MESSAGE = 'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
-export const MESSAGE_MAX = 280;
+import {
+  MAINTENANCE_DEFAULT_MESSAGE,
+  MAINTENANCE_DEFAULTS,
+  MAINTENANCE_KEYS,
+  MAINTENANCE_MESSAGE_MAX,
+  PUBLIC_SETTINGS_PATH,
+  settingFlag,
+} from '@wdlc/shared/public-site/settings';
+import { MAINTENANCE_ENDPOINT } from '@wdlc/shared/public-site/maintenance';
+import { backendUrl, logBackendFailure } from './backend';
+import { MAINTENANCE_PASSWORD } from './env';
+import { routes } from './routes';
+import { decodeSettings, type SettingRow } from './settings';
 
 /** Admin settings that shape the maintenance page. */
-export type MaintenanceConfig = {
+type MaintenanceConfig = {
   on: boolean;
   message: string;
   /** Expected return time (ISO), or null when not given. */
@@ -36,43 +28,33 @@ export type MaintenanceConfig = {
   formsOpen: boolean;
 };
 
-export const isOpenPath = (path: string) =>
-  OPEN_DURING_MAINTENANCE.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
-
-// Settings are JSON, sometimes double-encoded by older saves.
-function decode(raw: string | undefined): unknown {
-  let v: unknown = raw;
-  for (let i = 0; i < 2 && typeof v === 'string'; i++) {
-    try { v = JSON.parse(v); } catch { break; }
-  }
-  return v;
-}
-
-export function readConfig(rows: { key: string; value: string }[]): MaintenanceConfig {
-  const get = (key: string) => decode(rows.find((r) => r.key === key)?.value);
-  const message = get('maintenance.message');
-  const until = get('maintenance.until');
-  const formsOpen = get('maintenance.formsOpen');
+function readConfig(rows: SettingRow[]): MaintenanceConfig {
+  const settings = decodeSettings(rows);
+  const message = settings[MAINTENANCE_KEYS.message];
+  const until = settings[MAINTENANCE_KEYS.until];
   return {
-    on: get('maintenanceMode') === true || get('maintenanceMode') === 'true',
-    message: typeof message === 'string' && message.trim() ? message.trim().slice(0, MESSAGE_MAX) : DEFAULT_MESSAGE,
+    on: settingFlag(settings[MAINTENANCE_KEYS.on], MAINTENANCE_DEFAULTS.on),
+    message: typeof message === 'string' && message.trim() ? message.trim().slice(0, MAINTENANCE_MESSAGE_MAX) : MAINTENANCE_DEFAULT_MESSAGE,
     until: typeof until === 'string' && until && !Number.isNaN(Date.parse(until)) ? until : null,
-    formsOpen: formsOpen !== false && formsOpen !== 'false',
+    formsOpen: settingFlag(settings[MAINTENANCE_KEYS.formsOpen], MAINTENANCE_DEFAULTS.formsOpen),
   };
 }
 
-// Cached briefly so the middleware doesn't fetch settings on every request.
-const API = process.env.API_URL || 'http://localhost:4000/api';
+// The gate runs in the edge middleware on every page request, where Next's
+// data cache (lib/backend fetchJson) is not available and a slow backend must
+// not hold pages up. So it keeps its own short in-memory cache, a hard timeout,
+// and on failure the last known state.
 const TTL_MS = 15_000;
 let cached: { cfg: MaintenanceConfig; at: number } | null = null;
 
 export async function loadConfig(fresh = false): Promise<MaintenanceConfig> {
   if (!fresh && cached && Date.now() - cached.at < TTL_MS) return cached.cfg;
   try {
-    const res = await fetch(`${API}/cms/settings/public`, { cache: 'no-store', signal: AbortSignal.timeout(1500) });
-    if (!res.ok) throw new Error(String(res.status));
-    cached = { cfg: readConfig((await res.json()) as { key: string; value: string }[]), at: Date.now() };
-  } catch {
+    const res = await fetch(backendUrl(PUBLIC_SETTINGS_PATH), { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cached = { cfg: readConfig((await res.json()) as SettingRow[]), at: Date.now() };
+  } catch (err) {
+    logBackendFailure(PUBLIC_SETTINGS_PATH, err);
     // API unreachable: keep the last known state (or stay open).
     cached = { cfg: cached?.cfg ?? readConfig([]), at: Date.now() };
   }
@@ -86,14 +68,21 @@ export function retryAfter(cfg: MaintenanceConfig): number {
 }
 
 export function maintenancePassword(): string | null {
-  const p = process.env.MAINTENANCE_PASSWORD;
-  return p && p.length >= 8 ? p : null;
+  return MAINTENANCE_PASSWORD && MAINTENANCE_PASSWORD.length >= 8 ? MAINTENANCE_PASSWORD : null;
 }
 
 async function hmac(secret: string, msg: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** String comparison whose timing does not reveal where the inputs differ. */
+export function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 /** Cookie value for a bypass that expires at `exp` (ms since epoch). */
@@ -105,11 +94,7 @@ export async function isValidBypass(value: string | undefined, password: string 
   if (!value || !password) return false;
   const exp = Number(value.split('.')[0]);
   if (!Number.isFinite(exp) || exp < Date.now()) return false;
-  const expected = await bypassToken(password, exp);
-  if (expected.length !== value.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ value.charCodeAt(i);
-  return diff === 0;
+  return constantTimeEqual(await bypassToken(password, exp), value);
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -139,7 +124,7 @@ export function maintenanceHtml(opts: {
 }): string {
   const unlock = opts.canUnlock && !opts.preview
     ? `<details${opts.error ? ' open' : ''}><summary>Team access</summary>
-<form method="post" action="/api/maintenance">
+<form method="post" action="${MAINTENANCE_ENDPOINT}">
 <input type="hidden" name="next" value="${esc(opts.next)}">
 <input type="password" name="password" placeholder="Password" autocomplete="current-password" required aria-label="Team password">
 <button type="submit">Unlock</button>
@@ -147,7 +132,7 @@ ${opts.error ? '<p class="err">Incorrect password.</p>' : ''}
 </form></details>`
     : '';
   const links = opts.config.formsOpen
-    ? '<p class="links"><a href="/us/agents/become-an-agent">Become an agent</a><a href="/us/support/contact">Contact us</a><a href="/us/compliance/report">Report a problem</a></p>'
+    ? `<p class="links"><a href="${routes.becomeAgent.path}">Become an agent</a><a href="${routes.contact.path}">Contact us</a><a href="${routes.report.path}">Report a problem</a></p>`
     : '';
   const preview = opts.preview
     ? '<div class="pv">Preview - this is what visitors see while maintenance mode is on.</div>'

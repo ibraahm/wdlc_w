@@ -1,20 +1,24 @@
+import { payoutMethods } from '@/lib/network';
+import JsonLd from '@/components/JsonLd';
+import { routes, corridorPath, agentStatePath, agentLocationPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
-import { PageHero, Section, Callout, CtaBand, ButtonOnDark } from '@/components/ui';
+import { seoMetadata } from '@/lib/page-metadata';
+import { PageHero, Section, Callout, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
-import { SITE_URL, locationDisplayName, fullAddress, networkJsonLd, jsonLdScript } from '@/lib/locations-seo';
-import { getCorridors, payoutMethods } from '@/lib/corridors';
+import { locationDisplayName, fullAddress, networkJsonLd } from '@/lib/locations-seo';
+import { getCorridors } from '@/lib/corridors';
 import { usState, type UsState } from '@/lib/us-states';
 
-export const metadata = {
-  title: 'Find a Money Transfer Agent Near You | Send Money to Somalia, Kenya & Africa | World Direct Link',
+// The ?to=/?payout=/?q= params are user-flow context, not distinct pages: the
+// canonical points every variant at the clean URL so crawlers don't index duplicates.
+export const metadata = seoMetadata({
+  path: routes.findAgent.path,
+  title: 'Find a Money Transfer Agent Near You | Send Money to Somalia, Kenya & Africa',
   description:
     'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Kenya, across Africa and the Middle East - cash pickup, bank deposit and mobile wallet payout.',
-  // The ?to=/?payout= params are user-flow context, not distinct pages - point
-  // every variant at the clean URL so crawlers don't index duplicates.
-  alternates: { canonical: `${SITE_URL}/us/find-an-agent` },
-};
+});
 
 export default async function FindAnAgentPage({
   searchParams,
@@ -47,12 +51,7 @@ export default async function FindAnAgentPage({
   return (
     <>
       {agents.length > 0 && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: jsonLdScript(networkJsonLd(agents, `${SITE_URL}/us/find-an-agent`)),
-          }}
-        />
+        <JsonLd data={networkJsonLd(agents, absoluteUrl(routes.findAgent.path))} />
       )}
 
       <PageHero
@@ -69,7 +68,7 @@ export default async function FindAnAgentPage({
             {chosenPayout ? <> by <strong>{chosenPayout}</strong></> : null}. Find your nearest authorized
             World Direct Link agent below to start your transfer - {destMethods.join(', ')} available for{' '}
             {destination.name}.{' '}
-            <Link href={`/us/send-money/${destination.slug}`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+            <Link href={corridorPath(destination.slug)} style={{ fontWeight: 600, textDecoration: 'underline' }}>
               Back to {destination.name} details
             </Link>
             .
@@ -93,7 +92,7 @@ export default async function FindAnAgentPage({
           <h2>Browse by state</h2>
           <div className="mt-4 flex flex-wrap gap-2">
             {states.map(([st, n]) => (
-              <Link key={st.code} href={`/us/find-an-agent/state/${st.slug}`} className="rounded-full border border-[#e4e9ef] bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
+              <Link prefetch={false} key={st.code} href={agentStatePath(st.slug)} className="rounded-full border border-[#e4e9ef] bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
                 {st.name} <span className="text-ink/50">({n})</span>
               </Link>
             ))}
@@ -108,7 +107,7 @@ export default async function FindAnAgentPage({
           <ul className="location-index">
             {agents.map((a) => (
               <li key={a.id}>
-                <Link href={`/us/find-an-agent/${locationSlug(a)}`}>{locationDisplayName(a)}</Link>
+                <Link prefetch={false} href={agentLocationPath(locationSlug(a))}>{locationDisplayName(a)}</Link>
                 {fullAddress(a) ? <span> - {fullAddress(a)}</span> : null}
               </li>
             ))}
@@ -117,7 +116,7 @@ export default async function FindAnAgentPage({
       )}
 
       <CtaBand heading="Want to join our authorized delegate network?">
-        <ButtonOnDark href="/us/agents/become-an-agent">Become an Agent</ButtonOnDark>
+        <ButtonPrimary href={routes.becomeAgent.path}>Become an Agent</ButtonPrimary>
       </CtaBand>
     </>
   );

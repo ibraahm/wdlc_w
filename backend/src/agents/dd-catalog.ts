@@ -1,3 +1,5 @@
+import { enumOf } from '../common/enum-of';
+
 /**
  * Agent Due Diligence document catalog - the canonical 19-item checklist,
  * transcribed from the company's "Agent Due Diligence File Checklist"
@@ -7,7 +9,7 @@
  * this catalog drives the in-app register that tracks presence, expiry, status,
  * notes, and a Dropbox reference per document.
  *
- * `hasExpiry: false` mirrors the source form, where the Signed Application,
+ * `dateBasis: 'NONE'` mirrors the source form, where the Signed Application,
  * EIN/Taxpayer ID, and Anticipated Volume Form have no expiry column.
  * `businessOnly: true` items are not required for INDIVIDUAL agents.
  */
@@ -23,7 +25,7 @@ export type DDSection = 'DOCUMENTATION' | 'COMPLIANCE' | 'ONGOING';
 //   NONE     - no date applies; present = complete (e.g. signed application).
 export type DDDateBasis = 'EXPIRY' | 'RECEIVED' | 'NONE';
 
-export interface DDCatalogItem {
+interface DDCatalogItem {
   code: string; // stable row key r0..r18
   section: DDSection;
   label: string;
@@ -76,14 +78,14 @@ export const DD_CATALOG: DDCatalogItem[] = [
 // Risk-based recheck cadence (months) for items flagged `riskBased`. Derived
 // from the checklist legend ("risk-based; high/medium every 3-6 months"); LOW
 // defaults to annual. Adjustable by compliance without touching status logic.
-export const RISK_RECHECK_MONTHS: Record<RiskRating, number> = { HIGH: 3, MEDIUM: 6, LOW: 12 };
+const RISK_RECHECK_MONTHS: Record<RiskRating, number> = { HIGH: 3, MEDIUM: 6, LOW: 12 };
 
 /**
  * Effective recheck cadence for an item given the file's risk rating. Risk-based
  * items resolve their interval from the rating; everything else uses the fixed
  * catalog cadence. Falls back to the fixed cadence when the file is unrated.
  */
-export function recheckMonthsFor(
+function recheckMonthsFor(
   item: Pick<DDCatalogItem, 'riskBased' | 'recheckMonths'> | undefined,
   riskRating?: string | null,
 ): number | undefined {
@@ -92,6 +94,22 @@ export function recheckMonthsFor(
     return RISK_RECHECK_MONTHS[riskRating as RiskRating];
   }
   return item.recheckMonths;
+}
+
+const CATALOG_BY_CODE = new Map(DD_CATALOG.map((item) => [item.code, item]));
+
+/**
+ * How a document's date is read: what the stored date means and how often it
+ * must be renewed under the file's risk rating. A code that is no longer in
+ * the catalog is treated as a plain expiry-dated document.
+ */
+export function docPolicy(code: string, riskRating?: string | null) {
+  const item = CATALOG_BY_CODE.get(code);
+  return {
+    item,
+    dateBasis: item?.dateBasis ?? ('EXPIRY' as DDDateBasis),
+    recheckMonths: recheckMonthsFor(item, riskRating),
+  };
 }
 
 /** Lifecycle stages for an agent DD file (application → ongoing → offboarding). */
@@ -105,11 +123,12 @@ export const DD_STAGES = [
   'REJECTED', // application/onboarding declined
 ] as const;
 export type DDStage = (typeof DD_STAGES)[number];
+export const DD_STAGE = enumOf(DD_STAGES);
 
 // Valid stage transitions. Drives both server validation and the guided
 // next-step actions in the UI. ACTIVE additionally requires activation blockers
 // to be cleared (enforced separately).
-export const STAGE_TRANSITIONS: Record<DDStage, DDStage[]> = {
+const STAGE_TRANSITIONS: Record<DDStage, DDStage[]> = {
   APPLICATION: ['UNDER_REVIEW', 'REJECTED'],
   UNDER_REVIEW: ['DD_IN_PROGRESS', 'APPLICATION', 'REJECTED'],
   DD_IN_PROGRESS: ['ACTIVE', 'UNDER_REVIEW', 'SUSPENDED', 'REJECTED'],
@@ -129,3 +148,4 @@ export type RiskRating = (typeof RISK_RATINGS)[number];
 /** Per the checklist legend. */
 export const DD_DOC_STATUSES = ['OK', 'EXPIRING', 'EXPIRED', 'MISSING', 'NA'] as const;
 export type DDDocStatus = (typeof DD_DOC_STATUSES)[number];
+export const DD_DOC_STATUS = enumOf(DD_DOC_STATUSES);

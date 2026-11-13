@@ -6,7 +6,6 @@ import {
   Delete,
   Param,
   Body,
-  UseGuards,
   UseInterceptors,
   UploadedFile,
   BadRequestException,
@@ -15,12 +14,10 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { LocationsService } from './locations.service';
 import { CreateLocationDto, UpdateLocationDto } from './dto/location.dto';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { OPERATIONS } from '../auth/admin-roles';
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
-@Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+@AdminAccess(OPERATIONS)
 @Controller('admin/locations')
 export class LocationsAdminController {
   constructor(private locations: LocationsService) {}

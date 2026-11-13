@@ -9,9 +9,9 @@
 # Behavior:
 #   1. pg_dump the database (compressed, restorable with pg_restore) and verify
 #      it before anything else touches the box. Deploy aborts if backup fails.
-#   2. Pull, install, migrate, generate, build ALL FOUR apps.
-#   3. Restart pm2 processes only after every build succeeded (set -e), so a
-#      failed build never takes down the running site.
+#   2. Pull, install, migrate, build (the steps in deploy/lib/steps.sh).
+#   3. Restart the pm2 processes in ecosystem.config.js only after every build
+#      succeeded (set -e), so a failed build never takes down the running site.
 #
 # Override defaults via env: BACKUP_DIR, KEEP_BACKUPS.
 
@@ -23,6 +23,7 @@ BACKUP_DIR="${BACKUP_DIR:-/var/backups/wdlc}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-14}"
 
 cd "$ROOT"
+. deploy/lib/steps.sh
 echo "==> Deploying branch '$BRANCH' from $ROOT"
 
 # ── 1. Database backup (abort the whole deploy if this fails) ────────────────
@@ -68,21 +69,19 @@ git checkout "$BRANCH"
 git pull origin "$BRANCH"
 
 # ── 3. Dependencies, migrations, builds ──────────────────────────────────────
-npm install --prefix backend
-npm install
-
-(cd backend && npx prisma migrate deploy && npx prisma generate)
+wdlc_install_deps
+wdlc_migrate
 
 # On a memory-limited server the build must not compete with the running app
 # for RAM - that is what makes it "hang" (the live Next apps hold most of the
-# memory, so the build thrashes swap). So free the memory first: stop the three
+# memory, so the build thrashes swap). So free the memory first: stop the
 # Next apps for the duration of the build (the API keeps serving), then restart
 # them afterwards. A trap restarts them even if the build fails, so a bad build
 # never leaves the frontends down.
 #
 # Set KEEP_APPS_RUNNING=1 to skip this (e.g. if the server has ample RAM/swap
 # and you want a zero-downtime build).
-BUILD_APPS="wdlc-web wdlc-admin"
+BUILD_APPS="$(wdlc_frontend_names)"
 BUILD_OK=0
 if [ "${KEEP_APPS_RUNNING:-0}" != "1" ]; then
   echo "==> Freeing memory for the build: stopping $BUILD_APPS (API stays up)"
@@ -103,10 +102,7 @@ if [ -z "${NODE_OPTIONS:-}" ]; then
   fi
 fi
 
-# Build one app at a time so only one Next build holds memory at once.
-npm run build --prefix backend
-npm run build --workspace apps/web
-npm run build --workspace apps/admin
+wdlc_build
 BUILD_OK=1
 
 # ── 3b. Data backfills (idempotent; non-fatal so they never block a deploy) ──
@@ -126,11 +122,7 @@ npm run news:drafts --prefix backend \
 
 # ── 4. Restart (only reached when every build above succeeded) ───────────────
 # Restarts the API and brings the frontends (stopped for the build) back up.
-pm2 restart wdlc-api wdlc-web wdlc-admin
-# The agent portal was retired (kept on the archive/portal branch); remove its
-# process from servers that still have it so it stops holding memory.
-pm2 delete wdlc-portal >/dev/null 2>&1 || true
-pm2 save
+wdlc_pm2_apply
 trap - EXIT   # builds + restart succeeded; drop the failure-recovery trap
 
 echo "==> Deploy complete: $(git rev-parse --short HEAD) on '$BRANCH'. Backup: $BACKUP_FILE"

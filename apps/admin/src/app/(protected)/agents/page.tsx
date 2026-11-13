@@ -1,37 +1,20 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { apiListLocations, type AdminLocation } from '@/lib/api';
-import AgentsManager from '@/components/AgentsManager';
+import { load, requireSession } from '@/lib/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
+import { apiListLocations } from '@/features/locations/api';
+import LocationsManager from '@/features/locations/LocationsManager';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function AgentsPage() {
-  const session = await getSession();
-  if (!session) redirect('/login');
-
-  let locations: AdminLocation[] = [];
-  let error = '';
-
-  try {
-    locations = await apiListLocations(session.accessToken);
-  } catch (err) {
-    error = err instanceof Error ? err.message : 'Failed to load locations';
-  }
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.locations)) return <AccessDenied user={user} />;
+  const { data, error } = await load(apiListLocations);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="admin-page-title">Agent Locations</h1>
-        <p className="admin-section-subtitle">
-          Manage the locations shown on the public map. Add entries manually, import a CSV or Excel file, then keep status and coordinates current.
-        </p>
-      </div>
-
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      ) : (
-        <AgentsManager locations={locations} accessToken={session.accessToken} />
-      )}
+      <PageHeader title="Agent Locations">
+        Manage the locations shown on the public map. Add entries manually, import a CSV or Excel file, then keep status and coordinates current.
+      </PageHeader>
+      {data ? <LocationsManager locations={data} /> : <ErrorBox>{error}</ErrorBox>}
     </div>
   );
 }

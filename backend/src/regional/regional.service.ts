@@ -1,28 +1,28 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-
-const CSV = (v?: string | null): string[] =>
-  (v ?? '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { RegionScope } from './region-scope';
+import { csvList } from '../common/text.util';
+import { UpsertOfficeDto } from './dto/regional.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class RegionalService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
-  // Resolve a regional officer's data scope. Returns null for unrestricted
-  // (full admins). For a REGIONAL_OFFICER, returns their office id + the states
-  // they may see. An unassigned officer must see NOTHING, so we return the
-  // '__none__' sentinel (never a real or null office id) - returning a bare
-  // null here would match office-less records via `null === null` and leak them.
-  async scopeForAdmin(adminId: string, role?: string): Promise<{ officeId: string | null; states: string[] } | null> {
-    if (role !== 'REGIONAL_OFFICER') return null;
-    const u = await this.prisma.adminUser.findUnique({ where: { id: adminId }, select: { regionalOfficeId: true } });
-    if (!u?.regionalOfficeId) return { officeId: '__none__', states: [] };
-    const office = await this.prisma.regionalOffice.findUnique({
-      where: { id: u.regionalOfficeId },
-      select: { id: true, states: true },
-    });
-    return { officeId: office?.id ?? '__none__', states: CSV(office?.states) };
+  async scopeFor(admin: ActingAdmin): Promise<RegionScope> {
+    if (admin.role !== 'REGIONAL_OFFICER') return RegionScope.unrestricted();
+    const u = await this.prisma.adminUser.findUnique({ where: { id: admin.id }, select: { regionalOfficeId: true } });
+    const office = u?.regionalOfficeId
+      ? await this.prisma.regionalOffice.findUnique({ where: { id: u.regionalOfficeId }, select: { id: true, states: true } })
+      : null;
+    return RegionScope.forOffice(office?.id ?? null, csvList(office?.states), (officeId) => this.branchCodesOf(officeId));
+  }
+
+  private async branchCodesOf(officeId: string): Promise<string[]> {
+    const files = await this.prisma.agentDDFile.findMany({ where: { regionalOfficeId: officeId }, select: { branchCode: true } });
+    return files.map((f) => f.branchCode).filter((code): code is string => !!code);
   }
 
   // Resolve the active office covering a given state (first match wins).
@@ -33,7 +33,7 @@ export class RegionalService {
       where: { active: true },
       select: { id: true, code: true, name: true, states: true },
     });
-    return offices.find((o) => CSV(o.states).includes(st)) ?? null;
+    return offices.find((o) => csvList(o.states).includes(st)) ?? null;
   }
 
   async list() {
@@ -49,34 +49,35 @@ export class RegionalService {
   }
 
   private normStates(states?: string | null): string | null {
-    const arr = CSV(states);
+    const arr = csvList(states);
     return arr.length ? arr.join(',') : null;
   }
 
-  async create(dto: any, adminId: string) {
+  async create(dto: UpsertOfficeDto, adminId: string) {
     const code = (dto.code ?? '').trim().toUpperCase();
     if (!code) throw new BadRequestException('A code is required');
-    if (!dto.name?.trim()) throw new BadRequestException('A name is required');
+    const name = dto.name?.trim();
+    if (!name) throw new BadRequestException('A name is required');
     const clash = await this.prisma.regionalOffice.findUnique({ where: { code } });
     if (clash) throw new BadRequestException(`Code ${code} is already in use`);
     const office = await this.prisma.regionalOffice.create({
       data: {
         code,
-        name: dto.name.trim(),
+        name,
         states: this.normStates(dto.states),
         contactEmail: dto.contactEmail || null,
         contactPhone: dto.contactPhone || null,
         active: dto.active ?? true,
       },
     });
-    await this.audit.log({ action: 'regional.office.create', adminId, entity: 'RegionalOffice', entityId: office.id, after: { code, name: office.name } });
+    this.audit.log({ action: 'regional.office.create', adminId, entity: 'RegionalOffice', entityId: office.id, after: { code, name: office.name } });
     return office;
   }
 
-  async update(id: string, dto: any, adminId: string) {
+  async update(id: string, dto: UpsertOfficeDto, adminId: string) {
     const existing = await this.prisma.regionalOffice.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Regional office not found');
-    const data: any = {};
+    const data: Prisma.RegionalOfficeUpdateInput = {};
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.states !== undefined) data.states = this.normStates(dto.states);
     if (dto.contactEmail !== undefined) data.contactEmail = dto.contactEmail || null;
@@ -89,7 +90,7 @@ export class RegionalService {
       data.code = code;
     }
     const office = await this.prisma.regionalOffice.update({ where: { id }, data });
-    await this.audit.log({ action: 'regional.office.update', adminId, entity: 'RegionalOffice', entityId: id, after: data });
+    this.audit.log({ action: 'regional.office.update', adminId, entity: 'RegionalOffice', entityId: id, after: data });
     return office;
   }
 
@@ -100,7 +101,7 @@ export class RegionalService {
     await this.prisma.agentDDFile.updateMany({ where: { regionalOfficeId: id }, data: { regionalOfficeId: null } });
     await this.prisma.adminUser.updateMany({ where: { regionalOfficeId: id }, data: { regionalOfficeId: null } });
     await this.prisma.regionalOffice.delete({ where: { id } });
-    await this.audit.log({ action: 'regional.office.delete', adminId, entity: 'RegionalOffice', entityId: id, before: { code: existing.code } });
+    this.audit.log({ action: 'regional.office.delete', adminId, entity: 'RegionalOffice', entityId: id, before: { code: existing.code } });
     return { deleted: true };
   }
 }

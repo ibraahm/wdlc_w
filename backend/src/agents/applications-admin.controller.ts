@@ -1,56 +1,47 @@
-import { Body, Controller, Delete, Get, Param, Patch, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApplicationsService } from './applications.service';
 import { UpdateApplicationStatusDto, UpdateApplicationAddressDto, UpdateApplicationDetailsDto, UpdateApplicantDto } from './dto/application.dto';
-import { AdminJwtAuthGuard } from '../admin-auth/admin-jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { AdminAccess } from '../auth/decorators/access.decorator';
+import { COMPLIANCE, FIELD, OPERATIONS, SUPER_ADMIN_ONLY } from '../auth/admin-roles';
+import { PDF, XLSX, sendFile } from '../common/download.util';
+import { isoDate } from '../common/text.util';
 
-@UseGuards(AdminJwtAuthGuard, RolesGuard)
-@Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+@AdminAccess(OPERATIONS)
 @Controller('admin/agent-applications')
 export class ApplicationsAdminController {
   constructor(private applications: ApplicationsService) {}
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Roles(FIELD)
   @Get()
   list(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AdminAuthUser,
     @Query('status') status?: string,
     @Query('archived') archived?: string,
   ) {
-    return this.applications.listAll(status, user.id, user.role, archived === 'true');
+    return this.applications.listAll(status, user, archived === 'true');
   }
 
   // Excel of the (role-scoped) queue. Registered before any :id route so
   // "export.xlsx" is never captured as an id.
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Roles(FIELD)
   @Get('export.xlsx')
-  async exportExcel(@CurrentUser() user: AuthUser, @Query('archived') archived: string | undefined, @Res() res: Response) {
-    const buf = await this.applications.exportExcel(user.id, user.role, archived === 'true');
-    const stamp = new Date().toISOString().slice(0, 10);
-    res.set({
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="agent-applications-${stamp}.xlsx"`,
-      'Content-Length': buf.length,
-    });
-    res.end(buf);
+  async exportExcel(@CurrentUser() user: AdminAuthUser, @Query('archived') archived: string | undefined, @Res() res: Response) {
+    const buf = await this.applications.exportExcel(user, archived === 'true');
+    const stamp = isoDate(new Date());
+    sendFile(res, { body: buf, filename: `agent-applications-${stamp}.xlsx`, contentType: XLSX });
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER')
+  @Roles(FIELD)
   @Get(':id/pdf')
   async exportPdf(@Param('id') id: string, @CurrentUser('id') adminId: string, @Res() res: Response) {
     const { pdf, filename } = await this.applications.exportPdf(id, adminId);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': pdf.length,
-    });
-    res.end(pdf);
+    sendFile(res, { body: pdf, filename, contentType: PDF });
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Patch(':id/status')
   setStatus(
     @Param('id') id: string,
@@ -60,7 +51,7 @@ export class ApplicationsAdminController {
     return this.applications.setStatus(id, dto.status, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch(':id/address')
   updateAddress(
     @Param('id') id: string,
@@ -70,7 +61,7 @@ export class ApplicationsAdminController {
     return this.applications.updateAddress(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch(':id/applicant')
   updateApplicant(
     @Param('id') id: string,
@@ -80,7 +71,7 @@ export class ApplicationsAdminController {
     return this.applications.updateApplicant(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch(':id/details')
   updateDetails(
     @Param('id') id: string,
@@ -90,27 +81,26 @@ export class ApplicationsAdminController {
     return this.applications.updateDetails(id, dto, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch(':id/archive')
   archive(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.applications.archive(id, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER')
+  @Roles(OPERATIONS)
   @Patch(':id/unarchive')
   unarchive(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.applications.unarchive(id, adminId);
   }
 
-  @Roles('SUPER_ADMIN', 'COMPLIANCE_OFFICER')
+  @Roles(COMPLIANCE)
   @Delete(':id')
   remove(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.applications.remove(id, adminId);
   }
 
-  // Permanent removal incl. an empty linked DD file. SUPER_ADMIN only; the
-  // service refuses if any evidence has been collected.
-  @Roles('SUPER_ADMIN')
+  // Permanent removal incl. the linked DD file and its evidence.
+  @Roles(SUPER_ADMIN_ONLY)
   @Delete(':id/force')
   forceRemove(@Param('id') id: string, @CurrentUser('id') adminId: string) {
     return this.applications.forceRemove(id, adminId);

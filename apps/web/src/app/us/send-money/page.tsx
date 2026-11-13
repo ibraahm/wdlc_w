@@ -1,25 +1,29 @@
+import { payoutMethods } from '@/lib/network';
+import JsonLd from '@/components/JsonLd';
+import { company } from '@/lib/company';
+import { seoMetadata } from '@/lib/page-metadata';
+import { routes, corridorPath, regionPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Section, SectionHeading, CtaBand, ButtonOnDark, Breadcrumb, Callout, Checklist } from '@/components/ui';
+import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb, Callout, Checklist } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
-import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
-import { getCorridors, payoutMethods, toWidgetCountries } from '@/lib/corridors';
+import { getCorridors, toWidgetCountries } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { groupByRegion, type RegionKey } from '@/lib/regions';
 
-export const metadata: Metadata = {
-  title: 'Send Money to Somalia, Kenya, Africa & Worldwide from the USA | World Direct Link',
+export const metadata: Metadata = seoMetadata({
+  path: routes.sendMoney.path,
+  title: 'Send Money to Somalia, Kenya, Africa & Worldwide from the USA',
   description:
-    'Send money from the United States to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS 1119263). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.',
-  alternates: { canonical: `${SITE_URL}/us/send-money` },
-};
+    `Send money from the United States to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.`,
+});
 
 // Regions with their own landing page (linked from the group heading).
 const REGION_LINKS: Partial<Record<RegionKey, { href: string; label: string }>> = {
-  'east-africa': { href: '/us/send-money/east-africa', label: 'All of East Africa' },
-  africa: { href: '/us/send-money/africa', label: 'All of Africa' },
+  'east-africa': { href: regionPath('east-africa'), label: 'All of East Africa' },
+  africa: { href: regionPath('africa'), label: 'All of Africa' },
 };
 
 // How sending works - formerly its own page (/services/send-money, now
@@ -71,27 +75,27 @@ export default async function SendMoneyHub() {
       '@type': 'ListItem',
       position: i + 1,
       name: `Send money to ${c.name}`,
-      url: `${SITE_URL}/us/send-money/${c.slug}`,
+      url: absoluteUrl(corridorPath(c.slug)),
     })),
   };
 
   return (
     <>
-      {enabled && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(itemListJsonLd) }} />}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
-        { name: 'Home', path: '/us' },
-        { name: 'Send Money', path: '/us/send-money' },
-      ])) }} />
+      {enabled && <JsonLd data={itemListJsonLd} />}
+      <JsonLd data={breadcrumbJsonLd([
+        { name: 'Home', path: routes.home.path },
+        { name: 'Send Money', path: routes.sendMoney.path },
+      ])} />
 
       <Section>
-        <Breadcrumb items={[{ label: 'Home', href: '/us' }, { label: 'Send Money' }]} />
+        <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Send Money' }]} />
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_minmax(320px,420px)]">
           <div>
             <div className="eyebrow"><span /><p>Money transfer from the USA</p></div>
             <h1 className="page-title">Send Money from the USA, Worldwide</h1>
             <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
-              World Direct Link is a licensed U.S. money transmitter (NMLS 1119263) helping
-              families send money home since 1999.{' '}
+              World Direct Link is a licensed U.S. money transmitter (NMLS {company.nmls})
+              {` helping families send money home since ${company.foundedYear}. `}
               {enabled
                 ? 'Choose a destination country to see how your recipient can be paid - cash pickup, bank deposit, or mobile wallet.'
                 : 'Visit any authorized agent to start a transfer - cash pickup, bank deposit, or mobile wallet payout.'}
@@ -125,8 +129,9 @@ export default async function SendMoneyHub() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((c) => (
                   <Link
+                    prefetch={false}
                     key={c.slug}
-                    href={`/us/send-money/${c.slug}`}
+                    href={corridorPath(c.slug)}
                     className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 hover:border-primary"
                   >
                     <span className="font-semibold text-ink">{c.name}</span>
@@ -144,8 +149,8 @@ export default async function SendMoneyHub() {
         heading="Ready to send money home?"
         subtext="Find your nearest authorized World Direct Link agent, or partner with us to serve your community."
       >
-        <ButtonOnDark href="/us/find-an-agent">Find an agent</ButtonOnDark>
-        <ButtonOnDark href="/us/agents/become-an-agent">Become an agent</ButtonOnDark>
+        <ButtonPrimary href={routes.findAgent.path}>Find an agent</ButtonPrimary>
+        <ButtonPrimary href={routes.becomeAgent.path}>Become an agent</ButtonPrimary>
       </CtaBand>
     </>
   );

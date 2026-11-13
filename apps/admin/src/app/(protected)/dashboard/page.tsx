@@ -1,50 +1,59 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth';
-import { apiGetAuditLog, apiDashboardSummary, type DashboardSummary } from '@/lib/api';
-import { actionLabel } from '@/lib/audit-labels';
+import { timeAgo } from '@/lib/format';
+import { can } from '@/lib/permissions';
+import { load, requireSession, type Loaded } from '@/lib/page';
+import { AccessDenied, ErrorBox, PageHeader } from '@/components/page';
+import { apiGetAuditLog } from '@/features/audit/api';
+import { apiDashboardSummary } from '@/features/dashboard/api';
+import { actionLabel } from '@/features/audit/labels';
+import { paths, tellerApplicationsPath, canOpen } from '@/lib/routes';
 
-export const dynamic = 'force-dynamic';
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+/** A dashboard figure that links to its page only for roles that can open that page. */
+function Tile({ user, page, href = page, className, children }: {
+  user: { role: string };
+  /** The page in the route table whose access rule decides whether this is a link. */
+  page: string;
+  href?: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  return canOpen(user, page) ? <Link href={href} className={className}>{children}</Link> : <div className={className}>{children}</div>;
 }
 
-
-const EMPTY: DashboardSummary = {
-  applications: { total: 0, new: 0, reviewing: 0, approved: 0, rejected: 0, pending: 0 },
-  pipeline: { application: 0, underReview: 0, ddInProgress: 0, active: 0, suspended: 0, terminated: 0 },
-  branches: { active: 0, portalUsers: 0, principals: 0, tellers: 0, unverifiedUsers: 0 },
-  dd: { expired: 0, expiring: 0, missing: 0, reviewsDue: 0 },
-  tellerApplicationsPending: 0,
-  submissionsOpen: 0,
-  training: { coursesPublished: 0, coursesPastDue: 0, completionsTotal: 0, completionsPassed: 0 },
-};
-
 export default async function DashboardPage() {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.dashboard)) return <AccessDenied user={user} />;
 
-  let s: DashboardSummary = EMPTY;
-  let auditItems: Awaited<ReturnType<typeof apiGetAuditLog>>['items'] = [];
-
-  await Promise.allSettled([
-    apiDashboardSummary(session.accessToken).then((r) => { s = r; }),
-    apiGetAuditLog(session.accessToken, { take: 12 }).then((r) => { auditItems = r.items; }),
+  // The audit log is served to fewer roles than the dashboard; the others get no activity feed.
+  const [summary, activity] = await Promise.all([
+    load(apiDashboardSummary),
+    can(user, 'viewAuditLog') ? load(() => apiGetAuditLog({ take: 12 })) : null,
   ]);
 
+  const header = (
+    <PageHeader title="Dashboard">
+      Welcome back, {user.name}. Here&apos;s the state of the business at a glance.
+    </PageHeader>
+  );
+  const activityFeed = activity && <RecentActivity activity={activity} />;
+
+  if (!summary.data) {
+    return (
+      <div className="space-y-8">
+        {header}
+        <ErrorBox>Dashboard figures unavailable: {summary.error}</ErrorBox>
+        {activityFeed}
+      </div>
+    );
+  }
+  const s = summary.data;
+
   const kpis = [
-    { label: 'Applications to review', value: s.applications.pending, href: '/applications', tone: 'blue' as const, sub: `${s.applications.total} total` },
-    { label: 'Active branches', value: s.branches.active, href: '/branches', tone: 'green' as const, sub: 'live' },
-    { label: 'Teller applications', value: s.tellerApplicationsPending, href: '/applications?type=teller', tone: 'amber' as const, sub: 'pending review' },
-    { label: 'Open submissions', value: s.submissionsOpen, href: '/submissions', tone: 'purple' as const, sub: 'awaiting reply' },
-  ] as { label: string; value: number; href: string; tone: string; sub: string }[];
+    { label: 'Applications to review', value: s.applications.pending, page: paths.applications, tone: 'blue' as const, sub: `${s.applications.total} total` },
+    { label: 'Active branches', value: s.branches.active, page: paths.branches, tone: 'green' as const, sub: 'live' },
+    { label: 'Teller applications', value: s.tellerApplicationsPending, page: paths.applications, href: tellerApplicationsPath, tone: 'amber' as const, sub: 'pending review' },
+    { label: 'Open submissions', value: s.submissionsOpen, page: paths.submissions, tone: 'purple' as const, sub: 'awaiting reply' },
+  ] as { label: string; value: number; page: string; href?: string; tone: string; sub: string }[];
   const kpiTone: Record<string, string> = {
     blue: 'border-blue-200 bg-blue-50 text-blue-900',
     green: 'border-green-200 bg-green-50 text-green-900',
@@ -62,10 +71,10 @@ export default async function DashboardPage() {
   ];
 
   const attention = [
-    { label: 'DD documents expired', value: s.dd.expired, href: '/agent-dd', tone: 'red' as const },
-    { label: 'DD reviews due', value: s.dd.reviewsDue, href: '/agent-dd', tone: 'amber' as const },
-    { label: 'DD documents expiring', value: s.dd.expiring, href: '/agent-dd', tone: 'amber' as const },
-    { label: 'DD documents missing', value: s.dd.missing, href: '/agent-dd', tone: 'gray' as const },
+    { label: 'DD documents expired', value: s.dd.expired, tone: 'red' as const },
+    { label: 'DD reviews due', value: s.dd.reviewsDue, tone: 'amber' as const },
+    { label: 'DD documents expiring', value: s.dd.expiring, tone: 'amber' as const },
+    { label: 'DD documents missing', value: s.dd.missing, tone: 'gray' as const },
   ].filter((a) => a.value > 0);
   const attnTone: Record<string, string> = {
     red: 'bg-red-50 border-red-200 text-red-800',
@@ -75,22 +84,17 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="admin-page-title">Dashboard</h1>
-        <p className="admin-page-sub">
-          Welcome back, {session.user.name}. Here&apos;s the state of the business at a glance.
-        </p>
-      </div>
+      {header}
 
       <section aria-labelledby="kpi-heading">
         <h2 id="kpi-heading" className="admin-section-title">Key metrics</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {kpis.map((k) => (
-            <Link key={k.label} href={k.href} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${kpiTone[k.tone]}`}>
+            <Tile key={k.label} user={user} page={k.page} href={k.href} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${kpiTone[k.tone]}`}>
               <div className="text-3xl font-bold">{k.value}</div>
               <div className="mt-1 text-xs font-semibold">{k.label}</div>
               <div className="mt-0.5 text-[11px] opacity-70">{k.sub}</div>
-            </Link>
+            </Tile>
           ))}
         </div>
       </section>
@@ -100,10 +104,10 @@ export default async function DashboardPage() {
         <div className="flex flex-wrap items-stretch gap-2">
           {pipeline.map((stage, i) => (
             <div key={stage.label} className="flex items-center gap-2">
-              <Link href="/agent-dd" className="min-w-[120px] rounded-xl border border-smoke bg-white p-4 text-center transition-shadow hover:shadow-sm">
+              <Tile user={user} page={paths.dd} className="min-w-[120px] rounded-xl border border-smoke bg-white p-4 text-center transition-shadow hover:shadow-sm">
                 <div className="text-2xl font-bold text-navy">{stage.value}</div>
                 <div className="mt-1 text-xs font-medium text-charcoal/60">{stage.label}</div>
-              </Link>
+              </Tile>
               {i < pipeline.length - 1 && <span className="text-charcoal/30" aria-hidden>&rarr;</span>}
             </div>
           ))}
@@ -121,48 +125,57 @@ export default async function DashboardPage() {
         {attention.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {attention.map((a) => (
-              <Link key={a.label} href={a.href} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${attnTone[a.tone]}`}>
+              <Tile key={a.label} user={user} page={paths.dd} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${attnTone[a.tone]}`}>
                 <div className="text-2xl font-bold">{a.value}</div>
                 <div className="mt-1 text-xs font-medium">{a.label}</div>
-              </Link>
+              </Tile>
             ))}
           </div>
         ) : (
           <div className="rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-800">
-            All clear. No expiring documents, reviews due, or unverified users.
+            All clear. No expiring documents or reviews due.
           </div>
         )}
       </section>
 
-      <section aria-labelledby="recent-activity-heading">
-        <h2 id="recent-activity-heading" className="admin-section-title">Recent activity</h2>
-        <div className="overflow-hidden rounded-xl border border-smoke bg-white">
-          {auditItems.length === 0 ? (
-            <p className="py-8 text-center text-sm text-charcoal/50">No activity yet.</p>
-          ) : (
-            <table className="min-w-full divide-y divide-smoke">
-              <thead>
-                <tr className="bg-ivory">
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-charcoal/50">Action</th>
-                  <th className="hidden px-6 py-3 text-left text-xs font-semibold uppercase text-charcoal/50 md:table-cell">By</th>
-                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-charcoal/50">When</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-smoke">
-                {auditItems.map((entry) => (
-                  <tr key={entry.id} className="transition-colors hover:bg-ivory/60">
-                    <td className="px-6 py-3 text-sm font-medium text-navy">{actionLabel(entry.action)}</td>
-                    <td className="hidden px-6 py-3 text-sm text-charcoal/60 md:table-cell">
-                      {entry.admin?.name ?? entry.admin?.email ?? entry.agent?.email ?? '-'}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-right text-sm text-charcoal/50">{timeAgo(entry.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </section>
+      {activityFeed}
     </div>
+  );
+}
+
+function RecentActivity({ activity }: { activity: Loaded<Awaited<ReturnType<typeof apiGetAuditLog>>> }) {
+  const auditItems = activity.data?.items ?? [];
+  return (
+    <section aria-labelledby="recent-activity-heading">
+      <h2 id="recent-activity-heading" className="admin-section-title">Recent activity</h2>
+      <div className="overflow-hidden rounded-xl border border-smoke bg-white">
+        {activity.error ? (
+          <ErrorBox className="m-4">Recent activity unavailable: {activity.error}</ErrorBox>
+        ) : auditItems.length === 0 ? (
+          <p className="py-8 text-center text-sm text-charcoal/50">No activity yet.</p>
+        ) : (
+          <table className="min-w-full divide-y divide-smoke">
+            <thead>
+              <tr className="bg-ivory">
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-charcoal/50">Action</th>
+                <th className="hidden px-6 py-3 text-left text-xs font-semibold uppercase text-charcoal/50 md:table-cell">By</th>
+                <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-charcoal/50">When</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-smoke">
+              {auditItems.map((entry) => (
+                <tr key={entry.id} className="transition-colors hover:bg-ivory/60">
+                  <td className="px-6 py-3 text-sm font-medium text-navy">{actionLabel(entry.action)}</td>
+                  <td className="hidden px-6 py-3 text-sm text-charcoal/60 md:table-cell">
+                    {entry.admin?.name ?? entry.admin?.email ?? entry.agent?.email ?? '-'}
+                  </td>
+                  <td className="whitespace-nowrap px-6 py-3 text-right text-sm text-charcoal/50">{timeAgo(entry.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </section>
   );
 }

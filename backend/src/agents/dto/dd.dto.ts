@@ -1,5 +1,8 @@
-import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
-import { DD_STAGES, RISK_RATINGS } from '../dd-catalog';
+import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
+import { DD_STAGES, DDStage, RISK_RATINGS } from '../dd-catalog';
+import { IsBranchCode } from '../branch-code';
+import { ENTITY_TYPES } from '../applicant.util';
+import { enumOf } from '../../common/enum-of';
 
 export class CreateDDFileDto {
   @IsString()
@@ -7,7 +10,7 @@ export class CreateDDFileDto {
   agentName: string;
 
   @IsOptional()
-  @IsIn(['BUSINESS', 'INDIVIDUAL'])
+  @IsIn(ENTITY_TYPES)
   entityType?: string;
 
   @IsOptional()
@@ -48,18 +51,18 @@ export class UpdateDocumentDto {
 }
 
 export class SetStageDto {
-  @IsIn(DD_STAGES as unknown as string[])
-  stage: string;
+  @IsIn(DD_STAGES)
+  stage: DDStage;
 }
 
 export class SetRiskDto {
-  @IsIn(RISK_RATINGS as unknown as string[])
+  @IsIn(RISK_RATINGS)
   riskRating: string;
 }
 
 export class RecordReviewDto {
-  // Reviewer is derived server-side from the signed-in admin; kept optional for
-  // backward compatibility but ignored in favour of the authenticated identity.
+  // Reviewer is the signed-in admin; this is only a fallback label when that
+  // admin row has neither a name nor an email.
   @IsOptional()
   @IsString()
   @MaxLength(200)
@@ -71,10 +74,12 @@ export class RecordReviewDto {
 }
 
 export class SetBranchCodeDto {
-  // 6 lowercase alphanumeric characters, e.g. uswdlc - the agent's permanent ID.
-  @Matches(/^[a-z0-9]{6}$/, { message: 'Branch code must be exactly 6 lowercase letters/digits (e.g. uswdlc)' })
+  @IsBranchCode('Branch code must be exactly 6 lowercase letters/digits (e.g. uswdlc)')
   branchCode: string;
 }
+
+const SIGNATURE_DOC_STATUSES = ['PENDING', 'SENT', 'SIGNED', 'DECLINED'] as const;
+export const SIGNATURE_DOC_STATUS = enumOf(SIGNATURE_DOC_STATUSES);
 
 export class AddSignatureDocDto {
   @IsString() @MaxLength(200) label: string;
@@ -83,7 +88,7 @@ export class AddSignatureDocDto {
 
 export class UpdateSignatureDocDto {
   @IsOptional() @IsString() @MaxLength(200) label?: string;
-  @IsOptional() @IsIn(['PENDING', 'SENT', 'SIGNED', 'DECLINED']) status?: string;
+  @IsOptional() @IsIn(SIGNATURE_DOC_STATUSES) status?: string;
   @IsOptional() @IsString() @MaxLength(60) method?: string | null;
   @IsOptional() @IsISO8601() sentAt?: string | null;
   @IsOptional() @IsISO8601() signedAt?: string | null;

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# Generate the real .env files for every WDLC app from deploy/env/*.template.
+# Asks for the server-specific values, then has deploy/render-env.js write the
+# env files (backend/.env, apps/web/.env.local, apps/admin/.env.local) from
+# deploy/env/*.template with freshly generated secrets.
 #
-# Friendly interactive prompts; every question shows a [default] you can accept
-# by just pressing ENTER. Writes:
-#   backend/.env  apps/web/.env.local  apps/admin/.env.local
+# Every question shows a [default] you can accept by just pressing ENTER.
 #
 # Usage:
 #   deploy/generate-env.sh            # interactive prompts
@@ -16,23 +16,20 @@
 #   SERVER_IP     203.0.113.5      (ip mode)
 #   SCHEME        https | http     (default: https for domain, http for ip)
 #   DATABASE_URL  postgresql://user:pass@host:5432/wdlc?schema=public
-#   PUBLIC_WEB_URL / PUBLIC_ADMIN_URL / PUBLIC_API_URL
-#   INTERNAL_API_URL   (default http://127.0.0.1:4000/api)
+#   PUBLIC_WEB_URL / PUBLIC_ADMIN_URL
+#   INTERNAL_API_URL   (where the Next apps reach the API; default in render-env.js)
 #   SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
 #
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TPL="$ROOT/deploy/env"
-FORCE=0
-[[ "${1:-}" == "--force" ]] && FORCE=1
+FORCE_FLAG=""
+[[ "${1:-}" == "--force" ]] && FORCE_FLAG="--force"
 
 say()  { printf '\033[36m%s\033[0m\n' "$*"; }
 note() { printf '\033[2m%s\033[0m\n' "$*"; }
 warn() { printf '\033[33m%s\033[0m\n' "$*"; }
 die()  { printf '\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
-
-command -v openssl >/dev/null || die "openssl is required to generate secrets."
 
 ask() { # ask VAR "Prompt" "default"
   local var="$1" prompt="$2" def="${3:-}" cur="${!1:-}"
@@ -64,11 +61,6 @@ urlencode() {
   printf '%s' "$out"
 }
 
-# Strip a URL down to its origin (scheme://host[:port]) for CORS.
-origin() { sed -E 's#^(https?://[^/]+).*#\1#' <<<"$1"; }
-
-gen() { openssl rand -hex 32; }
-
 echo
 say "════════════════════════════════════════════════════════════"
 say "  WDLC setup — let's connect your apps together"
@@ -92,9 +84,6 @@ if [[ "$DEPLOY_MODE" == "domain" ]]; then
   ask BASE_DOMAIN "Your main domain" "worlddirectlink.com"
   DEF_WEB="$SCHEME://$BASE_DOMAIN"
   DEF_ADMIN="$SCHEME://secure.$BASE_DOMAIN"
-  # Default: same-origin /api proxied to the backend on the web domain — no
-  # api. subdomain and no CORS needed for the public site.
-  DEF_API="/api"
   echo
   note "Based on that, I'll suggest an address for each app. Press ENTER to"
   note "accept each one, or type a different address if yours differs."
@@ -104,18 +93,15 @@ elif [[ "$DEPLOY_MODE" == "ip" ]]; then
   [[ -n "$SERVER_IP" ]] || die "I need the server IP to continue."
   DEF_WEB="$SCHEME://$SERVER_IP:3000"
   DEF_ADMIN="$SCHEME://$SERVER_IP:3002"
-  DEF_API="$SCHEME://$SERVER_IP:4000/api"
-  warn "Heads-up: IP mode is fine for testing, but the admin login only fully"
-  warn "works over HTTPS — use domain mode with TLS before going live."
+  warn "Heads-up: IP mode is only for a quick look. Over plain http the admin"
+  warn "login cookie is not stored, and the backend refuses to start in"
+  warn "production with a non-https admin address. Use domain mode with TLS."
 else
   die "Please answer 'domain' or 'ip'."
 fi
 
 ask PUBLIC_WEB_URL    "Public website (visitors)" "$DEF_WEB"
 ask PUBLIC_ADMIN_URL  "Admin panel"               "$DEF_ADMIN"
-ask PUBLIC_API_URL    "API address browsers use (keep /api unless you know otherwise)" "$DEF_API"
-
-INTERNAL_API_URL="${INTERNAL_API_URL:-http://127.0.0.1:4000/api}"
 
 # ── Step B: database ─────────────────────────────────────────────────────────
 echo
@@ -145,49 +131,12 @@ if [[ -z "${SEED_ADMIN_PASSWORD:-}" ]]; then
   note "Press ENTER and I'll generate a strong password for you (recommended),"
   note "or type one yourself (12+ characters)."
   ask_secret SEED_ADMIN_PASSWORD "Admin password (ENTER = generate one)"
-  if [[ -z "$SEED_ADMIN_PASSWORD" ]]; then
-    SEED_ADMIN_PASSWORD="$(gen | cut -c1-20)!Aa1"
-    GENERATED_PW=1
-  fi
 fi
-
-# CORS = the browser-facing app origins (web definitely calls cross-origin).
-CORS_ORIGIN="$(origin "$PUBLIC_WEB_URL"),$(origin "$PUBLIC_ADMIN_URL")"
-
-# Secrets — generated once; REVALIDATE_SECRET shared between web + admin.
-ADMIN_JWT_SECRET="$(gen)"
-AGENT_JWT_SECRET="$(gen)"
-JWT_SECRET="$(gen)"
-HUMAN_VERIFICATION_SECRET="$(gen)"
-REVALIDATE_SECRET="$(gen)"
-
-render() { # render TEMPLATE DEST
-  local tpl="$1" dest="$2"
-  [[ -f "$dest" && $FORCE -eq 0 ]] && die "$dest already exists. Re-run with --force to replace it."
-  sed \
-    -e "s|@@DATABASE_URL@@|${DATABASE_URL//|/\\|}|g" \
-    -e "s|@@ADMIN_JWT_SECRET@@|${ADMIN_JWT_SECRET}|g" \
-    -e "s|@@AGENT_JWT_SECRET@@|${AGENT_JWT_SECRET}|g" \
-    -e "s|@@JWT_SECRET@@|${JWT_SECRET}|g" \
-    -e "s|@@HUMAN_VERIFICATION_SECRET@@|${HUMAN_VERIFICATION_SECRET}|g" \
-    -e "s|@@REVALIDATE_SECRET@@|${REVALIDATE_SECRET}|g" \
-    -e "s|@@CORS_ORIGIN@@|${CORS_ORIGIN}|g" \
-    -e "s|@@INTERNAL_API_URL@@|${INTERNAL_API_URL//|/\\|}|g" \
-    -e "s|@@PUBLIC_API_URL@@|${PUBLIC_API_URL//|/\\|}|g" \
-    -e "s|@@PUBLIC_WEB_URL@@|${PUBLIC_WEB_URL//|/\\|}|g" \
-    -e "s|@@PUBLIC_ADMIN_URL@@|${PUBLIC_ADMIN_URL//|/\\|}|g" \
-    -e "s|@@SEED_ADMIN_EMAIL@@|${SEED_ADMIN_EMAIL}|g" \
-    -e "s|@@SEED_ADMIN_PASSWORD@@|${SEED_ADMIN_PASSWORD//|/\\|}|g" \
-    "$tpl" > "$dest"
-  chmod 600 "$dest"
-  say "  ✔ wrote $dest"
-}
 
 echo
 say "Writing configuration files (strong security keys are generated for you)…"
-render "$TPL/backend.env.template" "$ROOT/backend/.env"
-render "$TPL/web.env.template"     "$ROOT/apps/web/.env.local"
-render "$TPL/admin.env.template"   "$ROOT/apps/admin/.env.local"
+export DATABASE_URL PUBLIC_WEB_URL PUBLIC_ADMIN_URL SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
+node "$ROOT/deploy/render-env.js" $FORCE_FLAG
 
 echo
 say "════════════════════════════════════════════════════════════"
@@ -198,10 +147,4 @@ cat <<SUMMARY
   Admin panel    : $PUBLIC_ADMIN_URL
   Admin login    : $SEED_ADMIN_EMAIL
 SUMMARY
-if [[ -n "${GENERATED_PW:-}" ]]; then
-  printf '  Admin password : %s\n' "$SEED_ADMIN_PASSWORD"
-  warn "  ↑ WRITE THIS PASSWORD DOWN NOW — it is shown only this once."
-else
-  echo "  Admin password : (the one you typed)"
-fi
 warn "Change the admin password after your first login."

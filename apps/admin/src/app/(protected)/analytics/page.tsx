@@ -1,11 +1,12 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
+import { load, requireSession } from '@/lib/page';
+import { ErrorBox, StatCard, AccessDenied } from '@/components/page';
 import Link from 'next/link';
-import { apiGetAnalyticsSummary, type AnalyticsSummary } from '@/lib/api';
+import { apiGetAnalyticsSummary } from '@/features/analytics/api';
+import { analyticsPath, canOpen, paths } from '@/lib/routes';
 
 const PORTAL_LABELS: Record<string, string> = {
   web: 'Public Website',
-  agent: 'Agent Portal',
+  agent: 'Agent Portal (retired)',
   admin: 'Admin',
 };
 
@@ -21,33 +22,18 @@ function countryName(code: string): string {
   }
 }
 
-function StatCard({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5">
-      <div className="text-2xl font-bold text-gray-900">{value}</div>
-      <div className="text-xs text-gray-500 mt-1">{label}</div>
-    </div>
-  );
-}
-
 export default async function AnalyticsPage({
   searchParams,
 }: {
   searchParams: Promise<{ days?: string }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.analytics)) return <AccessDenied user={user} />;
 
   const { days: daysParam } = await searchParams;
   const days = RANGES.includes(Number(daysParam)) ? Number(daysParam) : 30;
 
-  let data: AnalyticsSummary | null = null;
-  let fetchError = '';
-  try {
-    data = await apiGetAnalyticsSummary(session.accessToken, days);
-  } catch (err) {
-    fetchError = err instanceof Error ? err.message : 'Failed to load analytics';
-  }
+  const { data, error } = await load(() => apiGetAnalyticsSummary(days));
 
   const peakDay = data?.daily.reduce<{ date: string; visits: number } | null>(
     (max, d) => (!max || d.visits > max.visits ? d : max),
@@ -58,9 +44,9 @@ export default async function AnalyticsPage({
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Visitor Analytics</h1>
-          <p className="text-gray-500 text-sm mt-1">
-            Page views across the public website, agent portal, and admin - last {days} days.
+          <h1 className="admin-page-title">Visitor Analytics</h1>
+          <p className="admin-page-sub">
+            Page views across the public website and admin - last {days} days.
             Cookieless and first-party; country is approximate (derived from IP at the CDN).
           </p>
         </div>
@@ -68,7 +54,7 @@ export default async function AnalyticsPage({
           {RANGES.map((r) => (
             <Link
               key={r}
-              href={`/analytics?days=${r}`}
+              href={analyticsPath(r)}
               className={`px-3 py-1.5 text-sm rounded-md ${
                 r === days ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'
               }`}
@@ -79,11 +65,7 @@ export default async function AnalyticsPage({
         </div>
       </div>
 
-      {fetchError && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-          {fetchError}
-        </div>
-      )}
+      <ErrorBox>{error}</ErrorBox>
 
       {data && (
         <>
@@ -98,7 +80,6 @@ export default async function AnalyticsPage({
           </div>
 
           <div className="grid lg:grid-cols-2 gap-6">
-            {/* By portal */}
             <div className="bg-white rounded-xl border border-gray-200 p-6">
               <h2 className="font-semibold text-gray-900 text-sm mb-4">Visits by property</h2>
               {data.byPortal.length === 0 ? (
@@ -115,7 +96,6 @@ export default async function AnalyticsPage({
               )}
             </div>
 
-            {/* Top countries */}
             <div className="bg-white rounded-xl border border-gray-200 p-6">
               <h2 className="font-semibold text-gray-900 text-sm mb-4">Top countries</h2>
               {data.topCountries.length === 0 ? (
@@ -138,7 +118,6 @@ export default async function AnalyticsPage({
             </div>
           </div>
 
-          {/* Top pages */}
           <div className="bg-white rounded-xl border border-gray-200 p-6">
             <h2 className="font-semibold text-gray-900 text-sm mb-4">Top pages</h2>
             {data.topPaths.length === 0 ? (

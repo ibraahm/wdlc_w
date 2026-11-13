@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
 
 export type RowMenuItem =
   | { label: string; href: string; external?: boolean; danger?: boolean }
@@ -30,22 +31,15 @@ export default function RowMenu({ items, label = 'More actions' }: { items: RowM
     });
   }, [open]);
 
+  usePopoverDismiss([btnRef, menuRef], open, () => setOpen(false));
+
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
-    function onDown(e: MouseEvent) {
-      const t = e.target as Node;
-      if (!btnRef.current?.contains(t) && !menuRef.current?.contains(t)) close();
-    }
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') close(); }
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
     // A fixed menu would drift from its button on scroll/resize, so just close it.
     window.addEventListener('scroll', close, true);
     window.addEventListener('resize', close);
     return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', close, true);
       window.removeEventListener('resize', close);
     };

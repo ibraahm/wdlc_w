@@ -1,10 +1,10 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { useState, type FormEvent } from 'react';
-import { HumanVerificationField, useHumanVerification } from './HumanVerification';
-
-const inputCls =
-  'w-full rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none';
+import { isBranchCode } from '@wdlc/shared/validation';
+import { HumanVerificationField, QUICK_CHECK_PROMPT, isChallengeRejection, useHumanVerification } from './HumanVerification';
+import { inputCls, postForm } from './form-shared';
 
 const CONSENT_TEXT =
   'I certify the information provided is true and complete, and I consent to a background check as part of the teller credentialing process. Typing my name below is my electronic signature.';
@@ -25,33 +25,28 @@ export default function TellerApplicationForm() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!/^[a-z0-9]{6}$/.test(values.branchCode.trim().toLowerCase()))
+    if (!isBranchCode(values.branchCode.trim().toLowerCase()))
       return setError('Branch code must be 6 letters/digits - ask the owner of the location you work at.');
     if (!values.firstName || !values.lastName || !values.email || !values.phone)
       return setError('Please complete all required fields.');
     if (!consent || !values.signatureName.trim())
       return setError('Please sign and consent to the background check.');
     if (!hv.challenge || !hv.answer.trim())
-      return setError('Please answer the quick check (the small sum above the submit button).');
+      return setError(QUICK_CHECK_PROMPT);
 
     setError('');
     setPending(true);
     try {
-      const res = await fetch('/api/teller-application', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...values,
-          branchCode: values.branchCode.trim().toLowerCase(),
-          signatureConsent: true,
-          humanVerificationToken: hv.challenge?.token,
-          humanVerificationAnswer: hv.answer.trim(),
-        }),
+      const result = await postForm('/api/teller-application', {
+        ...values,
+        branchCode: values.branchCode.trim().toLowerCase(),
+        signatureConsent: true,
+        ...hv.fields,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (res.status === 403 || /security|quick check/i.test(String(data.error))) void hv.refresh();
-        setError(data.error || 'Submission failed. Please try again.');
+      if (!result.ok) {
+        const message = result.error || result.proxyError || 'Submission failed. Please try again.';
+        if (isChallengeRejection(result.status, message)) void hv.refresh();
+        setError(message);
         return;
       }
       setDone(true);
@@ -114,7 +109,7 @@ export default function TellerApplicationForm() {
         <p className="text-sm text-[#a73535] font-medium">
           {error}
           {/become an agent/i.test(error) && (
-            <> <a href="/us/agents/become-an-agent#apply" className="underline">Go to the agent application</a></>
+            <> <a href={`${routes.becomeAgent.path}#apply`} className="underline">Go to the agent application</a></>
           )}
         </p>
       )}

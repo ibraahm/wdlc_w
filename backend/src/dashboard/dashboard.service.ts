@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegionalService } from '../regional/regional.service';
+import { ActingAdmin } from '../auth/decorators/current-user.decorator';
+import { summarizeDocStatuses } from '../agents/dd-status.util';
+import { DDDocStatus, DDStage } from '../agents/dd-catalog';
+import { StaffRole } from '../branch-staff/branch-staff';
+import { ApplicationStatus } from '../agents/dto/application.dto';
+import { TELLER_STATUS } from '../agents/dto/teller.dto';
+import { SUBMISSION_STATUS } from '../cms/dto/form.dto';
 
 // Aggregated metrics for the admin CRM cockpit. One round-trip instead of the
 // frontend stitching together a dozen list endpoints. All queries are scoped to
@@ -9,33 +16,13 @@ import { RegionalService } from '../regional/regional.service';
 export class DashboardService {
   constructor(private prisma: PrismaService, private regional: RegionalService) {}
 
-  async summary(adminId?: string, role?: string) {
+  async summary(admin: ActingAdmin) {
     const now = new Date();
-    const scope = adminId ? await this.regional.scopeForAdmin(adminId, role) : null;
-
-    // Build scoped WHERE clauses (empty = unrestricted, for full admins).
-    let appWhere: any = {};
-    let ddWhere: any = {};
-    let docWhere: any = {};
-    let userWhere: any = {};
-    let tellerStatus: any = { status: { in: ['NEW', 'UNDER_REVIEW'] } };
-    let completionWhere: any = {};
-    let scopedSubmissions = true;
-
-    if (scope) {
-      // Regional officer: limit to their office's branches/states.
-      const officeFiles = scope.officeId
-        ? await this.prisma.agentDDFile.findMany({ where: { regionalOfficeId: scope.officeId }, select: { branchCode: true } })
-        : [];
-      const branchCodes = officeFiles.map((f) => f.branchCode).filter(Boolean) as string[];
-      appWhere = scope.states.length ? { businessState: { in: scope.states } } : { id: '__none__' };
-      ddWhere = { regionalOfficeId: scope.officeId ?? '__none__' };
-      docWhere = { ddFile: { regionalOfficeId: scope.officeId ?? '__none__' } };
-      userWhere = branchCodes.length ? { branchCode: { in: branchCodes } } : { id: '__none__' };
-      tellerStatus = { status: { in: ['NEW', 'UNDER_REVIEW'] }, branchCode: branchCodes.length ? { in: branchCodes } : '__none__' };
-      completionWhere = branchCodes.length ? { branchCode: { in: branchCodes } } : { id: '__none__' };
-      scopedSubmissions = false; // submissions are not region-specific
-    }
+    const scope = await this.regional.scopeFor(admin);
+    const appWhere = scope.stateWhere('businessState');
+    const ddWhere = scope.officeWhere();
+    const docWhere = scope.restricted ? { ddFile: ddWhere } : {};
+    const branchWhere = await scope.branchWhere();
 
     const [
       appsByStatus,
@@ -43,38 +30,25 @@ export class DashboardService {
       docsByStatus,
       reviewsDue,
       agentUsers,
-      unverifiedUsers,
       tellerPending,
       submissionsOpen,
-      coursesPublished,
-      coursesPastDue,
-      completionsTotal,
-      completionsPassed,
     ] = await Promise.all([
       this.prisma.agentApplication.groupBy({ by: ['status'], _count: { _all: true }, where: appWhere }),
       this.prisma.agentDDFile.groupBy({ by: ['stage'], _count: { _all: true }, where: ddWhere }),
       this.prisma.agentDocument.groupBy({ by: ['status'], _count: { _all: true }, where: docWhere }),
       this.prisma.agentDDFile.count({ where: { ...ddWhere, nextReviewDueAt: { lt: now } } }),
-      this.prisma.agentUser.groupBy({ by: ['role'], _count: { _all: true }, where: userWhere }),
-      this.prisma.agentUser.count({ where: { ...userWhere, emailVerified: false } }),
-      this.prisma.tellerApplication.count({ where: tellerStatus }),
-      scopedSubmissions ? this.prisma.formSubmission.count({ where: { status: { in: ['NEW', 'IN_PROGRESS'] } } }) : Promise.resolve(0),
-      this.prisma.course.count({ where: { status: 'PUBLISHED' } }),
-      this.prisma.course.count({ where: { status: 'PUBLISHED', dueAt: { lt: now } } }),
-      this.prisma.courseCompletion.count({ where: completionWhere }),
-      this.prisma.courseCompletion.count({ where: { ...completionWhere, passed: true } }),
+      this.prisma.agentUser.groupBy({ by: ['role'], _count: { _all: true }, where: branchWhere }),
+      this.prisma.tellerApplication.count({ where: { status: { in: [TELLER_STATUS.NEW, TELLER_STATUS.UNDER_REVIEW] }, ...branchWhere } }),
+      // Form submissions belong to no region, so a regional officer is shown none.
+      scope.restricted ? Promise.resolve(0) : this.prisma.formSubmission.count({ where: { status: { in: [SUBMISSION_STATUS.NEW, SUBMISSION_STATUS.IN_PROGRESS] } } }),
     ]);
 
-    const countBy = (rows: { _count: { _all: number } }[], key: string, match: (r: any) => boolean) =>
-      rows.filter(match).reduce((n, r) => n + r._count._all, 0);
-
-    const appStatus = (s: string) => appsByStatus.find((r) => r.status === s)?._count._all ?? 0;
-    const stage = (s: string) => ddByStage.find((r) => r.stage === s)?._count._all ?? 0;
-    const docStatus = (s: string) => docsByStatus.find((r) => r.status === s)?._count._all ?? 0;
-    const roleCount = (r: string) => agentUsers.find((u) => u.role === r)?._count._all ?? 0;
+    const appStatus = (s: ApplicationStatus) => appsByStatus.find((r) => r.status === s)?._count._all ?? 0;
+    const stage = (s: DDStage) => ddByStage.find((r) => r.stage === s)?._count._all ?? 0;
+    const docStatus = (s: DDDocStatus) => docsByStatus.find((r) => r.status === s)?._count._all ?? 0;
+    const roleCount = (r: StaffRole) => agentUsers.find((u) => u.role === r)?._count._all ?? 0;
 
     const applicationsTotal = appsByStatus.reduce((n, r) => n + r._count._all, 0);
-    void countBy;
 
     return {
       applications: {
@@ -96,10 +70,9 @@ export class DashboardService {
       },
       branches: {
         active: stage('ACTIVE'),
-        portalUsers: roleCount('PRINCIPAL') + roleCount('TELLER'),
+        staff: roleCount('PRINCIPAL') + roleCount('TELLER'),
         principals: roleCount('PRINCIPAL'),
         tellers: roleCount('TELLER'),
-        unverifiedUsers,
       },
       dd: {
         expired: docStatus('EXPIRED'),
@@ -109,18 +82,12 @@ export class DashboardService {
       },
       tellerApplicationsPending: tellerPending,
       submissionsOpen,
-      training: {
-        coursesPublished,
-        coursesPastDue,
-        completionsTotal,
-        completionsPassed,
-      },
     };
   }
 
   // Agent 360: one record tying together the DD file, the originating
-  // application, the branch's portal users, their training, and a timeline.
-  async agentProfile(ddFileId: string, adminId?: string, role?: string) {
+  // application, the branch's staff, and a timeline.
+  async agentProfile(ddFileId: string, admin: ActingAdmin) {
     const file = await this.prisma.agentDDFile.findUnique({
       where: { id: ddFileId },
       include: {
@@ -131,33 +98,22 @@ export class DashboardService {
     if (!file) return null;
 
     // A regional officer may only open files belonging to their office.
-    const scope = adminId ? await this.regional.scopeForAdmin(adminId, role) : null;
-    if (scope && file.regionalOfficeId !== scope.officeId) return null;
+    const scope = await this.regional.scopeFor(admin);
+    if (!scope.allows(file.regionalOfficeId)) return null;
 
     const users = file.branchCode
       ? await this.prisma.agentUser.findMany({
           where: { branchCode: file.branchCode },
           select: {
             id: true, firstName: true, lastName: true, email: true, phone: true,
-            role: true, status: true, active: true, emailVerified: true, lastLoginAt: true, createdAt: true,
+            role: true, status: true, active: true, createdAt: true,
           },
           orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
         })
       : [];
     const userIds = users.map((u) => u.id);
 
-    const completions = userIds.length
-      ? await this.prisma.courseCompletion.findMany({
-          where: { agentId: { in: userIds } },
-          orderBy: { completedAt: 'desc' },
-          take: 100,
-          include: { course: { select: { title: true, category: true, passingScore: true } } },
-        })
-      : [];
-
-    // Document status rollup.
-    const docCounts = { OK: 0, EXPIRING: 0, EXPIRED: 0, MISSING: 0, NA: 0 } as Record<string, number>;
-    for (const d of file.documents) docCounts[d.status] = (docCounts[d.status] ?? 0) + 1;
+    const { counts: docCounts, compliant } = summarizeDocStatuses(file.documents);
 
     // Timeline: audit entries touching this file, its application, or its users.
     const timelineIds = [file.id, file.applicationId, ...userIds].filter(Boolean) as string[];
@@ -182,15 +138,10 @@ export class DashboardService {
           expiry: d.expiry, notes: d.notes, dropboxUrl: d.dropboxUrl,
         })),
         documentSummary: docCounts,
-        compliant: docCounts.EXPIRED === 0 && docCounts.MISSING === 0,
+        compliant,
       },
       application: file.application,
       users,
-      training: completions.map((c) => ({
-        id: c.id, courseTitle: c.course.title, category: c.course.category, score: c.score,
-        passed: c.passed, passingScore: c.course.passingScore, attempt: c.attempt, completedAt: c.completedAt,
-        agentId: c.agentId,
-      })),
       timeline: timeline.map((t) => ({
         id: t.id, action: t.action, createdAt: t.createdAt,
         actor: t.admin?.name ?? t.admin?.email ?? (t.agent ? `${t.agent.firstName} ${t.agent.lastName}` : null),
@@ -199,27 +150,16 @@ export class DashboardService {
   }
 
   // Cross-entity global search for the admin header (region-scoped for officers).
-  async search(qRaw: string, adminId?: string, role?: string) {
+  async search(qRaw: string, admin: ActingAdmin) {
     const q = (qRaw || '').trim();
     if (q.length < 2) return { query: q, results: [] as SearchResult[] };
     const like = { contains: q, mode: 'insensitive' as const };
     const take = 6;
 
-    const scope = adminId ? await this.regional.scopeForAdmin(adminId, role) : null;
-    let appScope: any = {};
-    let ddScope: any = {};
-    let userScope: any = {};
-    let tellerScope: any = {};
-    if (scope) {
-      const officeFiles = scope.officeId
-        ? await this.prisma.agentDDFile.findMany({ where: { regionalOfficeId: scope.officeId }, select: { branchCode: true } })
-        : [];
-      const branchCodes = officeFiles.map((f) => f.branchCode).filter(Boolean) as string[];
-      appScope = scope.states.length ? { businessState: { in: scope.states } } : { id: '__none__' };
-      ddScope = { regionalOfficeId: scope.officeId ?? '__none__' };
-      userScope = branchCodes.length ? { branchCode: { in: branchCodes } } : { id: '__none__' };
-      tellerScope = branchCodes.length ? { branchCode: { in: branchCodes } } : { id: '__none__' };
-    }
+    const scope = await this.regional.scopeFor(admin);
+    const appScope = scope.stateWhere('businessState');
+    const ddScope = scope.officeWhere();
+    const branchScope = await scope.branchWhere();
 
     const [apps, ddFiles, users, tellers] = await Promise.all([
       this.prisma.agentApplication.findMany({
@@ -233,12 +173,12 @@ export class DashboardService {
         select: { id: true, agentName: true, branchCode: true, stage: true },
       }),
       this.prisma.agentUser.findMany({
-        where: { AND: [userScope, { OR: [{ firstName: like }, { lastName: like }, { email: like }, { branchCode: like }] }] },
+        where: { AND: [branchScope, { OR: [{ firstName: like }, { lastName: like }, { email: like }, { branchCode: like }] }] },
         take, orderBy: { createdAt: 'desc' },
         select: { id: true, firstName: true, lastName: true, email: true, role: true, branchCode: true, status: true },
       }),
       this.prisma.tellerApplication.findMany({
-        where: { AND: [tellerScope, { OR: [{ firstName: like }, { lastName: like }, { email: like }, { branchCode: like }] }] },
+        where: { AND: [branchScope, { OR: [{ firstName: like }, { lastName: like }, { email: like }, { branchCode: like }] }] },
         take, orderBy: { createdAt: 'desc' },
         select: { id: true, firstName: true, lastName: true, email: true, branchCode: true, status: true },
       }),
@@ -262,7 +202,7 @@ export class DashboardService {
         href: `/agent-profile/${d.id}`,
       })),
       ...users.map((u) => ({
-        type: 'Portal user' as const,
+        type: 'Branch staff' as const,
         id: u.id,
         title: `${u.firstName} ${u.lastName}`,
         subtitle: `${u.email}${u.branchCode ? ` · ${u.branchCode}` : ''} · ${u.role}`,
@@ -283,8 +223,8 @@ export class DashboardService {
   }
 }
 
-export type SearchResult = {
-  type: 'Application' | 'DD file' | 'Portal user' | 'Teller app';
+type SearchResult = {
+  type: 'Application' | 'DD file' | 'Branch staff' | 'Teller app';
   id: string;
   title: string;
   subtitle: string;

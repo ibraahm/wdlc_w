@@ -1,3 +1,4 @@
+import { company } from './company';
 import { countryFacts } from './country-facts';
 import type { Corridor } from './corridors';
 
@@ -21,7 +22,7 @@ const ORDER: RegionKey[] = ['east-africa', 'africa', 'middle-east', 'asia', 'eur
 // Somalia and Kenya are our main markets, then the rest of the Horn.
 const KEY_MARKETS = ['Somalia', 'Kenya', 'Ethiopia', 'Djibouti'];
 
-export function regionOf(c: Pick<Corridor, 'name'>): RegionKey {
+function regionOf(c: Pick<Corridor, 'name'>): RegionKey {
   const r = countryFacts(c.name)?.region ?? '';
   if (r === 'East Africa' || r === 'the Horn of Africa') return 'east-africa';
   if (/Africa/.test(r)) return 'africa';
@@ -53,13 +54,13 @@ export const REGION_PAGES = {
     name: 'East Africa',
     match: (c: Corridor) => regionOf(c) === 'east-africa',
     intro:
-      'Send money from the United States to Somalia, Kenya and across East Africa and the Horn of Africa with World Direct Link, a licensed U.S. money transmitter since 1999.',
+      `Send money from the United States to Somalia, Kenya and across East Africa and the Horn of Africa with World Direct Link, a licensed U.S. money transmitter since ${company.foundedYear}.`,
   },
   africa: {
     name: 'Africa',
     match: (c: Corridor) => regionOf(c) === 'east-africa' || regionOf(c) === 'africa',
     intro:
-      'Send money from the United States to East, West, Central, North and Southern Africa with World Direct Link, a licensed U.S. money transmitter since 1999.',
+      `Send money from the United States to East, West, Central, North and Southern Africa with World Direct Link, a licensed U.S. money transmitter since ${company.foundedYear}.`,
   },
 } as const;
 

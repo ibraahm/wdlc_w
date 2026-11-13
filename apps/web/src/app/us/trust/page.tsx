@@ -1,39 +1,42 @@
+import JsonLd from '@/components/JsonLd';
+import { routes } from '@/lib/routes';
 import type { Metadata } from 'next';
-import { PageHero, Section, SectionHeading, Card, Checklist, CtaBand, ButtonOnDark } from '@/components/ui';
+import { PageHero, Section, SectionHeading, Card, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
-import { company, activeJurisdictionCount, NMLS_RECORD_URL } from '@/lib/site';
-import { SITE_URL, jsonLdScript } from '@/lib/locations-seo';
+import { company, NMLS_RECORD_URL } from '@/lib/company';
+import { seoMetadata } from '@/lib/page-metadata';
+import { activeJurisdictionCount } from '@/lib/site';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { notFound } from 'next/navigation';
 import { getFeatures } from '@/lib/site-features';
 
 // One place that links everything a customer, bank or partner checks before
 // trusting a money transmitter. Facts only - each card leads to the full page.
-export const metadata: Metadata = {
-  title: 'Trust & Safety | World Direct Link',
+export const metadata: Metadata = seoMetadata({
+  path: routes.trust.path,
+  title: 'Trust & Safety',
   description: `How World Direct Link protects customers and their transfers: state licenses (NMLS ${company.nmls}), compliance program, fraud awareness, complaints and privacy - all in one place.`,
-  alternates: { canonical: `${SITE_URL}/us/trust` },
-};
+});
 
 const LINKS: { title: string; href: string; body: string }[] = [
-  { title: 'Licenses & disclosures', href: '/company/licenses', body: `Our money transmitter licenses in ${activeJurisdictionCount} U.S. jurisdictions, with license numbers and state regulator contacts.` },
-  { title: 'Compliance program', href: '/company/compliance', body: 'How we meet our federal and state anti-money-laundering and sanctions obligations.' },
-  { title: 'Fraud & consumer scams', href: '/us/compliance/fraud', body: 'Common scams to watch for, and what to do if someone asks you to send money.' },
-  { title: 'Report a problem or complaint', href: '/us/compliance/report', body: 'Tell us about a problem with a transfer or an agent, and how complaints are handled.' },
-  { title: 'Check on a transfer', href: '/us/services/track', body: 'Ask about the status of a transfer you have sent.' },
-  { title: 'Privacy', href: '/us/privacy', body: 'What information we collect, why, and how it is protected.' },
-  { title: 'Law enforcement requests', href: '/company/compliance/law-enforcement', body: 'How authorities can submit legal process to World Direct Link.' },
-  { title: 'Accessibility', href: '/us/accessibility', body: 'Our commitment to a website everyone can use.' },
+  { title: 'Licenses & disclosures', href: routes.licenses.path, body: `Our money transmitter licenses in ${activeJurisdictionCount} U.S. jurisdictions, with license numbers and state regulator contacts.` },
+  { title: 'Compliance program', href: routes.compliance.path, body: 'How we meet our federal and state anti-money-laundering and sanctions obligations.' },
+  { title: 'Fraud & consumer scams', href: routes.fraud.path, body: 'Common scams to watch for, and what to do if someone asks you to send money.' },
+  { title: 'Report a problem or complaint', href: routes.report.path, body: 'Tell us about a problem with a transfer or an agent, and how complaints are handled.' },
+  { title: 'Check on a transfer', href: routes.track.path, body: 'Ask about the status of a transfer you have sent.' },
+  { title: 'Privacy', href: routes.privacy.path, body: 'What information we collect, why, and how it is protected.' },
+  { title: 'Law enforcement requests', href: routes.lawEnforcement.path, body: 'How authorities can submit legal process to World Direct Link.' },
+  { title: 'Accessibility', href: routes.accessibility.path, body: 'Our commitment to a website everyone can use.' },
 ];
 
 export default async function TrustPage() {
-  if (!(await getFeatures())['feature.trustPage']) notFound();
+  if (!(await getFeatures())[routes.trust.feature]) notFound();
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd([
-        { name: 'Home', path: '/us' },
-        { name: 'Trust & Safety', path: '/us/trust' },
-      ])) }} />
+      <JsonLd data={breadcrumbJsonLd([
+        { name: 'Home', path: routes.home.path },
+        { name: 'Trust & Safety', path: routes.trust.path },
+      ])} />
       <PageHero
         eyebrow="Trust & Safety"
         title="Trust & Safety"
@@ -97,8 +100,8 @@ export default async function TrustPage() {
       </Section>
 
       <CtaBand heading="Questions about a transfer?" subtext="Our customer support team can help, and our complaint process is open to everyone.">
-        <ButtonOnDark href="/us/support/contact">Contact us</ButtonOnDark>
-        <ButtonOnDark href="/us/compliance/report">Report a problem</ButtonOnDark>
+        <ButtonPrimary href={routes.contact.path}>Contact us</ButtonPrimary>
+        <ButtonPrimary href={routes.report.path}>Report a problem</ButtonPrimary>
       </CtaBand>
     </>
   );

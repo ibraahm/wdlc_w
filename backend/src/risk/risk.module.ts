@@ -1,12 +1,11 @@
 import { Module } from '@nestjs/common';
-import { PassportModule } from '@nestjs/passport';
-import { AuditModule } from '../audit/audit.module';
 import { RegionalModule } from '../regional/regional.module';
+import { AgentsModule } from '../agents/agents.module';
 import { RiskService } from './risk.service';
 import { RiskController } from './risk.controller';
 
 @Module({
-  imports: [PassportModule, AuditModule, RegionalModule],
+  imports: [RegionalModule, AgentsModule],
   controllers: [RiskController],
   providers: [RiskService],
 })

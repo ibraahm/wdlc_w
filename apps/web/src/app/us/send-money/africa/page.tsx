@@ -1,4 +1,4 @@
-import RegionPage, { regionMetadata } from '@/components/RegionPage';
+import RegionPage, { regionMetadata } from '../_region/RegionPage';
 
 export const generateMetadata = () => regionMetadata('africa');
 

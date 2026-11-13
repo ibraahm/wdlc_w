@@ -1,43 +1,33 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { apiListAllSubmissions } from '@/lib/api';
-import SubmissionsInbox, { type InboxView, type Row } from '@/components/SubmissionsInbox';
-
-export const dynamic = 'force-dynamic';
-
-const isOpen = (s: Row['submission']) => !['RESPONDED', 'CLOSED'].includes(s.status || 'NEW');
+import { can } from '@/lib/permissions';
+import { load, requireSession } from '@/lib/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
+import { apiListAllSubmissions } from '@/features/submissions/api';
+import { isOpenSubmission } from '@/features/submissions/status';
+import SubmissionsInbox from '@/features/submissions/SubmissionsInbox';
+import { readSubmissionsView, canOpen, paths } from '@/lib/routes';
 
 export default async function WebsiteSubmissionsPage({ searchParams }: { searchParams?: { view?: string } }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
-
-  const view: InboxView = searchParams?.view === 'archived' ? 'archived' : searchParams?.view === 'closed' ? 'closed' : 'open';
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.submissions)) return <AccessDenied user={user} />;
+  const view = readSubmissionsView(searchParams);
 
   // Archived submissions are only fetched on the Archived tab.
-  let rows: Row[] = [];
-  let error = '';
-  try {
-    rows = await apiListAllSubmissions(session.accessToken, view === 'archived');
-  } catch (err) {
-    error = err instanceof Error ? err.message : 'Failed to load website submissions';
-  }
+  const { data: rows, error } = await load(() => apiListAllSubmissions(view === 'archived'));
 
-  const open = rows.filter((r) => isOpen(r.submission));
-  const closed = rows.filter((r) => !isOpen(r.submission));
-  const counts = view === 'archived' ? { archived: rows.length } : { open: open.length, closed: closed.length };
-  const visible = view === 'open' ? open : view === 'closed' ? closed : rows;
+  const open = (rows ?? []).filter((r) => isOpenSubmission(r.submission));
+  const closed = (rows ?? []).filter((r) => !isOpenSubmission(r.submission));
+  const counts = view === 'archived' ? { archived: rows?.length ?? 0 } : { open: open.length, closed: closed.length };
+  const visible = view === 'open' ? open : view === 'closed' ? closed : rows ?? [];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="admin-page-title">Submissions</h1>
-        <p className="admin-page-sub">Contact, claim and support messages from the website. Reply by email or add internal notes.</p>
-      </div>
-
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+      <PageHeader title="Submissions">
+        Contact, claim and support messages from the website. Reply by email or add internal notes.
+      </PageHeader>
+      {rows ? (
+        <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={user.name} canManage={can(user, 'manageSubmissions')} />
       ) : (
-        <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={session.user.name} />
+        <ErrorBox>{error}</ErrorBox>
       )}
     </div>
   );

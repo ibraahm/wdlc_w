@@ -1,33 +1,27 @@
+import { pageMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
 import {
   PageHero,
   Section,
   Container,
   Steps,
   CtaBand,
-  ButtonOnDark,
+  ButtonPrimary,
 } from '@/components/ui';
-import { company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
+import { company } from '@/lib/company';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('services/track');
-  return cmsMetadata(page, {
-    title: 'Check on Your Transfer | World Direct Link',
+export const generateMetadata = () =>
+  pageMetadata(routes.track, {
+    title: 'Check on Your Transfer',
     description: 'How to get an update on a transfer you have already sent, and how to report a problem.',
   });
-}
 
 // There is no online tracking system: transfers are handled by the agent
 // location that sent them. This page says so plainly and gives the real ways
 // to get an update - it must not present a lookup form that does nothing.
 export default async function TrackPage() {
-  const cmsPage = await getCmsPage('services/track');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
     <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
       <PageHero eyebrow="Services" title="Check on Your Transfer" />
 
       <Section>
@@ -58,7 +52,7 @@ export default async function TrackPage() {
                   body: (
                     <>
                       If the money didn&apos;t arrive or something is wrong, report it on our{' '}
-                      <a href="/us/compliance/report#your-rights" className="underline font-medium">complaint page</a>. You have
+                      <a href={`${routes.report.path}#your-rights`} className="underline font-medium">complaint page</a>. You have
                       180 days from the date the money was promised to be available.
                     </>
                   ),
@@ -70,11 +64,9 @@ export default async function TrackPage() {
       </Section>
 
       <CtaBand heading="Need help?">
-        <ButtonOnDark href="/us/support/contact">Contact Us</ButtonOnDark>
-        <ButtonOnDark href="/us/compliance/report">Report a Problem</ButtonOnDark>
+        <ButtonPrimary href={routes.contact.path}>Contact Us</ButtonPrimary>
+        <ButtonPrimary href={routes.report.path}>Report a Problem</ButtonPrimary>
       </CtaBand>
-        </>
-      )}
     </>
   );
 }

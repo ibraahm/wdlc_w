@@ -2,14 +2,19 @@
   "name": "wdlc",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "dev:backend": "npm --prefix backend run start:dev",
     "dev:web": "npm --workspace=apps/web run dev",
-    "dev:admin": "npm --workspace=apps/admin run dev"
+    "dev:admin": "npm --workspace=apps/admin run dev",
+    "test": "vitest run"
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
   }
 }

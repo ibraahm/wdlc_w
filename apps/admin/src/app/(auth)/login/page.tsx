@@ -1,27 +1,24 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState } from 'react';
+import { useAction } from '@/lib/use-action';
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import { loginAction, mfaLoginAction, enrollSetupAction, enrollConfirmAction, type MfaStage } from '@/lib/actions';
-import MathChallengeField from '@/components/MathChallengeField';
-import GoogleSignInButton from '@/components/GoogleSignInButton';
-import CodeInput from '@/components/CodeInput';
+import { loginAction, mfaLoginAction, enrollSetupAction, enrollConfirmAction } from '@/features/auth/actions';
+import type { MfaStage } from '@/features/auth/types';
+import MathChallengeField from '@/features/auth/MathChallengeField';
+import GoogleSignInButton from '@/features/auth/GoogleSignInButton';
+import CodeInput from '@/features/auth/CodeInput';
+import { paths } from '@/lib/routes';
 
 export default function LoginPage() {
   const [stage, setStage] = useState<'creds' | MfaStage>('creds');
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
 
   function submitCreds(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError('');
     const formData = new FormData(e.currentTarget);
-    startTransition(async () => {
-      const result = await loginAction(formData);
-      if (result.stage) setStage(result.stage);
-      else if (result.error) setError(result.error);
-    });
+    run(() => loginAction(formData), { onDone: setStage, refresh: false });
   }
 
   if (stage !== 'creds') {
@@ -52,7 +49,7 @@ export default function LoginPage() {
       </form>
 
       <p className="auth-footer">
-        <Link href="/forgot-password" className="auth-link">Forgot password?</Link>
+        <Link href={paths.forgotPassword} className="auth-link">Forgot password?</Link>
       </p>
     </>
   );
@@ -64,26 +61,24 @@ export default function LoginPage() {
 function SecondFactor({ stage, onBack }: { stage: MfaStage; onBack: () => void }) {
   const enrolling = stage === 'enroll';
   const [code, setCode] = useState('');
-  const [error, setError] = useState('');
-  const [isPending, startTransition] = useTransition();
+  const { run, pending: isPending, error, setError } = useAction();
   const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
 
   useEffect(() => {
     if (!enrolling) return;
     enrollSetupAction().then(async (res) => {
-      if (res.error || !res.secret || !res.otpauthUrl) { setError(res.error ?? 'Setup failed'); return; }
-      const qr = await QRCode.toDataURL(res.otpauthUrl, { margin: 1, width: 176 }).catch(() => '');
-      setSetup({ secret: res.secret, qr });
+      if (!res.ok) { setError(res.error); return; }
+      const qr = await QRCode.toDataURL(res.data.otpauthUrl, { margin: 1, width: 176 }).catch(() => '');
+      setSetup({ secret: res.data.secret, qr });
     });
-  }, [enrolling]);
+  }, [enrolling, setError]);
 
   function verify(value = code) {
     if (value.length !== 6 || isPending) return;
-    setError('');
-    startTransition(async () => {
-      const res = await (enrolling ? enrollConfirmAction(value) : mfaLoginAction(value));
-      // On success the action redirects; only failures come back.
-      if (res?.error) { setError(res.error); setCode(''); }
+    // On success the action redirects; only failures come back.
+    run(() => (enrolling ? enrollConfirmAction(value) : mfaLoginAction(value)), {
+      onError: (message) => { setError(message); setCode(''); },
+      refresh: false,
     });
   }
 

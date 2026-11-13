@@ -1,21 +1,25 @@
-import { getSession } from '@/lib/auth';
-import { redirect, notFound } from 'next/navigation';
-import { apiGetDDFile, type DDFile } from '@/lib/api';
-import DDFileDetail from '@/components/DDFileDetail';
+import { notFound } from 'next/navigation';
+import { can } from '@/lib/permissions';
+import { load, requireSession } from '@/lib/page';
+import { apiGetDDFile } from '@/features/dd/api';
+import DDFileDetail from '@/features/dd/DDFileDetail';
+import { canOpen, paths } from '@/lib/routes';
+import { AccessDenied } from '@/components/page';
 
 export default async function DDFileDetailPage({ params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.dd)) return <AccessDenied user={user} />;
+  const { data: file } = await load(() => apiGetDDFile(params.id));
+  if (!file) notFound();
 
-  let file: DDFile;
-  try {
-    file = await apiGetDDFile(session.accessToken, params.id);
-  } catch {
-    notFound();
-  }
-
-  const canManageLifecycle = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER'].includes(session.user.role);
-  const canAssessRisk = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'REGIONAL_OFFICER'].includes(session.user.role);
-
-  return <DDFileDetail initialFile={file} canManageLifecycle={canManageLifecycle} currentUser={session.user.name} canAssessRisk={canAssessRisk} />;
+  return (
+    <DDFileDetail
+      initialFile={file}
+      canEdit={can(user, 'editDDFiles')}
+      canManageLifecycle={can(user, 'manageDDLifecycle')}
+      canAssessRisk={can(user, 'assessRisk')}
+      canManageLocations={can(user, 'manageLocations')}
+      currentUser={user.name}
+    />
+  );
 }

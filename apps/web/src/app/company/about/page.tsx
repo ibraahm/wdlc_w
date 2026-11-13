@@ -1,45 +1,33 @@
+import { pageMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
 import Link from 'next/link';
-import { PageHero, Section, SectionHeading, FactTable, ButtonOnDark, CtaBand } from '@/components/ui';
+import { PageHero, Section, SectionHeading, FactTable, ButtonPrimary, CtaBand } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
-import { activeJurisdictionCount, company } from '@/lib/site';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
+import { company } from '@/lib/company';
+import { activeJurisdictionCount } from '@/lib/site';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('about');
-  return cmsMetadata(page, {
-    title: 'About Us | World Direct Link',
-    description: 'World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS 1119263) headquartered in Stone Mountain, Georgia, operating since 1999.',
+export const generateMetadata = () =>
+  pageMetadata(routes.about, {
+    title: 'About Us',
+    description: `World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS ${company.nmls}) headquartered in Stone Mountain, Georgia, operating since ${company.foundedYear}.`,
   });
-}
 
 export default async function AboutPage() {
-  const cmsPage = await getCmsPage('about');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0
-    ? cmsPage.blocks as { type: string; data: Record<string, unknown> }[]
-    : null;
-
-  if (cmsBlocks) {
-    return <BlockRenderer blocks={cmsBlocks} />;
-  }
 
   return (
     <>
       <PageHero
         eyebrow="About Us"
         title="About World Direct Link"
-        subtitle="A licensed U.S. money transmitter since 1999."
+        subtitle={`A licensed U.S. money transmitter since ${company.foundedYear}.`}
       />
       <ProofBar />
 
-      {/* Who we are - factual, verifiable statements only */}
+      {/* Factual, verifiable statements only. */}
       <Section>
         <div className="max-w-3xl space-y-6 text-lg text-gray-700 leading-relaxed">
           <p>
-            World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money
-            Services Business headquartered in Stone Mountain, Georgia. Since 1999, we have provided
-            in-person money transfer services through authorized agent locations in the United States and
-            established payout partners abroad.
+            {`World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business headquartered in Stone Mountain, Georgia. Since ${company.foundedYear}, we have provided in-person money transfer services through authorized agent locations in the United States and established payout partners abroad.`}
           </p>
           <p>
             Nearly all of the transfers we handle are family support - money our customers send home for
@@ -52,7 +40,7 @@ export default async function AboutPage() {
         </div>
       </Section>
 
-      {/* Mission and vision - company statements, not notice boxes */}
+      {/* Company statements, so not styled as notice boxes. */}
       <Section muted>
         <div className="grid max-w-5xl gap-10 md:grid-cols-2">
           {[
@@ -78,7 +66,7 @@ export default async function AboutPage() {
         </div>
       </Section>
 
-      {/* At a glance - the single place for company facts */}
+      {/* The one place on the site that lists the company facts together. */}
       <Section>
         <SectionHeading title="At a glance" />
         <FactTable
@@ -94,7 +82,7 @@ export default async function AboutPage() {
               value: (
                 <>
                   Licensed in {activeJurisdictionCount} U.S. jurisdictions ·{' '}
-                  <Link href="/company/licenses" className="font-medium text-primary hover:underline">View licenses →</Link>
+                  <Link href={routes.licenses.path} className="font-medium text-primary hover:underline">View licenses →</Link>
                 </>
               ),
             },
@@ -105,7 +93,6 @@ export default async function AboutPage() {
         />
       </Section>
 
-      {/* How we operate */}
       <Section muted>
         <SectionHeading title="How we operate" />
         <div className="grid gap-6 md:grid-cols-3">
@@ -113,17 +100,17 @@ export default async function AboutPage() {
             {
               title: 'Licensed and registered',
               body: `State-licensed in ${activeJurisdictionCount} U.S. jurisdictions and registered with FinCEN as a Money Services Business.`,
-              link: { href: '/company/licenses', label: 'Licenses & disclosures' },
+              link: { href: routes.licenses.path, label: 'Licenses & disclosures' },
             },
             {
               title: 'Authorized agents',
               body: 'Transfers are sent in person, in U.S. dollars, at authorized World Direct Link agent locations in the United States.',
-              link: { href: '/us/find-an-agent', label: 'Find an agent' },
+              link: { href: routes.findAgent.path, label: 'Find an agent' },
             },
             {
               title: 'Established payout partners',
               body: 'Funds are paid out through partners in each destination country, by cash pickup, bank deposit or mobile wallet where available.',
-              link: { href: '/us/send-money', label: 'Countries we serve' },
+              link: { href: routes.sendMoney.path, label: 'Countries we serve' },
             },
           ].map((item) => (
             <div key={item.title} className="rounded-xl border border-gray-200 bg-white p-6">
@@ -137,7 +124,6 @@ export default async function AboutPage() {
         </div>
       </Section>
 
-      {/* Institutional contacts */}
       <Section>
         <SectionHeading title="For partners and regulators" />
         <dl className="grid gap-6 text-sm md:grid-cols-2">
@@ -152,7 +138,7 @@ export default async function AboutPage() {
           <div>
             <dt className="font-semibold text-gray-900">Regulatory and law enforcement requests</dt>
             <dd className="mt-1 text-gray-700">
-              See <Link href="/company/compliance/law-enforcement" className="text-primary hover:underline">Law Enforcement Requests</Link>{' '}
+              See <Link href={routes.lawEnforcement.path} className="text-primary hover:underline">Law Enforcement Requests</Link>{' '}
               for how to submit a request.
             </dd>
           </div>
@@ -160,9 +146,9 @@ export default async function AboutPage() {
       </Section>
 
       <CtaBand heading="Ready to send money?">
-        <ButtonOnDark href="/us/find-an-agent">Find an Agent</ButtonOnDark>
+        <ButtonPrimary href={routes.findAgent.path}>Find an Agent</ButtonPrimary>
         <Link
-          href="/us/send-money"
+          href={routes.sendMoney.path}
           className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-white/50 text-white font-semibold hover:bg-white/10 transition-colors"
         >
           Send Money

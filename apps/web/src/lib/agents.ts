@@ -1,4 +1,4 @@
-const API = process.env.API_URL || 'http://localhost:4000/api';
+import { fetchJson } from './backend';
 
 export type AgentLocation = {
   id: string;
@@ -13,14 +13,8 @@ export type AgentLocation = {
   longitude: number;
 };
 
-export async function getAgentLocations(): Promise<AgentLocation[]> {
-  try {
-    const res = await fetch(`${API}/agents/locations`, { next: { revalidate: 120 } });
-    if (!res.ok) return [];
-    return (await res.json()) as AgentLocation[];
-  } catch {
-    return [];
-  }
+export function getAgentLocations(): Promise<AgentLocation[]> {
+  return fetchJson<AgentLocation[]>('/agents/locations', { fallback: [], revalidate: 120 });
 }
 
 function slugifyPart(s: string | null | undefined): string {

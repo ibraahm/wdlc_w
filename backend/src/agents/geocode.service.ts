@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-export interface GeocodeResult {
+interface GeocodeResult {
   latitude: number;
   longitude: number;
 }

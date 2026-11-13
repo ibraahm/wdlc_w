@@ -3,17 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { logoutAction } from '@/lib/actions';
-import type { AdminUser } from '@/lib/api';
-import GlobalSearch from './GlobalSearch';
-import { roleLabel } from '@/lib/roles';
-
-// The sidebar lists sections; a section's pages appear as tabs above the page.
-type Tab = { href: string; label: string };
-type Section = { label: string; icon: keyof typeof ICONS; tabs: Tab[] };
+import { logoutAction } from '@/features/auth/actions';
+import type { AdminUser } from '@/lib/session';
+import GlobalSearch from '@/features/dashboard/GlobalSearch';
+import { can, roleLabel } from '@/lib/permissions';
+import { PUBLIC_WEB_URL as CONFIGURED_SITE_URL } from '@/lib/public-env';
+import { NAV_SECTIONS, canOpen, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
+import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
 
 // 24px line icons (stroke paths).
-const ICONS = {
+const ICONS: Record<NavIcon | 'menu' | 'close', string> = {
   dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
   store: 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6',
   inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',
@@ -31,68 +30,16 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-// Agent Requests and Agent Training were fed by the agent portal, which is
-// retired (see the archive/portal branch); their pages remain but are off the menu.
-const SECTIONS: Section[] = [
-  {
-    label: 'Dashboard',
-    icon: 'dashboard',
-    tabs: [
-      { href: '/dashboard', label: 'Overview' },
-      { href: '/analytics', label: 'Visitor Analytics' },
-    ],
-  },
-  {
-    label: 'Agents',
-    icon: 'store',
-    tabs: [
-      { href: '/applications', label: 'Applications' },
-      { href: '/agent-dd', label: 'Due Diligence' },
-      { href: '/branches', label: 'Active Agents' },
-    ],
-  },
-  { label: 'Inbox', icon: 'inbox', tabs: [{ href: '/submissions', label: 'Submissions' }] },
-  {
-    label: 'Website',
-    icon: 'globe',
-    tabs: [
-      { href: '/news', label: 'News & Press' },
-      { href: '/agents', label: 'Agent Locations' },
-      { href: '/network', label: 'Network Map' },
-      { href: '/partners', label: 'Partners' },
-      { href: '/navigation', label: 'Menus' },
-    ],
-  },
-  {
-    label: 'Settings',
-    icon: 'settings',
-    tabs: [
-      { href: '/settings', label: 'Website' },
-      { href: '/settings/applications', label: 'Applications' },
-      { href: '/settings/system', label: 'System' },
-      { href: '/users', label: 'Users' },
-      { href: '/audit', label: 'Audit Log' },
-    ],
-  },
-];
-
-// Pages limited to specific roles (others won't see the tab).
-const ROLE_RESTRICTED_HREFS: Record<string, string[]> = {
-  '/audit': ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'AUDITOR'],
-  '/settings/system': ['SUPER_ADMIN'],
-};
-// Regional officers get a reduced, region-scoped menu.
-const OFFICER_HREFS = new Set(['/dashboard', '/applications', '/agent-dd']);
-
-const ALL_TABS = SECTIONS.flatMap((s) => s.tabs);
+// The sidebar lists sections; a section's pages appear as tabs above the page.
+const ALL_TABS = NAV_SECTIONS.flatMap((s) => s.tabs);
 // Tabs and no breadcrumbs on these; breadcrumbs (no tabs) on pages below them.
-const LANDING_PATHS = new Set([...ALL_TABS.map((t) => t.href), '/change-password']);
+const LANDING_PATHS = new Set([...ALL_TABS.map((t) => t.href), paths.account]);
 
 // Public website URL. Prefer the build-time env; otherwise derive it from the
 // current host at runtime (strip a leading admin./secure./portal./www. label →
 // the apex domain) so it never points at localhost in production.
 function publicSiteUrl(): string {
-  if (process.env.NEXT_PUBLIC_WEB_URL) return process.env.NEXT_PUBLIC_WEB_URL;
+  if (CONFIGURED_SITE_URL) return CONFIGURED_SITE_URL;
   if (typeof window !== 'undefined') {
     const { protocol, hostname, port } = window.location;
     const parts = hostname.split('.');
@@ -120,14 +67,7 @@ function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
   const pathname = usePathname();
 
   useEffect(() => { setOpen(false); }, [pathname]);
-  useEffect(() => {
-    if (!open) return;
-    function onDown(e: MouseEvent) { if (!ref.current?.contains(e.target as Node)) setOpen(false); }
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false); }
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [open]);
+  usePopoverDismiss([ref], open, () => setOpen(false));
 
   return (
     <div className="admin-account" ref={ref}>
@@ -146,7 +86,7 @@ function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
           {siteUrl && (
             <a role="menuitem" className="admin-account-item" href={siteUrl} target="_blank" rel="noopener noreferrer">View public site ↗</a>
           )}
-          <Link role="menuitem" className="admin-account-item" href="/change-password">My account</Link>
+          <Link role="menuitem" className="admin-account-item" href={paths.account}>My account</Link>
           <form action={logoutAction}>
             <button role="menuitem" type="submit" className="admin-account-item is-danger">Sign out</button>
           </form>
@@ -160,23 +100,17 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Resolve the public-site URL after mount (uses window when no env is set).
-  const [siteUrl, setSiteUrl] = useState(process.env.NEXT_PUBLIC_WEB_URL || '');
+  const [siteUrl, setSiteUrl] = useState(CONFIGURED_SITE_URL);
   useEffect(() => { setSiteUrl(publicSiteUrl()); }, []);
 
-  const sections = SECTIONS
-    .map((sec) => ({
-      ...sec,
-      tabs: sec.tabs.filter((t) =>
-        (user.role !== 'REGIONAL_OFFICER' || OFFICER_HREFS.has(t.href)) &&
-        (!ROLE_RESTRICTED_HREFS[t.href] || ROLE_RESTRICTED_HREFS[t.href].includes(user.role))),
-    }))
+  const sections = NAV_SECTIONS
+    .map((sec) => ({ ...sec, tabs: tabsFor(user, sec.tabs) }))
     .filter((sec) => sec.tabs.length > 0);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
   // The most specific matching tab wins (/settings/system over /settings).
   const activeTab = sections
     .flatMap((sec) => sec.tabs)
-    .filter((t) => isActive(t.href))
+    .filter((t) => isActive(pathname, t.href))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const current = sections.find((sec) => activeTab && sec.tabs.includes(activeTab));
 
@@ -202,11 +136,7 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
       const navLabel = ALL_TABS.find((t) => t.href === path)?.label;
       const label =
         navLabel ??
-        (seg === 'new'
-          ? 'New'
-          : seg.length > 24
-            ? seg.slice(0, 21) + '...'
-            : seg.replace(/-/g, ' '));
+        (seg.length > 24 ? seg.slice(0, 21) + '...' : seg.replace(/-/g, ' '));
       return { href: path, label, last: i === segments.length - 1 };
     });
   }, [pathname]);
@@ -287,7 +217,7 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
             )}
           </div>
           <div className="admin-topbar-right">
-            <GlobalSearch />
+            {can(user, 'viewDashboard') && <GlobalSearch />}
             <AccountMenu user={user} siteUrl={siteUrl} />
           </div>
         </header>
@@ -295,7 +225,7 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
         {maintenanceOn && (
           <div role="status" className="admin-maint-banner">
             <span><strong>Maintenance mode is on.</strong> Visitors to the public website see the maintenance page.</span>
-            {pathname !== '/settings' && <Link href="/settings">Manage</Link>}
+            {pathname !== paths.settings && canOpen(user, paths.settings) && <Link href={paths.settings}>Manage</Link>}
           </div>
         )}
         <main id="admin-main" className="admin-content">

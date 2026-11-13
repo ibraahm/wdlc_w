@@ -1,18 +1,19 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { AdminRole } from '../admin-roles';
 
-export interface AuthUser {
+/** What the admin JWT strategy puts on the request. */
+export interface AdminAuthUser {
   id: string;
   email: string;
-  role?: string;         // admin users have a role
-  name?: string;
-  firstName?: string;    // agent users
-  lastName?: string;
-  status?: string;
-  portal: 'admin' | 'agent';
+  role: AdminRole;
+  name: string;
 }
 
+/** The admin a service acts on behalf of: who to audit, and whose region scope applies. */
+export type ActingAdmin = Pick<AdminAuthUser, 'id' | 'role'>;
+
 export const CurrentUser = createParamDecorator(
-  (data: keyof AuthUser | undefined, ctx: ExecutionContext): AuthUser | any => {
+  (data: keyof AdminAuthUser | undefined, ctx: ExecutionContext) => {
     const req = ctx.switchToHttp().getRequest();
     return data ? req.user?.[data] : req.user;
   },

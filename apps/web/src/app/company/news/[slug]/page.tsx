@@ -1,36 +1,37 @@
+import { formatPublishedDate } from '@/lib/format';
+import JsonLd from '@/components/JsonLd';
+import { routes, newsPostPath, pressReleasesPath, absoluteUrl } from '@/lib/routes';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Section } from '@/components/ui';
-import { company } from '@/lib/site';
-import { getCmsNewsPost, pageTitle, SITE_URL } from '@/lib/cms';
-import { jsonLdScript } from '@/lib/locations-seo';
+import { company } from '@/lib/company';
+import { brandedOnce, seoMetadata } from '@/lib/page-metadata';
+import { organizationRef } from '@/lib/seo-schema';
+import { getCmsNewsPost, getCmsNewsPosts } from '@/lib/cms';
+
+// Published posts are prerendered and refreshed with their data; a post
+// published later is rendered on first request and then cached the same way.
+export async function generateStaticParams() {
+  return (await getCmsNewsPosts()).map((post) => ({ slug: post.slug }));
+}
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const post = await getCmsNewsPost(params.slug);
-  if (!post) return { title: pageTitle('Not Found | World Direct Link') };
-  const url = `${SITE_URL}/company/news/${post.slug}`;
-  return {
-    title: pageTitle(`${post.title} | World Direct Link`),
+  if (!post) return { title: 'Not Found' };
+  return seoMetadata({
+    path: newsPostPath(post.slug),
+    title: brandedOnce(post.title),
     description: post.summary,
-    alternates: { canonical: url },
     // Articles get the `article` OG type with a real publish date so social
     // and search previews show it as dated news, not a generic web page.
     openGraph: {
       type: 'article',
-      url,
       title: post.title,
-      description: post.summary,
       publishedTime: post.publishedAt ?? post.createdAt,
       ...(post.author ? { authors: [post.author] } : {}),
       ...(post.imageUrl ? { images: [post.imageUrl] } : {}),
     },
-  };
-}
-
-function fmtDate(value?: string) {
-  return value
-    ? new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-    : '';
+  });
 }
 
 export default async function NewsPostPage({ params }: { params: { slug: string } }) {
@@ -38,9 +39,9 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
   if (!post) notFound();
 
   const isPress = post.category === 'PRESS';
-  const backHref = isPress ? '/company/news?type=press' : '/company/news';
+  const backHref = isPress ? pressReleasesPath : routes.news.path;
   const backLabel = isPress ? 'Press Releases' : 'Newsroom';
-  const url = `${SITE_URL}/company/news/${post.slug}`;
+  const url = absoluteUrl(newsPostPath(post.slug));
 
   // NewsArticle structured data, built only from the post's real fields. No
   // dateModified: the CMS does not track one, so none is claimed.
@@ -53,21 +54,13 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
     mainEntityOfPage: url,
     url,
     ...(post.imageUrl ? { image: [post.imageUrl] } : {}),
-    author: post.author
-      ? { '@type': 'Person', name: post.author }
-      : { '@type': 'Organization', name: company.legalName },
-    publisher: {
-      '@type': 'Organization',
-      '@id': `${SITE_URL}/#organization`,
-      name: company.legalName,
-      logo: { '@type': 'ImageObject', url: `${SITE_URL}/opengraph-image` },
-    },
+    author: post.author ? { '@type': 'Person', name: post.author } : organizationRef,
+    publisher: organizationRef,
   };
 
   return (
     <article>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(articleJsonLd) }} />
-      {/* Editorial header */}
+      <JsonLd data={articleJsonLd} />
       <header className="border-b border-[#e2e8f0] bg-[#f8fafc]">
         <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
           <Link href={backHref} className="text-sm font-semibold text-[#13325f] hover:underline">
@@ -80,7 +73,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
             {post.title}
           </h1>
           <p className="mt-4 text-sm text-muted">
-            {fmtDate(post.publishedAt)}{post.author ? ` · ${post.author}` : ''}
+            {formatPublishedDate(post.publishedAt)}{post.author ? ` · ${post.author}` : ''}
           </p>
           {post.summary && (
             <p className="mt-5 border-l-2 border-[#b8860b] pl-4 font-display text-lg italic leading-relaxed text-ink/80">
@@ -111,7 +104,6 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
             <p className="italic text-muted">No content available.</p>
           )}
 
-          {/* Footer */}
           <div className="mt-12 border-t border-[#e2e8f0] pt-6">
             {isPress && (
               <p className="mb-4 text-sm text-ink/70">

@@ -1,32 +1,22 @@
+import { formatDate } from '@/lib/format';
+import { pageMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
+import { stateSlug } from '@/lib/us-states';
 import { PageHero, Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import {
-  company,
-  licenses,
-  regulators,
-  stateDisclosures,
-  licenseDisclosureGeneral,
-  activeJurisdictionCount,
-  NMLS_RECORD_URL,
-  policyEffectiveDate,
-} from '@/lib/site';
+import { company, NMLS_RECORD_URL } from '@/lib/company';
+import { licenses, regulators, stateDisclosures, licenseDisclosureGeneral, activeJurisdictionCount } from '@/lib/site';
 
 // Verification + regulator links (researched, canonical URLs).
 const FINCEN_MSB_URL = 'https://msb.fincen.gov/';
 
-// Effective date is maintained centrally in site.ts (policyDates['/company/licenses']).
-const LAST_UPDATED = policyEffectiveDate('/company/licenses') ?? '';
+const LAST_UPDATED = formatDate(routes.licenses.effectiveDate);
 
-export async function generateMetadata() {
-  const page = await getCmsPage('licenses');
-  return cmsMetadata(page, {
-    title: 'Licenses & Regulatory Disclosures | World Direct Link',
+export const generateMetadata = () =>
+  pageMetadata(routes.licenses, {
+    title: 'Licenses & Regulatory Disclosures',
     description:
-      'World Direct Link is a FinCEN-registered Money Services Business and a state-licensed money transmitter (NMLS ID 1119263). View our licenses by state, regulator contacts, and required consumer disclosures.',
+      `World Direct Link is a FinCEN-registered Money Services Business and a state-licensed money transmitter (NMLS ID ${company.nmls}). View our licenses by state, regulator contacts, and required consumer disclosures.`,
   });
-}
-
-const slug = (state: string) => state.toLowerCase().replace(/[^a-z]+/g, '-');
 
 // Regulator contacts are stored as "phone · website"; render each part as a
 // link where it is one (a bare label such as "ndfid (state portal)" stays text).
@@ -55,19 +45,6 @@ export default async function LicensesPage() {
   const homeYear = home?.since?.match(/\d{4}/)?.[0];
   const noticeStates = rows.filter((r) => stateDisclosures[r.state]).map((r) => r.state);
 
-  // Organization structured data so the licensing identity is machine-readable.
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FinancialService',
-    name: company.legalName,
-    url: 'https://worlddirectlink.com',
-    telephone: company.tollFree,
-    foundingDate: '1999-11-02',
-    areaServed: 'US',
-    identifier: { '@type': 'PropertyValue', propertyID: 'NMLS', value: company.nmls },
-    sameAs: [NMLS_RECORD_URL, FINCEN_MSB_URL],
-  };
-
   const facts = [
     { label: 'NMLS ID', value: company.nmls },
     { label: 'FinCEN', value: 'Registered MSB' },
@@ -77,15 +54,12 @@ export default async function LicensesPage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-
       <PageHero
         eyebrow="Regulatory information"
         title="Licenses & Regulatory Disclosures"
         subtitle={`${company.legalName} is a state-licensed money transmitter and FinCEN-registered Money Services Business.`}
       />
 
-      {/* At a glance + verification */}
       <Section>
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200 md:grid-cols-4">
           {facts.map((f) => (
@@ -107,7 +81,6 @@ export default async function LicensesPage() {
         </div>
       </Section>
 
-      {/* State licenses */}
       <Section muted>
         <SectionHeading title="State licenses" />
 
@@ -126,7 +99,7 @@ export default async function LicensesPage() {
               <p className="mt-2 text-gray-500">License <span className="font-mono text-[13px] text-gray-800">{r.number}</span></p>
               <div className="mt-1 text-gray-700"><RegulatorContact contact={regulatorMap.get(r.state)} /></div>
               {stateDisclosures[r.state] && (
-                <a href={`#notice-${slug(r.state)}`} className="mt-2 inline-block text-xs font-semibold text-primary hover:underline">Consumer notice ↓</a>
+                <a href={`#notice-${stateSlug(r.state)}`} className="mt-2 inline-block text-xs font-semibold text-primary hover:underline">Consumer notice ↓</a>
               )}
             </li>
           ))}
@@ -160,7 +133,7 @@ export default async function LicensesPage() {
                   </td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
                     {stateDisclosures[r.state] && (
-                      <a href={`#notice-${slug(r.state)}`} className="text-xs font-semibold text-primary hover:underline">Consumer notice ↓</a>
+                      <a href={`#notice-${stateSlug(r.state)}`} className="text-xs font-semibold text-primary hover:underline">Consumer notice ↓</a>
                     )}
                   </td>
                 </tr>
@@ -182,14 +155,14 @@ export default async function LicensesPage() {
         />
         <nav aria-label="Jump to a state notice" className="mb-8 flex flex-wrap gap-2">
           {noticeStates.map((s) => (
-            <a key={s} href={`#notice-${slug(s)}`} className="rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-gray-700 hover:border-primary hover:text-primary">
+            <a key={s} href={`#notice-${stateSlug(s)}`} className="rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-gray-700 hover:border-primary hover:text-primary">
               {s}
             </a>
           ))}
         </nav>
         <div className="grid gap-4 md:grid-cols-2">
           {noticeStates.map((s) => (
-            <article key={s} id={`notice-${slug(s)}`} className="scroll-mt-28 rounded-xl border border-gray-200 bg-white p-5">
+            <article key={s} id={`notice-${stateSlug(s)}`} className="scroll-mt-28 rounded-xl border border-gray-200 bg-white p-5">
               <h3 className="text-base font-semibold text-gray-900">{s}</h3>
               <p className="mt-2 text-sm leading-relaxed text-gray-700">{stateDisclosures[s]}</p>
             </article>
@@ -197,7 +170,6 @@ export default async function LicensesPage() {
         </div>
       </Section>
 
-      {/* Consumer protection: rights + fraud */}
       <Section muted>
         <div className="grid gap-8 md:grid-cols-2">
           <div>
@@ -209,8 +181,8 @@ export default async function LicensesPage() {
               regulator are on one page.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <ButtonPrimary href="/us/compliance/report#your-rights">Your rights &amp; complaints</ButtonPrimary>
-              <ButtonSecondary href="/us/support/contact">Contact support</ButtonSecondary>
+              <ButtonPrimary href={`${routes.report.path}#your-rights`}>Your rights &amp; complaints</ButtonPrimary>
+              <ButtonSecondary href={routes.contact.path}>Contact support</ButtonSecondary>
             </div>
           </div>
           <div>

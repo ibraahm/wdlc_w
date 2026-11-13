@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { company } from '@/lib/site';
-import { BYPASS_COOKIE, VIEWING_COOKIE, isOpenPath, isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, retryAfter } from '@/lib/maintenance';
+import { company } from '@/lib/company';
+import { isOpenDuringMaintenance } from '@/lib/routes';
+import { BYPASS_COOKIE, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
+import { isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, retryAfter } from '@/lib/maintenance';
 
 // Maintenance gate. Reads the admin maintenance settings (cached briefly) and,
 // when on, answers with a 503 notice - unless the page is one of the forms kept
@@ -19,7 +21,7 @@ export async function middleware(req: NextRequest) {
 
   const password = maintenancePassword();
   const bypass = await isValidBypass(req.cookies.get(BYPASS_COOKIE)?.value, password);
-  if (bypass || (cfg.formsOpen && isOpenPath(path))) {
+  if (bypass || (cfg.formsOpen && isOpenDuringMaintenance(path))) {
     const res = NextResponse.next();
     if (bypass) {
       // Lets the page remind the team that the public sees the notice.

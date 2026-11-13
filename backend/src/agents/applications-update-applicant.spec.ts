@@ -1,11 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { AuditEntry, AuditService } from '../audit/audit.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { ApplicationsService } from './applications.service';
 
 // Admin correction of an application's applicant answers: yes/no follow-ups
 // stay consistent with the public form's rules, and the audit trail records
 // exactly the fields that changed.
 describe('ApplicationsService.updateApplicant', () => {
-  const base = {
+  const original = {
     id: 'app-1',
     firstName: 'Amina',
     lastName: 'Ali',
@@ -22,65 +25,96 @@ describe('ApplicationsService.updateApplicant', () => {
     declinedExplain: null,
     preferredLanguage: 'English',
     preferredLanguageOther: null,
-    ddFile: null,
   };
 
-  let prisma: { agentApplication: { findUnique: jest.Mock; update: jest.Mock }; agentDDFile: { update: jest.Mock } };
-  let audit: { log: jest.Mock };
-  let service: ApplicationsService;
-
-  beforeEach(() => {
-    prisma = {
+  /** One stored application, linked to a DD file named after it, plus the audit trail. */
+  async function setup() {
+    const application: Record<string, unknown> = { ...original };
+    const ddFile = { id: 'dd-1', agentName: 'Ali Grocery' };
+    const auditTrail: AuditEntry[] = [];
+    const prisma = {
       agentApplication: {
-        findUnique: jest.fn().mockResolvedValue(base),
-        update: jest.fn().mockImplementation(({ data }) => Promise.resolve({ ...base, ...data })),
+        findUnique: async () => ({ ...application, ddFile: { ...ddFile } }),
+        update: async ({ data }: { data: Record<string, unknown> }) => Object.assign(application, data),
       },
-      agentDDFile: { update: jest.fn() },
+      agentDDFile: {
+        update: async ({ data }: { data: { agentName: string } }) => Object.assign(ddFile, data),
+      },
     };
-    audit = { log: jest.fn().mockResolvedValue(undefined) };
-    service = new ApplicationsService(prisma as never, audit as never, {} as never, {} as never, {} as never);
-  });
-
-  const savedData = () => prisma.agentApplication.update.mock.calls[0][0].data;
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        ApplicationsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AuditService, useValue: { log: (entry: AuditEntry) => void auditTrail.push(entry) } },
+      ],
+    })
+      .useMocker(() => ({}))
+      .compile();
+    return { service: moduleRef.get(ApplicationsService), application, ddFile, auditTrail };
+  }
 
   it('answering "no" clears the follow-up', async () => {
+    const { service, application } = await setup();
+
     await service.updateApplicant('app-1', { currentlyProvides: false }, 'admin-1');
-    expect(savedData()).toEqual({ currentlyProvides: false, currentProvider: null, currentProviderOther: null });
+
+    expect(application).toEqual({ ...original, currentlyProvides: false, currentProvider: null });
   });
 
   it('answering "yes" requires the follow-up', async () => {
+    const { service, application } = await setup();
+
     await expect(service.updateApplicant('app-1', { declinedBefore: true }, 'admin-1')).rejects.toThrow(BadRequestException);
-    expect(prisma.agentApplication.update).not.toHaveBeenCalled();
+    expect(application).toEqual(original);
   });
 
   it('"yes" with its follow-up saves both', async () => {
+    const { service, application } = await setup();
+
     await service.updateApplicant('app-1', { declinedBefore: true, declinedExplain: '  Closed by bank in 2019 ' }, 'admin-1');
-    expect(savedData()).toEqual({ declinedBefore: true, declinedExplain: 'Closed by bank in 2019' });
+
+    expect(application).toEqual({ ...original, declinedBefore: true, declinedExplain: 'Closed by bank in 2019' });
   });
 
   it('a follow-up sent alone applies to the stored "yes"', async () => {
+    const { service, application } = await setup();
+
     await service.updateApplicant('app-1', { currentProvider: 'Better Remit' }, 'admin-1');
-    expect(savedData()).toEqual({ currentProvider: 'Better Remit' });
+
+    expect(application).toEqual({ ...original, currentProvider: 'Better Remit' });
   });
 
   it('"Other" language must be named; a listed language clears the other-name', async () => {
+    const { service, application } = await setup();
+    application.preferredLanguageOther = 'Oromo';
+
     await expect(service.updateApplicant('app-1', { preferredLanguage: 'Other' }, 'admin-1')).rejects.toThrow('Name the preferred language');
     await service.updateApplicant('app-1', { preferredLanguage: 'Somali', preferredLanguageOther: 'ignored' }, 'admin-1');
-    expect(savedData()).toEqual({ preferredLanguage: 'Somali', preferredLanguageOther: null });
+
+    expect(application).toMatchObject({ preferredLanguage: 'Somali', preferredLanguageOther: null });
   });
 
   it('audits only the touched fields, with their previous values', async () => {
+    const { service, auditTrail } = await setup();
+
     await service.updateApplicant('app-1', { businessPhone: '+14045559999' }, 'admin-1');
-    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({
-      action: 'agent.application.applicant.update',
-      before: { businessPhone: '+14045551234' },
-      after: { businessPhone: '+14045559999' },
-    }));
+
+    expect(auditTrail).toEqual([
+      expect.objectContaining({
+        action: 'agent.application.applicant.update',
+        adminId: 'admin-1',
+        before: { businessPhone: '+14045551234' },
+        after: { businessPhone: '+14045559999' },
+      }),
+    ]);
   });
 
-  it('no changes means no write and no audit entry', async () => {
+  it('no changes means nothing is stored and no audit entry', async () => {
+    const { service, application, auditTrail } = await setup();
+
     await service.updateApplicant('app-1', {}, 'admin-1');
-    expect(prisma.agentApplication.update).not.toHaveBeenCalled();
-    expect(audit.log).not.toHaveBeenCalled();
+
+    expect(application).toEqual(original);
+    expect(auditTrail).toEqual([]);
   });
 });

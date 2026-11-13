@@ -7,36 +7,35 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { OAuth2Client } from 'google-auth-library';
-import { addMinutes, addHours } from 'date-fns';
+import { AdminUser } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
+import { AppConfig } from '../config/app-config';
+import { AuditEntry, AuditService } from '../audit/audit.service';
 import { MailService } from '../common/mail.service';
-import { RefreshTokenService } from '../common/refresh-token.service';
-import { generateToken, hashToken } from '../common/crypto.util';
-import { verifyPassword } from '../common/password.util';
+import { RequestMeta } from '../common/request-meta.decorator';
 import { generateBase32Secret, verifyTotp, otpauthUrl } from './totp.util';
+import { hashToken } from '../common/crypto.util';
 import { isLocked, nextFailedAttempt, CLEAR_LOCKOUT } from '../common/lockout.util';
+import { verifyPassword } from '../common/password.util';
 import {
-  BCRYPT_ROUNDS,
-  ADMIN_AT_EXPIRES,
   ADMIN_RT_DAYS,
-  PASSWORD_RESET_MINUTES,
-  JWT_ISSUER,
-  JWT_AUDIENCE_ADMIN,
+  BCRYPT_ROUNDS,
   JWT_AUDIENCE_ADMIN_MFA,
   ADMIN_MFA_TICKET_EXPIRES,
 } from '../common/security.constants';
-import { AdminCreateUserDto } from './dto/admin-auth.dto';
+import { resetLinkToken, setupLinkToken, unusablePasswordHash } from '../common/link-token';
+import { verifiedGoogleEmail } from './google-identity';
+import { RefreshTokenStore } from './refresh-token.store';
+import { AdminInviteUserDto } from './dto/admin-auth.dto';
 
 // 'mfa' = enrolled, must enter a code; 'enroll' = 2FA is mandatory but not yet set up.
 type MfaStage = 'mfa' | 'enroll';
-export type MfaStepUp = { mfaRequired: true; ticket: string } | { mfaSetupRequired: true; ticket: string };
+type MfaStepUp = { mfaRequired: true; ticket: string } | { mfaSetupRequired: true; ticket: string };
 
-const OWNER_KEY = 'adminId';
-const adminSecret = () => process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
-const googleClientId = () => process.env.ADMIN_GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '';
-const publicUser = (u: { id: string; email: string; name: string; role: string; mustChangePassword?: boolean; regionalOfficeId?: string | null }) => ({
+const ACCOUNT_INACTIVE_MESSAGE = 'Account is not active - contact support';
+const ACCOUNT_LOCKED_MESSAGE = 'Account temporarily locked - try again later';
+
+const publicUser = (u: AdminUser) => ({
   id: u.id,
   email: u.email,
   name: u.name,
@@ -45,24 +44,42 @@ const publicUser = (u: { id: string; email: string; name: string; role: string; 
   regionalOfficeId: u.regionalOfficeId ?? null,
 });
 
+/**
+ * Admin sign-in: password check with lockout or Google identity, then the
+ * mandatory second factor, access/refresh tokens, forgot / reset / change
+ * password, and managing the admin accounts themselves.
+ */
 @Injectable()
 export class AdminAuthService {
+  private readonly sessions: RefreshTokenStore;
+
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
     private audit: AuditService,
     private mail: MailService,
-    private tokens: RefreshTokenService,
-  ) {}
-
-  private get rtDelegate() {
-    return this.prisma.adminRefreshToken;
+    private config: AppConfig,
+  ) {
+    this.sessions = new RefreshTokenStore(prisma.adminRefreshToken, ADMIN_RT_DAYS);
   }
 
-  // ── Login ──────────────────────────────────────────────────────────────────
-  async login(email: string, password: string, ip?: string, ua?: string): Promise<MfaStepUp> {
-    // Email is matched case-insensitively (and trimmed) so a different-case
-    // address than the one on file doesn't read as wrong credentials.
+  private record(action: string, adminId: string | undefined, extra: Partial<AuditEntry> = {}): void {
+    this.audit.log({ action: `admin.${action}`, ...(adminId ? { adminId } : {}), ...extra });
+  }
+
+  /** Where the admin console takes a reset or first-password token. */
+  private resetLink(token: string): string {
+    return `${this.config.adminUrl}/reset-password?token=${token}`;
+  }
+
+  /**
+   * Resolves an email + password to its account, or throws. Unknown emails and
+   * wrong passwords are indistinguishable to the caller; the lockout is only
+   * revealed to someone who has the right password.
+   */
+  private async checkCredentials(email: string, password: string, meta: RequestMeta): Promise<AdminUser> {
+    // Matched case-insensitively (and trimmed) so a different-case address than
+    // the one on file doesn't read as wrong credentials.
     const user = await this.prisma.adminUser.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } } });
 
     // Always verify the password (dummy compare when the account is missing) so
@@ -72,42 +89,63 @@ export class AdminAuthService {
     if (!user || !passwordValid) {
       if (user) {
         await this.prisma.adminUser.update({ where: { id: user.id }, data: nextFailedAttempt(user.failedAttempts) });
-        await this.audit.log({ action: 'admin.login.failed', adminId: user.id, ip, userAgent: ua });
+        this.record('login.failed', user.id, meta);
       }
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // Credentials are correct - account-state messages below cannot be used for
-    // enumeration since they require the right password to reach.
     if (isLocked(user.lockedUntil)) {
-      await this.audit.log({ action: 'admin.login.locked', adminId: user.id, ip, userAgent: ua });
-      throw new UnauthorizedException('Account temporarily locked - try again later');
+      this.record('login.locked', user.id, meta);
+      throw new UnauthorizedException(ACCOUNT_LOCKED_MESSAGE);
     }
-    if (!user.active) {
-      await this.audit.log({ action: 'admin.login.inactive', adminId: user.id, ip, userAgent: ua });
-      throw new UnauthorizedException('Account is not active - contact support');
-    }
-
-    // Two-factor is mandatory for every admin, so a correct password never yields
-    // a session on its own - only a ticket for the code (or enrollment) step.
-    return this.stepUp(user, ip, ua);
+    return user;
   }
 
-  // ── Two-factor (TOTP), mandatory for all admins ────────────────────────────────
+  private async issueTokens(user: AdminUser, meta: RequestMeta) {
+    // `portal` is no longer checked; it stays in the token so a rollback to a build that still checks it accepts these sessions.
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role: user.role, portal: 'admin' });
+    const refreshToken = await this.sessions.issue(user.id, meta);
+    return { accessToken, refreshToken };
+  }
+
+  // Two-factor is mandatory for every admin, so a correct password never yields
+  // a session on its own - only a ticket for the code (or enrollment) step.
+  async login(email: string, password: string, meta: RequestMeta): Promise<MfaStepUp> {
+    const user = await this.checkCredentials(email, password, meta);
+    if (!user.active) {
+      this.record('login.inactive', user.id, meta);
+      throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
+    }
+    return this.stepUp(user, meta);
+  }
+
+  // Google replaces the password, not the second factor. It only ever proves
+  // the identity of an account that already exists.
+  async loginWithGoogle(credential: string, meta: RequestMeta): Promise<MfaStepUp> {
+    const email = await verifiedGoogleEmail(this.config.adminGoogleClientId, credential);
+    const user = await this.prisma.adminUser.findUnique({ where: { email } });
+    if (!user) {
+      this.record('login.google.no_account', undefined, { entity: 'AdminUser', after: { email }, ip: meta.ip, userAgent: meta.userAgent });
+      throw new ForbiddenException('No admin account is linked to this Google email.');
+    }
+    if (isLocked(user.lockedUntil)) throw new UnauthorizedException(ACCOUNT_LOCKED_MESSAGE);
+    if (!user.active) throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
+
+    this.record('login.google.verified', user.id, meta);
+    return this.stepUp(user, meta);
+  }
+
   async mfaStatus(adminId: string) {
     const user = await this.prisma.adminUser.findUnique({ where: { id: adminId }, select: { mfaEnabled: true } });
     return { enabled: !!user?.mfaEnabled };
   }
 
-  private async stepUp(user: { id: string; mfaEnabled: boolean }, ip?: string, ua?: string): Promise<MfaStepUp> {
+  private async stepUp(user: AdminUser, meta: RequestMeta): Promise<MfaStepUp> {
     const stage: MfaStage = user.mfaEnabled ? 'mfa' : 'enroll';
-    const ticket = await this.jwt.signAsync(
-      { sub: user.id, stage },
-      { expiresIn: ADMIN_MFA_TICKET_EXPIRES, secret: adminSecret(), issuer: JWT_ISSUER, audience: JWT_AUDIENCE_ADMIN_MFA },
-    );
+    const ticket = await this.jwt.signAsync({ sub: user.id, stage }, { expiresIn: ADMIN_MFA_TICKET_EXPIRES, audience: JWT_AUDIENCE_ADMIN_MFA });
     // The code step's outcome (success / mfa_failed) is what gets logged; issuing
     // the ticket itself is only worth recording when it forces enrollment.
-    if (stage === 'enroll') await this.audit.log({ action: 'admin.login.mfa_enroll_required', adminId: user.id, ip, userAgent: ua });
+    if (stage === 'enroll') this.record('login.mfa_enroll_required', user.id, meta);
     return stage === 'mfa' ? { mfaRequired: true, ticket } : { mfaSetupRequired: true, ticket };
   }
 
@@ -116,37 +154,37 @@ export class AdminAuthService {
   private async redeemTicket(ticket: string, stage: MfaStage) {
     let payload: { sub?: string; stage?: string };
     try {
-      payload = await this.jwt.verifyAsync(ticket, { secret: adminSecret(), issuer: JWT_ISSUER, audience: JWT_AUDIENCE_ADMIN_MFA });
+      payload = await this.jwt.verifyAsync(ticket, { audience: JWT_AUDIENCE_ADMIN_MFA });
     } catch {
       throw new UnauthorizedException('Your sign-in session expired. Please sign in again.');
     }
     if (payload.stage !== stage || !payload.sub) throw new UnauthorizedException('Please sign in again.');
     const user = await this.prisma.adminUser.findUnique({ where: { id: payload.sub } });
-    if (!user || !user.active) throw new UnauthorizedException('Account is not active - contact support');
-    if (isLocked(user.lockedUntil)) throw new UnauthorizedException('Account temporarily locked - try again later');
+    if (!user || !user.active) throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
+    if (isLocked(user.lockedUntil)) throw new UnauthorizedException(ACCOUNT_LOCKED_MESSAGE);
     if (user.mfaEnabled !== (stage === 'mfa')) throw new UnauthorizedException('Please sign in again.');
     return user;
   }
 
   // Wrong codes count toward the same lockout as wrong passwords, so a ticket
   // can't be used to brute-force the 6-digit space.
-  private async checkCode(user: { id: string; failedAttempts: number; mfaSecret: string | null }, code: string, ip?: string, ua?: string) {
+  private async checkCode(user: AdminUser, code: string, meta: RequestMeta) {
     if (verifyTotp(code, user.mfaSecret)) return;
     await this.prisma.adminUser.update({ where: { id: user.id }, data: nextFailedAttempt(user.failedAttempts) });
-    await this.audit.log({ action: 'admin.login.mfa_failed', adminId: user.id, ip, userAgent: ua });
+    this.record('login.mfa_failed', user.id, meta);
     throw new UnauthorizedException('That code is not valid. Try again.');
   }
 
-  private async completeLogin(user: Parameters<typeof publicUser>[0] & { id: string; email: string; role: string }, ip?: string, ua?: string) {
+  private async completeLogin(user: AdminUser, meta: RequestMeta) {
     await this.prisma.adminUser.update({ where: { id: user.id }, data: { ...CLEAR_LOCKOUT, lastLoginAt: new Date() } });
-    await this.audit.log({ action: 'admin.login.success', adminId: user.id, ip, userAgent: ua });
-    return { ...(await this.issueTokens(user, ip, ua)), user: publicUser(user) };
+    this.record('login.success', user.id, meta);
+    return { ...(await this.issueTokens(user, meta)), user: publicUser(user) };
   }
 
-  async loginWithCode(ticket: string, code: string, ip?: string, ua?: string) {
+  async loginWithCode(ticket: string, code: string, meta: RequestMeta) {
     const user = await this.redeemTicket(ticket, 'mfa');
-    await this.checkCode(user, code, ip, ua);
-    return this.completeLogin(user, ip, ua);
+    await this.checkCode(user, code, meta);
+    return this.completeLogin(user, meta);
   }
 
   // Enrollment: issue a fresh secret (re-callable, e.g. if the QR was lost), then
@@ -158,93 +196,42 @@ export class AdminAuthService {
     return { secret, otpauthUrl: otpauthUrl(secret, user.email) };
   }
 
-  async enrollConfirm(ticket: string, code: string, ip?: string, ua?: string) {
+  async enrollConfirm(ticket: string, code: string, meta: RequestMeta) {
     const user = await this.redeemTicket(ticket, 'enroll');
     if (!user.mfaSecret) throw new BadRequestException('Start setup first.');
-    await this.checkCode(user, code, ip, ua);
+    await this.checkCode(user, code, meta);
     await this.prisma.adminUser.update({ where: { id: user.id }, data: { mfaEnabled: true } });
-    await this.audit.log({ action: 'admin.mfa.enable', adminId: user.id, ip, userAgent: ua });
-    return this.completeLogin(user, ip, ua);
+    this.record('mfa.enable', user.id, meta);
+    return this.completeLogin(user, meta);
   }
 
-  // ── Google sign-in ───────────────────────────────────────────────────────────
-  // Identity proof only: authenticates an existing, active admin by verified
-  // email. Never creates accounts. Disabled unless a Google client id is set.
-  async loginWithGoogle(credential: string, ip?: string, ua?: string): Promise<MfaStepUp> {
-    const clientId = googleClientId();
-    if (!clientId) throw new BadRequestException('Google sign-in is not enabled');
-    if (!credential) throw new BadRequestException('Missing Google credential');
-
-    let email: string | undefined;
-    let emailVerified = false;
-    try {
-      const client = new OAuth2Client(clientId);
-      const ticket = await client.verifyIdToken({ idToken: credential, audience: clientId });
-      const payload = ticket.getPayload();
-      email = payload?.email?.toLowerCase();
-      emailVerified = payload?.email_verified === true;
-    } catch {
-      throw new UnauthorizedException('Could not verify Google sign-in');
-    }
-    if (!email || !emailVerified) throw new UnauthorizedException('Your Google email is not verified');
-
-    const user = await this.prisma.adminUser.findUnique({ where: { email } });
-    if (!user) {
-      await this.audit.log({ action: 'admin.login.google.no_account', after: { email }, ip, userAgent: ua });
-      throw new ForbiddenException('No admin account is linked to this Google email.');
-    }
-    if (isLocked(user.lockedUntil)) throw new UnauthorizedException('Account temporarily locked - try again later');
-    if (!user.active) throw new UnauthorizedException('Account is not active - contact support');
-
-    // Google replaces the password, not the second factor.
-    await this.audit.log({ action: 'admin.login.google.verified', adminId: user.id, ip, userAgent: ua });
-    return this.stepUp(user, ip, ua);
-  }
-
-  // ── Token issuance ──────────────────────────────────────────────────────────
-  private async issueTokens(user: { id: string; email: string; role: string }, ip?: string, ua?: string) {
-    const accessToken = await this.jwt.signAsync(
-      { sub: user.id, email: user.email, role: user.role, portal: 'admin' },
-      { expiresIn: ADMIN_AT_EXPIRES, secret: adminSecret(), issuer: JWT_ISSUER, audience: JWT_AUDIENCE_ADMIN },
-    );
-    const refreshToken = await this.tokens.issue(this.rtDelegate, OWNER_KEY, user.id, ADMIN_RT_DAYS, ip, ua);
-    return { accessToken, refreshToken };
-  }
-
-  // ── Refresh (rotate) ────────────────────────────────────────────────────────
-  async refresh(rawToken: string, ip?: string, ua?: string) {
-    const outcome = await this.tokens.rotate(this.rtDelegate, OWNER_KEY, rawToken);
-    if (!outcome.valid) {
-      if (outcome.reuseDetected) {
-        await this.audit.log({ action: 'admin.token.reuse_detected', adminId: outcome.ownerId, ip });
-      }
+  async refresh(rawToken: string, meta: RequestMeta) {
+    const outcome = await this.sessions.rotate(rawToken);
+    if (!outcome.valid || !outcome.ownerId) {
+      if (outcome.reuseDetected) this.record('token.reuse_detected', outcome.ownerId, { ip: meta.ip });
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 
-    const user = await this.prisma.adminUser.findUnique({ where: { id: outcome.ownerId! } });
+    const user = await this.prisma.adminUser.findUnique({ where: { id: outcome.ownerId } });
     if (!user || !user.active) throw new UnauthorizedException('Account inactive');
-    return { ...(await this.issueTokens(user, ip, ua)), user: publicUser(user) };
+    return { ...(await this.issueTokens(user, meta)), user: publicUser(user) };
   }
 
-  // ── Logout ──────────────────────────────────────────────────────────────────
-  async logout(rawToken: string, adminId: string) {
-    await this.tokens.revoke(this.rtDelegate, OWNER_KEY, rawToken, adminId);
-    await this.audit.log({ action: 'admin.logout', adminId });
+  async logout(rawToken: string, userId: string) {
+    await this.sessions.revoke(rawToken, userId);
+    this.record('logout', userId);
     return { ok: true };
   }
 
-  // ── Forgot / Reset password ──────────────────────────────────────────────────
+  /** Always answers `{ ok: true }` so the response never reveals whether the account exists. */
   async forgotPassword(email: string) {
     const user = await this.prisma.adminUser.findUnique({ where: { email } });
-    if (!user || !user.active) return { ok: true }; // don't reveal account existence
+    if (!user || !user.active) return { ok: true };
 
-    const raw = generateToken(32);
-    await this.prisma.adminUser.update({
-      where: { id: user.id },
-      data: { resetToken: hashToken(raw), resetTokenExpiry: addMinutes(new Date(), PASSWORD_RESET_MINUTES) },
-    });
-    void this.mail.sendPasswordReset(email, raw, 'admin');
-    await this.audit.log({ action: 'admin.password_reset.requested', adminId: user.id });
+    const reset = resetLinkToken();
+    await this.prisma.adminUser.update({ where: { id: user.id }, data: reset.columns });
+    void this.mail.sendPasswordReset(email, this.resetLink(reset.raw));
+    this.record('password_reset.requested', user.id);
     return { ok: true };
   }
 
@@ -259,11 +246,12 @@ export class AdminAuthService {
       where: { id: user.id },
       data: { passwordHash, resetToken: null, resetTokenExpiry: null, ...CLEAR_LOCKOUT },
     });
-    await this.tokens.revokeAll(this.rtDelegate, OWNER_KEY, user.id);
-    await this.audit.log({ action: 'admin.password_reset.completed', adminId: user.id });
+    await this.sessions.revokeAll(user.id);
+    this.record('password_reset.completed', user.id);
     return { ok: true };
   }
 
+  /** Swaps the password after checking the current one, and signs the account out everywhere. */
   async changePassword(adminId: string, currentPassword: string, newPassword: string) {
     const user = await this.prisma.adminUser.findUnique({ where: { id: adminId } });
     if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
@@ -271,59 +259,35 @@ export class AdminAuthService {
     }
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     await this.prisma.adminUser.update({ where: { id: adminId }, data: { passwordHash, mustChangePassword: false } });
-    await this.tokens.revokeAll(this.rtDelegate, OWNER_KEY, adminId);
-    await this.audit.log({ action: 'admin.password_change', adminId });
+    await this.sessions.revokeAll(adminId);
+    this.record('password_change', adminId);
     return { ok: true };
-  }
-
-  // ── User management (SUPER_ADMIN only) ────────────────────────────────────────
-  async createUser(dto: AdminCreateUserDto, actorId: string) {
-    const existing = await this.prisma.adminUser.findUnique({ where: { email: dto.email } });
-    if (existing) throw new ConflictException('Email already in use');
-
-    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
-    // A regional officer must be tied to an office; ignore the office for other roles.
-    const regionalOfficeId = dto.role === 'REGIONAL_OFFICER' ? (dto.regionalOfficeId ?? null) : null;
-    const accessExpiresAt = (dto as any).accessExpiresAt ? new Date((dto as any).accessExpiresAt) : null;
-    const user = await this.prisma.adminUser.create({
-      // Password was set by another admin - require the user to change it on first login.
-      data: { email: dto.email, name: dto.name, passwordHash, role: dto.role ?? 'EDITOR', regionalOfficeId, accessExpiresAt, mustChangePassword: true },
-    });
-    await this.audit.log({
-      action: 'admin.user.create',
-      adminId: actorId,
-      entity: 'AdminUser',
-      entityId: user.id,
-      after: { email: user.email, role: user.role, regionalOfficeId, accessExpiresAt },
-    });
-    return publicUser(user);
   }
 
   // Invite: create the account with no usable password and email a one-time
   // link so the user sets their own password (they can also use Google sign-in).
-  async inviteUser(dto: { email: string; name: string; role?: string; regionalOfficeId?: string; accessExpiresAt?: string }, actorId: string) {
+  async inviteUser(dto: AdminInviteUserDto, actorId: string) {
     const existing = await this.prisma.adminUser.findUnique({ where: { email: dto.email } });
     if (existing) throw new ConflictException('Email already in use');
 
-    const passwordHash = await bcrypt.hash(generateToken(32), BCRYPT_ROUNDS); // unusable until set
-    const raw = generateToken(32);
+    const setup = setupLinkToken();
+    // Only a regional officer is tied to an office.
     const regionalOfficeId = dto.role === 'REGIONAL_OFFICER' ? (dto.regionalOfficeId ?? null) : null;
     const accessExpiresAt = dto.accessExpiresAt ? new Date(dto.accessExpiresAt) : null;
     const user = await this.prisma.adminUser.create({
       data: {
         email: dto.email,
         name: dto.name,
-        passwordHash,
+        passwordHash: await unusablePasswordHash(),
         role: dto.role ?? 'EDITOR',
         regionalOfficeId,
         accessExpiresAt,
         mustChangePassword: false,
-        resetToken: hashToken(raw),
-        resetTokenExpiry: addHours(new Date(), 48),
+        ...setup.columns,
       },
     });
-    void this.mail.sendAdminInvite(dto.email, raw, dto.name);
-    await this.audit.log({ action: 'admin.user.invite', adminId: actorId, entity: 'AdminUser', entityId: user.id, after: { email: user.email, role: user.role, accessExpiresAt } });
+    void this.mail.sendAdminInvite(dto.email, this.resetLink(setup.raw), dto.name);
+    this.record('user.invite', actorId, { entity: 'AdminUser', entityId: user.id, after: { email: user.email, role: user.role, accessExpiresAt } });
     return publicUser(user);
   }
 
@@ -339,15 +303,15 @@ export class AdminAuthService {
   async resetUserMfa(targetId: string, actorId: string) {
     if (targetId === actorId) throw new ForbiddenException('Ask another Super Admin to reset your own two-factor');
     await this.prisma.adminUser.update({ where: { id: targetId }, data: { mfaEnabled: false, mfaSecret: null } });
-    await this.tokens.revokeAll(this.rtDelegate, OWNER_KEY, targetId);
-    await this.audit.log({ action: 'admin.user.mfa_reset', adminId: actorId, entity: 'AdminUser', entityId: targetId });
+    await this.sessions.revokeAll(targetId);
+    this.record('user.mfa_reset', actorId, { entity: 'AdminUser', entityId: targetId });
     return { ok: true };
   }
 
   async setUserActive(targetId: string, active: boolean, actorId: string) {
     if (targetId === actorId) throw new ForbiddenException('Cannot deactivate your own account');
     const user = await this.prisma.adminUser.update({ where: { id: targetId }, data: { active } });
-    await this.audit.log({ action: active ? 'admin.user.activated' : 'admin.user.deactivated', adminId: actorId, entityId: targetId });
+    this.record(active ? 'user.activated' : 'user.deactivated', actorId, { entityId: targetId });
     return { id: user.id, active: user.active };
   }
 }

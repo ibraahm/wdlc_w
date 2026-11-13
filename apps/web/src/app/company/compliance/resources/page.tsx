@@ -1,31 +1,24 @@
+import { pageMetadata } from '@/lib/page-metadata';
+import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading } from '@/components/ui';
-import { getCmsPage, cmsMetadata } from '@/lib/cms';
-import BlockRenderer from '@/components/BlockRenderer';
 
-export async function generateMetadata() {
-  const page = await getCmsPage('compliance/resources');
-  return cmsMetadata(page, {
-    path: '/company/compliance/resources',
-    title: 'Compliance Resources | World Direct Link',
+export const generateMetadata = () =>
+  pageMetadata(routes.complianceResources, {
+    title: 'Compliance Resources',
     description: 'Helpful compliance references for customers, agents, and partners of World Direct Link, Corp.',
   });
-}
 
 const resources = [
   { title: 'FinCEN', body: 'Financial Crimes Enforcement Network', href: 'https://www.fincen.gov' },
   { title: 'OFAC', body: 'Office of Foreign Assets Control - U.S. Department of the Treasury', href: 'https://ofac.treasury.gov' },
   { title: 'Consumer Financial Protection Bureau', body: 'Consumer financial education and complaint submission', href: 'https://www.consumerfinance.gov' },
   { title: 'NMLS Consumer Access', body: 'Verify World Direct Link licenses and registration', href: 'https://www.nmlsconsumeraccess.org' },
-  { title: 'World Direct Link Help Center', body: 'Consumer disclosures and refund / error-resolution policy', href: '/us/support/help' },
+  { title: 'World Direct Link Help Center', body: 'Consumer disclosures and refund / error-resolution policy', href: routes.help.path },
 ];
 
 export default async function ResourcesPage() {
-  const cmsPage = await getCmsPage('compliance/resources');
-  const cmsBlocks = Array.isArray(cmsPage?.blocks) && cmsPage.blocks.length > 0 ? cmsPage.blocks as {type:string;data:Record<string,unknown>}[] : null;
   return (
     <>
-      {cmsBlocks ? <BlockRenderer blocks={cmsBlocks} /> : (
-        <>
       <PageHero
         eyebrow="Compliance"
         title="Compliance Resources"
@@ -55,8 +48,6 @@ export default async function ResourcesPage() {
           })}
         </div>
       </Section>
-        </>
-      )}
     </>
   );
 }

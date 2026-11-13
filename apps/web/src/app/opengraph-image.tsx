@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { company } from '@/lib/site';
+import { company } from '@/lib/company';
 
 // Default social-share / SERP image, auto-applied by Next to every page's
 // og:image and twitter:image. Branded text only (real company name, tagline,

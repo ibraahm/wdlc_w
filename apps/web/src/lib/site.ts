@@ -1,249 +1,191 @@
-// Central brand + structural config for the World Direct Link public site.
-// Single source of truth for company facts, navigation, footer, and regulatory data.
+// The default menus and the state licensing record for the public site.
+// Company facts live in lib/company.ts; page paths in lib/routes.ts.
 
-export const company = {
-  legalName: 'World Direct Link, Corp.',
-  shortName: 'World Direct Link',
-  tagline: 'Sending Money Home Since 1999',
-  nmls: '1119263',
-  foundedDisplay: 'November 2, 1999',
-  foundedState: 'Georgia',
-  address: {
-    line1: '5405 Memorial Drive, Suite A104',
-    city: 'Stone Mountain',
-    state: 'GA',
-    zip: '30083',
-  },
-  tollFree: '800-939-7185',
-  phone: '404-909-8197',
-  fax: '404-297-4321',
-  email: 'info@worlddirectlink.com',
-  emails: {
-    general: 'info@worlddirectlink.com',
-    compliance: 'support@worlddirectlink.com',
-    lawEnforcement: 'wdlc@worlddirectlink.com',
-    claims: 'support@worlddirectlink.com',
-    returns: 'support@worlddirectlink.com',
-  },
-  complianceFax: '404-751-2809',
-} as const;
-
-// ── Policy effective dates ───────────────────────────────────────────────────
-// Single source of truth for the "Effective date" shown on every legal / policy
-// page. Update the date here whenever the corresponding policy text is revised
-// - this is the record customers and regulators rely on, so it must reflect a
-// real revision, never an auto-generated "current year". Keyed by route path.
-// Dates are ISO (YYYY-MM-DD) and rendered human-readable at display time.
-export const policyDates: Record<string, string> = {
-  '/us/terms': '2026-06-20',
-  '/us/privacy': '2026-06-20',
-  '/company/licenses': '2026-06-20',
-  '/company/compliance': '2026-06-20',
-  '/us/legal/cookies': '2026-06-20',
-  '/us/legal/electronic-communications': '2026-06-20',
-};
-
-/** Format an ISO date (YYYY-MM-DD) as "Month D, YYYY" without timezone drift. */
-export function formatPolicyDate(input: string): string {
-  // Anchor at midday UTC so the calendar date never shifts across time zones.
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(input) ? new Date(`${input}T12:00:00Z`) : new Date(input);
-  if (Number.isNaN(d.getTime())) return input;
-  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
-}
-
-/** Human-readable effective date for a policy route, or null if none is set. */
-export function policyEffectiveDate(path: string): string | null {
-  const iso = policyDates[path];
-  return iso ? formatPolicyDate(iso) : null;
-}
-
+import { company } from './company';
+import { routes, corridorPath, pressReleasesPath, regionPath } from './routes';
 
 export type NavNode = { label: string; href: string; children?: { label: string; href: string }[] };
 
-// Top utility bar (always visible, above the primary nav)
 export const utilityNav: { label: string; href: string }[] = [
-  { label: 'Licenses', href: '/company/licenses' },
-  { label: 'Report / Complaint', href: '/us/compliance/report' },
-  { label: 'Agent Application', href: '/us/agents/become-an-agent' },
-  { label: 'Contact Us', href: '/us/support/contact' },
+  { label: 'Licenses', href: routes.licenses.path },
+  { label: 'Report / Complaint', href: routes.report.path },
+  { label: 'Agent Application', href: routes.becomeAgent.path },
+  { label: 'Contact Us', href: routes.contact.path },
 ];
 
-// Primary header navigation
 // Send Money leads (our main customer action); Licenses lives in the utility bar.
 export const headerNav: NavNode[] = [
   {
     label: 'Send Money',
-    href: '/us/send-money',
+    href: routes.sendMoney.path,
     children: [
-      { label: 'Somalia', href: '/us/send-money/usa-to-somalia' },
-      { label: 'Kenya', href: '/us/send-money/usa-to-kenya' },
-      { label: 'East Africa', href: '/us/send-money/east-africa' },
-      { label: 'Africa', href: '/us/send-money/africa' },
-      { label: 'All Countries', href: '/us/send-money' },
+      { label: 'Somalia', href: corridorPath('usa-to-somalia') },
+      { label: 'Kenya', href: corridorPath('usa-to-kenya') },
+      { label: 'East Africa', href: regionPath('east-africa') },
+      { label: 'Africa', href: regionPath('africa') },
+      { label: 'All Countries', href: routes.sendMoney.path },
     ],
   },
   {
     label: 'About Us',
-    href: '/company/about',
+    href: routes.about.path,
   },
   {
     label: 'Services',
-    href: '/us/services',
+    href: routes.services.path,
     children: [
-      { label: 'Services Overview', href: '/us/services' },
-      { label: 'Payout Methods', href: '/us/services#payout-methods' },
-      { label: 'Check on a Transfer', href: '/us/services/track' },
+      { label: 'Services Overview', href: routes.services.path },
+      { label: 'Payout Methods', href: `${routes.services.path}#payout-methods` },
+      { label: 'Check on a Transfer', href: routes.track.path },
     ],
   },
   {
     label: 'Agents & Partners',
-    href: '/us/agents/become-an-agent',
+    href: routes.becomeAgent.path,
     children: [
-      { label: 'Find an Agent', href: '/us/find-an-agent' },
-      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
-      { label: 'Agent Resources', href: '/us/agents/resources' },
-      { label: 'Partners', href: '/us/agents/partners' },
+      { label: 'Find an Agent', href: routes.findAgent.path },
+      { label: 'Become an Agent', href: routes.becomeAgent.path },
+      { label: 'Agent Resources', href: routes.agentResources.path },
+      { label: 'Partners', href: routes.partners.path },
     ],
   },
   {
     label: 'Compliance',
-    href: '/company/compliance',
+    href: routes.compliance.path,
     children: [
-      { label: 'Trust & Safety', href: '/us/trust' },
-      { label: 'Compliance Overview', href: '/company/compliance' },
-      { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
-      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
-      { label: 'Compliance Resources', href: '/company/compliance/resources' },
+      { label: 'Trust & Safety', href: routes.trust.path },
+      { label: 'Compliance Overview', href: routes.compliance.path },
+      { label: 'Fraud & Consumer Scams', href: routes.fraud.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
+      { label: 'Law Enforcement Requests', href: routes.lawEnforcement.path },
+      { label: 'Compliance Resources', href: routes.complianceResources.path },
     ],
   },
   {
     label: 'News & Support',
-    href: '/us/support/help',
+    href: routes.help.path,
     children: [
-      { label: 'Newsroom', href: '/company/news' },
-      { label: 'Help Center', href: '/us/support/help' },
-      { label: 'Contact Us', href: '/us/support/contact' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
+      { label: 'Newsroom', href: routes.news.path },
+      { label: 'Help Center', href: routes.help.path },
+      { label: 'Contact Us', href: routes.contact.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
     ],
   },
 ];
 
-// Footer columns
 export const footerNav: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: 'World Direct Link',
     links: [
-      { label: 'About Us', href: '/company/about' },
-      { label: 'Licenses & Regulatory Disclosures', href: '/company/licenses' },
-      { label: 'Trust & Safety', href: '/us/trust' },
-      { label: 'Contact Us', href: '/us/support/contact' },
+      { label: 'About Us', href: routes.about.path },
+      { label: 'Licenses & Regulatory Disclosures', href: routes.licenses.path },
+      { label: 'Trust & Safety', href: routes.trust.path },
+      { label: 'Contact Us', href: routes.contact.path },
     ],
   },
   {
     title: 'Services',
     links: [
-      { label: 'Services Overview', href: '/us/services' },
-      { label: 'Send Money', href: '/us/send-money' },
-      { label: 'Payout Methods', href: '/us/services#payout-methods' },
-      { label: 'Check on a Transfer', href: '/us/services/track' },
+      { label: 'Services Overview', href: routes.services.path },
+      { label: 'Send Money', href: routes.sendMoney.path },
+      { label: 'Payout Methods', href: `${routes.services.path}#payout-methods` },
+      { label: 'Check on a Transfer', href: routes.track.path },
     ],
   },
   {
     title: 'Agents & Partners',
     links: [
-      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
-      { label: 'Agent Resources', href: '/us/agents/resources' },
-      { label: 'Partners', href: '/us/agents/partners' },
+      { label: 'Become an Agent', href: routes.becomeAgent.path },
+      { label: 'Agent Resources', href: routes.agentResources.path },
+      { label: 'Partners', href: routes.partners.path },
     ],
   },
   {
     title: 'Compliance',
     links: [
-      { label: 'Compliance Overview', href: '/company/compliance' },
-      { label: 'Fraud & Consumer Scams', href: '/us/compliance/fraud' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
-      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
-      { label: 'Compliance Resources', href: '/company/compliance/resources' },
+      { label: 'Compliance Overview', href: routes.compliance.path },
+      { label: 'Fraud & Consumer Scams', href: routes.fraud.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
+      { label: 'Law Enforcement Requests', href: routes.lawEnforcement.path },
+      { label: 'Compliance Resources', href: routes.complianceResources.path },
     ],
   },
   {
     title: 'Support',
     links: [
-      { label: 'Help Center', href: '/us/support/help' },
-      { label: 'Contact Us', href: '/us/support/contact' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
+      { label: 'Help Center', href: routes.help.path },
+      { label: 'Contact Us', href: routes.contact.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
     ],
   },
 ];
 
-// ── Corporate site (/company) navigation ─────────────────────────────────────
-// Static: the corporate menus are not CMS-managed, so an admin edit to the
+// Corporate site navigation. Static: the corporate menus are not CMS-managed, so an admin edit to the
 // customer menus never changes them.
 export const companyUtilityNav: { label: string; href: string }[] = [
-  { label: 'Customer Site', href: '/us' },
-  { label: 'Find an Agent', href: '/us/find-an-agent' },
-  { label: 'Contact', href: '/us/support/contact' },
+  { label: 'Customer Site', href: routes.home.path },
+  { label: 'Find an Agent', href: routes.findAgent.path },
+  { label: 'Contact', href: routes.contact.path },
 ];
 
 export const companyHeaderNav: NavNode[] = [
   {
     label: 'About',
-    href: '/company/about',
+    href: routes.about.path,
     children: [
-      { label: 'About World Direct Link', href: '/company/about' },
-      { label: 'Mission & Vision', href: '/company#mission' },
-      { label: 'Growth', href: '/company#growth' },
+      { label: 'About World Direct Link', href: routes.about.path },
+      { label: 'Mission & Vision', href: `${routes.company.path}#mission` },
+      { label: 'Growth', href: `${routes.company.path}#growth` },
     ],
   },
   {
     label: 'Compliance',
-    href: '/company/compliance',
+    href: routes.compliance.path,
     children: [
-      { label: 'Compliance Program', href: '/company/compliance' },
-      { label: 'Trust & Safety', href: '/us/trust' },
-      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
-      { label: 'Compliance Resources', href: '/company/compliance/resources' },
+      { label: 'Compliance Program', href: routes.compliance.path },
+      { label: 'Trust & Safety', href: routes.trust.path },
+      { label: 'Law Enforcement Requests', href: routes.lawEnforcement.path },
+      { label: 'Compliance Resources', href: routes.complianceResources.path },
     ],
   },
-  { label: 'Licenses', href: '/company/licenses' },
-  { label: 'Newsroom', href: '/company/news' },
-  { label: 'Partners', href: '/us/agents/partners' },
+  { label: 'Licenses', href: routes.licenses.path },
+  { label: 'Newsroom', href: routes.news.path },
+  { label: 'Partners', href: routes.partners.path },
 ];
 
 export const companyFooterNav: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: 'Company',
     links: [
-      { label: 'About World Direct Link', href: '/company/about' },
-      { label: 'Newsroom', href: '/company/news' },
-      { label: 'Press Releases', href: '/company/news?type=press' },
+      { label: 'About World Direct Link', href: routes.about.path },
+      { label: 'Newsroom', href: routes.news.path },
+      { label: 'Press Releases', href: pressReleasesPath },
     ],
   },
   {
     title: 'Compliance',
     links: [
-      { label: 'Compliance Program', href: '/company/compliance' },
-      { label: 'Licenses & Regulatory Disclosures', href: '/company/licenses' },
-      { label: 'Trust & Safety', href: '/us/trust' },
-      { label: 'Law Enforcement Requests', href: '/company/compliance/law-enforcement' },
+      { label: 'Compliance Program', href: routes.compliance.path },
+      { label: 'Licenses & Regulatory Disclosures', href: routes.licenses.path },
+      { label: 'Trust & Safety', href: routes.trust.path },
+      { label: 'Law Enforcement Requests', href: routes.lawEnforcement.path },
     ],
   },
   {
     title: 'Customers',
     links: [
-      { label: 'Find an Agent', href: '/us/find-an-agent' },
-      { label: 'Destinations', href: '/us/send-money' },
-      { label: 'Report or File a Complaint', href: '/us/compliance/report' },
-      { label: 'Help Center', href: '/us/support/help' },
+      { label: 'Find an Agent', href: routes.findAgent.path },
+      { label: 'Destinations', href: routes.sendMoney.path },
+      { label: 'Report or File a Complaint', href: routes.report.path },
+      { label: 'Help Center', href: routes.help.path },
     ],
   },
   {
     title: 'Agents & Partners',
     links: [
-      { label: 'Become an Agent', href: '/us/agents/become-an-agent' },
-      { label: 'Partners', href: '/us/agents/partners' },
-      { label: 'Agent Resources', href: '/us/agents/resources' },
+      { label: 'Become an Agent', href: routes.becomeAgent.path },
+      { label: 'Partners', href: routes.partners.path },
+      { label: 'Agent Resources', href: routes.agentResources.path },
     ],
   },
 ];
@@ -251,7 +193,7 @@ export const companyFooterNav: { title: string; links: { label: string; href: st
 // State money transmitter licenses.
 // `since` = date first licensed (per NMLS records); leave undefined if not on hand.
 // `status` defaults to Active.
-export type StateLicense = {
+type StateLicense = {
   state: string;
   number: string;
   status?: 'Active' | 'Pending' | 'Surrendered';
@@ -290,45 +232,41 @@ export const activeJurisdictionCount = new Set(
   licenses.filter((l) => (l.status ?? 'Active') === 'Active').map((l) => l.state),
 ).size;
 
-// Public NMLS Consumer Access record - the one place anyone can verify our license.
-export const NMLS_RECORD_URL = `https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/${company.nmls}`;
 
 // State-specific consumer complaint disclosures. Several states require a money
 // transmitter to publish a specific notice telling consumers how to escalate a
 // complaint to the state regulator. `general` applies in every state; keyed
 // entries add or replace the wording where a state mandates exact language.
 export const licenseDisclosureGeneral =
-  'World Direct Link, Corp. is licensed as a money transmitter and is a FinCEN-registered Money Services Business (NMLS ID 1119263). Money transmission is offered only in the states listed above where the company holds an active license. License status and details can be verified on the NMLS Consumer Access website at nmlsconsumeraccess.org. If you have a complaint, first contact World Direct Link consumer assistance at 800-939-7185. If your complaint is not resolved, you may contact your state regulator using the information shown for each state.';
+  `World Direct Link, Corp. is licensed as a money transmitter and is a FinCEN-registered Money Services Business (NMLS ID ${company.nmls}). Money transmission is offered only in the states listed above where the company holds an active license. License status and details can be verified on the NMLS Consumer Access website at nmlsconsumeraccess.org. If you have a complaint, first contact World Direct Link consumer assistance at ${company.tollFree}. If your complaint is not resolved, you may contact your state regulator using the information shown for each state.`;
 
 export const stateDisclosures: Record<string, string> = {
   Alaska:
-    'For Alaska residents only: if your issue is unresolved by World Direct Link, Corp. (NMLS ID 1119263) at 800-939-7185, you may submit a formal complaint to the State of Alaska, Division of Banking & Securities. Download the complaint form from the Alaska Division of Banking & Securities website (commerce.alaska.gov/web/dbs/) and mail it with supporting documents to: Division of Banking & Securities, PO Box 110807, Juneau, AK 99811-0807. Questions: dbs.licensing@alaska.gov or (907) 465-2521.',
+    `For Alaska residents only: if your issue is unresolved by World Direct Link, Corp. (NMLS ID ${company.nmls}) at ${company.tollFree}, you may submit a formal complaint to the State of Alaska, Division of Banking & Securities. Download the complaint form from the Alaska Division of Banking & Securities website (commerce.alaska.gov/web/dbs/) and mail it with supporting documents to: Division of Banking & Securities, PO Box 110807, Juneau, AK 99811-0807. Questions: dbs.licensing@alaska.gov or (907) 465-2521.`,
   Colorado:
-    'Colorado Customer Notice. If you have a question about or problem with your transaction - the money you sent - you must contact World Direct Link, Corp., the money transmitter that processed your transaction, at 800-939-7185 for assistance. The Colorado Division of Banking does not have access to this transaction information. If you are a Colorado resident and have a complaint about World Direct Link, Corp., all complaints must be submitted in writing. Please complete the complaint form provided by the Colorado Division of Banking and return it, with supporting documentation, by mail or email to: Colorado Division of Banking, 1560 Broadway, Suite 975, Denver, CO 80202; email DORA_BankingWebsite@state.co.us; website banking.colorado.gov/industry/money-transmitters.',
+    `Colorado Customer Notice. If you have a question about or problem with your transaction - the money you sent - you must contact World Direct Link, Corp., the money transmitter that processed your transaction, at ${company.tollFree} for assistance. The Colorado Division of Banking does not have access to this transaction information. If you are a Colorado resident and have a complaint about World Direct Link, Corp., all complaints must be submitted in writing. Please complete the complaint form provided by the Colorado Division of Banking and return it, with supporting documentation, by mail or email to: Colorado Division of Banking, 1560 Broadway, Suite 975, Denver, CO 80202; email DORA_BankingWebsite@state.co.us; website banking.colorado.gov/industry/money-transmitters.`,
   Georgia:
-    'World Direct Link, Corp. conducts money transmission in Georgia. If you have a complaint or concern regarding money transmission services, please first contact World Direct Link customer support at 800-939-7185. If you are unable to resolve the issue directly with World Direct Link, you may file a complaint with the Consumer Financial Protection Bureau (consumerfinance.gov/complaint). You may also report issues involving money transmission in Georgia to the Georgia Department of Banking and Finance (dbf.georgia.gov); however, the Department is not authorized to resolve disputes between consumers and businesses and uses consumer-provided information in its regulatory process.',
+    `World Direct Link, Corp. conducts money transmission in Georgia. If you have a complaint or concern regarding money transmission services, please first contact World Direct Link customer support at ${company.tollFree}. If you are unable to resolve the issue directly with World Direct Link, you may file a complaint with the Consumer Financial Protection Bureau (consumerfinance.gov/complaint). You may also report issues involving money transmission in Georgia to the Georgia Department of Banking and Finance (dbf.georgia.gov); however, the Department is not authorized to resolve disputes between consumers and businesses and uses consumer-provided information in its regulatory process.`,
   Illinois:
     'Illinois residents: suspected violations of the Illinois Transmitters of Money Act may be reported to the Illinois Department of Financial and Professional Regulation, Division of Financial Institutions, at 1-888-473-4858 or idfpr.com.',
   Maine:
-    'Maine residents: the Maine Bureau of Consumer Credit Protection regulates money transmitters and handles consumer complaints. If your complaint is not resolved by World Direct Link, Corp. at 800-939-7185, you may contact the Bureau at 1-800-332-8529 (in Maine) or (207) 624-8527, or at maine.gov/pfr/consumercredit.',
+    `Maine residents: the Maine Bureau of Consumer Credit Protection regulates money transmitters and handles consumer complaints. If your complaint is not resolved by World Direct Link, Corp. at ${company.tollFree}, you may contact the Bureau at 1-800-332-8529 (in Maine) or (207) 624-8527, or at maine.gov/pfr/consumercredit.`,
   Maryland:
-    'The Commissioner of Financial Regulation for the State of Maryland will accept questions or complaints from Maryland residents regarding World Direct Link, Corp. (NMLS ID 1119263). Maryland residents may contact the Office of Financial Regulation, ATTN: Consumer Response Unit, 100 S. Charles Street, Tower 1, Suite 5300, Baltimore, MD 21201; phone (410) 230-6077; toll-free (888) 784-0136; fax (410) 333-3866; or labor.maryland.gov/finance.',
+    `The Commissioner of Financial Regulation for the State of Maryland will accept questions or complaints from Maryland residents regarding World Direct Link, Corp. (NMLS ID ${company.nmls}). Maryland residents may contact the Office of Financial Regulation, ATTN: Consumer Response Unit, 100 S. Charles Street, Tower 1, Suite 5300, Baltimore, MD 21201; phone (410) 230-6077; toll-free (888) 784-0136; fax (410) 333-3866; or labor.maryland.gov/finance.`,
   Minnesota:
-    'To report fraud or suspected fraud in connection with money transmission services, please call World Direct Link customer support at 800-939-7185. Minnesota residents may also contact the Minnesota Department of Commerce at consumer.protection@state.mn.us, (651) 539-1600, or (800) 657-3602.',
+    `To report fraud or suspected fraud in connection with money transmission services, please call World Direct Link customer support at ${company.tollFree}. Minnesota residents may also contact the Minnesota Department of Commerce at consumer.protection@state.mn.us, (651) 539-1600, or (800) 657-3602.`,
   'South Dakota':
-    'South Dakota residents: if you have questions or complaints about the money transmission services provided by World Direct Link, Corp. (800-939-7185), you may contact the South Dakota Division of Banking at (605) 773-3421 or dlr.sd.gov/banking.',
+    `South Dakota residents: if you have questions or complaints about the money transmission services provided by World Direct Link, Corp. (${company.tollFree}), you may contact the South Dakota Division of Banking at (605) 773-3421 or dlr.sd.gov/banking.`,
   Tennessee:
     'If World Direct Link, Corp. is unable to resolve your question or complaint regarding money transmission services, you may contact the Tennessee Department of Financial Institutions, Consumer Resources Section, Tennessee Tower, 26th Floor, 312 Rosa L. Parks Avenue, Nashville, TN 37243, toll-free at 1-800-778-4215 (fax 615-253-7794).',
   Texas:
-    'If you have a complaint, first contact the consumer assistance division of World Direct Link, Corp. at 800-939-7185. If you still have an unresolved complaint regarding the company’s money transmission activity, please direct your complaint to: Texas Department of Banking, 2601 North Lamar Boulevard, Austin, Texas 78705, 1-877-276-5554 (toll free), www.dob.texas.gov. (Esta notificación también está disponible en el idioma en que se realizó la transacción.)',
+    `If you have a complaint, first contact the consumer assistance division of World Direct Link, Corp. at ${company.tollFree}. If you still have an unresolved complaint regarding the company’s money transmission activity, please direct your complaint to: Texas Department of Banking, 2601 North Lamar Boulevard, Austin, Texas 78705, 1-877-276-5554 (toll free), www.dob.texas.gov. (Esta notificación también está disponible en el idioma en que se realizó la transacción.)`,
   Utah:
-    'Utah residents: the Utah Department of Financial Institutions accepts complaints in writing only. Submit a written complaint to complaints.dfi@utah.gov or via dfi.utah.gov; you may also call (801) 538-8830. Please first contact World Direct Link, Corp. at 800-939-7185.',
+    `Utah residents: the Utah Department of Financial Institutions accepts complaints in writing only. Submit a written complaint to complaints.dfi@utah.gov or via dfi.utah.gov; you may also call (801) 538-8830. Please first contact World Direct Link, Corp. at ${company.tollFree}.`,
   Washington:
     'You should be aware that fraud may and does occur, and that fraudulent transactions may result in the loss of your money with no recourse. If you have questions or concerns regarding a transaction with World Direct Link, Corp., contact the Washington State Department of Financial Institutions, Division of Consumer Services, toll-free at 1-877-746-4334 or (360) 902-8703, or file a complaint at dfi.wa.gov.',
 };
 
-
-// State regulator contacts (for the canonical licenses page)
 export const regulators: { state: string; contact: string }[] = [
   { state: 'Alaska', contact: '(907) 269-8140 · commerce.alaska.gov/bsc' },
   { state: 'Arizona', contact: '(602) 771-2800 · azdfi.gov' },

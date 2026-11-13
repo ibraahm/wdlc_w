@@ -1,43 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { IsArray, IsBoolean, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
-
-export class PayoutDetailsDto {
-  @IsOptional() @IsArray() mobileMoney?: string[];
-  @IsOptional() @IsString() @MaxLength(200) cashPartner?: string;
-  @IsOptional() @IsString() @MaxLength(200) bankName?: string;
-  // Plain text shown on the public corridor page (rendered escaped, not as HTML).
-  @IsOptional() @IsString() @MaxLength(3000) overview?: string;
-}
-
-export class CreateNetworkCountryDto {
-  @IsString() @MaxLength(200) name: string;
-  @IsOptional() @IsArray() payoutTypes?: string[];
-  @IsOptional() @ValidateNested() @Type(() => PayoutDetailsDto) payoutDetails?: PayoutDetailsDto;
-  @IsOptional() @IsString() @MaxLength(500) flagUrl?: string;
-  @IsOptional() @IsBoolean() active?: boolean;
-}
-
-export class UpdateNetworkCountryDto {
-  @IsOptional() @IsString() @MaxLength(200) name?: string;
-  @IsOptional() @IsArray() payoutTypes?: string[];
-  @IsOptional() @ValidateNested() @Type(() => PayoutDetailsDto) payoutDetails?: PayoutDetailsDto;
-  @IsOptional() @IsString() @MaxLength(500) flagUrl?: string;
-  @IsOptional() @IsBoolean() active?: boolean;
-}
+import { CreateNetworkCountryDto, PayoutDetailsDto, UpdateNetworkCountryDto } from './dto/network.dto';
+import { parseJsonColumnLenient } from '../common/json-column';
 
 @Injectable()
 export class NetworkService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
   private serialize(row: Record<string, unknown>) {
-    let payoutTypes: string[] = [];
-    let payoutDetails: PayoutDetailsDto = {};
-    try { payoutTypes = JSON.parse(row.payoutTypes as string); } catch { payoutTypes = []; }
-    try { payoutDetails = JSON.parse((row.payoutDetails as string) ?? '{}'); } catch { payoutDetails = {}; }
-    return { ...row, payoutTypes, payoutDetails };
+    return {
+      ...row,
+      payoutTypes: parseJsonColumnLenient<string[]>(row.payoutTypes as string, []),
+      payoutDetails: parseJsonColumnLenient<PayoutDetailsDto>(row.payoutDetails as string, {}),
+    };
   }
 
   async listPublic() {
@@ -60,7 +36,7 @@ export class NetworkService {
         active: dto.active ?? true,
       },
     });
-    await this.audit.log({ action: 'network.create', adminId, entity: 'NetworkCountry', entityId: row.id, after: { name: dto.name } });
+    this.audit.log({ action: 'network.create', adminId, entity: 'NetworkCountry', entityId: row.id, after: { name: dto.name } });
     return this.serialize(row);
   }
 
@@ -77,7 +53,7 @@ export class NetworkService {
         ...(dto.active !== undefined ? { active: dto.active } : {}),
       },
     });
-    await this.audit.log({ action: 'network.update', adminId, entity: 'NetworkCountry', entityId: id, after: dto });
+    this.audit.log({ action: 'network.update', adminId, entity: 'NetworkCountry', entityId: id, after: dto });
     return this.serialize(updated);
   }
 
@@ -85,7 +61,7 @@ export class NetworkService {
     const existing = await this.prisma.networkCountry.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Country ${id} not found`);
     await this.prisma.networkCountry.delete({ where: { id } });
-    await this.audit.log({ action: 'network.delete', adminId, entity: 'NetworkCountry', entityId: id });
+    this.audit.log({ action: 'network.delete', adminId, entity: 'NetworkCountry', entityId: id });
     return { ok: true };
   }
 }

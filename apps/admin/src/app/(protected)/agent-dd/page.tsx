@@ -1,40 +1,28 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { apiListDDFiles, apiDDDashboard, type DDFile, type DDDashboard } from '@/lib/api';
-import DDFilesManager from '@/components/DDFilesManager';
+import { can } from '@/lib/permissions';
+import { load, requireSession } from '@/lib/page';
+import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
+import { apiListDDFiles, apiDDDashboard } from '@/features/dd/api';
+import DDFilesManager from '@/features/dd/DDFilesManager';
+import { canOpen, paths } from '@/lib/routes';
 
 export default async function AgentDDPage() {
-  const session = await getSession();
-  if (!session) redirect('/login');
-
-  let files: DDFile[] = [];
-  let dashboard: DDDashboard | null = null;
-  let error = '';
-
-  try {
-    [files, dashboard] = await Promise.all([
-      apiListDDFiles(session.accessToken),
-      apiDDDashboard(session.accessToken),
-    ]);
-  } catch (err) {
-    error = err instanceof Error ? err.message : 'Failed to load due-diligence files';
-  }
+  const { user } = await requireSession();
+  if (!canOpen(user, paths.dd)) return <AccessDenied user={user} />;
+  const [files, summary] = await Promise.all([
+    load(apiListDDFiles),
+    can(user, 'viewDDSummary') ? load(apiDDDashboard) : null,
+  ]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="admin-page-title">Due Diligence</h1>
-        <p className="admin-section-subtitle">
-          Track each agent file from onboarding through ongoing review, including checklist status, risk, expiries, and next review dates.
-        </p>
-      </div>
-
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
+      <PageHeader title="Due Diligence">
+        Track each agent file from onboarding through ongoing review, including checklist status, risk, expiries, and next review dates.
+      </PageHeader>
+      <ErrorBox>{summary?.error && `Document summary unavailable: ${summary.error}`}</ErrorBox>
+      {files.data ? (
+        <DDFilesManager initialFiles={files.data} dashboard={summary?.data ?? null} canCreate={can(user, 'editDDFiles')} />
       ) : (
-        <DDFilesManager initialFiles={files} dashboard={dashboard} />
+        <ErrorBox>{files.error}</ErrorBox>
       )}
     </div>
   );

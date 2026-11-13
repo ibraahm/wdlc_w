@@ -1,4 +1,7 @@
 import { IsString, IsOptional, IsBoolean, IsEmail, MaxLength, IsIn, Matches, IsDateString } from 'class-validator';
+import { HumanVerifiedDto } from '../../common/dto/human-verified.dto';
+import { enumOf } from '../../common/enum-of';
+import { ENTITY_TYPES } from '../applicant.util';
 
 const US_STATES = [
   'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
@@ -11,17 +14,21 @@ const US_STATES = [
   'West Virginia', 'Wisconsin', 'Wyoming',
 ] as const;
 
-export class CreateApplicationDto {
-  @IsOptional() @IsIn(['INDIVIDUAL', 'BUSINESS']) applicantType?: string;
+const IsUsZip = () => Matches(/^\d{5}(?:-\d{4})?$/, { message: 'businessZip must be a valid U.S. ZIP code' });
+const IsUsPhone = () => Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' });
+const COUNTRIES = ['United States'];
+
+export class CreateApplicationDto extends HumanVerifiedDto {
+  @IsOptional() @IsIn(ENTITY_TYPES) applicantType?: string;
   @IsString() @MaxLength(120) firstName: string;
   @IsString() @MaxLength(120) lastName: string;
   @IsOptional() @IsString() @MaxLength(200) company?: string;
   @IsString() @MaxLength(300) businessStreet: string;
-  @IsString() @IsIn(['United States']) businessCountry: string;
+  @IsString() @IsIn(COUNTRIES) businessCountry: string;
   @IsString() @IsIn(US_STATES) businessState: string;
   @IsString() @MaxLength(120) businessCity: string;
-  @IsString() @MaxLength(10) @Matches(/^\d{5}(?:-\d{4})?$/, { message: 'businessZip must be a valid U.S. ZIP code' }) businessZip: string;
-  @IsString() @MaxLength(12) @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone: string;
+  @IsString() @MaxLength(10) @IsUsZip() businessZip: string;
+  @IsString() @MaxLength(12) @IsUsPhone() businessPhone: string;
   @IsEmail() @MaxLength(200) email: string;
 
   @IsOptional() @IsString() @MaxLength(120) howFound?: string;
@@ -55,23 +62,25 @@ export class CreateApplicationDto {
   @IsOptional() @IsString() @MaxLength(500) signatureUserAgent?: string;
 
   @IsOptional() @IsString() @MaxLength(60) anticipatedDollarVolume?: string;
-  @IsOptional() @IsString() @MaxLength(1000) humanVerificationToken?: string;
-  @IsOptional() @IsString() @MaxLength(20) humanVerificationAnswer?: string;
 }
 
+export const APPLICATION_STATUSES = ['NEW', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+export const APPLICATION_STATUS = enumOf(APPLICATION_STATUSES);
+
 export class UpdateApplicationStatusDto {
-  @IsString() @IsIn(['NEW', 'REVIEWING', 'APPROVED', 'REJECTED']) status: string;
+  @IsString() @IsIn(APPLICATION_STATUSES) status: ApplicationStatus;
 }
 
 // Admin correction of the business/service address (e.g. an applicant entered a
 // home address). Allowed even on locked records; always audited.
 export class UpdateApplicationAddressDto {
   @IsString() @MaxLength(300) businessStreet: string;
-  @IsString() @IsIn(['United States']) businessCountry: string;
+  @IsString() @IsIn(COUNTRIES) businessCountry: string;
   @IsString() @IsIn(US_STATES) businessState: string;
   @IsString() @MaxLength(120) businessCity: string;
-  @IsString() @MaxLength(10) @Matches(/^\d{5}(?:-\d{4})?$/, { message: 'businessZip must be a valid U.S. ZIP code' }) businessZip: string;
-  @IsString() @MaxLength(12) @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone: string;
+  @IsString() @MaxLength(10) @IsUsZip() businessZip: string;
+  @IsString() @MaxLength(12) @IsUsPhone() businessPhone: string;
 }
 
 const BUSINESS_TYPES = [
@@ -84,20 +93,20 @@ const BUSINESS_TYPES = [
 // they are the attested record. Every edit is audited with before/after.
 // Choice lists mirrored from the public form (agent-application-utils.ts), so
 // admin corrections stay within the answers applicants could give.
-export const HOW_FOUND_OPTIONS = [
+const HOW_FOUND_OPTIONS = [
   'Advertisement in newspaper / publication', 'Social media (eg Facebook)', 'Word of mouth',
   'World Direct Link sales representative', 'World Direct Link website', 'Other',
 ];
-export const PRODUCT_OPTIONS = ['Money Transmission'];
-export const LANGUAGE_OPTIONS = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
+const PRODUCT_OPTIONS = ['Money Transmission'];
+const LANGUAGE_OPTIONS = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
 
 export class UpdateApplicantDto {
-  @IsOptional() @IsIn(['INDIVIDUAL', 'BUSINESS']) applicantType?: string;
+  @IsOptional() @IsIn(ENTITY_TYPES) applicantType?: string;
   @IsOptional() @IsString() @MaxLength(120) firstName?: string;
   @IsOptional() @IsString() @MaxLength(120) lastName?: string;
   @IsOptional() @IsString() @MaxLength(200) company?: string;
   @IsOptional() @IsEmail() @MaxLength(200) email?: string;
-  @IsOptional() @IsString() @Matches(/^\+1[2-9]\d{2}[2-9]\d{6}$/, { message: 'businessPhone must be a valid U.S. phone number' }) businessPhone?: string;
+  @IsOptional() @IsString() @IsUsPhone() businessPhone?: string;
   @IsOptional() @IsIn(BUSINESS_TYPES) businessType?: string;
   @IsOptional() @IsString() @MaxLength(200) businessTypeOther?: string;
 
@@ -119,11 +128,11 @@ export class UpdateApplicantDto {
 
 // Selection lists mirrored from the public form (agent-application-utils.ts).
 // Admin edits are constrained to the same choices applicants get.
-export const DOLLAR_VOLUME_OPTIONS = [
+const DOLLAR_VOLUME_OPTIONS = [
   '$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,000',
   '$250,000 - $500,000', '$500,000 - $1,000,000', 'Over $1,000,000',
 ];
-export const LOCATION_COUNT_OPTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
+const LOCATION_COUNT_OPTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
 
 // Admin correction of volume/locations - legacy applications predate these
 // selections (free text or absent), so admins can set them during review.

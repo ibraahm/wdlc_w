@@ -1,32 +1,26 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
-import { addHours } from 'date-fns';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { MailService } from '../common/mail.service';
-import { generateToken, hashToken } from '../common/crypto.util';
+import { BranchStaffService } from '../branch-staff/branch-staff.service';
+import { RequestMeta } from '../common/request-meta.decorator';
+import { SubmitTellerDto, TELLER_STATUS, UpdateTellerDto } from './dto/teller.dto';
+import { HumanVerifiedDto } from '../common/dto/human-verified.dto';
+import { DD_STAGE } from './dd-catalog';
 
 /**
  * Teller (branch employee) applications. A teller applies against an existing
  * agent branch code; compliance runs the background check, can correct the
- * branch code, and approval issues a portal login (TELLER role) via the same
- * one-time setup-link flow used for principals.
+ * branch code, and approval puts the teller on that branch's roster.
  */
 @Injectable()
 export class TellersService {
-  private readonly logger = new Logger(TellersService.name);
+  constructor(private prisma: PrismaService, private audit: AuditService, private staff: BranchStaffService) {}
 
-  constructor(private prisma: PrismaService, private audit: AuditService, private mail: MailService) {}
-
-  async submit(data: {
-    branchCode: string; firstName: string; lastName: string; email: string; phone: string;
-    addressLine?: string; city?: string; state?: string; zip?: string;
-    signatureName?: string; signatureConsent: boolean;
-  }, meta: { ip?: string; userAgent?: string }) {
+  async submit(data: Omit<SubmitTellerDto, keyof HumanVerifiedDto>, meta: RequestMeta) {
     // Only staff of a live branch can apply. Business owners often land here by
     // mistake, so point them to the agent application instead.
     const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode: data.branchCode.trim().toLowerCase() } });
-    if (!branch || branch.stage !== 'ACTIVE') {
+    if (!branch || branch.stage !== DD_STAGE.ACTIVE) {
       throw new BadRequestException(
         "That branch code doesn't match an active World Direct Link location. This form is only for employees of an existing location - if you want to offer World Direct Link at your business, apply to become an agent instead.",
       );
@@ -43,48 +37,35 @@ export class TellersService {
     });
   }
 
-  async update(id: string, data: { branchCode?: string; status?: string }, adminId: string) {
+  async update(id: string, data: UpdateTellerDto, adminId: string) {
     const app = await this.prisma.tellerApplication.findUnique({ where: { id } });
     if (!app) throw new NotFoundException('Teller application not found');
 
-    if (data.status === 'APPROVED') {
+    if (data.status === TELLER_STATUS.APPROVED) {
       const branchCode = data.branchCode ?? app.branchCode;
       // Tellers may only be approved into a real, active branch.
       const branch = await this.prisma.agentDDFile.findUnique({ where: { branchCode } });
       if (!branch) throw new BadRequestException(`No agent branch with code ${branchCode}`);
-      if (branch.stage !== 'ACTIVE') throw new BadRequestException(`Branch ${branchCode} is not ACTIVE (${branch.stage})`);
-      await this.provisionTeller(app.email, app.firstName, app.lastName, app.phone, branchCode, adminId);
+      if (branch.stage !== DD_STAGE.ACTIVE) throw new BadRequestException(`Branch ${branchCode} is not ACTIVE (${branch.stage})`);
+      const { user, created } = await this.staff.record({
+        email: app.email,
+        firstName: app.firstName,
+        lastName: app.lastName,
+        phone: app.phone,
+        branchCode,
+        role: 'TELLER',
+        existingRecordTakesRole: true,
+      });
+      if (created) {
+        this.audit.log({ action: 'teller.branch_user.recorded', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode } });
+      }
     }
 
     const updated = await this.prisma.tellerApplication.update({
       where: { id },
       data: { ...(data.branchCode ? { branchCode: data.branchCode } : {}), ...(data.status ? { status: data.status } : {}) },
     });
-    await this.audit.log({ action: 'teller.application.update', adminId, entity: 'TellerApplication', entityId: id, before: { status: app.status, branchCode: app.branchCode }, after: data });
+    this.audit.log({ action: 'teller.application.update', adminId, entity: 'TellerApplication', entityId: id, before: { status: app.status, branchCode: app.branchCode }, after: data });
     return updated;
-  }
-
-  private async provisionTeller(email: string, firstName: string, lastName: string, phone: string, branchCode: string, adminId: string) {
-    const existing = await this.prisma.agentUser.findUnique({ where: { email } });
-    if (existing) {
-      await this.prisma.agentUser.update({ where: { id: existing.id }, data: { branchCode, role: 'TELLER', status: 'ACTIVE', active: true } });
-      return;
-    }
-    const setupRaw = generateToken(32);
-    const user = await this.prisma.agentUser.create({
-      data: {
-        email, firstName, lastName, phone, branchCode,
-        role: 'TELLER', status: 'ACTIVE', active: true, emailVerified: true,
-        passwordHash: await bcrypt.hash(generateToken(32), 12),
-        resetToken: hashToken(setupRaw),
-        resetTokenExpiry: addHours(new Date(), 48),
-      },
-    });
-    try {
-      await this.mail.sendPortalWelcome(email, setupRaw, firstName, branchCode);
-    } catch (err) {
-      this.logger.error(`teller welcome email failed for ${email}: ${(err as Error).message}`);
-    }
-    await this.audit.log({ action: 'teller.portal.provisioned', adminId, entity: 'AgentUser', entityId: user.id, after: { branchCode } });
   }
 }
