@@ -133,11 +133,14 @@ export function Card({
   children,
   href,
   icon,
+  heading: Heading = 'h3',
 }: {
   title: string;
   children?: ReactNode;
   href?: string;
   icon?: ReactNode;
+  /** 'h2' where no section heading comes between the cards and the page's h1; looks the same. */
+  heading?: 'h2' | 'h3';
 }) {
   const inner = (
     <div className="card-light" style={{ height: '100%' }}>
@@ -146,7 +149,7 @@ export function Card({
           {icon}
         </div>
       )}
-      <h3 style={{ fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.4rem', color: 'var(--navy)', margin: '0 0 10px' }}>{title}</h3>
+      <Heading style={{ fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.4rem', lineHeight: 'inherit', color: 'var(--navy)', margin: '0 0 10px' }}>{title}</Heading>
       {children && <div style={{ color: 'var(--muted)', fontSize: '0.88rem', lineHeight: 1.85, fontWeight: 300 }}>{children}</div>}
       {href && (
         <div style={{ marginTop: '20px', color: 'var(--gold)', fontSize: '0.58rem', letterSpacing: '0.22em', textTransform: 'uppercase' }}>

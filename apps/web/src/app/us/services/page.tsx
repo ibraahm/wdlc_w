@@ -61,10 +61,10 @@ export default async function ServicesPage() {
           </p>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2">
-            <Card title="Send Money" href={routes.sendMoney.path}>
+            <Card heading="h2" title="Send Money" href={routes.sendMoney.path}>
               Start a transfer in person at any authorized World Direct Link agent - see what to bring and where we send.
             </Card>
-            <Card title="Find an Agent" href={routes.findAgent.path}>
+            <Card heading="h2" title="Find an Agent" href={routes.findAgent.path}>
               Locate an authorized World Direct Link agent near you.
             </Card>
           </div>

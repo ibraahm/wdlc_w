@@ -108,7 +108,7 @@ export default function SendMoneyWidget({
       <div className="relative mt-2 flex items-center border border-[#e8e4dc] bg-ivory">
         {destFlag && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={destFlag} alt="" onError={() => setFailedFlag(destFlag)} className="pointer-events-none absolute left-4 h-6 w-6 rounded-full object-cover" />
+          <img src={destFlag} alt="" width={24} height={24} onError={() => setFailedFlag(destFlag)} className="pointer-events-none absolute left-4 h-6 w-6 rounded-full object-cover" />
         )}
         <select
           id="send-to"

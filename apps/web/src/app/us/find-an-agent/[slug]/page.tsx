@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { company } from '@/lib/company';
 import { seoMetadata } from '@/lib/page-metadata';
+import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { getAgentLocations, getAgentLocationBySlug, locationSlug, type AgentLocation } from '@/lib/agents';
 import { MONEY_SERVICES, FEATURED_CORRIDORS, locationDisplayName, fullAddress, locationJsonLd } from '@/lib/locations-seo';
 
@@ -66,6 +67,11 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
   return (
     <>
       <JsonLd data={locationJsonLd(loc, url)} />
+      <JsonLd data={breadcrumbJsonLd([
+        { name: 'Home', path: routes.home.path },
+        { name: 'Find an Agent', path: routes.findAgent.path },
+        { name: locationDisplayName(loc), path: agentLocationPath(slug) },
+      ])} />
 
       <PageHero
         eyebrow="World Direct Link, Corp. - Authorized Money Transmission Location"

@@ -4,11 +4,16 @@ import type { Metadata } from 'next';
 import { PageHero, Section } from '@/components/ui';
 import TellerApplicationForm from '@/components/TellerApplicationForm';
 
-export const metadata: Metadata = seoMetadata({
-  path: routes.tellerApplication.path,
-  title: 'Teller Application',
-  description: 'Apply to work as a teller at an authorized World Direct Link agent branch.',
-});
+// A form for the staff of existing locations, not content: like the CMS forms
+// it stays out of the index, and so out of the sitemap.
+export const metadata: Metadata = {
+  ...seoMetadata({
+    path: routes.tellerApplication.path,
+    title: 'Teller Application',
+    description: 'Apply to work as a teller at an authorized World Direct Link agent branch.',
+  }),
+  robots: { index: false, follow: true },
+};
 
 export default function TellerApplicationPage() {
   return (
