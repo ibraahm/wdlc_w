@@ -6,7 +6,7 @@ import { analyticsPath, canOpen, paths } from '@/lib/routes';
 
 const PORTAL_LABELS: Record<string, string> = {
   web: 'Public Website',
-  agent: 'Agent Portal',
+  agent: 'Agent Portal (retired)',
   admin: 'Admin',
 };
 
@@ -46,7 +46,7 @@ export default async function AnalyticsPage({
         <div>
           <h1 className="admin-page-title">Visitor Analytics</h1>
           <p className="admin-page-sub">
-            Page views across the public website, agent portal, and admin - last {days} days.
+            Page views across the public website and admin - last {days} days.
             Cookieless and first-party; country is approximate (derived from IP at the CDN).
           </p>
         </div>
