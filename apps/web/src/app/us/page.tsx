@@ -16,7 +16,7 @@ import {
 } from '@/components/ui';
 import { getCorridors } from '@/lib/corridors';
 import { company } from '@/lib/company';
-import { licenses, activeJurisdictionCount } from '@/lib/site';
+import { licenses, activeJurisdictionCount, homeStateLicense } from '@/lib/site';
 import { websiteJsonLd } from '@/lib/seo-schema';
 
 // Customer homepage. One job: guide a customer to an authorized agent (and a
@@ -28,7 +28,7 @@ export const generateMetadata = () =>
   pageMetadata(routes.home, {
     title: 'Find a Money Transfer Agent Near You',
     description:
-      `Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter since ${company.foundedYear} (NMLS ${company.nmls}).`,
+      `Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter (NMLS ${company.nmls}), serving customers since ${company.foundedYear}.`,
   });
 
 const PAYOUT_OPTIONS = ['Cash pickup', 'Bank deposit', 'Mobile wallet'];
@@ -123,7 +123,7 @@ export default async function UsHomePage() {
         <div className="grid gap-12 lg:grid-cols-2">
           <div>
             <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>Agents in {activeJurisdictionCount} U.S. jurisdictions</h3>
-            <p style={{ color: 'var(--muted)', marginTop: '12px' }}>Georgia is our home state, licensed since {company.foundedDisplay}.</p>
+            <p style={{ color: 'var(--muted)', marginTop: '12px' }}>Georgia is our home state, licensed since {homeStateLicense.since}.</p>
             <ul className="hairline-list">
               {activeLicenses.map((l) => (
                 <li key={l.state}>{l.state}{l.state === company.foundedState ? <span>Home state</span> : null}</li>

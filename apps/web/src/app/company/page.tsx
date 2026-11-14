@@ -12,7 +12,7 @@ import {
 } from '@/components/ui';
 import { company } from '@/lib/company';
 import { seoMetadata } from '@/lib/page-metadata';
-import { activeJurisdictionCount } from '@/lib/site';
+import { activeJurisdictionCount, homeStateLicense } from '@/lib/site';
 
 // Corporate homepage: who we are, mission and vision, how we grow, how we
 // govern, newsroom and contact. Every fact comes from the company's own
@@ -118,7 +118,7 @@ export default function CompanyHomePage() {
       <Section>
         <SectionHeading eyebrow="Our story" title="Three chapters" subtitle="The dates are the company's own records; the chapters between them are the work of agents and families." />
         <div className="grid gap-5 lg:grid-cols-3">
-          <Card title={`${company.foundedYear} · Organized in ${company.foundedState}`}>Incorporated on {company.foundedDisplay}, as North American Money Transfer, Inc., and licensed in Georgia as a seller of payment instruments and money transmitter in the same year. Georgia remains our home state and regulator of record.</Card>
+          <Card title={`${company.foundedYear} · Organized in ${company.foundedState}`}>Incorporated on {company.foundedDisplay}, as North American Money Transfer, Inc., and licensed in Georgia as a money transmitter on {homeStateLicense.since}. Georgia remains our home state and regulator of record.</Card>
           <Card title="2018 · Became World Direct Link, Corp.">The company adopted its current name effective February 14, 2018, reflecting a network that reaches well beyond North America to Africa, the Middle East, the Caribbean and beyond.</Card>
           <Card title={`Today · ${activeJurisdictionCount} licensed jurisdictions`}>Active money transmitter licenses across the United States, a vetted correspondent network for payout, and an agent network supported by onboarding, training and a compliance program.</Card>
         </div>

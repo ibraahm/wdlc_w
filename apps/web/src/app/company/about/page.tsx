@@ -19,7 +19,7 @@ export default async function AboutPage() {
       <PageHero
         eyebrow="About Us"
         title="About World Direct Link"
-        subtitle={`A licensed U.S. money transmitter since ${company.foundedYear}.`}
+        subtitle={`Serving customers since ${company.foundedYear}.`}
       />
       <ProofBar />
 

@@ -144,7 +144,7 @@ describe('Organization structured data', () => {
     const mentioning = (needle: string) => files.filter((f) => readFileSync(join(src, f), 'utf8').includes(needle));
     expect(mentioning('#organization')).toEqual([join('lib', 'seo-schema.ts')]);
     expect(mentioning('foundingDate')).toEqual([join('lib', 'seo-schema.ts')]);
-    expect(mentioning('1999')).toEqual([join('lib', 'company.ts'), join('lib', 'site.ts')].sort());
+    expect(mentioning('1999')).toEqual([join('lib', 'company.ts')]);
   });
 
   it('writes every address country as an ISO code', () => {

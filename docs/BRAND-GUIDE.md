@@ -4,7 +4,7 @@ For anyone writing for the website, press releases, social media, agent signs or
 
 ## Position
 
-**Licensed since 1999, in person, in your neighborhood.**
+**Serving customers since 1999, in person, in your neighborhood.**
 
 Big apps compete on price and speed. We compete on trust: a licensed money transmitter with a long record, and authorized agents customers can visit in person.
 
