@@ -51,7 +51,7 @@ export default async function BecomeAnAgentPage() {
               <ul className="space-y-3 text-sm text-gray-700">
                 {[
                   { icon: '💰', text: 'Earn commissions on every transfer - no upfront fees' },
-                  { icon: '🏘️', text: `Serve your community with a licensed money transmitter operating since ${company.foundedYear}` },
+                  { icon: '🏘️', text: `Serve your community with a licensed money transmitter serving customers since ${company.foundedYear}` },
                   { icon: '🎓', text: 'Setup, marketing, training, and ongoing support included' },
                   { icon: '⚙️', text: 'Simple system - no complex hardware required' },
                   { icon: '📞', text: 'Dedicated onboarding team and ongoing support' },
@@ -68,7 +68,7 @@ export default async function BecomeAnAgentPage() {
               <h3 className="font-bold text-gray-900">Built for local growth</h3>
               <ul className="space-y-2 text-sm text-gray-600">
                 {[
-                  `A licensed money transmitter since ${company.foundedYear}`,
+                  `A licensed money transmitter serving customers since ${company.foundedYear}`,
                   'Local service with global payout reach',
                   'Ongoing setup, marketing, and training support',
                   'No upfront investment or fees',

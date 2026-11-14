@@ -22,7 +22,7 @@ export async function regionMetadata(slug: RegionPageSlug): Promise<Metadata> {
   const list = regionCorridors(slug, await getCorridors());
   const named = list.slice(0, 4).map((c) => c.name).join(', ');
   const title = `Send Money to ${region.name} from the USA`;
-  const description = `Send money from the United States to ${named}${list.length > 4 ? ' and more' : ''} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}) since ${company.foundedYear}. Cash pickup, bank deposit and mobile wallet payout.`;
+  const description = `Send money from the United States to ${named}${list.length > 4 ? ' and more' : ''} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}) serving customers since ${company.foundedYear}. Cash pickup, bank deposit and mobile wallet payout.`;
   return seoMetadata({ path: regionPath(slug), title, description });
 }
 

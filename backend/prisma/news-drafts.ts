@@ -59,7 +59,7 @@ const DRAFTS: Draft[] = [
 <li>Commission on every transfer, with no upfront fees or investment.</li>
 <li>Setup, marketing materials and training, plus ongoing support from our onboarding team.</li>
 <li>A simple system - no complex hardware required.</li>
-<li>The backing of a licensed money transmitter operating since 1999.</li>
+<li>The backing of a licensed money transmitter serving customers since 1999.</li>
 </ul>
 <h2>How to apply</h2>
 <p>Complete the application at <a href="/us/agents/become-an-agent">worlddirectlink.com/agents/become-an-agent</a>. It takes about five minutes, and our onboarding team follows up within two business days. Every new agent completes our review and training before going live.</p>

@@ -206,7 +206,7 @@ export const licenses: StateLicense[] = [
   { state: 'Arizona', number: 'MT-0907819', status: 'Active' },
   { state: 'Colorado', number: '500171', status: 'Active' },
   { state: 'District of Columbia', number: 'MTR1119263', status: 'Active' },
-  { state: 'Georgia', number: '19028', status: 'Active', since: 'Nov 2, 1999', licenseType: 'Seller of Payment Instruments / Money Transmitter (home state)' },
+  { state: 'Georgia', number: '19028', status: 'Active', since: 'Dec 24, 2003', licenseType: 'Seller of Payment Instruments / Money Transmitter (home state)' },
   { state: 'Illinois', number: 'MT.0000238', status: 'Active' },
   { state: 'Kansas', number: 'MT.0000296', status: 'Active' },
   { state: 'Maine', number: '(state-assigned)', status: 'Active' },
@@ -228,6 +228,9 @@ export const licenses: StateLicense[] = [
 // so copy never drifts from the source of truth. Counted unique by jurisdiction
 // (guards against two license rows for one state) and includes DC - hence
 // "jurisdictions" is more accurate than "states".
+/** The home-state licence (Georgia): its `since` is the date quoted wherever the site says when the company was first licensed. */
+export const homeStateLicense = licenses.find((l) => l.state === company.foundedState)!;
+
 export const activeJurisdictionCount = new Set(
   licenses.filter((l) => (l.status ?? 'Active') === 'Active').map((l) => l.state),
 ).size;
