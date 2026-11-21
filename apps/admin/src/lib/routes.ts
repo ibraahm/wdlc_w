@@ -1,40 +1,15 @@
-// The one place console page paths are written: the sidebar sections and their
-// tabs, who sees each, the path prefixes the middleware guards, and the links
-// and query strings screens use to reach one another.
+// The console's pages: the sidebar sections and their tabs, who sees each, and
+// the path prefixes the middleware guards. The paths themselves, and the links
+// and query strings screens use to reach one another, are in paths.ts and
+// re-exported here.
 // Imported by the edge middleware, so keep it free of React and Node imports.
 import { can, type Capability } from './permissions';
+import { paths } from './paths';
 
-export const paths = {
-  login: '/login',
-  forgotPassword: '/forgot-password',
-  resetPassword: '/reset-password',
-  dashboard: '/dashboard',
-  submissions: '/submissions',
-  news: '/news',
-  locations: '/agents',
-  navigation: '/navigation',
-  settings: '/settings',
-  systemSettings: '/settings/system',
-  users: '/users',
-  audit: '/audit',
-  account: '/change-password',
-} as const;
+export * from './paths';
 
 /** Reachable without a session; a signed-in visitor is sent on to their landing page. */
 export const SIGNED_OUT_PATHS = [paths.login, paths.forgotPassword, paths.resetPassword];
-
-/** `query` holds the audit screen's filters and page number. */
-export const auditPath = (query: URLSearchParams) => `${paths.audit}${query.size ? `?${query}` : ''}`;
-
-// Query strings one screen writes and another reads. Each has its builder and
-// its reader here so the two cannot drift apart.
-
-/** /submissions: the open inbox is the bare path. */
-export type SubmissionsView = 'open' | 'closed' | 'archived';
-export const submissionsPath = (view: SubmissionsView) =>
-  view === 'open' ? paths.submissions : `${paths.submissions}?view=${view}`;
-export const readSubmissionsView = (query?: { view?: string }): SubmissionsView =>
-  query?.view === 'archived' ? 'archived' : query?.view === 'closed' ? 'closed' : 'open';
 
 export type NavTab = {
   href: string;

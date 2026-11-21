@@ -21,4 +21,4 @@ export type WebsiteSubmission = {
 
 export type SubmissionRow = { form: { id: string; name: string }; submission: WebsiteSubmission };
 
-export type { SubmissionsView as InboxView } from '@/lib/routes';
+export type { SubmissionsView as InboxView } from '@/lib/paths';
