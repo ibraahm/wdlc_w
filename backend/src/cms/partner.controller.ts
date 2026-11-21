@@ -5,7 +5,7 @@ import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { AdminAccess } from '../auth/decorators/access.decorator';
-import { CONTENT, SUPER_ADMIN_AND_MANAGER } from '../auth/admin-roles';
+import { STAFF } from '../auth/admin-roles';
 
 @AdminAccess()
 @Controller('cms/partners')
@@ -18,25 +18,25 @@ export class PartnerController {
     return this.partners.listPublic();
   }
 
-  @Roles(CONTENT)
+  @Roles(STAFF)
   @Get('admin')
   listAll() {
     return this.partners.listAll();
   }
 
-  @Roles(CONTENT)
+  @Roles(STAFF)
   @Post()
   create(@Body() dto: CreatePartnerDto, @CurrentUser() user: AdminAuthUser) {
     return this.partners.create(dto, user.id);
   }
 
-  @Roles(CONTENT)
+  @Roles(STAFF)
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdatePartnerDto, @CurrentUser() user: AdminAuthUser) {
     return this.partners.update(id, dto, user.id);
   }
 
-  @Roles(SUPER_ADMIN_AND_MANAGER)
+  @Roles(STAFF)
   @Delete(':id')
   remove(@Param('id') id: string, @CurrentUser() user: AdminAuthUser) {
     return this.partners.remove(id, user.id);

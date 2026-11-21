@@ -54,14 +54,15 @@ export class AdminInviteUserDto {
   @IsIn(ADMIN_ROLES, { message: `role must be one of: ${ADMIN_ROLES.join(', ')}` })
   role?: AdminRole;
 
-  @IsOptional()
-  @IsString()
-  regionalOfficeId?: string;
-
-  // ISO date/time after which a time-bound role (e.g. AUDITOR) loses access.
+  // ISO date/time after which the account loses access; omit for no expiry.
   @IsOptional()
   @IsString()
   accessExpiresAt?: string;
+}
+
+export class AdminSetRoleDto {
+  @IsIn(ADMIN_ROLES, { message: `role must be one of: ${ADMIN_ROLES.join(', ')}` })
+  role: AdminRole;
 }
 
 export class AdminSetActiveDto {

@@ -5,6 +5,7 @@ import {
   AdminResetPasswordDto,
   AdminChangePasswordDto,
   AdminSetActiveDto,
+  AdminSetRoleDto,
   AdminInviteUserDto,
   MfaTicketDto,
   MfaTicketCodeDto,
@@ -132,6 +133,16 @@ export class AdminAuthController {
     @CurrentUser('id') id: string,
   ) {
     return this.auth.setUserActive(targetId, dto.active, id);
+  }
+
+  @Roles(SUPER_ADMIN_ONLY)
+  @Patch('users/:id/role')
+  setRole(
+    @Param('id') targetId: string,
+    @Body() dto: AdminSetRoleDto,
+    @CurrentUser('id') id: string,
+  ) {
+    return this.auth.setUserRole(targetId, dto.role, id);
   }
 
   @Roles(SUPER_ADMIN_ONLY)

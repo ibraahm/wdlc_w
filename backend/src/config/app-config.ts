@@ -49,8 +49,6 @@ export class AppConfig {
   readonly geoCountryHeader: string | undefined;
   readonly geoipDbPath: string | undefined;
 
-  readonly signerMetadataDebug: boolean;
-
   constructor(env: Env = process.env) {
     this.nodeEnv = env.NODE_ENV || 'development';
     this.isProd = env.NODE_ENV === 'production';
@@ -88,8 +86,6 @@ export class AppConfig {
     this.analyticsIpSalt = env.ANALYTICS_IP_SALT || env.JWT_SECRET || 'wdlc-analytics';
     this.geoCountryHeader = env.GEO_COUNTRY_HEADER?.toLowerCase() || undefined;
     this.geoipDbPath = env.GEOIP_DB_PATH || undefined;
-
-    this.signerMetadataDebug = env.SIGNER_METADATA_DEBUG === '1';
   }
 
   /** As configured; undefined when neither the admin secret nor the shared one is set. */

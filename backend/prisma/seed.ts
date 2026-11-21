@@ -261,14 +261,6 @@ async function main() {
     create: { key: 'application.draftTimeoutMinutes', value: JSON.stringify(30) },
   });
   console.log('Seeded default site settings');
-
-  // ── Remove any previously-seeded demo DD files (dev placeholder data) ──────
-  {
-    const removed = await prisma.agentDDFile.deleteMany({
-      where: { agentName: { in: ['Cedar Riverside Remittance', 'Horn Express Services'] } },
-    });
-    if (removed.count) console.log(`Removed ${removed.count} demo DD file(s)`);
-  }
 }
 
 main()

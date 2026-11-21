@@ -2,7 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { AuditService } from './audit.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AdminAccess } from '../auth/decorators/access.decorator';
-import { COMPLIANCE_AND_AUDIT } from '../auth/admin-roles';
+import { SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 
 // Audit is admin-only
 @AdminAccess()
@@ -10,7 +10,7 @@ import { COMPLIANCE_AND_AUDIT } from '../auth/admin-roles';
 export class AuditController {
   constructor(private audit: AuditService) {}
 
-  @Roles(COMPLIANCE_AND_AUDIT)
+  @Roles(SUPER_ADMIN_ONLY)
   @Get()
   list(
     @Query('entity') entity?: string,

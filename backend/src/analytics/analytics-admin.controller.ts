@@ -1,9 +1,9 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { AnalyticsService } from './analytics.service';
 import { AdminAccess } from '../auth/decorators/access.decorator';
-import { OPERATIONS } from '../auth/admin-roles';
+import { STAFF } from '../auth/admin-roles';
 
-@AdminAccess(OPERATIONS)
+@AdminAccess(STAFF)
 @Controller('admin/analytics')
 export class AnalyticsAdminController {
   constructor(private analytics: AnalyticsService) {}

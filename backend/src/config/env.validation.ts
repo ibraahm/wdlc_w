@@ -83,9 +83,6 @@ export const envValidationSchema = Joi.object({
   ANALYTICS_IP_SALT: Joi.string().allow('').optional(),
   GEO_COUNTRY_HEADER: Joi.string().allow('').optional(),
   GEOIP_DB_PATH: Joi.string().allow('').optional(),
-
-  // "1" logs the IP / user agent received with each public signed submission.
-  SIGNER_METADATA_DEBUG: Joi.string().allow('').optional(),
 })
   // In production the shared JWT_SECRET fallback is not accepted for signing
   // admin sessions.

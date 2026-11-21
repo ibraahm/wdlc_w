@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
-import { ScheduleModule } from '@nestjs/schedule';
 import { AppConfigModule } from './config/app-config.module';
 import { AppConfig } from './config/app-config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -14,8 +13,6 @@ import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { CmsModule } from './cms/cms.module';
 import { AgentsModule } from './agents/agents.module';
 import { DashboardModule } from './dashboard/dashboard.module';
-import { RegionalModule } from './regional/regional.module';
-import { RiskModule } from './risk/risk.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { HealthModule } from './health/health.module';
 import { SystemModule } from './system/system.module';
@@ -23,9 +20,6 @@ import { SystemModule } from './system/system.module';
 @Module({
   imports: [
     AppConfigModule,
-
-    // Cron scheduling (nightly DD status recompute).
-    ScheduleModule.forRoot(),
 
     // Structured JSON logging in prod; pretty-printed in dev. Redacts secrets
     // and PII so tokens/passwords never reach the logs.
@@ -67,8 +61,6 @@ import { SystemModule } from './system/system.module';
     CmsModule,
     AgentsModule,
     DashboardModule,
-    RegionalModule,
-    RiskModule,
     AnalyticsModule,
     HealthModule,
     SystemModule,

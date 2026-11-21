@@ -17,5 +17,6 @@ import { NewsController } from './news.controller';
 @Module({
   controllers: [PageController, NavController, SettingController, FormController, PartnerController, NetworkController, NewsController],
   providers: [PageService, NavService, SettingService, FormService, PartnerService, NetworkService, NewsService],
+  exports: [FormService],
 })
 export class CmsModule {}

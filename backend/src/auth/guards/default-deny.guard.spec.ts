@@ -5,7 +5,7 @@ import { DefaultDenyGuard } from './default-deny.guard';
 import { Public } from '../decorators/public.decorator';
 import { Roles } from '../decorators/roles.decorator';
 import { AdminAccess } from '../decorators/access.decorator';
-import { COMPLIANCE, SUPER_ADMIN_ONLY } from '../admin-roles';
+import { STAFF, SUPER_ADMIN_ONLY } from '../admin-roles';
 
 class SomeGuard implements CanActivate {
   canActivate() {
@@ -26,7 +26,7 @@ class GuardedController {
   @Roles(SUPER_ADMIN_ONLY) rolesWithoutRolesGuard() {}
 }
 
-@AdminAccess(COMPLIANCE)
+@AdminAccess(STAFF)
 class AdminController {
   route() {}
   @Roles(SUPER_ADMIN_ONLY) narrowed() {}

@@ -11,6 +11,15 @@ import { parseJsonColumnLenient } from '../common/json-column';
 import { PUBLISH_STATUS } from '../common/publish-status';
 import { SUBMISSION_STATUS } from './dto/form.dto';
 
+/** A form whose submissions arrive through a dedicated endpoint rather than the generic form route. */
+export interface IntakeForm {
+  slug: string;
+  name: string;
+  description: string;
+}
+
+const DUPLICATE_WINDOW_MS = 10 * 60_000;
+
 @Injectable()
 export class FormService {
   constructor(private prisma: PrismaService, private audit: AuditService, private mail: MailService) {}
@@ -43,11 +52,30 @@ export class FormService {
         }
       }
     }
-    // Collapse accidental double-submits: an identical payload to the same form
-    // within a short window returns the existing record instead of a duplicate.
+    return this.store(form.id, data, meta);
+  }
+
+  /**
+   * Files a submission that an intake endpoint has already validated. The form
+   * row only gives the inbox a name to group by; when the seed has not created
+   * it, it is added unpublished so the generic form route does not open for it.
+   */
+  async submitIntake(intake: IntakeForm, data: Record<string, unknown>, meta: RequestMeta) {
+    const form = await this.prisma.form.upsert({
+      where: { slug: intake.slug },
+      update: {},
+      create: { ...intake, status: PUBLISH_STATUS.DRAFT },
+      select: { id: true },
+    });
+    return this.store(form.id, data, meta);
+  }
+
+  // Collapses accidental double-submits: an identical payload to the same form
+  // within a short window returns the existing record instead of a duplicate.
+  private async store(formId: string, data: Record<string, unknown>, meta: RequestMeta): Promise<{ ok: true; id: string; duplicate?: true }> {
     const serialized = JSON.stringify(data ?? {});
     const recent = await this.prisma.formSubmission.findFirst({
-      where: { formId: form.id, data: serialized, createdAt: { gte: new Date(Date.now() - 10 * 60_000) } },
+      where: { formId, data: serialized, createdAt: { gte: new Date(Date.now() - DUPLICATE_WINDOW_MS) } },
       orderBy: { createdAt: 'desc' },
       select: { id: true },
     });
@@ -55,7 +83,7 @@ export class FormService {
 
     const submission = await this.prisma.formSubmission.create({
       data: {
-        formId: form.id,
+        formId,
         data: serialized,
         ip: meta.ip ?? null,
         userAgent: meta.userAgent ?? null,
