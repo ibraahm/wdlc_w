@@ -2,8 +2,7 @@ import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.fraud, {
+export const metadata = pageMetadata(routes.fraud, {
     title: 'Protect Yourself from Fraud',
     description: 'Stay alert to common money-transfer scams and learn how to protect yourself when sending money with World Direct Link.',
   });
@@ -18,7 +17,7 @@ export default async function FraudPage() {
       />
 
       <Section>
-        <div className="max-w-3xl">
+        <div className="narrow">
           <Callout variant="warning">
             Never send money to someone you haven&apos;t met in person or to claim a &ldquo;prize,&rdquo;
             loan, job, or emergency you can&apos;t verify. Once funds are picked up, they generally cannot
@@ -57,7 +56,7 @@ export default async function FraudPage() {
 
       <Section>
         <SectionHeading title="Tips" />
-        <div className="max-w-3xl">
+        <div className="narrow">
           <Checklist
             items={[
               'Verify the request',
@@ -72,7 +71,7 @@ export default async function FraudPage() {
         <ButtonPrimary href={routes.report.path}>Report or File a Complaint</ButtonPrimary>
         <a
           href={routes.contact.path}
-          className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-white text-white font-semibold hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary"
+          className="button"
         >
           Contact Us
         </a>

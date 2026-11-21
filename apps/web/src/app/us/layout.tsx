@@ -6,10 +6,11 @@ import { usSite } from '@/lib/site-variants';
 // the task-focused customer set (CMS-managed when the admin has configured it).
 export default function UsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className="site-us">
+      <a className="skip-link" href="#main">Skip to main content</a>
       <SiteNav site={usSite} />
-      {children}
+      <main id="main">{children}</main>
       <Footer site={usSite} />
-    </>
+    </div>
   );
 }

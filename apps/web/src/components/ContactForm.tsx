@@ -70,24 +70,19 @@ export default function ContactForm({
 
   if (submitted) {
     return (
-      <div className="rounded-xl border border-green-200 bg-green-50 p-6 text-green-900">
-        <div className="flex items-center gap-3">
-          <svg className="w-6 h-6 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <p className="font-medium">{successMessage}</p>
-        </div>
+      <div className="callout callout-ok" role="status">
+        <p className="font-semibold">{successMessage}</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="form">
       {fields.map((field) => (
         <div key={field.name}>
-          <label htmlFor={field.name} className="block text-sm font-bold text-primary-strong mb-1">
+          <label htmlFor={field.name} className="label">
             {field.label}
-            {field.optional && <span className="text-muted font-normal"> (optional)</span>}
+            {field.optional && <span> (optional)</span>}
           </label>
 
           {field.type === 'textarea' ? (
@@ -96,7 +91,7 @@ export default function ContactForm({
               name={field.name}
               required={field.required}
               rows={5}
-              className="w-full rounded-lg border border-[#d9e0e8] px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              className="input"
             />
           ) : field.type === 'select' ? (
             <select
@@ -104,7 +99,7 @@ export default function ContactForm({
               name={field.name}
               required={field.required}
               defaultValue=""
-              className="w-full rounded-lg border border-[#d9e0e8] px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              className="input"
             >
               <option value="" disabled>Select…</option>
               {field.options.map((opt) => (
@@ -117,7 +112,7 @@ export default function ContactForm({
               name={field.name}
               type={field.type}
               required={field.required}
-              className="w-full rounded-lg border border-[#d9e0e8] px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              className="input"
             />
           )}
         </div>
@@ -135,24 +130,12 @@ export default function ContactForm({
       />
 
       {error && (
-        <p className="text-sm text-[#a73535] font-medium">{error}</p>
+        <p className="error" role="alert">{error}</p>
       )}
 
-      <div className="flex items-start gap-4">
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary text-white font-bold hover:bg-primary-strong transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {pending ? (
-            <>
-              <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-              </svg>
-              Sending…
-            </>
-          ) : submitLabel}
+      <div>
+        <button type="submit" disabled={pending} className="button">
+          {pending ? 'Sending…' : submitLabel}
         </button>
       </div>
     </form>

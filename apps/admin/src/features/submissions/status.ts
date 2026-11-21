@@ -1,12 +1,13 @@
+import { Tone } from '@/components/ui/Status';
 import type { WebsiteSubmission } from './types';
 
 export const SUBMISSION_STATUSES = ['NEW', 'IN_PROGRESS', 'RESPONDED', 'CLOSED'] as const;
 
-export const SUBMISSION_STATUS: Record<string, { label: string; dot: string }> = {
-  NEW: { label: 'New', dot: 'bg-blue-500' },
-  IN_PROGRESS: { label: 'In progress', dot: 'bg-amber-500' },
-  RESPONDED: { label: 'Responded', dot: 'bg-green-600' },
-  CLOSED: { label: 'Closed', dot: 'bg-gray-400' },
+export const SUBMISSION_STATUS: Record<string, { label: string; tone: Tone }> = {
+  NEW: { label: 'New', tone: 'info' },
+  IN_PROGRESS: { label: 'In progress', tone: 'warning' },
+  RESPONDED: { label: 'Responded', tone: 'success' },
+  CLOSED: { label: 'Closed', tone: 'neutral' },
 };
 
 /** Still waiting on the team (not yet answered or closed). */

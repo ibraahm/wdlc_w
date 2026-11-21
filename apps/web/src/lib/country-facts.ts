@@ -107,7 +107,7 @@ const DISPLAY_NAMES: Record<string, string> = {
 };
 const SOURCE_KEY_BY_DISPLAY = new Map(Object.entries(DISPLAY_NAMES).map(([src, shown]) => [normalizeKey(shown), src]));
 
-/** Everyday name for a country as it appears in the admin network list. */
+/** Everyday name for a country as it appears in the network list. */
 export function displayCountryName(name: string): string {
   const mapped = DISPLAY_NAMES[normalizeKey(name)];
   if (mapped) return mapped;

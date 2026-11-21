@@ -4,9 +4,16 @@ import { useState } from 'react';
 import { useAction } from '@/lib/use-action';
 import { useSavedFlash } from '@/lib/use-saved-flash';
 import type { NavItem } from '@/features/navigation/types';
-import { useConfirm } from '@/components/ui/Feedback';
+import { useConfirm } from '@/components/ui/use-feedback';
 import { createNavItemAction, updateNavItemAction, deleteNavItemAction } from '@/features/navigation/actions';
-import { inputCls } from '@/components/ui-admin';
+import { Button } from '@/components/ui/Button';
+import { SaveButton } from '@/components/ui/SaveButton';
+import { Card } from '@/components/ui/Card';
+import { Field } from '@/components/ui/Field';
+import { ErrorText } from '@/components/ui/ErrorText';
+import { Tabs } from '@/components/ui/Tabs';
+import { Switch } from '@/components/ui/Switch';
+import { cx } from '@/components/ui/cx';
 
 type Loc = 'HEADER' | 'UTILITY' | 'FOOTER';
 
@@ -15,20 +22,22 @@ const TABS: { id: Loc; label: string; blurb: string }[] = [
   { id: 'UTILITY', label: 'Utility bar', blurb: 'The small links above the main menu (Licenses, Contact, etc.).' },
   { id: 'FOOTER', label: 'Footer', blurb: 'Footer link columns. Group items by giving them the same Column name.' },
 ];
-
+// One grid for the header row and every item row, so the columns line up.
+// Below `lg` the fields stack two to a row with their labels shown.
+const rowGrid = (withColumn: boolean) =>
+  cx(
+    'grid grid-cols-2 items-end gap-x-3 gap-y-3 lg:items-center',
+    withColumn ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,1.4fr)_84px_264px]' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_84px_264px]',
+  );
 
 function ItemEditor({
   item,
   showColumn,
   indent = false,
-  canEdit,
-  canDelete,
 }: {
   item: NavItem;
   showColumn: boolean;
   indent?: boolean;
-  canEdit: boolean;
-  canDelete: boolean;
 }) {
   const [label, setLabel] = useState(item.label);
   const [href, setHref] = useState(item.href);
@@ -67,69 +76,25 @@ function ItemEditor({
   }
 
   return (
-    <div className={`rounded-lg border border-gray-200 bg-white p-3 ${indent ? 'ml-6' : ''} ${!item.visible ? 'opacity-60' : ''}`}>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-center">
-        <div className="sm:col-span-4">
-          <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Label</label>
-          <input className={inputCls} value={label} readOnly={!canEdit} onChange={(e) => setLabel(e.target.value)} />
-        </div>
-        <div className={showColumn ? 'sm:col-span-3' : 'sm:col-span-5'}>
-          <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Link (href)</label>
-          <input className={inputCls} value={href} readOnly={!canEdit} onChange={(e) => setHref(e.target.value)} placeholder="/about" />
-        </div>
+    <div className="px-5 py-2.5">
+      <div className={rowGrid(showColumn)}>
+        <Field label="Label" labelHidden="desktop" className={cx('col-span-2 lg:col-span-1', indent && 'lg:pl-6')} value={label} onChange={(e) => setLabel(e.target.value)} />
+        <Field label="Link (href)" labelHidden="desktop" className="col-span-2 lg:col-span-1" value={href} onChange={(e) => setHref(e.target.value)} placeholder="/about" />
         {showColumn && (
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Column</label>
-            <input className={inputCls} value={column} readOnly={!canEdit} onChange={(e) => setColumn(e.target.value)} placeholder="Services" />
-          </div>
+          <Field label="Column" labelHidden="desktop" value={column} onChange={(e) => setColumn(e.target.value)} placeholder="Services" />
         )}
-        <div className="sm:col-span-1">
-          <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Order</label>
-          <input
-            type="number"
-            className={inputCls}
-            value={order}
-            readOnly={!canEdit}
-            onChange={(e) => setOrder(Number(e.target.value))}
-          />
-        </div>
-        <div className="flex items-end gap-1 sm:col-span-2">
-          {canEdit && (
-            <>
-              <button
-                type="button"
-                onClick={save}
-                disabled={pending || !dirty}
-                className={`px-3 py-2 text-xs font-medium rounded-lg disabled:opacity-50 ${
-                  saved ? 'bg-green-100 text-green-700' : 'bg-primary text-white hover:bg-blue-700'
-                }`}
-              >
-                {pending ? '…' : saved ? 'Saved' : 'Save'}
-              </button>
-              <button
-                type="button"
-                onClick={toggleVisible}
-                disabled={pending}
-                title={item.visible ? 'Hide from site' : 'Show on site'}
-                className="px-2 py-2 text-xs font-medium rounded-lg border border-gray-300 hover:bg-gray-50"
-              >
-                {item.visible ? 'Visible' : 'Hidden'}
-              </button>
-            </>
-          )}
-          {canDelete && (
-            <button
-              type="button"
-              onClick={remove}
-              disabled={pending}
-              className="px-2 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
-            >
-              Delete
-            </button>
-          )}
+        <Field label="Order" labelHidden="desktop" className={cx(!showColumn && 'col-span-2 lg:col-span-1')} controlClassName="max-lg:w-24" type="number" value={order} onChange={(e) => setOrder(Number(e.target.value))} />
+        <div className="col-span-2 flex flex-wrap items-center gap-1 lg:col-span-1 lg:justify-end">
+          <SaveButton size="sm" dirty={dirty} pending={pending} saved={saved} onClick={save} />
+          <span className="px-2">
+            <Switch checked={item.visible} onChange={toggleVisible} disabled={pending} label={item.visible ? 'Visible' : 'Hidden'} />
+          </span>
+          <Button variant="quiet" size="sm" destructive onClick={remove} disabled={pending}>
+            Delete
+          </Button>
         </div>
       </div>
-      {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+      <ErrorText className="mt-2">{error}</ErrorText>
     </div>
   );
 }
@@ -170,34 +135,21 @@ function AddItemForm({
   }
 
   return (
-    <form onSubmit={submit} className={`flex flex-wrap items-end gap-2 ${compact ? 'ml-6' : ''}`}>
-      <div className="flex-1 min-w-[140px]">
-        {!compact && <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Label</label>}
-        <input className={inputCls} placeholder="Label" value={label} onChange={(e) => setLabel(e.target.value)} />
-      </div>
-      <div className="flex-1 min-w-[140px]">
-        {!compact && <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Link (href)</label>}
-        <input className={inputCls} placeholder="/path" value={href} onChange={(e) => setHref(e.target.value)} />
-      </div>
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      <Field label="Label" labelHidden={compact} className="min-w-[140px] flex-1" placeholder="Label" value={label} onChange={(e) => setLabel(e.target.value)} />
+      <Field label="Link (href)" labelHidden={compact} className="min-w-[140px] flex-1" placeholder="/path" value={href} onChange={(e) => setHref(e.target.value)} />
       {showColumn && (
-        <div className="w-32">
-          {!compact && <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Column</label>}
-          <input className={inputCls} placeholder="Column" value={column} onChange={(e) => setColumn(e.target.value)} />
-        </div>
+        <Field label="Column" labelHidden={compact} className="w-36" placeholder="Column" value={column} onChange={(e) => setColumn(e.target.value)} />
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="px-4 py-2 bg-primary text-white text-xs font-medium rounded-lg hover:bg-blue-700 disabled:opacity-60"
-      >
-        {pending ? 'Adding…' : compact ? '+ Sub-item' : '+ Add item'}
-      </button>
-      {error && <p className="w-full text-red-500 text-xs">{error}</p>}
+      <Button type="submit" variant={compact ? 'secondary' : 'primary'} disabled={pending}>
+        {pending ? 'Adding…' : compact ? 'Add sub-item' : 'Add item'}
+      </Button>
+      <ErrorText className="w-full">{error}</ErrorText>
     </form>
   );
 }
 
-export default function NavigationManager({ items, canEdit, canDelete }: { items: NavItem[]; canEdit: boolean; canDelete: boolean }) {
+export default function NavigationManager({ items }: { items: NavItem[] }) {
   const [tab, setTab] = useState<Loc>('HEADER');
 
   const current = TABS.find((t) => t.id === tab)!;
@@ -207,52 +159,58 @@ export default function NavigationManager({ items, canEdit, canDelete }: { items
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-2 border-b border-gray-200">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`px-4 py-2 text-sm font-medium -mb-px border-b-2 ${
-              tab === t.id ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            {t.label}
-            <span className="ml-1.5 text-xs text-gray-400">({items.filter((i) => i.location === t.id).length})</span>
-          </button>
-        ))}
+      <div>
+        <Tabs
+          label="Menu location"
+          className="border-b"
+          value={tab}
+          onChange={setTab}
+          items={TABS.map((t) => ({ id: t.id, label: t.label, count: items.filter((i) => i.location === t.id).length }))}
+        />
+        <p className="mt-4 text-base text-muted">{current.blurb}</p>
       </div>
 
-      <p className="text-sm text-gray-500">{current.blurb}</p>
-
-      <div className="space-y-3">
-        {forLoc.length === 0 && (
-          <p className="text-sm text-gray-400 italic">{canEdit ? 'No items yet - add one below.' : 'No items yet.'}</p>
+      <Card flush>
+        {forLoc.length === 0 ? (
+          <p className="empty-note">No items yet - add one below.</p>
+        ) : (
+          <>
+            <div className={cx(rowGrid(showColumn), 'hidden border-b bg-sunken px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted lg:grid')} aria-hidden="true">
+              <span>Label</span>
+              <span>Link (href)</span>
+              {showColumn && <span>Column</span>}
+              <span>Order</span>
+              <span />
+            </div>
+            <ul className="divide-y divide-line">
+              {forLoc.map((item) => (
+                <li key={item.id}>
+                  <ItemEditor item={item} showColumn={showColumn} />
+                  {allowChildren && (
+                    <>
+                      {item.children?.map((child) => (
+                        <ItemEditor key={child.id} item={child} showColumn={false} indent />
+                      ))}
+                      <details className="-mt-1 px-5 pb-2 lg:pl-11">
+                        <summary className="btn btn-quiet btn-sm list-none [&::-webkit-details-marker]:hidden">+ Sub-item</summary>
+                        <div className="mt-2">
+                          <AddItemForm location={tab} parentId={item.id} showColumn={false} compact />
+                        </div>
+                      </details>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-        {forLoc.map((item) => (
-          <div key={item.id} className="space-y-2">
-            <ItemEditor item={item} showColumn={showColumn} canEdit={canEdit} canDelete={canDelete} />
-            {allowChildren && (
-              <>
-                {item.children?.map((child) => (
-                  <ItemEditor key={child.id} item={child} showColumn={false} indent canEdit={canEdit} canDelete={canDelete} />
-                ))}
-                {canEdit && <AddItemForm location={tab} parentId={item.id} showColumn={false} compact />}
-              </>
-            )}
-          </div>
-        ))}
-      </div>
+      </Card>
 
-      {canEdit && (
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">
-            Add a new {tab === 'HEADER' ? 'top-level menu item' : tab === 'FOOTER' ? 'footer link' : 'utility link'}
-          </h3>
-          <AddItemForm location={tab} showColumn={showColumn} />
-        </div>
-      )}
+      <Card title={`Add a new ${tab === 'HEADER' ? 'top-level menu item' : tab === 'FOOTER' ? 'footer link' : 'utility link'}`}>
+        <AddItemForm location={tab} showColumn={showColumn} />
+      </Card>
 
-      <p className="text-xs text-gray-400">
+      <p className="text-sm text-muted">
         Changes appear on the public site within ~60 seconds (page cache). Lower “Order” numbers show first.
       </p>
     </div>

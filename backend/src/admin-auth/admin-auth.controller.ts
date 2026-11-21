@@ -5,11 +5,11 @@ import {
   AdminResetPasswordDto,
   AdminChangePasswordDto,
   AdminSetActiveDto,
+  AdminSetRoleDto,
   AdminInviteUserDto,
   MfaTicketDto,
   MfaTicketCodeDto,
   ForgotPasswordDto,
-  GoogleLoginDto,
   LoginDto,
   RefreshDto,
 } from './dto/admin-auth.dto';
@@ -39,7 +39,7 @@ export class AdminAuthController {
     return this.auth.login(dto.email, dto.password, meta);
   }
 
-  // Second leg of sign-in. The ticket from /login (or /google) already proves the
+  // Second leg of sign-in. The ticket from /login already proves the
   // password and human check passed, so no second challenge is asked for here.
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
@@ -67,13 +67,6 @@ export class AdminAuthController {
   @Post('refresh')
   refresh(@Body() dto: RefreshDto, @ReqMeta() meta: RequestMeta) {
     return this.auth.refresh(dto.refreshToken, meta);
-  }
-
-  @Public()
-  @Throttle({ default: { ttl: 60_000, limit: 10 } })
-  @Post('google')
-  google(@Body() dto: GoogleLoginDto, @ReqMeta() meta: RequestMeta) {
-    return this.auth.loginWithGoogle(dto.credential, meta);
   }
 
   @Public()
@@ -132,6 +125,16 @@ export class AdminAuthController {
     @CurrentUser('id') id: string,
   ) {
     return this.auth.setUserActive(targetId, dto.active, id);
+  }
+
+  @Roles(SUPER_ADMIN_ONLY)
+  @Patch('users/:id/role')
+  setRole(
+    @Param('id') targetId: string,
+    @Body() dto: AdminSetRoleDto,
+    @CurrentUser('id') id: string,
+  ) {
+    return this.auth.setUserRole(targetId, dto.role, id);
   }
 
   @Roles(SUPER_ADMIN_ONLY)

@@ -14,11 +14,11 @@ export default async function SiteNav({ site }: { site: SiteVariant }) {
 
   return (
     <>
-      <div className="utility-bar" aria-label="Utility navigation">
+      <nav className="utility-bar" aria-label="Utility navigation">
         {utility.map((item) => (
           <Link prefetch={false} key={item.href} href={item.href}>{item.label}</Link>
         ))}
-      </div>
+      </nav>
 
       <header className="site-header">
         <Link prefetch={false} className="brand" href={site.home} aria-label="Home">
@@ -43,7 +43,7 @@ export default async function SiteNav({ site }: { site: SiteVariant }) {
           )}
         </nav>
 
-        <Link prefetch={false} className="nav-cta" href={site.cta.href}>{site.cta.label}</Link>
+        <Link prefetch={false} className="button" href={site.cta.href}>{site.cta.label}</Link>
 
         <button
           className="menu-button"
@@ -56,14 +56,13 @@ export default async function SiteNav({ site }: { site: SiteVariant }) {
           <span />
           <span />
         </button>
-      </header>
 
-      <div className="mobile-panel" data-mobile-panel>
+        <div className="mobile-panel" data-mobile-panel>
         {nav.map((item) => (
           <div key={item.href}>
             <Link prefetch={false} href={item.href}>{item.label}</Link>
             {item.children && item.children.length > 0 && (
-              <div className="mobile-sub" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px', paddingLeft: '16px' }}>
+              <div className="mobile-sub">
                 {item.children.map((child) => (
                   <Link prefetch={false} key={child.href} href={child.href}>{child.label}</Link>
                 ))}
@@ -74,7 +73,8 @@ export default async function SiteNav({ site }: { site: SiteVariant }) {
         <div>
           <Link prefetch={false} href={site.otherSite.href}>{site.otherSite.label}</Link>
         </div>
-      </div>
+        </div>
+      </header>
     </>
   );
 }

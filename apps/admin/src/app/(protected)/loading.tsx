@@ -1,4 +1,4 @@
-import { ListPageSkeleton } from '@/components/ui-admin';
+import { ListPageSkeleton } from '@/components/ui/Skeleton';
 
 export default function Loading() {
   return <ListPageSkeleton />;

@@ -3,7 +3,6 @@
 
 /**
  * @typedef {object} SecurityHeaderOptions
- * @property {string[]} [scriptSrc]  Origins allowed besides 'self' in script-src.
  * @property {string[]} [styleSrc]   Origins allowed besides 'self' in style-src.
  * @property {string[]} [fontSrc]    Origins allowed besides 'self' in font-src.
  * @property {string[]} [connectSrc] Origins allowed besides 'self' in connect-src.
@@ -14,14 +13,14 @@
  * The value for a Next config's `headers()`.
  * @param {SecurityHeaderOptions} options
  */
-export function securityHeaders({ scriptSrc = [], styleSrc = [], fontSrc = [], connectSrc = [], frameSrc = [] } = {}) {
+export function securityHeaders({ styleSrc = [], fontSrc = [], connectSrc = [], frameSrc = [] } = {}) {
   const isDev = process.env.NODE_ENV !== 'production';
   const directive = (name, ...sources) => [name, "'self'", ...sources].join(' ');
   const csp = [
     "default-src 'self'",
     // 'unsafe-inline' is needed for Next.js inline bootstrap scripts until the
     // apps move to nonces; 'unsafe-eval' only for the dev server's hot reload.
-    directive('script-src', "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), ...scriptSrc),
+    directive('script-src', "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])),
     directive('style-src', "'unsafe-inline'", ...styleSrc),
     directive('font-src', ...fontSrc),
     directive('img-src', 'data:', 'blob:', 'https:'),

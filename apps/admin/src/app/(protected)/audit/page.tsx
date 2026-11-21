@@ -1,5 +1,7 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
+import { PageHeader } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
+import AccessDenied from '@/components/AccessDenied';
 import { apiGetAuditLog } from '@/features/audit/api';
 import { auditLogQuery, readAuditFilters } from '@/features/audit/query';
 import AuditLogViewer from '@/features/audit/AuditLogViewer';
@@ -18,17 +20,18 @@ export default async function AuditPage({ searchParams }: { searchParams?: Recor
     apiGetAuditLog(auditLogQuery(filters, { take: PAGE_SIZE, skip: page * PAGE_SIZE })),
   );
 
-  return (
+  return data ? (
+    <AuditLogViewer items={data.items} total={data.total} page={page} pageSize={PAGE_SIZE} filters={filters} head={HEAD} />
+  ) : (
     <div className="space-y-6">
-      <PageHeader title="Audit Log">
-        A complete, tamper-evident record of every change across the platform — who did what, when,
-        and the before/after. Filter, page, and export for examiners.
-      </PageHeader>
-      {data ? (
-        <AuditLogViewer items={data.items} total={data.total} page={page} pageSize={PAGE_SIZE} filters={filters} />
-      ) : (
-        <ErrorBox>{error}</ErrorBox>
-      )}
+      <PageHeader {...HEAD} />
+      <Alert tone="danger">{error}</Alert>
     </div>
   );
 }
+
+const HEAD = {
+  title: 'Audit Log',
+  description:
+    'A complete, tamper-evident record of every change across the platform — who did what, when, and the before/after. Filter, page, and export for examiners.',
+};

@@ -24,10 +24,6 @@ export class SystemService {
 
     const adminSecret = isSet(c.adminJwtSecretIfSet);
     const hvSecret = isSet(c.humanVerificationOwnSecret);
-    const googleAdmin = isSet(c.adminGoogleClientId);
-    const signerDebug = c.signerMetadataDebug;
-    const geoip = isSet(c.geoipDbPath);
-    const ingestKey = isSet(c.analyticsIngestKey);
 
     type State = 'ok' | 'warn' | 'off' | 'info';
     const item = (label: string, state: State, value: string, hint?: string) => ({ label, state, value, hint });
@@ -53,30 +49,11 @@ export class SystemService {
           ],
         },
         {
-          title: 'Integrations',
-          items: [
-            item('Google sign-in', googleAdmin ? 'ok' : 'off', googleAdmin ? 'Configured' : 'Off'),
-          ],
-        },
-        {
           title: 'URLs & notifications',
           items: [
             item('Admin base URL', 'info', c.adminBaseUrl || '—'),
             item('CORS origins', 'info', c.corsOrigin || '—'),
             item('Application notify email', 'info', c.applicationNotifyEmail || '—'),
-          ],
-        },
-        {
-          title: 'Analytics & geo',
-          items: [
-            item('GeoIP database', geoip ? 'ok' : 'warn', geoip ? 'Configured' : 'CDN headers only'),
-            item('Analytics ingest key', ingestKey ? 'ok' : 'warn', ingestKey ? 'Set' : 'Open'),
-          ],
-        },
-        {
-          title: 'Debug flags',
-          items: [
-            item('Signer metadata debug', signerDebug ? 'warn' : 'ok', signerDebug ? 'ON' : 'Off', signerDebug ? 'Verbose signer logging is on — turn off in production.' : undefined),
           ],
         },
       ],

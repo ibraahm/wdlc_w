@@ -72,20 +72,6 @@ export const envValidationSchema = Joi.object({
   SMTP_FROM_NAME: Joi.string().allow('').optional(),
   AGENT_APPLICATION_NOTIFY_EMAIL: Joi.string().email().allow('').optional(),
   APPLICATION_NOTIFY_EMAIL: Joi.string().email().allow('').optional(),
-
-  // Google sign-in for the admin console (optional). When unset, the feature is
-  // disabled end-to-end and password login is unaffected. GOOGLE_CLIENT_ID is
-  // the older name, read when ADMIN_GOOGLE_CLIENT_ID is unset.
-  ADMIN_GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
-  GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
-
-  ANALYTICS_INGEST_KEY: Joi.string().allow('').optional(),
-  ANALYTICS_IP_SALT: Joi.string().allow('').optional(),
-  GEO_COUNTRY_HEADER: Joi.string().allow('').optional(),
-  GEOIP_DB_PATH: Joi.string().allow('').optional(),
-
-  // "1" logs the IP / user agent received with each public signed submission.
-  SIGNER_METADATA_DEBUG: Joi.string().allow('').optional(),
 })
   // In production the shared JWT_SECRET fallback is not accepted for signing
   // admin sessions.

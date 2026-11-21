@@ -9,9 +9,6 @@ export interface AdminAuthUser {
   name: string;
 }
 
-/** The admin a service acts on behalf of: who to audit, and whose region scope applies. */
-export type ActingAdmin = Pick<AdminAuthUser, 'id' | 'role'>;
-
 export const CurrentUser = createParamDecorator(
   (data: keyof AdminAuthUser | undefined, ctx: ExecutionContext) => {
     const req = ctx.switchToHttp().getRequest();

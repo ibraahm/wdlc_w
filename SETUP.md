@@ -62,7 +62,7 @@ In development emails are printed to the API console, so no mail settings are ne
 cd backend
 npx prisma migrate deploy     # create the tables
 npx prisma generate           # generate the typed client
-npm run db:seed               # first SUPER_ADMIN and starter content
+npm run db:seed               # first Administrator (SUPER_ADMIN) and starter content
 cd ..
 ```
 
@@ -77,7 +77,9 @@ npm run dev:admin      # http://localhost:3002
 ```
 
 Check the API with `curl -s http://localhost:4000/api/health`, then sign in to the admin
-with the seed login from step 4.
+with the seed login from step 4. The seed login is an Administrator; the other role, Editor,
+sees everything except Settings, Users and the Audit Log (see "Auth" in the
+[README](./README.md)).
 
 ## 7. After pulling new code
 

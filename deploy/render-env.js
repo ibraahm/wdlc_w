@@ -33,10 +33,10 @@ const ENV_FILES = [
 
 const INPUTS = ['DATABASE_URL', 'PUBLIC_WEB_URL', 'PUBLIC_ADMIN_URL', 'SEED_ADMIN_EMAIL'];
 // Each is generated once per run, so a secret used by several apps
-// (REVALIDATE_SECRET, ANALYTICS_INGEST_KEY) gets the same value in each file.
+// (REVALIDATE_SECRET) gets the same value in each file.
 const SECRETS = [
   'ADMIN_JWT_SECRET', 'JWT_SECRET', 'HUMAN_VERIFICATION_SECRET',
-  'REVALIDATE_SECRET', 'ANALYTICS_INGEST_KEY', 'ANALYTICS_IP_SALT',
+  'REVALIDATE_SECRET',
 ];
 const DERIVED = ['INTERNAL_API_URL', 'CORS_ORIGIN', 'SEED_ADMIN_PASSWORD'];
 const PLACEHOLDER = /@@([A-Z0-9_]+)@@/g;

@@ -1,18 +1,27 @@
 'use client';
 
-import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ActionResult } from '@/lib/action';
 import { useAction } from '@/lib/use-action';
 import { useBulkSelection } from '@/lib/use-bulk-selection';
 import type { InboxView, SubmissionRow as Row, WebsiteSubmission } from '@/features/submissions/types';
 import { SUBMISSION_STATUS, SUBMISSION_STATUSES as STATUSES } from '@/features/submissions/status';
 import { setSubmissionStatusAction, addSubmissionNoteAction, replySubmissionAction, archiveSubmissionAction, unarchiveSubmissionAction, deleteSubmissionAction, bulkArchiveSubmissionsAction, bulkUnarchiveSubmissionsAction, bulkDeleteSubmissionsAction } from '@/features/submissions/actions';
-import { useToast, useConfirm } from '@/components/ui/Feedback';
-import { Button } from '@/components/ui-admin';
+import { useToast, useConfirm } from '@/components/ui/use-feedback';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { DescriptionList } from '@/components/ui/DescriptionList';
+import { Field } from '@/components/ui/Field';
+import { Select } from '@/components/ui/Input';
+import { Alert } from '@/components/ui/Alert';
+import { Badge, StatusDot } from '@/components/ui/Status';
+import { Tabs } from '@/components/ui/Tabs';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { cx } from '@/components/ui/cx';
+import LinkTabs from '@/components/ui/LinkTabs';
 import RowMenu from '@/components/RowMenu';
 import { formatDateTime, formatNumericDate } from '@/lib/format';
-import { submissionsPath } from '@/lib/routes';
+import { submissionsPath } from '@/lib/paths';
 
 // Service-level targets: how long an open case may sit before it's overdue.
 const SLA_HOURS: Record<string, number> = { NEW: 24, IN_PROGRESS: 72 };
@@ -41,6 +50,7 @@ function fmt(v: unknown): string {
   if (Array.isArray(v)) return v.map(fmt).join(', ');
   if (v === null || v === undefined || v === '') return '-';
   if (typeof v === 'object') return JSON.stringify(v);
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   return String(v);
 }
 function titleize(k: string) {
@@ -55,7 +65,7 @@ function submitterFirstName(d: Record<string, unknown>): string {
   return v && v !== '-' ? v.split(' ')[0] : 'there';
 }
 function heading(d: Record<string, unknown>, fallback: string) {
-  const name = fmt(d.name ?? d.fullName ?? d.firstName);
+  const name = fmt(d.name ?? d.fullName ?? [d.firstName, d.lastName].filter(Boolean).join(' '));
   const subj = fmt(d.subject ?? d.reason ?? d.topic);
   return [name !== '-' ? name : null, subj !== '-' ? subj : null].filter(Boolean).join(' - ') || fallback;
 }
@@ -67,11 +77,14 @@ function ago(s: string) {
   return formatNumericDate(s);
 }
 
-const TABS: { view: InboxView; label: string; href: string }[] = [
-  { view: 'open', label: 'Open', href: submissionsPath('open') },
-  { view: 'closed', label: 'Closed', href: submissionsPath('closed') },
-  { view: 'archived', label: 'Archived', href: submissionsPath('archived') },
+const VIEWS: { id: InboxView; label: string }[] = [
+  { id: 'open', label: 'Open' },
+  { id: 'closed', label: 'Closed' },
+  { id: 'archived', label: 'Archived' },
 ];
+
+// A value long enough to need the full width of the details grid.
+const isLong = (text: string) => text.length > 60 || text.includes('\n');
 
 /**
  * Website form inbox. `rows` are the submissions for the current view (the
@@ -82,14 +95,11 @@ export default function SubmissionsInbox({
   rows,
   counts,
   currentUser,
-  canManage,
 }: {
   view: InboxView;
   rows: Row[];
   counts: Partial<Record<InboxView, number>>;
   currentUser?: string;
-  /** Reply, archive, restore and delete; status, assignee and notes are open to everyone who sees the inbox. */
-  canManage: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { picked, toggle: togglePick, setAll, clear: clearPicked, runBulk, pending: bulkPending } = useBulkSelection('submission');
@@ -122,91 +132,88 @@ export default function SubmissionsInbox({
   const ids = list.map((r) => r.submission.id);
   const allPicked = ids.length > 0 && ids.every((id) => picked.has(id));
 
-  return (
-    <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
-      <div className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
-        <nav className="flex border-b border-gray-200" aria-label="Inbox views">
-          {TABS.map((t) => (
-            <Link
-              key={t.view}
-              href={t.href}
-              aria-current={view === t.view ? 'page' : undefined}
-              className={`flex-1 border-b-2 px-3 py-2.5 text-center text-sm font-semibold ${view === t.view ? 'border-gold text-navy' : 'border-transparent text-gray-500 hover:text-navy'}`}
-            >
-              {t.label}{counts[t.view] !== undefined ? ` (${counts[t.view]})` : ''}
-            </Link>
-          ))}
-        </nav>
+  // On a narrow screen the details sit below the list, so bring them into view.
+  const detailRef = useRef<HTMLDivElement>(null);
+  function open(id: string) {
+    setSelectedId(id);
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+  }
 
-        {canManage && (picked.size > 0 || dupIds.size > 0) && (
-          <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 bg-gray-50 px-3 py-2 text-xs">
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <Card flush className="min-w-0 lg:sticky lg:top-[76px]">
+        <LinkTabs
+          label="Inbox views"
+          className="tabs-fill border-b"
+          current={submissionsPath(view)}
+          items={VIEWS.map((v) => ({ label: v.label, href: submissionsPath(v.id), count: counts[v.id] }))}
+        />
+
+        {(picked.size > 0 || dupIds.size > 0) && (
+          <div className="flex flex-wrap items-center gap-1 border-b bg-sunken px-3 py-1.5 text-sm">
             {picked.size > 0 ? (
               <>
-                <span className="font-semibold text-navy">{picked.size} selected</span>
+                <span className="px-2 font-semibold text-navy">{picked.size} selected</span>
                 {view === 'archived' ? (
-                  <button onClick={() => runBulk(bulkUnarchiveSubmissionsAction, 'Restored')} disabled={bulkPending} className="font-semibold text-navy hover:underline">Restore</button>
+                  <Button variant="quiet" size="sm" onClick={() => runBulk(bulkUnarchiveSubmissionsAction, 'Restored')} disabled={bulkPending}>Restore</Button>
                 ) : (
-                  <button onClick={() => runBulk(bulkArchiveSubmissionsAction, 'Archived')} disabled={bulkPending} className="font-semibold text-navy hover:underline">Archive</button>
+                  <Button variant="quiet" size="sm" onClick={() => runBulk(bulkArchiveSubmissionsAction, 'Archived')} disabled={bulkPending}>Archive</Button>
                 )}
-                <button
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  destructive
                   onClick={() => runBulk(bulkDeleteSubmissionsAction, 'Deleted', { confirmFirst: { title: 'Delete submissions', message: `Permanently delete ${picked.size} submission(s)? This cannot be undone.`, danger: true, confirmLabel: 'Delete' } })}
                   disabled={bulkPending}
-                  className="font-semibold text-red-700 hover:underline"
                 >
                   Delete
-                </button>
-                <button onClick={clearPicked} className="ml-auto text-gray-500 hover:underline">Clear</button>
+                </Button>
+                <Button variant="quiet" size="sm" className="ml-auto" onClick={clearPicked}>Clear</Button>
               </>
             ) : (
-              <button
+              <Button
+                variant="quiet"
+                size="sm"
                 onClick={() => runBulk(bulkArchiveSubmissionsAction, 'Archived', { ids: Array.from(dupIds), confirmFirst: { title: 'Archive duplicates', message: `Archive ${dupIds.size} duplicate submission(s)? The earliest of each is kept.`, confirmLabel: 'Archive' } })}
                 disabled={bulkPending}
-                className="font-semibold text-amber-800 hover:underline"
               >
                 Archive {dupIds.size} duplicate{dupIds.size === 1 ? '' : 's'}
-              </button>
+              </Button>
             )}
-            {bulkPending && <span className="text-gray-400">Working…</span>}
+            {bulkPending && <span className="px-2 text-muted" role="status">Working…</span>}
           </div>
         )}
 
         {list.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-gray-400">
+          <p className="empty-note">
             {view === 'open' ? 'All caught up.' : 'Nothing here.'}
           </p>
         ) : (
           <>
-            {canManage && (
-              <label className="flex items-center gap-2 border-b border-gray-100 px-3 py-1.5 text-xs text-gray-500">
-                <input type="checkbox" checked={allPicked} onChange={() => (allPicked ? clearPicked() : setAll(ids, true))} className="h-3.5 w-3.5" />
-                Select all
-              </label>
-            )}
-            <ul className="max-h-[70vh] divide-y divide-gray-100 overflow-auto">
+            <div className="border-b px-5">
+              <Checkbox label="Select all" className="text-sm text-muted" checked={allPicked} onChange={() => (allPicked ? clearPicked() : setAll(ids, true))} />
+            </div>
+            <ul className="max-h-[60vh] divide-y divide-line overflow-auto lg:max-h-[calc(100svh-230px)]">
               {list.map(({ form, submission }) => {
                 const d = submission.data ?? {};
                 const active = submission.id === selected?.submission.id;
+                const status = SUBMISSION_STATUS[submission.status || 'NEW'];
                 return (
-                  <li key={submission.id} className={`flex items-start gap-2 px-3 py-2.5 ${active ? 'bg-navy/5' : 'hover:bg-gray-50'}`}>
-                    {canManage && (
-                      <input
-                        type="checkbox"
-                        checked={picked.has(submission.id)}
-                        onChange={() => togglePick(submission.id)}
-                        className="mt-1 h-3.5 w-3.5 shrink-0"
-                        aria-label="Select submission"
-                      />
-                    )}
-                    <button onClick={() => setSelectedId(submission.id)} className="min-w-0 flex-1 text-left">
+                  <li key={submission.id} className={cx('relative flex items-start gap-3 px-5 py-2', active ? 'bg-navy-50' : 'hover:bg-sunken')}>
+                    {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-gold" aria-hidden="true" />}
+                    <Checkbox label="Select submission" labelHidden checked={picked.has(submission.id)} onChange={() => togglePick(submission.id)} />
+                    <button type="button" onClick={() => open(submission.id)} aria-current={active ? 'true' : undefined} className="min-w-0 flex-1 cursor-pointer rounded py-1 text-left">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className={`truncate text-sm ${active ? 'font-semibold text-navy' : 'font-medium text-gray-900'}`}>{heading(d, form.name)}</span>
-                        <span className="shrink-0 text-[11px] text-gray-400">{ago(submission.createdAt)}</span>
+                        <span className={cx('truncate text-base text-navy', active ? 'font-semibold' : 'font-medium')}>{heading(d, form.name)}</span>
+                        <span className="shrink-0 text-xs text-muted">{ago(submission.createdAt)}</span>
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-500">
-                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${SUBMISSION_STATUS[submission.status || 'NEW']?.dot}`} aria-hidden="true" />
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                        {status && <StatusDot tone={status.tone} label={`${status.label}: `} />}
                         <span className="truncate">{form.name}</span>
-                        {overdue(submission) && <span className="font-semibold text-red-700">· Overdue</span>}
-                        {dupIds.has(submission.id) && <span className="font-semibold text-amber-800">· Duplicate</span>}
+                        {overdue(submission) && <Badge tone="danger">Overdue</Badge>}
+                        {dupIds.has(submission.id) && <Badge tone="warning">Duplicate</Badge>}
                       </span>
                     </button>
                   </li>
@@ -215,32 +222,32 @@ export default function SubmissionsInbox({
             </ul>
           </>
         )}
-      </div>
+      </Card>
 
-      {selected ? (
-        <Detail
-          key={selected.submission.id}
-          row={selected}
-          archived={view === 'archived'}
-          currentUser={currentUser}
-          canManage={canManage}
-        />
-      ) : (
-        <p className="text-sm text-gray-400">Select a submission.</p>
-      )}
+      <div ref={detailRef} className="min-w-0 scroll-mt-20">
+        {selected ? (
+          <Detail
+            key={selected.submission.id}
+            row={selected}
+            archived={view === 'archived'}
+            currentUser={currentUser}
+          />
+        ) : (
+          <p className="empty-note">Select a submission.</p>
+        )}
+      </div>
     </div>
   );
 }
 
-function Detail({ row, archived, currentUser, canManage }: { row: Row; archived: boolean; currentUser?: string; canManage: boolean }) {
+function Detail({ row, archived, currentUser }: { row: Row; archived: boolean; currentUser?: string }) {
   const { form, submission } = row;
   const data = submission.data ?? {};
   const email = submitterEmail(data);
   const { run, pending, error } = useAction();
   const toast = useToast();
   const confirmDialog = useConfirm();
-  const tabs = canManage ? (['reply', 'note'] as const) : (['note'] as const);
-  const [tab, setTab] = useState<'reply' | 'note'>(tabs[0]);
+  const [tab, setTab] = useState<'reply' | 'note'>('reply');
   const [subject, setSubject] = useState(`Re: ${form.name} - World Direct Link`);
   const [replyBody, setReplyBody] = useState('');
   const [noteBody, setNoteBody] = useState('');
@@ -266,125 +273,125 @@ function Detail({ row, archived, currentUser, canManage }: { row: Row; archived:
   const fields = Object.entries(data).filter(([k]) => !k.startsWith('_'));
 
   return (
-    <div className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-bold text-gray-900">{heading(data, form.name)}</h2>
-          <p className="mt-0.5 text-xs text-gray-500">
-            {form.name} · {formatDateTime(submission.createdAt)}{email ? ` · ${email}` : ' · no email on file'}
-            {overdue(submission) && <span className="font-semibold text-red-700"> · Overdue</span>}
+    <Card flush clip={false}>
+      <header className="z-10 flex flex-wrap items-start justify-between gap-3 rounded-t-lg border-b bg-white px-5 py-4 lg:sticky lg:top-14">
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 className="break-words text-xl font-semibold">{heading(data, form.name)}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+            <span>{form.name}</span>
+            <span aria-hidden="true">·</span>
+            <span>{formatDateTime(submission.createdAt)}</span>
+            <span aria-hidden="true">·</span>
+            <span className="break-all">{email ?? 'no email on file'}</span>
+            {overdue(submission) && <Badge tone="danger">Overdue</Badge>}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select
+          <Select
             value={status}
             disabled={pending}
             onChange={(e) => act(() => setSubmissionStatusAction(submission.id, e.target.value, submission.assignee ?? undefined))}
-            className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm"
+            className="w-36"
             aria-label="Status"
           >
             {STATUSES.map((st) => <option key={st} value={st}>{SUBMISSION_STATUS[st]?.label}</option>)}
-          </select>
-          {canManage && (
-            <RowMenu
-              items={[
-                archived
-                  ? { label: 'Restore from archive', onClick: () => act(() => unarchiveSubmissionAction(submission.id), 'Submission restored') }
-                  : { label: 'Archive', onClick: archive },
-                { label: 'Delete permanently', onClick: remove, danger: true },
-              ]}
-            />
-          )}
+          </Select>
+          <RowMenu
+            items={[
+              archived
+                ? { label: 'Restore from archive', onClick: () => act(() => unarchiveSubmissionAction(submission.id), 'Submission restored') }
+                : { label: 'Archive', onClick: archive },
+              { label: 'Delete permanently', onClick: remove, danger: true },
+            ]}
+          />
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-gray-500">Assigned to</span>
-        <input
+      <div className="space-y-6 p-5">
+        <Field
+          label="Assigned to"
+          className="max-w-md"
           value={assignee}
           onChange={(e) => setAssignee(e.target.value)}
           onBlur={() => { if (assignee.trim() !== (submission.assignee ?? '')) saveAssignee(assignee.trim()); }}
           placeholder="Unassigned"
-          className="min-w-[140px] flex-1 rounded-lg border border-gray-200 px-2.5 py-1 text-sm sm:max-w-[220px]"
+          trailing={
+            currentUser && submission.assignee !== currentUser && (
+              <Button variant="secondary" onClick={() => { setAssignee(currentUser); saveAssignee(currentUser); }} disabled={pending}>
+                Assign to me
+              </Button>
+            )
+          }
         />
-        {currentUser && submission.assignee !== currentUser && (
-          <button onClick={() => { setAssignee(currentUser); saveAssignee(currentUser); }} disabled={pending} className="text-xs font-semibold text-navy hover:underline">
-            Assign to me
-          </button>
+
+        <section aria-label="Submitted details" className="border-t pt-5">
+          <DescriptionList items={fields.map(([k, v]) => ({ term: titleize(k), value: fmt(v), wide: isLong(fmt(v)) }))} />
+        </section>
+
+        {messages.length > 0 && (
+          <section className="border-t pt-5">
+            <h3 className="card-title mb-3">Case history</h3>
+            <ol className="space-y-4">
+              {messages.map((m) => (
+                <li key={m.id} className={cx('border-l-2 pl-4', m.kind === 'REPLY' ? 'border-success' : 'border-line-strong')}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <span className="font-semibold">
+                      {m.kind === 'REPLY' ? `Email reply${m.toEmail ? ` to ${m.toEmail}` : ''}` : 'Internal note'}
+                      {m.authorName ? ` · ${m.authorName}` : ''}
+                    </span>
+                    <span>{formatDateTime(m.createdAt)}</span>
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-base text-navy">{m.body}</p>
+                  {m.emailError && <p className="mt-1 text-sm text-danger-ink">Email failed: {m.emailError}</p>}
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
-      </div>
 
-      <dl className="grid gap-x-6 gap-y-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
-        {fields.map(([k, v]) => (
-          <div key={k} className="min-w-0">
-            <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{titleize(k)}</dt>
-            <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-800">{fmt(v)}</dd>
+        <section className="border-t pt-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b">
+            <Tabs
+              label="Respond"
+              value={tab}
+              onChange={setTab}
+              items={[{ id: 'reply', label: 'Email reply' }, { id: 'note', label: 'Internal note' }]}
+            />
+            {tab === 'reply' && (
+              <Select
+                onChange={(e) => { const c = CANNED[Number(e.target.value)]; if (c) setReplyBody(c.body.replace(/\{name\}/g, submitterFirstName(data))); e.target.selectedIndex = 0; }}
+                className="mb-2 w-48"
+                defaultValue=""
+                aria-label="Insert a template"
+              >
+                <option value="" disabled>Insert template…</option>
+                {CANNED.map((c, i) => <option key={c.label} value={i}>{c.label}</option>)}
+              </Select>
+            )}
           </div>
-        ))}
-      </dl>
-
-      {messages.length > 0 && (
-        <div className="border-t border-gray-100 pt-4">
-          <h3 className="mb-2 text-sm font-semibold text-gray-900">Case history</h3>
-          <ol className="space-y-3">
-            {messages.map((m) => (
-              <li key={m.id} className={`border-l-2 pl-3 text-sm ${m.kind === 'REPLY' ? 'border-green-500' : 'border-gray-300'}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500">
-                  <span className="font-semibold">
-                    {m.kind === 'REPLY' ? `Email reply${m.toEmail ? ` to ${m.toEmail}` : ''}` : 'Internal note'}
-                    {m.authorName ? ` · ${m.authorName}` : ''}
-                  </span>
-                  <span>{formatDateTime(m.createdAt)}</span>
-                </div>
-                <p className="mt-1 whitespace-pre-wrap text-gray-800">{m.body}</p>
-                {m.emailError && <p className="mt-1 text-xs text-red-600">Email failed: {m.emailError}</p>}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-
-      <div className="border-t border-gray-100 pt-4">
-        <div className="mb-3 flex items-center gap-4 text-sm">
-          {tabs.map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`border-b-2 pb-1 font-semibold ${tab === t ? 'border-gold text-navy' : 'border-transparent text-gray-500 hover:text-navy'}`}>
-              {t === 'reply' ? 'Email reply' : 'Internal note'}
-            </button>
-          ))}
-          {tab === 'reply' && (
-            <select
-              onChange={(e) => { const c = CANNED[Number(e.target.value)]; if (c) setReplyBody(c.body.replace(/\{name\}/g, submitterFirstName(data))); e.target.selectedIndex = 0; }}
-              className="ml-auto rounded-lg border border-gray-200 px-2 py-1 text-xs"
-              defaultValue=""
-              aria-label="Insert a template"
-            >
-              <option value="" disabled>Insert template…</option>
-              {CANNED.map((c, i) => <option key={c.label} value={i}>{c.label}</option>)}
-            </select>
-          )}
-        </div>
-        {tab === 'reply' ? (
-          email ? (
-            <div className="space-y-2">
-              <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-              <textarea value={replyBody} onChange={(e) => setReplyBody(e.target.value)} rows={6} placeholder={`Write your reply to ${email}…`} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-              <Button size="sm" onClick={() => act(() => replySubmissionAction(submission.id, subject, replyBody), 'Reply sent', () => setReplyBody(''))} disabled={pending || !replyBody.trim()}>
-                {pending ? 'Sending…' : 'Send reply'}
+          {tab === 'reply' ? (
+            email ? (
+              <div className="space-y-4">
+                <Field label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+                <Field as="textarea" label="Message" labelHidden value={replyBody} onChange={(e) => setReplyBody(e.target.value)} rows={7} placeholder={`Write your reply to ${email}…`} />
+                <Button onClick={() => act(() => replySubmissionAction(submission.id, subject, replyBody), 'Reply sent', () => setReplyBody(''))} disabled={pending || !replyBody.trim()}>
+                  {pending ? 'Sending…' : 'Send reply'}
+                </Button>
+              </div>
+            ) : (
+              <p className="text-muted">No email address on this submission - add an internal note instead.</p>
+            )
+          ) : (
+            <div className="space-y-4">
+              <Field as="textarea" label="Internal note" labelHidden value={noteBody} onChange={(e) => setNoteBody(e.target.value)} rows={4} placeholder="Internal note (not emailed)…" />
+              <Button onClick={() => act(() => addSubmissionNoteAction(submission.id, noteBody), 'Note added', () => setNoteBody(''))} disabled={pending || !noteBody.trim()}>
+                {pending ? 'Saving…' : 'Add note'}
               </Button>
             </div>
-          ) : (
-            <p className="text-sm text-gray-500">No email address on this submission - add an internal note instead.</p>
-          )
-        ) : (
-          <div className="space-y-2">
-            <textarea value={noteBody} onChange={(e) => setNoteBody(e.target.value)} rows={3} placeholder="Internal note (not emailed)…" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-            <Button size="sm" variant="secondary" onClick={() => act(() => addSubmissionNoteAction(submission.id, noteBody), 'Note added', () => setNoteBody(''))} disabled={pending || !noteBody.trim()}>
-              {pending ? 'Saving…' : 'Add note'}
-            </Button>
-          </div>
-        )}
-        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+          )}
+          <Alert tone="danger" className="mt-4">{error}</Alert>
+        </section>
       </div>
-    </div>
+    </Card>
   );
 }

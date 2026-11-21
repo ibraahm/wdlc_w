@@ -17,14 +17,3 @@ export type SystemStatus = {
   environment: string;
   groups: SystemStatusGroup[];
 };
-
-export type AnnouncementConfig = {
-  enabled: boolean;
-  placement: 'bar' | 'popup' | 'both';
-  variant: 'info' | 'warning' | 'alert';
-  title: string;
-  message: string;
-  imageUrl: string;
-  link: string;
-  linkLabel: string;
-};

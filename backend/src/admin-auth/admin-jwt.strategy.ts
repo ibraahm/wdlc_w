@@ -3,7 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppConfig } from '../config/app-config';
-import { AdminRole } from '../auth/admin-roles';
+import { RETIRED_ROLE_MESSAGE, effectiveRole } from '../auth/effective-role';
 import { AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { ADMIN_JWT_STRATEGY } from '../auth/guards/jwt-auth.guards';
 import { isLocked } from '../common/lockout.util';
@@ -34,10 +34,14 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, ADMIN_JWT_STRAT
     }
     // Locked since the token was issued.
     if (isLocked(user.lockedUntil)) throw new UnauthorizedException('Account temporarily locked');
-    // Time-bound roles (e.g. AUDITOR) lose access after their expiry.
+    // Time-bound accounts lose access after their expiry.
     if (user.accessExpiresAt && user.accessExpiresAt < new Date()) {
       throw new UnauthorizedException('Access period has expired');
     }
-    return { id: user.id, email: user.email, role: user.role as AdminRole, name: user.name };
+    // The role is read from the account, not the token, so a role change (or a
+    // retired role) applies to sessions that are already open.
+    const role = effectiveRole(user.role);
+    if (!role) throw new UnauthorizedException(RETIRED_ROLE_MESSAGE);
+    return { id: user.id, email: user.email, role, name: user.name };
   }
 }

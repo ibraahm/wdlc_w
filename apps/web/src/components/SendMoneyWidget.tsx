@@ -1,20 +1,19 @@
 'use client';
 
-import { payoutMethods } from '@/lib/network';
+import { payoutMethods, type NetworkCountry } from '@/lib/network';
 import { company } from '@/lib/company';
 import { routes } from '@/lib/routes';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useVisitorCountry } from '@/lib/visitor-country';
 
 type WidgetCountry = {
   name: string;
   slug: string;
-  payoutTypes: string[];
+  payoutTypes: NetworkCountry['payoutTypes'];
   iso2?: string;
   // The recipient's national currency (a fact), and the currency funds are
   // actually paid out in for this corridor. Payout defaults to USD unless the
-  // network map specifies otherwise, so we never imply a payout currency we
+  // network list specifies otherwise, so we never imply a payout currency we
   // can't stand behind.
   currency?: string;
   currencyCode?: string;
@@ -56,28 +55,18 @@ export default function SendMoneyWidget({
   const has = (s?: string | null) => !!s && countries.some((c) => c.slug === s);
   const initialSlug = has(presetSlug) ? (presetSlug as string) : has(DEFAULT_SLUG) ? DEFAULT_SLUG : countries[0]?.slug ?? '';
   const [slug, setSlug] = useState(initialSlug);
-  // Off corridor pages, reopen on the visitor's last choice, else on the country
-  // they're visiting from when we pay out there (after mount, so the server
-  // render and first client render match).
-  const visitorCountry = useVisitorCountry();
-  const [restored, setRestored] = useState(false);
+  // Off corridor pages, reopen on the visitor's last choice (after mount, so
+  // the server render and first client render match).
   useEffect(() => {
     if (presetSlug) return;
     try {
       const last = localStorage.getItem(LAST_SLUG_KEY);
-      if (has(last)) { setSlug(last as string); setRestored(true); }
+      if (has(last)) setSlug(last as string);
     } catch { /* storage unavailable */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => {
-    if (presetSlug || restored || !visitorCountry) return;
-    const local = countries.find((c) => c.iso2?.toUpperCase() === visitorCountry);
-    if (local) setSlug(local.slug);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visitorCountry, restored]);
   function chooseSlug(next: string) {
     setSlug(next);
-    setRestored(true);
     try { localStorage.setItem(LAST_SLUG_KEY, next); } catch { /* ignore */ }
   }
 
@@ -103,29 +92,28 @@ export default function SendMoneyWidget({
   }
 
   return (
-    <div className="w-full max-w-md border border-[#e8e4dc] bg-white p-5 shadow-[0_4px_24px_rgba(11,31,58,0.08)] sm:p-6">
-      <label htmlFor="send-to" className="text-sm font-medium text-ink/60">Send money to</label>
-      <div className="relative mt-2 flex items-center border border-[#e8e4dc] bg-ivory">
+    <div className="card card-raised w-full max-w-md">
+      <label htmlFor="send-to" className="label">Send money to</label>
+      <div className="relative flex items-center">
         {destFlag && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={destFlag} alt="" width={24} height={24} onError={() => setFailedFlag(destFlag)} className="pointer-events-none absolute left-4 h-6 w-6 rounded-full object-cover" />
+          <img src={destFlag} alt="" width={24} height={24} onError={() => setFailedFlag(destFlag)} className="pointer-events-none absolute left-3.5 h-6 w-6 rounded-full object-cover" />
         )}
         <select
           id="send-to"
           value={slug}
           onChange={(e) => chooseSlug(e.target.value)}
-          className={`w-full appearance-none truncate bg-transparent py-3.5 pr-10 text-lg font-bold text-ink outline-none ${destFlag ? 'pl-14' : 'pl-4'}`}
+          className={`input truncate text-lg font-semibold ${destFlag ? 'pl-12' : ''}`}
         >
           {countries.map((c) => (
             <option key={c.slug} value={c.slug}>{c.name}</option>
           ))}
         </select>
-        <span aria-hidden className="pointer-events-none absolute right-4 text-ink/50">▾</span>
       </div>
 
       {/* Payout method: buttons only when there's an actual choice. */}
       {methods.length > 1 ? (
-        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Payout method">
+        <div className="chips mt-3" role="radiogroup" aria-label="Payout method">
           {methods.map((m) => (
             <button
               key={m}
@@ -133,9 +121,7 @@ export default function SendMoneyWidget({
               role="radio"
               aria-checked={m === activeMethod}
               onClick={() => setMethod(m)}
-              className={`border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                m === activeMethod ? 'border-primary bg-primary text-white' : 'border-[#e8e4dc] bg-white text-ink/70 hover:border-primary'
-              }`}
+              className={`chip${m === activeMethod ? ' chip-solid' : ''}`}
             >
               {m}
             </button>
@@ -143,7 +129,7 @@ export default function SendMoneyWidget({
         </div>
       ) : null}
 
-      <p className="mt-3 text-sm text-ink/60">
+      <p className="mt-3 text-sm text-ink-2">
         {activeMethod ? <><span className="font-semibold text-ink">{activeMethod}</span>, paid in {payoutCurrency} · </> : null}
         {transferTime}. Rate and fees: {feeNote.charAt(0).toLowerCase() + feeNote.slice(1)}.
       </p>
@@ -151,12 +137,12 @@ export default function SendMoneyWidget({
       <button
         type="button"
         onClick={start}
-        className="mt-4 h-12 w-full bg-navy text-base font-bold text-white transition-colors hover:bg-navy-mid"
+        className="button mt-4 w-full"
       >
         Find an agent →
       </button>
 
-      <p className="mt-3 text-center text-[11px] text-ink/45">Licensed U.S. money transmitter · NMLS&nbsp;{company.nmls}</p>
+      <p className="meta mt-3 text-center">Licensed U.S. money transmitter · NMLS&nbsp;{company.nmls}</p>
     </div>
   );
 }

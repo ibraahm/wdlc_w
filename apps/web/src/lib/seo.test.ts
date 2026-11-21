@@ -3,20 +3,12 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentLocation } from './agents';
 
-const cms = vi.hoisted(() => ({
-  page: null as { title: string; seoTitle?: string } | null,
-  settings: {} as Record<string, unknown>,
+const cms = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
+vi.mock('./cms', () => ({
+  getCmsNewsPosts: async () => [{ id: 'n1', slug: 'new-branch', title: 'New branch', category: 'NEWS', createdAt: '2026-01-05T10:00:00Z' }],
+  getCmsPublicSettings: async () => cms.settings,
+  getCmsSetting: async (key: string, fallback: unknown) => cms.settings[key] ?? fallback,
 }));
-vi.mock('./cms', async () => {
-  const { defaultNetworkCountries } = await import('./networkDefaults');
-  return {
-    getCmsPage: async () => cms.page,
-    getCmsNetworkCountries: async () => defaultNetworkCountries,
-    getCmsNewsPosts: async () => [{ id: 'n1', slug: 'new-branch', title: 'New branch', category: 'NEWS', createdAt: '2026-01-05T10:00:00Z' }],
-    getCmsPublicSettings: async () => cms.settings,
-    getCmsSetting: async (key: string, fallback: unknown) => cms.settings[key] ?? fallback,
-  };
-});
 
 const locations: AgentLocation[] = [
   { id: 'loc-000001', businessName: 'Horn Market', addressLine: '1 Main St', city: 'Columbus', state: 'OH', zip: '43004', country: 'USA', publicPhone: null, latitude: 39.9, longitude: -82.9 },
@@ -40,13 +32,12 @@ const table: Record<string, SiteRoute> = routes;
 const openGraphUrl = (m: { openGraph?: unknown }) => (m.openGraph as { url?: string } | undefined)?.url;
 
 beforeEach(() => {
-  cms.page = null;
   cms.settings = {};
 });
 
 describe('page metadata', () => {
-  it.each(Object.entries(table))('%s has a self-referencing canonical, repeated as og:url', async (_key, route) => {
-    const meta = await pageMetadata(route, { title: 'A page' });
+  it.each(Object.entries(table))('%s has a self-referencing canonical, repeated as og:url', (_key, route) => {
+    const meta = pageMetadata(route, { title: 'A page' });
     expect(meta.alternates?.canonical).toBe(absoluteUrl(route.path));
     expect(openGraphUrl(meta)).toBe(absoluteUrl(route.path));
   });
@@ -57,16 +48,14 @@ describe('page metadata', () => {
     expect(og.images).toHaveLength(1);
   });
 
-  it('leaves the brand suffix to the title template', async () => {
+  it('leaves the brand suffix to the title template', () => {
     expect(TITLE_TEMPLATE).toBe(`%s | ${company.shortName}`);
-    expect((await pageMetadata(routes.about, { title: 'About Us' })).title).toBe('About Us');
+    expect(pageMetadata(routes.about, { title: 'About Us' }).title).toBe('About Us');
   });
 
-  it('does not repeat the brand in a title that already names it', async () => {
+  it('does not repeat the brand in a news headline that already names it', () => {
     expect(brandedOnce('Holiday hours')).toBe('Holiday hours');
     expect(brandedOnce(`${company.shortName} opens in Ohio`)).toEqual({ absolute: `${company.shortName} opens in Ohio` });
-    cms.page = { title: 'About', seoTitle: `About ${company.legalName}` };
-    expect((await pageMetadata(routes.about, { title: 'About Us' })).title).toEqual({ absolute: `About ${company.legalName}` });
   });
 });
 
@@ -80,14 +69,14 @@ describe('sitemap', () => {
   it('lists every static page under exactly its canonical URL', async () => {
     const urls = (await sitemap()).map((e) => e.url);
     for (const route of sitemapRoutes) {
-      const canonical = (await pageMetadata(route, { title: 'A page' })).alternates?.canonical;
+      const canonical = pageMetadata(route, { title: 'A page' }).alternates?.canonical;
       expect(urls, route.path).toContain(canonical);
     }
   });
 
   it('lists the corridor, state, location and news pages', async () => {
     const urls = (await sitemap()).map((e) => e.url);
-    const corridors = await getCorridors();
+    const corridors = getCorridors();
     expect(corridors.length).toBeGreaterThan(10);
     for (const c of corridors) expect(urls).toContain(`${SITE_URL}/us/send-money/${c.slug}`);
     expect(urls).toContain(`${SITE_URL}/us/send-money/east-africa`);
@@ -123,7 +112,7 @@ describe('Organization structured data', () => {
   });
 
   it('is only referenced by the other nodes', async () => {
-    const [corridor] = await getCorridors();
+    const [corridor] = getCorridors();
     const location = locationJsonLd(locations[0], `${SITE_URL}/us/find-an-agent/x`);
     const network = networkJsonLd(locations, `${SITE_URL}/us/find-an-agent`);
     expect(corridorJsonLd(corridor).provider).toEqual(organizationRef);

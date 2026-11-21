@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEATURE_DEFAULTS, MAINTENANCE_DEFAULTS, decodeSetting, settingFlag } from './settings';
+import { FEATURE_DEFAULTS, SEND_MONEY_DEFAULTS, decodeSetting, settingFlag } from './settings';
 
 // A value as the backend stores it, and as an older admin save stored it.
 const stored = (value: unknown) => JSON.stringify(value);
@@ -55,9 +55,9 @@ describe('a stored switch reads the same however it was saved', () => {
     }
   });
 
-  it('maintenance stays off, and features stay on, for a row that is not a boolean', () => {
+  it('Send Money and the features stay on for a row that is not a boolean', () => {
     const garbage = decodeSetting(stored('enabled'));
-    expect(settingFlag(garbage, MAINTENANCE_DEFAULTS.on)).toBe(false);
+    expect(settingFlag(garbage, SEND_MONEY_DEFAULTS.enabled)).toBe(true);
     expect(settingFlag(garbage, FEATURE_DEFAULTS['feature.trustPage'])).toBe(true);
   });
 });

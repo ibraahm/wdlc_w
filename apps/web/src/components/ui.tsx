@@ -12,9 +12,18 @@ export function Container({ children, className = '' }: { children: ReactNode; c
 export function EffectiveDate({ route, className = '' }: { route: SiteRoute; className?: string }) {
   if (!route.effectiveDate) return null;
   return (
-    <p className={`text-sm text-gray-500 ${className}`}>
+    <p className={`meta ${className}`}>
       <time>Effective date: {formatDate(route.effectiveDate)}</time>
     </p>
+  );
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <div className="eyebrow">
+      <span />
+      <p>{children}</p>
+    </div>
   );
 }
 
@@ -30,21 +39,12 @@ export function PageHero({
   children?: ReactNode;
 }) {
   return (
-    <section className="page-hero page-hero-light">
+    <section className="page-hero">
       <div className="shell">
-        {eyebrow && (
-          <div className="eyebrow">
-            <span />
-            <p>{eyebrow}</p>
-          </div>
-        )}
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
-        {children && (
-          <div style={{ marginTop: '32px', display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
-            {children}
-          </div>
-        )}
+        {children && <div className="button-row">{children}</div>}
       </div>
     </section>
   );
@@ -54,19 +54,16 @@ export function Section({
   children,
   className = '',
   muted = false,
-  dark = false,
   id,
 }: {
   children: ReactNode;
   className?: string;
   muted?: boolean;
-  dark?: boolean;
   /** Optional anchor target so in-page navigation can link to the section. */
   id?: string;
 }) {
-  const base = dark ? 'dark-section' : muted ? 'page-section page-section-muted' : 'page-section';
   return (
-    <section id={id} className={`${base} ${className}`}>
+    <section id={id} className={`page-section ${muted ? 'page-section-muted ' : ''}${className}`}>
       <div className="shell">{children}</div>
     </section>
   );
@@ -74,8 +71,8 @@ export function Section({
 
 type BtnProps = { href: string; children: ReactNode; external?: boolean; className?: string };
 
-function LinkButton({ kind, href, children, external, className = '' }: BtnProps & { kind: 'gold' | 'outline' }) {
-  const cls = `button button-${kind} ${className}`;
+function LinkButton({ secondary, href, children, external, className = '' }: BtnProps & { secondary?: boolean }) {
+  const cls = `button ${secondary ? 'button-secondary ' : ''}${className}`;
   return external ? (
     <a href={href} className={cls} target="_blank" rel="noopener noreferrer">{children}</a>
   ) : (
@@ -83,47 +80,32 @@ function LinkButton({ kind, href, children, external, className = '' }: BtnProps
   );
 }
 
+/** The page's main action: solid navy on light, gold on navy. */
 export function ButtonPrimary(props: BtnProps) {
-  return <LinkButton kind="gold" {...props} />;
+  return <LinkButton {...props} />;
 }
 
-/** Outlined button, for light backgrounds only. */
+/** A second action beside a primary one: outlined. */
 export function ButtonSecondary(props: BtnProps) {
-  return <LinkButton kind="outline" {...props} />;
+  return <LinkButton secondary {...props} />;
 }
 
 export function SectionHeading({
   title,
   children,
   subtitle,
-  center = false,
   eyebrow,
-  dark = false,
 }: {
   title?: string;
   children?: ReactNode;
   subtitle?: string;
-  center?: boolean;
   eyebrow?: string;
-  dark?: boolean;
 }) {
-  const heading = title ?? children;
   return (
-    <div style={{ textAlign: center ? 'center' : 'left', marginBottom: '48px' }}>
-      {eyebrow && (
-        <div className="eyebrow" style={{ justifyContent: center ? 'center' : 'flex-start' }}>
-          <span />
-          <p>{eyebrow}</p>
-        </div>
-      )}
-      <h2 style={{ color: dark ? 'var(--ivory)' : 'var(--navy)', fontSize: 'clamp(1.8rem, 3.5vw, 3rem)', marginTop: eyebrow ? '16px' : 0 }}>
-        {heading}
-      </h2>
-      {subtitle && (
-        <p style={{ color: dark ? 'var(--muted-dark)' : 'var(--muted)', maxWidth: '540px', margin: center ? '12px auto 0' : '12px 0 0', fontWeight: 300, lineHeight: 1.85 }}>
-          {subtitle}
-        </p>
-      )}
+    <div className="section-heading">
+      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+      <h2>{title ?? children}</h2>
+      {subtitle && <p>{subtitle}</p>}
     </div>
   );
 }
@@ -132,61 +114,45 @@ export function Card({
   title,
   children,
   href,
-  icon,
   heading: Heading = 'h3',
 }: {
   title: string;
   children?: ReactNode;
   href?: string;
-  icon?: ReactNode;
   /** 'h2' where no section heading comes between the cards and the page's h1; looks the same. */
   heading?: 'h2' | 'h3';
 }) {
   const inner = (
-    <div className="card-light" style={{ height: '100%' }}>
-      {icon && (
-        <div style={{ width: '44px', height: '44px', background: 'rgba(200,150,12,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px', color: 'var(--gold)', fontSize: '1.2rem' }}>
-          {icon}
-        </div>
-      )}
-      <Heading style={{ fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.4rem', lineHeight: 'inherit', color: 'var(--navy)', margin: '0 0 10px' }}>{title}</Heading>
-      {children && <div style={{ color: 'var(--muted)', fontSize: '0.88rem', lineHeight: 1.85, fontWeight: 300 }}>{children}</div>}
-      {href && (
-        <div style={{ marginTop: '20px', color: 'var(--gold)', fontSize: '0.58rem', letterSpacing: '0.22em', textTransform: 'uppercase' }}>
-          Learn more →
-        </div>
-      )}
-    </div>
+    <>
+      <Heading>{title}</Heading>
+      {children && <div className="card-body">{children}</div>}
+      {href && <div className="card-more">Learn more →</div>}
+    </>
   );
-  return href ? <Link href={href} style={{ display: 'block', height: '100%' }}>{inner}</Link> : inner;
+  return href ? <Link href={href} className="card">{inner}</Link> : <div className="card">{inner}</div>;
 }
 
 export function Callout({ children, variant = 'gold' }: { children: ReactNode; variant?: 'gold' | 'info' | 'warning' }) {
-  const cls = variant === 'gold' ? 'callout-gold' : variant === 'warning' ? 'callout-warning' : 'callout-info';
-  return <div className={cls}>{children}</div>;
+  return <div className={`callout${variant === 'info' ? '' : ` callout-${variant}`}`}>{children}</div>;
 }
 
 export function Checklist({ items }: { items: ReactNode[] }) {
   return (
-    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      {items.map((item, i) => (
-        <li key={i} style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', paddingBottom: '12px', borderBottom: '1px solid var(--smoke)' }}>
-          <span style={{ flexShrink: 0, width: '20px', height: '20px', background: 'var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '11px', fontWeight: 700 }}>✓</span>
-          <span style={{ color: 'var(--charcoal)', fontSize: '0.9rem', lineHeight: 1.7, fontWeight: 300 }}>{item}</span>
-        </li>
-      ))}
+    <ul className="checks">
+      {items.map((item, i) => <li key={i}>{item}</li>)}
     </ul>
   );
 }
 
-export function Steps({ items }: { items: { title: string; body?: ReactNode }[] }) {
+/** Numbered steps; `columns` sets three across on wide screens. */
+export function Steps({ items, columns = false }: { items: { title: string; body?: ReactNode }[]; columns?: boolean }) {
   return (
-    <div className="timeline" style={{ marginTop: '20px' }}>
+    <div className={`steps${columns ? ' steps-cols' : ''}`}>
       {items.map((item, i) => (
         <article key={i}>
           <span>0{i + 1}</span>
-          <p><strong style={{ color: 'var(--navy)', fontWeight: 600, fontSize: '0.95rem' }}>{item.title}</strong></p>
-          {item.body && <p style={{ marginTop: '4px', color: 'var(--muted)', fontSize: '0.88rem' }}>{item.body}</p>}
+          <p><strong className="sub-title">{item.title}</strong></p>
+          {item.body && <p>{item.body}</p>}
         </article>
       ))}
     </div>
@@ -196,26 +162,25 @@ export function Steps({ items }: { items: { title: string; body?: ReactNode }[] 
 export function StatStrip({ stats }: { stats: { value: string; label: string }[] }) {
   return (
     <div className="stat-strip" style={{ '--stat-cols': stats.length } as CSSProperties}>
-      {stats.map((s, i) => (
-        <div key={i} style={{ background: 'var(--ivory)', padding: 'clamp(24px,4vw,40px)', textAlign: 'center' }}>
-          <div style={{ fontFamily: 'var(--display)', fontSize: '2.4rem', fontWeight: 300, color: 'var(--navy)', lineHeight: 1 }}>{s.value}</div>
-          <div style={{ marginTop: '8px', color: 'var(--gold)', fontSize: '0.56rem', letterSpacing: '0.24em', textTransform: 'uppercase' }}>{s.label}</div>
-        </div>
-      ))}
+      <div className="shell">
+        {stats.map((s, i) => (
+          <div key={i}>
+            <div className="stat-value">{s.value}</div>
+            <div className="stat-label">{s.label}</div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 export function Accordion({ items }: { items: { q: string; a: ReactNode }[] }) {
   return (
-    <div style={{ borderTop: '1px solid var(--smoke)' }}>
+    <div className="accordion">
       {items.map((item, i) => (
-        <details key={i} style={{ borderBottom: '1px solid var(--smoke)' }}>
-          <summary style={{ padding: '20px 0', fontWeight: 500, color: 'var(--navy)', cursor: 'pointer', listStyle: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.95rem' }}>
-            {item.q}
-            <span style={{ color: 'var(--gold)', fontSize: '1.2rem', lineHeight: 1 }}>+</span>
-          </summary>
-          <div style={{ paddingBottom: '20px', color: 'var(--muted)', fontSize: '0.88rem', lineHeight: 1.85, fontWeight: 300 }}>{item.a}</div>
+        <details key={i}>
+          <summary>{item.q}</summary>
+          <div>{item.a}</div>
         </details>
       ))}
     </div>
@@ -224,11 +189,11 @@ export function Accordion({ items }: { items: { q: string; a: ReactNode }[] }) {
 
 export function FactTable({ rows }: { rows: { label: string; value: ReactNode }[] }) {
   return (
-    <dl style={{ borderTop: '1px solid var(--smoke)' }}>
+    <dl className="facts">
       {rows.map((row, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px', padding: '16px 0', borderBottom: '1px solid var(--smoke)', background: i % 2 === 0 ? 'transparent' : 'rgba(200,150,12,0.03)' }}>
-          <dt style={{ fontWeight: 600, color: 'var(--navy)', fontSize: '0.88rem' }}>{row.label}</dt>
-          <dd style={{ margin: 0, color: 'var(--muted)', fontSize: '0.88rem', lineHeight: 1.7, fontWeight: 300 }}>{row.value}</dd>
+        <div key={i}>
+          <dt>{row.label}</dt>
+          <dd>{row.value}</dd>
         </div>
       ))}
     </dl>
@@ -245,19 +210,11 @@ export function CtaBand({
   children?: ReactNode;
 }) {
   return (
-    <section className="dark-section" style={{ textAlign: 'center' }}>
+    <section className="on-dark cta-band">
       <div className="shell">
-        <h2 style={{ color: 'var(--ivory)', fontSize: 'clamp(2rem, 4vw, 3.6rem)' }}>{heading}</h2>
-        {subtext && (
-          <p style={{ color: 'var(--muted-dark)', maxWidth: '560px', margin: '16px auto 0', lineHeight: 1.8 }}>
-            {subtext}
-          </p>
-        )}
-        {children && (
-          <div style={{ marginTop: '40px', display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'center' }}>
-            {children}
-          </div>
-        )}
+        <h2>{heading}</h2>
+        {subtext && <p>{subtext}</p>}
+        {children && <div className="button-row">{children}</div>}
       </div>
     </section>
   );
@@ -265,16 +222,11 @@ export function CtaBand({
 
 export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" style={{ marginBottom: '32px' }}>
-      <ol style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', listStyle: 'none', padding: 0, margin: 0 }}>
+    <nav aria-label="Breadcrumb" className="breadcrumb">
+      <ol>
         {items.map((item, i) => (
-          <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {item.href ? (
-              <Link href={item.href} style={{ color: 'var(--gold)', fontSize: '0.78rem', letterSpacing: '0.14em' }}>{item.label}</Link>
-            ) : (
-              <span style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>{item.label}</span>
-            )}
-            {i < items.length - 1 && <span style={{ color: 'var(--smoke)', fontSize: '0.7rem' }}>/</span>}
+          <li key={i} aria-current={item.href ? undefined : 'page'}>
+            {item.href ? <Link href={item.href}>{item.label}</Link> : item.label}
           </li>
         ))}
       </ol>
@@ -285,4 +237,3 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
 export function Prose({ children }: { children: ReactNode }) {
   return <div className="prose-content">{children}</div>;
 }
-

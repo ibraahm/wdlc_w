@@ -6,8 +6,7 @@ import ContactForm, { type Field } from '@/components/ContactForm';
 import HQMap from '@/components/HQMap';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.contact, {
+export const metadata = pageMetadata(routes.contact, {
     title: 'Contact Us',
     description: 'Contact World Direct Link headquarters, customer support, claims, or general support from one place.',
   });
@@ -32,37 +31,37 @@ export default async function ContactPage() {
       />
 
       <Section>
-        <div className="grid lg:grid-cols-2 gap-12">
-          <div className="space-y-8">
+        <div className="grid gap-12 lg:grid-cols-2">
+          <div className="grid content-start gap-12">
             <div>
               <SectionHeading title="Corporate Headquarters" />
-              <div className="space-y-3 text-gray-700">
-                <p className="font-semibold text-gray-900">{company.legalName}</p>
-                <address className="not-italic leading-relaxed">
+              <div className="copy">
+                <p className="sub-title">{company.legalName}</p>
+                <address className="not-italic">
                   {company.address.line1}
                   <br />
                   {company.address.city}, {company.address.state} {company.address.zip}
                 </address>
-                <dl className="space-y-1">
+                <dl>
                   <div>
-                    <span className="font-medium text-gray-900">Toll-Free: </span>
-                    <a href={`tel:${company.tollFree}`} className="text-primary hover:underline">
+                    <span className="font-semibold text-ink">Toll-Free: </span>
+                    <a href={`tel:${company.tollFree}`}>
                       {company.tollFree}
                     </a>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-900">Phone: </span>
-                    <a href={`tel:${company.phone}`} className="text-primary hover:underline">
+                    <span className="font-semibold text-ink">Phone: </span>
+                    <a href={`tel:${company.phone}`}>
                       {company.phone}
                     </a>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-900">Fax: </span>
+                    <span className="font-semibold text-ink">Fax: </span>
                     {company.fax}
                   </div>
                   <div>
-                    <span className="font-medium text-gray-900">Email: </span>
-                    <a href={`mailto:${company.email}`} className="text-primary hover:underline">
+                    <span className="font-semibold text-ink">Email: </span>
+                    <a href={`mailto:${company.email}`}>
                       {company.email}
                     </a>
                   </div>
@@ -72,25 +71,25 @@ export default async function ContactPage() {
 
             <div>
               <SectionHeading title="Customer support & claims" />
-              <dl className="space-y-3 text-sm text-gray-700">
+              <dl className="facts">
                 <div>
-                  <dt className="font-bold text-primary-strong">Support phone</dt>
+                  <dt>Support phone</dt>
                   <dd>
-                    <a href={`tel:${company.tollFree}`} className="text-primary hover:underline">
+                    <a href={`tel:${company.tollFree}`}>
                       {company.tollFree}
                     </a>
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-bold text-primary-strong">Claims email</dt>
+                  <dt>Claims email</dt>
                   <dd>
-                    <a href={`mailto:${company.emails.claims}`} className="text-primary hover:underline">
+                    <a href={`mailto:${company.emails.claims}`}>
                       {company.emails.claims}
                     </a>
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-bold text-primary-strong">Mail</dt>
+                  <dt>Mail</dt>
                   <dd>
                     Claims Department<br />
                     {company.address.line1}<br />
@@ -98,7 +97,7 @@ export default async function ContactPage() {
                   </dd>
                 </div>
               </dl>
-              <div className="mt-4">
+              <div className="mt-5">
                 <Callout variant="gold">
                   For transaction help, include your transaction ID, transaction date, and sender or recipient details when available.
                 </Callout>
@@ -109,9 +108,9 @@ export default async function ContactPage() {
               <HQMap />
             </div>
 
-            <p className="text-sm text-gray-600">
+            <p className="copy text-[0.9375rem]">
               For fraud, suspicious activity, agent conduct, or complaint escalation, use{' '}
-              <Link href={routes.report.path} className="text-primary hover:underline">
+              <Link href={routes.report.path}>
                 Report or File a Complaint
               </Link>
               .

@@ -1,5 +1,6 @@
 import { load, requireSession } from '@/lib/page';
 import { PageHeader } from '@/components/page';
+import { Card } from '@/components/ui/Card';
 import { apiGetMfaStatus } from '@/features/auth/api';
 import ChangePasswordForm from '@/features/auth/ChangePasswordForm';
 import TwoFactorSettings from '@/features/auth/TwoFactorSettings';
@@ -13,17 +14,15 @@ export default async function AccountPage() {
   const mfa = forced ? null : (await load(apiGetMfaStatus)).data;
 
   return (
-    <div className="max-w-xl space-y-5">
-      <PageHeader title={forced ? 'Set a new password' : 'My account'}>
-        {forced
-          ? 'For your security, you must choose your own password before continuing.'
-          : `Signed in as ${user.email}.`}
-      </PageHeader>
+    <div className="max-w-xl space-y-6">
+      <PageHeader
+        title={forced ? 'Set a new password' : 'My account'}
+        description={forced ? 'For your security, you must choose your own password before continuing.' : `Signed in as ${user.email}.`}
+      />
       {!forced && <TwoFactorSettings enabled={!!mfa?.enabled} />}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="font-semibold text-gray-900 text-sm mb-4">Change password</h2>
+      <Card title="Change password">
         <ChangePasswordForm redirectTo={forced ? landingPath(user) : undefined} />
-      </div>
+      </Card>
     </div>
   );
 }

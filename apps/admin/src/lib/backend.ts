@@ -5,7 +5,7 @@ import { getSession } from './auth';
 
 export const backendUrl = (path: string) => `${API_URL}${path}`;
 
-export async function handleResponse<T>(res: Response): Promise<T> {
+async function handleResponse<T>(res: Response): Promise<T> {
   if (res.ok) {
     const text = await res.text();
     if (!text) return undefined as unknown as T;

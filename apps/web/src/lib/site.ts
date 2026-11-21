@@ -36,7 +36,6 @@ export const headerNav: NavNode[] = [
     children: [
       { label: 'Services Overview', href: routes.services.path },
       { label: 'Payout Methods', href: `${routes.services.path}#payout-methods` },
-      { label: 'Check on a Transfer', href: routes.track.path },
     ],
   },
   {
@@ -46,7 +45,6 @@ export const headerNav: NavNode[] = [
       { label: 'Find an Agent', href: routes.findAgent.path },
       { label: 'Become an Agent', href: routes.becomeAgent.path },
       { label: 'Agent Resources', href: routes.agentResources.path },
-      { label: 'Partners', href: routes.partners.path },
     ],
   },
   {
@@ -89,7 +87,6 @@ export const footerNav: { title: string; links: { label: string; href: string }[
       { label: 'Services Overview', href: routes.services.path },
       { label: 'Send Money', href: routes.sendMoney.path },
       { label: 'Payout Methods', href: `${routes.services.path}#payout-methods` },
-      { label: 'Check on a Transfer', href: routes.track.path },
     ],
   },
   {
@@ -97,7 +94,6 @@ export const footerNav: { title: string; links: { label: string; href: string }[
     links: [
       { label: 'Become an Agent', href: routes.becomeAgent.path },
       { label: 'Agent Resources', href: routes.agentResources.path },
-      { label: 'Partners', href: routes.partners.path },
     ],
   },
   {
@@ -150,7 +146,6 @@ export const companyHeaderNav: NavNode[] = [
   },
   { label: 'Licenses', href: routes.licenses.path },
   { label: 'Newsroom', href: routes.news.path },
-  { label: 'Partners', href: routes.partners.path },
 ];
 
 export const companyFooterNav: { title: string; links: { label: string; href: string }[] }[] = [
@@ -184,7 +179,6 @@ export const companyFooterNav: { title: string; links: { label: string; href: st
     title: 'Agents & Partners',
     links: [
       { label: 'Become an Agent', href: routes.becomeAgent.path },
-      { label: 'Partners', href: routes.partners.path },
       { label: 'Agent Resources', href: routes.agentResources.path },
     ],
   },

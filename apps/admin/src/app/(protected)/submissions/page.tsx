@@ -1,6 +1,7 @@
-import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
+import { PageHeader } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
+import AccessDenied from '@/components/AccessDenied';
 import { apiListAllSubmissions } from '@/features/submissions/api';
 import { isOpenSubmission } from '@/features/submissions/status';
 import SubmissionsInbox from '@/features/submissions/SubmissionsInbox';
@@ -21,13 +22,11 @@ export default async function WebsiteSubmissionsPage({ searchParams }: { searchP
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Submissions">
-        Contact, claim and support messages from the website. Reply by email or add internal notes.
-      </PageHeader>
+      <PageHeader title="Submissions" description="Contact, claim and support messages and agent applications from the website. Reply by email or add internal notes." />
       {rows ? (
-        <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={user.name} canManage={can(user, 'manageSubmissions')} />
+        <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={user.name} />
       ) : (
-        <ErrorBox>{error}</ErrorBox>
+        <Alert tone="danger">{error}</Alert>
       )}
     </div>
   );

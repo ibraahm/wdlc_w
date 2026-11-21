@@ -3,8 +3,7 @@ import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.terms, {
+export const metadata = pageMetadata(routes.terms, {
     title: 'Terms of Use',
     description: 'Terms of use for the World Direct Link, Corp. website.',
   });
@@ -15,7 +14,7 @@ export default async function TermsPage() {
       <PageHero title="Terms of Use" />
 
       <Section>
-        <div className="max-w-3xl">
+        <div>
           <EffectiveDate route={routes.terms} className="mb-6" />
           <Prose>
             <h2>Use of this website</h2>

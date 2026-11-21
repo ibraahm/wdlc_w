@@ -24,8 +24,7 @@ import { websiteJsonLd } from '@/lib/seo-schema';
 // World Direct Link does not take payments online, and fees and rates are
 // disclosed by the agent in writing before payment.
 
-export const generateMetadata = () =>
-  pageMetadata(routes.home, {
+export const metadata = pageMetadata(routes.home, {
     title: 'Find a Money Transfer Agent Near You',
     description:
       `Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter (NMLS ${company.nmls}), serving customers since ${company.foundedYear}.`,
@@ -34,7 +33,7 @@ export const generateMetadata = () =>
 const PAYOUT_OPTIONS = ['Cash pickup', 'Bank deposit', 'Mobile wallet'];
 
 export default async function UsHomePage() {
-  const corridors = await getCorridors();
+  const corridors = getCorridors();
   const activeLicenses = licenses.filter((l) => (l.status ?? 'Active') === 'Active');
 
   return (
@@ -42,16 +41,16 @@ export default async function UsHomePage() {
       <JsonLd data={websiteJsonLd()} />
 
       {/* Hero: the locator is the page's task card. Plain GET form, no client JS. */}
-      <section className="page-hero page-hero-light" id="find">
+      <section className="page-hero" id="find">
         <div className="shell home-hero-grid">
           <div>
-            <div className="eyebrow"><span /><p style={{ color: 'var(--gold)', margin: 0, maxWidth: 'none' }}>{`Authorized agent network · since ${company.foundedYear}`}</p></div>
+            <div className="eyebrow"><span /><p>{`Authorized agent network · since ${company.foundedYear}`}</p></div>
             <h1>Find your <em>nearest agent.</em></h1>
             <p>
               World Direct Link transfers are completed in person at authorized agents in your community.
               Tell us where you are and where your family is, and we will point you to the closest location.
             </p>
-            <ul className="hero-points">
+            <ul className="checks hero-points">
               <li>Agents across {activeJurisdictionCount} licensed U.S. jurisdictions</li>
               <li>Fee and exchange rate shown to you in writing before you pay</li>
               <li>Licensed money transmitter · NMLS ID {company.nmls}</li>
@@ -59,28 +58,28 @@ export default async function UsHomePage() {
             <p className="hero-call">Prefer to call? Toll-free<b>{company.tollFree}</b></p>
           </div>
 
-          <form className="locator" action={routes.findAgent.path} method="get" aria-labelledby="locator-title">
+          <form className="locator card card-raised" action={routes.findAgent.path} method="get" aria-labelledby="locator-title">
             <h2 id="locator-title">Locate an agent</h2>
             <p>Search by where you are. Add a destination to see agents serving your corridor.</p>
-            <label htmlFor="loc-q">Your city or ZIP code
-              <input id="loc-q" name="q" type="text" maxLength={80} placeholder={`${company.address.city}, ${company.address.state} or ${company.address.zip}`} autoComplete="postal-code" />
+            <label className="label" htmlFor="loc-q">Your city or ZIP code
+              <input className="input" id="loc-q" name="q" type="text" maxLength={80} placeholder={`${company.address.city}, ${company.address.state} or ${company.address.zip}`} autoComplete="postal-code" />
             </label>
-            <label htmlFor="loc-to">Sending to (optional)
-              <select id="loc-to" name="to" defaultValue="">
+            <label className="label" htmlFor="loc-to">Sending to (optional)
+              <select className="input" id="loc-to" name="to" defaultValue="">
                 <option value="">Any destination</option>
                 {corridors.map((c) => (
                   <option key={c.slug} value={c.name}>{c.name}</option>
                 ))}
               </select>
             </label>
-            <label htmlFor="loc-payout">How they will receive (optional)
-              <select id="loc-payout" name="payout" defaultValue="">
+            <label className="label" htmlFor="loc-payout">How they will receive (optional)
+              <select className="input" id="loc-payout" name="payout" defaultValue="">
                 <option value="">Any method</option>
                 {PAYOUT_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </label>
-            <button className="button button-navy" type="submit">Show agents near me</button>
-            <p className="locator-fine">
+            <button className="button" type="submit">Show agents near me</button>
+            <p>
               World Direct Link does not take payments online; every transfer is completed at an agent.
             </p>
             <p className="locator-alt"><Link className="textlink" href={routes.findAgent.path}>Browse all locations</Link></p>
@@ -100,6 +99,7 @@ export default async function UsHomePage() {
       <Section>
         <SectionHeading eyebrow="How it works" title="What happens at the agent" subtitle="Three steps, one visit. The agent does the regulated work with you, face to face." />
         <Steps
+          columns
           items={[
             { title: 'Bring your ID and your receiver’s details', body: 'A valid government photo ID, plus your receiver’s full name, country and how they want to collect. The agent verifies you under our anti-money-laundering program.' },
             { title: 'Review the written disclosure, then pay', body: 'You see the fee, exchange rate, any taxes and the exact amount delivered before any money changes hands. You can decline at no cost.' },
@@ -122,24 +122,24 @@ export default async function UsHomePage() {
         <SectionHeading eyebrow="Our network" title="Where our agents are, and where they send" subtitle="Money transmission is offered only through authorized agents where the company holds an active license." />
         <div className="grid gap-12 lg:grid-cols-2">
           <div>
-            <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>Agents in {activeJurisdictionCount} U.S. jurisdictions</h3>
-            <p style={{ color: 'var(--muted)', marginTop: '12px' }}>Georgia is our home state, licensed since {homeStateLicense.since}.</p>
+            <h3>Agents in {activeJurisdictionCount} U.S. jurisdictions</h3>
+            <p className="copy mt-2">Georgia is our home state, licensed since {homeStateLicense.since}.</p>
             <ul className="hairline-list">
               {activeLicenses.map((l) => (
                 <li key={l.state}>{l.state}{l.state === company.foundedState ? <span>Home state</span> : null}</li>
               ))}
             </ul>
-            <p style={{ marginTop: '24px' }}><Link className="textlink" href={routes.licenses.path}>License numbers and regulators</Link></p>
+            <p className="mt-5"><Link className="textlink" href={routes.licenses.path}>License numbers and regulators</Link></p>
           </div>
           <div>
-            <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 400, fontSize: '1.5rem' }}>Destinations our agents serve</h3>
-            <p style={{ color: 'var(--muted)', marginTop: '12px' }}>Each destination page explains how the receiver collects and which payout methods are available.</p>
-            <div className="chip-row">
+            <h3>Destinations our agents serve</h3>
+            <p className="copy mt-2">Each destination page explains how the receiver collects and which payout methods are available.</p>
+            <div className="chips mt-5">
               {corridors.slice(0, 14).map((c) => (
-                <Link prefetch={false} key={c.slug} href={corridorPath(c.slug)}>{c.name}</Link>
+                <Link prefetch={false} className="chip" key={c.slug} href={corridorPath(c.slug)}>{c.name}</Link>
               ))}
             </div>
-            <p style={{ marginTop: '24px' }}><Link className="textlink" href={routes.sendMoney.path}>See every destination</Link></p>
+            <p className="mt-5"><Link className="textlink" href={routes.sendMoney.path}>See every destination</Link></p>
           </div>
         </div>
       </Section>
@@ -154,7 +154,7 @@ export default async function UsHomePage() {
               'Receiver’s country and city',
               'How they will collect: cash pickup, bank account details, or mobile wallet number',
             ]} />
-            <div style={{ marginTop: '20px' }}><Callout>For larger amounts the agent may ask for additional information under our anti-money-laundering program.</Callout></div>
+            <div className="mt-5"><Callout>For larger amounts the agent may ask for additional information under our anti-money-laundering program.</Callout></div>
           </Card>
           <Card title="If you are collecting">
             <Checklist items={[
@@ -162,40 +162,42 @@ export default async function UsHomePage() {
               'The reference number from the sender’s receipt',
               'The expected amount and the sender’s name',
             ]} />
-            <div style={{ marginTop: '20px' }}><Callout>Cash pickup is at a payout partner in your country. Bank and mobile wallet deliveries arrive in the account the sender named.</Callout></div>
+            <div className="mt-5"><Callout>Cash pickup is at a payout partner in your country. Bank and mobile wallet deliveries arrive in the account the sender named.</Callout></div>
           </Card>
         </div>
       </Section>
 
       <Section>
         <div className="grid gap-5 md:grid-cols-2">
-          <div style={{ background: 'white', border: '1px solid var(--smoke)', padding: 'clamp(28px, 5vw, 48px)' }}>
-            <div className="eyebrow" style={{ marginBottom: '12px' }}><span /><p>No agent near you?</p></div>
-            <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--display)', fontWeight: 300, fontSize: '2rem', lineHeight: 1.05 }}>Call us and we will find the closest one.</h3>
-            <p style={{ color: 'var(--muted)', margin: '16px 0 24px', lineHeight: 1.85 }}>Our team in {company.address.city}, Georgia can locate an agent, confirm a destination or help with an existing transfer. Toll-free {company.tollFree}.</p>
-            <Link className="button button-navy" href={routes.contact.path}>Contact us</Link>
+          <div className="card">
+            <div className="eyebrow"><span /><p>No agent near you?</p></div>
+            <h3 className="text-[1.625rem]">Call us and we will find the closest one.</h3>
+            <p className="copy my-4">Our team in {company.address.city}, Georgia can locate an agent, confirm a destination or help with an existing transfer. Toll-free {company.tollFree}.</p>
+            <Link className="button" href={routes.contact.path}>Contact us</Link>
           </div>
-          <div style={{ background: 'white', border: '1px solid var(--smoke)', padding: 'clamp(28px, 5vw, 48px)' }}>
-            <div className="eyebrow" style={{ marginBottom: '12px' }}><span /><p>For businesses</p></div>
-            <h3 style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: '2rem', lineHeight: 1.05, color: 'var(--navy)' }}>Become the agent your community sends from.</h3>
-            <p style={{ color: 'var(--muted)', margin: '16px 0 24px', lineHeight: 1.85 }}>Grocery stores, phone shops and community businesses in a licensed jurisdiction can apply. We provide compliance training, onboarding and settlement support.</p>
-            <Link className="button button-outline" href={routes.becomeAgent.path}>Apply to become an agent</Link>
+          <div className="card">
+            <div className="eyebrow"><span /><p>For businesses</p></div>
+            <h3 className="text-[1.625rem]">Become the agent your community sends from.</h3>
+            <p className="copy my-4">Grocery stores, phone shops and community businesses in a licensed jurisdiction can apply. We provide compliance training, onboarding and settlement support.</p>
+            <Link className="button button-secondary" href={routes.becomeAgent.path}>Apply to become an agent</Link>
           </div>
         </div>
       </Section>
 
       <Section>
+        <div className="split">
         <SectionHeading eyebrow="Questions" title="About visiting an agent" />
-        <div style={{ maxWidth: '820px' }}>
+        <div>
           <Accordion
             items={[
               { q: 'Can I send money on this website or through an app?', a: 'No. World Direct Link transfers are completed in person at an authorized agent. The website helps you find the nearest agent, understand what to bring, and see where your family can collect.' },
               { q: 'How much will it cost?', a: 'Fees and exchange rates depend on the destination, amount and delivery method. Your agent shows them in a written pre-payment disclosure before you pay, and you can decline at no cost.' },
               { q: 'How do I know an agent is genuine?', a: `Every authorized location is listed in our locator and operates under World Direct Link, Corp.’s licenses (NMLS ID ${company.nmls}). If a location is not in the locator, call us before sending.` },
-              { q: 'I already sent money. How do I check on it?', a: `Use the reference number on your receipt with the Track a transfer page, or contact the agent who sent it. Our support team can also help at ${company.tollFree}.` },
+              { q: 'I already sent money. How do I check on it?', a: `Contact the agent who sent it, with the reference number on your receipt. Our support team can also help at ${company.tollFree}.` },
               { q: 'What if something goes wrong?', a: 'Federal remittance rules give you error-resolution rights. Contact us first; if your complaint is not resolved, your state regulator’s contact details are on our Licenses page.' },
             ]}
           />
+        </div>
         </div>
       </Section>
 

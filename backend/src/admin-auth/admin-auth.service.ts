@@ -4,6 +4,7 @@ import {
   ConflictException,
   BadRequestException,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -24,9 +25,10 @@ import {
   ADMIN_MFA_TICKET_EXPIRES,
 } from '../common/security.constants';
 import { resetLinkToken, setupLinkToken, unusablePasswordHash } from '../common/link-token';
-import { verifiedGoogleEmail } from './google-identity';
 import { RefreshTokenStore } from './refresh-token.store';
 import { AdminInviteUserDto } from './dto/admin-auth.dto';
+import { AdminRole } from '../auth/admin-roles';
+import { RETIRED_ROLE_MESSAGE, effectiveRole } from '../auth/effective-role';
 
 // 'mfa' = enrolled, must enter a code; 'enroll' = 2FA is mandatory but not yet set up.
 type MfaStage = 'mfa' | 'enroll';
@@ -39,13 +41,27 @@ const publicUser = (u: AdminUser) => ({
   id: u.id,
   email: u.email,
   name: u.name,
-  role: u.role,
+  role: effectiveRole(u.role),
   mustChangePassword: !!u.mustChangePassword,
-  regionalOfficeId: u.regionalOfficeId ?? null,
+});
+
+type ListedUser = Pick<AdminUser, 'id' | 'email' | 'name' | 'role' | 'active' | 'lastLoginAt' | 'failedAttempts' | 'lockedUntil'>;
+
+/** A row of the user-management list: the role the account acts with, next to the one stored on it. */
+const listedUser = (u: ListedUser) => ({
+  id: u.id,
+  email: u.email,
+  name: u.name,
+  role: effectiveRole(u.role),
+  storedRole: u.role,
+  active: u.active,
+  lastLoginAt: u.lastLoginAt,
+  failedAttempts: u.failedAttempts,
+  lockedUntil: u.lockedUntil,
 });
 
 /**
- * Admin sign-in: password check with lockout or Google identity, then the
+ * Admin sign-in: password check with lockout, then the
  * mandatory second factor, access/refresh tokens, forgot / reset / change
  * password, and managing the admin accounts themselves.
  */
@@ -103,7 +119,7 @@ export class AdminAuthService {
 
   private async issueTokens(user: AdminUser, meta: RequestMeta) {
     // `portal` is no longer checked; it stays in the token so a rollback to a build that still checks it accepts these sessions.
-    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role: user.role, portal: 'admin' });
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role: effectiveRole(user.role), portal: 'admin' });
     const refreshToken = await this.sessions.issue(user.id, meta);
     return { accessToken, refreshToken };
   }
@@ -116,23 +132,16 @@ export class AdminAuthService {
       this.record('login.inactive', user.id, meta);
       throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
     }
+    this.assertRoleInUse(user, meta);
     return this.stepUp(user, meta);
   }
 
-  // Google replaces the password, not the second factor. It only ever proves
-  // the identity of an account that already exists.
-  async loginWithGoogle(credential: string, meta: RequestMeta): Promise<MfaStepUp> {
-    const email = await verifiedGoogleEmail(this.config.adminGoogleClientId, credential);
-    const user = await this.prisma.adminUser.findUnique({ where: { email } });
-    if (!user) {
-      this.record('login.google.no_account', undefined, { entity: 'AdminUser', after: { email }, ip: meta.ip, userAgent: meta.userAgent });
-      throw new ForbiddenException('No admin account is linked to this Google email.');
-    }
-    if (isLocked(user.lockedUntil)) throw new UnauthorizedException(ACCOUNT_LOCKED_MESSAGE);
-    if (!user.active) throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
-
-    this.record('login.google.verified', user.id, meta);
-    return this.stepUp(user, meta);
+  // Checked only once the caller has proved who they are, so the refusal
+  // tells nothing to someone guessing passwords.
+  private assertRoleInUse(user: AdminUser, meta?: RequestMeta): void {
+    if (effectiveRole(user.role)) return;
+    if (meta) this.record('login.retired_role', user.id, { ...meta, after: { role: user.role } });
+    throw new ForbiddenException(RETIRED_ROLE_MESSAGE);
   }
 
   async mfaStatus(adminId: string) {
@@ -163,6 +172,7 @@ export class AdminAuthService {
     if (!user || !user.active) throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
     if (isLocked(user.lockedUntil)) throw new UnauthorizedException(ACCOUNT_LOCKED_MESSAGE);
     if (user.mfaEnabled !== (stage === 'mfa')) throw new UnauthorizedException('Please sign in again.');
+    this.assertRoleInUse(user);
     return user;
   }
 
@@ -214,6 +224,7 @@ export class AdminAuthService {
 
     const user = await this.prisma.adminUser.findUnique({ where: { id: outcome.ownerId } });
     if (!user || !user.active) throw new UnauthorizedException('Account inactive');
+    if (!effectiveRole(user.role)) throw new UnauthorizedException(RETIRED_ROLE_MESSAGE);
     return { ...(await this.issueTokens(user, meta)), user: publicUser(user) };
   }
 
@@ -265,14 +276,12 @@ export class AdminAuthService {
   }
 
   // Invite: create the account with no usable password and email a one-time
-  // link so the user sets their own password (they can also use Google sign-in).
+  // link so the user sets their own password.
   async inviteUser(dto: AdminInviteUserDto, actorId: string) {
     const existing = await this.prisma.adminUser.findUnique({ where: { email: dto.email } });
     if (existing) throw new ConflictException('Email already in use');
 
     const setup = setupLinkToken();
-    // Only a regional officer is tied to an office.
-    const regionalOfficeId = dto.role === 'REGIONAL_OFFICER' ? (dto.regionalOfficeId ?? null) : null;
     const accessExpiresAt = dto.accessExpiresAt ? new Date(dto.accessExpiresAt) : null;
     const user = await this.prisma.adminUser.create({
       data: {
@@ -280,7 +289,6 @@ export class AdminAuthService {
         name: dto.name,
         passwordHash: await unusablePasswordHash(),
         role: dto.role ?? 'EDITOR',
-        regionalOfficeId,
         accessExpiresAt,
         mustChangePassword: false,
         ...setup.columns,
@@ -292,10 +300,19 @@ export class AdminAuthService {
   }
 
   async listUsers() {
-    return this.prisma.adminUser.findMany({
-      select: { id: true, email: true, name: true, role: true, active: true, regionalOfficeId: true, lastLoginAt: true, failedAttempts: true, lockedUntil: true },
-      orderBy: { createdAt: 'asc' },
-    });
+    const users = await this.prisma.adminUser.findMany({ orderBy: { createdAt: 'asc' } });
+    return users.map(listedUser);
+  }
+
+  // Applies from the target's next request: the role is read from the account each time.
+  async setUserRole(targetId: string, role: AdminRole, actorId: string) {
+    if (targetId === actorId) throw new ForbiddenException('Ask another Super Admin to change your own role');
+    const existing = await this.prisma.adminUser.findUnique({ where: { id: targetId } });
+    if (!existing) throw new NotFoundException('User not found');
+    const before = { role: existing.role };
+    const user = await this.prisma.adminUser.update({ where: { id: targetId }, data: { role } });
+    this.record('user.role.change', actorId, { entity: 'AdminUser', entityId: targetId, before, after: { role } });
+    return listedUser(user);
   }
 
   // Recovery for a lost authenticator: clear the user's 2FA and sign them out

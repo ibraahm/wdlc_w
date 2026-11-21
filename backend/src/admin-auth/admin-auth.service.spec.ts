@@ -1,10 +1,12 @@
-import { UnauthorizedException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { UnauthorizedException, BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AdminUser } from '@prisma/client';
 import { AppConfig } from '../config/app-config';
 import { adminJwtOptions } from './admin-jwt.options';
 import { MailService } from '../common/mail.service';
 import { AdminAuthService } from './admin-auth.service';
+import { AdminJwtStrategy } from './admin-jwt.strategy';
+import { RETIRED_ROLE_MESSAGE } from '../auth/effective-role';
 import { MAX_FAILED_ATTEMPTS } from '../common/security.constants';
 import { hashToken } from '../common/crypto.util';
 import { fakeAccountDelegate } from './testing/fake-account-delegate';
@@ -37,7 +39,8 @@ const baseUser = {
   mfaEnabled: false,
   mfaSecret: null,
   mustChangePassword: false,
-  regionalOfficeId: null,
+  accessExpiresAt: null,
+  lastLoginAt: null,
   resetToken: null,
   resetTokenExpiry: null,
 } as unknown as AdminUser;
@@ -47,7 +50,7 @@ const tokenIn = (link: string) => new URL(link).searchParams.get('token') as str
 function setup(user: Partial<AdminUser> | null = {}) {
   const accounts = fakeAccountDelegate<AdminUser>(user ? [{ ...baseUser, ...user }] : []);
   const sessions = fakeRefreshTokenDelegate();
-  const auditLog: { action: string; adminId?: string }[] = [];
+  const auditLog: { action: string; adminId?: string; entityId?: string; before?: unknown; after?: unknown }[] = [];
   const outbox: { to: string; link: string }[] = [];
   const mail: Pick<MailService, 'sendPasswordReset' | 'sendAdminInvite'> = {
     sendPasswordReset: async (to, link) => void outbox.push({ to, link }),
@@ -62,9 +65,10 @@ function setup(user: Partial<AdminUser> | null = {}) {
     mail as never,
     config,
   );
+  const strategy = new AdminJwtStrategy({ adminUser: accounts } as never, config);
   const actions = () => auditLog.map((e) => e.action);
   const stageOf = (ticket: string) => jwt.verify(ticket, { secret: SECRET, audience: 'wdlc-admin-mfa' }).stage;
-  return { service, accounts, sessions, outbox, jwt, auditLog, actions, stageOf, account: () => accounts.row('admin-1') };
+  return { service, strategy, accounts, sessions, outbox, jwt, auditLog, actions, stageOf, account: () => accounts.row('admin-1') };
 }
 
 describe('AdminAuthService', () => {
@@ -314,15 +318,130 @@ describe('AdminAuthService', () => {
       await expect(service.inviteUser({ email: 'admin@wdlc.test', name: 'X' }, 'actor')).rejects.toThrow(ConflictException);
     });
 
-    it('ties only a regional officer to an office and emails a setup link', async () => {
+    it('creates an editor unless a role is given, and emails a setup link', async () => {
       const { service, accounts, outbox } = setup();
 
-      const officer = await service.inviteUser({ email: 'ro@wdlc.test', name: 'RO', role: 'REGIONAL_OFFICER', regionalOfficeId: 'office-1' }, 'admin-1');
-      const editor = await service.inviteUser({ email: 'ed@wdlc.test', name: 'Ed', regionalOfficeId: 'office-1' }, 'admin-1');
+      const editor = await service.inviteUser({ email: 'ed@wdlc.test', name: 'Ed' }, 'admin-1');
+      const admin = await service.inviteUser({ email: 'sa@wdlc.test', name: 'Sa', role: 'SUPER_ADMIN' }, 'admin-1');
 
-      expect(officer).toMatchObject({ role: 'REGIONAL_OFFICER', regionalOfficeId: 'office-1' });
-      expect(editor).toMatchObject({ role: 'EDITOR', regionalOfficeId: null });
-      expect(accounts.row(officer.id).resetToken).toBe(hashToken(tokenIn(outbox[0].link)));
+      expect(editor).toMatchObject({ role: 'EDITOR' });
+      expect(admin).toMatchObject({ role: 'SUPER_ADMIN' });
+      expect(accounts.row(editor.id).resetToken).toBe(hashToken(tokenIn(outbox[0].link)));
+    });
+  });
+
+  describe('roles', () => {
+    const enrolled = { mfaEnabled: true, mfaSecret: 'SECRET' };
+
+    async function signIn(ctx: ReturnType<typeof setup>) {
+      const { ticket } = await ctx.service.login('admin@wdlc.test', 'correct', META);
+      return ctx.service.loginWithCode(ticket, VALID_CODE, META);
+    }
+    const tokenRole = (ctx: ReturnType<typeof setup>, accessToken: string) =>
+      ctx.jwt.verify(accessToken, { secret: SECRET, audience: 'wdlc-admin' }).role;
+
+    it.each([
+      ['SUPER_ADMIN', 'SUPER_ADMIN'],
+      ['EDITOR', 'EDITOR'],
+      ['MANAGER', 'EDITOR'],
+      ['COMPLIANCE_OFFICER', 'EDITOR'],
+    ])('signs a stored %s in as %s, on the session and on every request', async (stored, effective) => {
+      const ctx = setup({ ...enrolled, role: stored });
+
+      const session = await signIn(ctx);
+
+      expect(session.user.role).toBe(effective);
+      expect(tokenRole(ctx, session.accessToken)).toBe(effective);
+      expect((await ctx.strategy.validate({ sub: 'admin-1', email: 'admin@wdlc.test', role: stored })).role).toBe(effective);
+      expect((await ctx.service.refresh(session.refreshToken, META)).user.role).toBe(effective);
+    });
+
+    it.each(['AUDITOR', 'REGIONAL_OFFICER', 'SOMETHING_ELSE', ''])(
+      'refuses sign-in with a 403 for a stored role of "%s", issuing no ticket',
+      async (stored) => {
+        const ctx = setup({ ...enrolled, role: stored });
+
+        const attempt = ctx.service.login('admin@wdlc.test', 'correct', META);
+
+        await expect(attempt).rejects.toThrow(new ForbiddenException(RETIRED_ROLE_MESSAGE));
+        expect(ctx.sessions.rows).toHaveLength(0);
+        expect(ctx.actions()).toContain('admin.login.retired_role');
+      },
+    );
+
+    it('still answers a wrong password on a retired-role account with the generic error', async () => {
+      const ctx = setup({ ...enrolled, role: 'AUDITOR' });
+
+      await expect(ctx.service.login('admin@wdlc.test', 'wrong', META)).rejects.toThrow('Invalid credentials');
+    });
+
+    it('rejects the open session of an account whose role was retired', async () => {
+      const ctx = setup(enrolled);
+      const session = await signIn(ctx);
+      ctx.account().role = 'AUDITOR';
+
+      await expect(ctx.strategy.validate({ sub: 'admin-1', email: 'admin@wdlc.test', role: 'SUPER_ADMIN' })).rejects.toThrow(UnauthorizedException);
+      await expect(ctx.service.refresh(session.refreshToken, META)).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('lists each account with the role it acts with and the role stored on it', async () => {
+      const ctx = setup();
+      ctx.accounts.rows.push({ ...baseUser, id: 'admin-2', email: 'm@wdlc.test', role: 'MANAGER' }, { ...baseUser, id: 'admin-3', email: 'a@wdlc.test', role: 'AUDITOR' });
+
+      const users = await ctx.service.listUsers();
+
+      expect(users.map((u) => [u.id, u.role, u.storedRole])).toEqual([
+        ['admin-1', 'SUPER_ADMIN', 'SUPER_ADMIN'],
+        ['admin-2', 'EDITOR', 'MANAGER'],
+        ['admin-3', null, 'AUDITOR'],
+      ]);
+    });
+  });
+
+  describe('setUserRole', () => {
+    function withAuditor() {
+      const ctx = setup();
+      ctx.accounts.rows.push({ ...baseUser, id: 'admin-2', email: 'a@wdlc.test', role: 'AUDITOR', mfaEnabled: true, mfaSecret: 'SECRET' });
+      return ctx;
+    }
+
+    it('gives a retired-role account a current role, so it can sign in again', async () => {
+      const ctx = withAuditor();
+      await expect(ctx.service.login('a@wdlc.test', 'correct', META)).rejects.toThrow(ForbiddenException);
+
+      const updated = await ctx.service.setUserRole('admin-2', 'EDITOR', 'admin-1');
+
+      expect(updated).toEqual({
+        id: 'admin-2', email: 'a@wdlc.test', name: 'Admin', role: 'EDITOR', storedRole: 'EDITOR',
+        active: true, lastLoginAt: null, failedAttempts: 0, lockedUntil: null,
+      });
+      expect(ctx.accounts.row('admin-2').role).toBe('EDITOR');
+      await expect(ctx.service.login('a@wdlc.test', 'correct', META)).resolves.toMatchObject({ mfaRequired: true });
+    });
+
+    it('records who changed which account from what to what', async () => {
+      const ctx = withAuditor();
+
+      await ctx.service.setUserRole('admin-2', 'SUPER_ADMIN', 'admin-1');
+
+      expect(ctx.auditLog).toContainEqual(expect.objectContaining({
+        action: 'admin.user.role.change', adminId: 'admin-1', entityId: 'admin-2',
+        before: { role: 'AUDITOR' }, after: { role: 'SUPER_ADMIN' },
+      }));
+    });
+
+    it('refuses to change your own role', async () => {
+      const ctx = setup();
+
+      await expect(ctx.service.setUserRole('admin-1', 'EDITOR', 'admin-1')).rejects.toThrow(ForbiddenException);
+      expect(ctx.account().role).toBe('SUPER_ADMIN');
+      expect(ctx.actions()).not.toContain('admin.user.role.change');
+    });
+
+    it('answers not-found for an unknown account', async () => {
+      const ctx = setup();
+
+      await expect(ctx.service.setUserRole('nobody', 'EDITOR', 'admin-1')).rejects.toThrow(NotFoundException);
     });
   });
 

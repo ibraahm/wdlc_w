@@ -89,13 +89,11 @@ The installers generate them. To generate them on their own, run
 `deploy/generate-env.sh` (`--force` replaces existing files). Its header lists the
 environment variables that pre-answer its questions.
 
-Things to fill in by hand afterwards, all described in the example files: mail settings
-(`SMTP_*` or `SENDGRID_API_KEY`) in `backend/.env`, and optionally `MAINTENANCE_PASSWORD`
-and `NEXT_PUBLIC_FRESHDESK_WIDGET_ID` in `apps/web/.env.local`.
+To fill in by hand afterwards, described in the example file: mail settings (`SMTP_*` or
+`SENDGRID_API_KEY`) in `backend/.env`.
 
-Three values must stay identical across files; the generator takes care of it, a manual
-edit has to: `REVALIDATE_SECRET` (web and admin), `ANALYTICS_INGEST_KEY` (all three), and
-the admin Google client ID (section 9).
+One value must stay identical across files; the generator takes care of it, a manual edit
+has to: `REVALIDATE_SECRET` (web and admin).
 
 After changing an env file, restart with `pm2 restart ecosystem.config.js`; every
 variable without the `NEXT_PUBLIC_` prefix (including `API_URL`) is read when the app
@@ -213,24 +211,29 @@ is safe as long as you put the three env files back. Then run `deploy/deploy.sh`
 
 ```bash
 pid=$(pgrep -f 'dist/main.js' | head -1)
-tr '\0' '\n' < /proc/$pid/environ | grep -Ei 'DATABASE_URL|JWT|SECRET|SMTP|SENDGRID|GOOGLE|NOTIFY|ANALYTICS'
+tr '\0' '\n' < /proc/$pid/environ | grep -Ei 'DATABASE_URL|JWT|SECRET|SMTP|SENDGRID|NOTIFY'
 ```
 
 Secrets that cannot be recovered can be regenerated (`openssl rand -hex 32`); new JWT
 secrets sign everyone out and nothing else.
 
-## 9. Optional features
+## 9. Upgrade notes
 
-**Google sign-in for admins.** Create an OAuth 2.0 client ID (type: web application) in
-Google Cloud Console with the admin URL as an authorized JavaScript origin. Put the client
-ID in `ADMIN_GOOGLE_CLIENT_ID` (`backend/.env`) and `NEXT_PUBLIC_ADMIN_GOOGLE_CLIENT_ID`
-(`apps/admin/.env.local`), rebuild the admin and restart. It signs in existing admin
-accounts by verified email and never creates accounts.
+**Admin roles after upgrading.** The admin has two roles, Administrator (`SUPER_ADMIN`) and
+Editor. Accounts stored with an earlier role are not rewritten: `MANAGER` and
+`COMPLIANCE_OFFICER` sign in as Editor, while `AUDITOR` and `REGIONAL_OFFICER` cannot sign
+in until an Administrator picks a role for them on the Users screen. The database tables of
+the removed agent-operations features (applications review, onboarding files, branch staff,
+regional offices) are left in place with their data; no migration drops them.
 
-**Maintenance mode.** Turned on in the admin under Settings. `MAINTENANCE_PASSWORD` in
-`apps/web/.env.local` lets the team unlock the full site from the maintenance notice.
-
-**Visitor country without a CDN.** See `GEOIP_DB_PATH` in `backend/.env.example`.
+**Removed website features.** The partners page, the teller application, the generic form
+pages and the check-on-a-transfer page redirect permanently to the agent application or
+the contact page (`apps/web/next.config.mjs`). Customer menus are stored in the database:
+after upgrading, remove any menu item that still points at one of those pages on the
+admin's Menus screen (the links keep working through the redirects, but are a wasted hop).
+Variables no longer read by the Next apps can be deleted from existing env files:
+`ANALYTICS_INGEST_KEY`, `MAINTENANCE_PASSWORD`, `NEXT_PUBLIC_FRESHDESK_WIDGET_ID`,
+`NEXT_PUBLIC_ADMIN_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
 ## 10. Hardening checklist
 

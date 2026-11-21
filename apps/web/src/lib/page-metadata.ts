@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getCmsPage } from '@/lib/cms';
 import { absoluteUrl, type SiteRoute } from '@/lib/routes';
 import { company } from '@/lib/company';
 
@@ -19,7 +18,7 @@ export const OPEN_GRAPH_DEFAULTS = {
 } satisfies OpenGraph;
 
 /**
- * A title written by an admin (CMS page, form name, news headline) may already
+ * A news headline may already
  * name the brand; it is then used whole instead of getting the suffix again.
  */
 export const brandedOnce = (title: string): Metadata['title'] =>
@@ -47,13 +46,6 @@ export function seoMetadata({ path, title, description, openGraph }: {
   };
 }
 
-/** Metadata for a route in the table: the CMS page's SEO fields where set, else `defaults`. */
-export async function pageMetadata(route: SiteRoute, defaults: { title: string; description?: string }): Promise<Metadata> {
-  const page = route.cmsSlug ? await getCmsPage(route.cmsSlug) : null;
-  const cmsTitle = page?.seoTitle ?? page?.title;
-  return seoMetadata({
-    path: route.path,
-    title: cmsTitle ? brandedOnce(cmsTitle) : defaults.title,
-    description: page?.seoDescription ?? page?.description ?? defaults.description,
-  });
-}
+/** Metadata for a route in the table. */
+export const pageMetadata = (route: SiteRoute, { title, description }: { title: string; description?: string }): Metadata =>
+  seoMetadata({ path: route.path, title, description });

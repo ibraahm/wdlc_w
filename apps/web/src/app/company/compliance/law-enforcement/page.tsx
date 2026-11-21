@@ -3,8 +3,7 @@ import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Steps, Callout } from '@/components/ui';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.lawEnforcement, {
+export const metadata = pageMetadata(routes.lawEnforcement, {
     title: 'Law Enforcement Requests',
     description: 'How law enforcement agencies can submit lawful records requests to World Direct Link, Corp.',
   });
@@ -38,8 +37,8 @@ export default async function LawEnforcementPage() {
               {company.legalName}<br />
               {company.address.line1}<br />
               {company.address.city}, {company.address.state} {company.address.zip}<br /><br />
-              <a href={`mailto:${company.emails.lawEnforcement}`} className="underline">{company.emails.lawEnforcement}</a><br />
-              <a href={`tel:${company.tollFree}`} className="underline">{company.tollFree}</a>
+              <a href={`mailto:${company.emails.lawEnforcement}`}>{company.emails.lawEnforcement}</a><br />
+              <a href={`tel:${company.tollFree}`}>{company.tollFree}</a>
             </Callout>
           </div>
         </div>

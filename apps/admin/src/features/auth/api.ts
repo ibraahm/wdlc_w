@@ -6,7 +6,6 @@ import type { MfaStepUp } from './types';
 export const apiLogin = (email: string, password: string, verification?: HumanVerification) =>
   publicPost<MfaStepUp>('/admin/auth/login', { email, password, ...verification });
 
-export const apiGoogleLogin = (credential: string) => publicPost<MfaStepUp>('/admin/auth/google', { credential });
 
 export const apiLoginMfa = (ticket: string, code: string) =>
   publicPost<AuthResult>('/admin/auth/login/mfa', { ticket, code });

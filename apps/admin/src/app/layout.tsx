@@ -1,6 +1,18 @@
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import './globals.css';
-import VisitBeacon from '@wdlc/shared/analytics/VisitBeacon';
+
+// Self-hosted DM Sans (latin subset, OFL - licence in src/fonts): the same
+// files the public site ships, so nothing is fetched from a third party.
+const sans = localFont({
+  src: [
+    { path: '../fonts/dm-sans-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/dm-sans-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: '../fonts/dm-sans-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'World Direct Link Admin',
@@ -10,19 +22,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body>
-        {children}
-        <VisitBeacon />
-      </body>
+    <html lang="en" className={sans.variable}>
+      <body>{children}</body>
     </html>
   );
 }

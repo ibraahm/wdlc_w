@@ -2,15 +2,7 @@
 // The advanced (raw) editor hides exactly these, so a key gains or loses a
 // dedicated control in one place. Keys the public site reads are defined in
 // @wdlc/shared/public-site/settings.
-import {
-  ANNOUNCEMENT_KEYS,
-  APPLICATION_KEYS,
-  FEATURE_KEY_PREFIX,
-  MAINTENANCE_KEYS,
-  SEND_MONEY_KEYS,
-  SOCIAL_KEY_PREFIX,
-} from '@wdlc/shared/public-site/settings';
-import { LETTERHEAD_KEYS } from '../applications/keys';
+import { APPLICATION_KEYS, FEATURE_KEY_PREFIX, SEND_MONEY_KEYS, SOCIAL_KEY_PREFIX } from '@wdlc/shared/public-site/settings';
 
 // Brand & trust switches and social profiles are whole families of keys.
 const OWNED_PREFIXES = [FEATURE_KEY_PREFIX, SOCIAL_KEY_PREFIX];
@@ -20,15 +12,15 @@ const INTERNAL_PREFIXES = ['__seed__:', 'cert.'];
 
 // Keys the apps no longer read; hidden so nobody edits a dead value.
 const RETIRED_KEYS = [
-  'docusign.enabled',
+  'docusign.enabled', 'brand.logo', 'brand.address',
   'siteName', 'legalName', 'tagline', 'nmlsId', 'description', 'siteTagline', 'nmls',
   'contactEmail', 'contactPhone', 'footerText',
+  'maintenanceMode', 'maintenance.message', 'maintenance.until', 'maintenance.formsOpen',
+  'announcements', 'announcement',
 ];
 
 const OWNED_KEYS = new Set<string>([
-  ...[ANNOUNCEMENT_KEYS, MAINTENANCE_KEYS, SEND_MONEY_KEYS, APPLICATION_KEYS, LETTERHEAD_KEYS].flatMap((group) =>
-    Object.values(group),
-  ),
+  ...[SEND_MONEY_KEYS, APPLICATION_KEYS].flatMap((group) => Object.values(group)),
   ...RETIRED_KEYS,
 ]);
 

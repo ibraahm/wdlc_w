@@ -43,12 +43,18 @@ describe.each([
 });
 
 describe('what differs between the apps', () => {
-  it('only the admin allows Google sign-in origins', async () => {
-    const admin = (await headersOf(adminConfig))['Content-Security-Policy'];
-    const web = (await headersOf(webConfig))['Content-Security-Policy'];
-    for (const name of ['script-src', 'connect-src', 'frame-src']) {
-      expect(directive(admin, name), name).toContain('https://accounts.google.com');
-      expect(directive(web, name), name).not.toContain('https://accounts.google.com');
+  it('neither app loads a third-party script', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    for (const config of [adminConfig, webConfig]) {
+      expect(directive((await headersOf(config))['Content-Security-Policy'], 'script-src')).toEqual(["'self'", "'unsafe-inline'"]);
+    }
+  });
+
+  it('both apps serve their own fonts and styles', async () => {
+    for (const config of [adminConfig, webConfig]) {
+      const csp = (await headersOf(config))['Content-Security-Policy'];
+      expect(directive(csp, 'font-src')).toEqual(["'self'"]);
+      expect(directive(csp, 'style-src')).toEqual(["'self'", "'unsafe-inline'"]);
     }
   });
 
@@ -56,9 +62,9 @@ describe('what differs between the apps', () => {
     const admin = (await headersOf(adminConfig))['Content-Security-Policy'];
     const web = (await headersOf(webConfig))['Content-Security-Policy'];
     expect(directive(web, 'frame-src')).toContain('https://www.google.com');
-    expect(directive(admin, 'frame-src')).not.toContain('https://www.google.com');
     expect(directive(web, 'connect-src')).toContain('https://*.tile.openstreetmap.org');
-    expect(directive(admin, 'connect-src')).toEqual(["'self'", 'https://accounts.google.com']);
+    expect(directive(admin, 'connect-src')).toEqual(["'self'"]);
+    expect(directive(admin, 'frame-src')).toEqual(["'self'"]);
   });
 });
 

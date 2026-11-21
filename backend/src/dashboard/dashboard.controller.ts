@@ -1,5 +1,4 @@
-import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
-import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
+import { Controller, Get } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 import { AdminAccess } from '../auth/decorators/access.decorator';
 import { STAFF } from '../auth/admin-roles';
@@ -10,19 +9,7 @@ export class DashboardController {
   constructor(private dashboard: DashboardService) {}
 
   @Get('dashboard/summary')
-  summary(@CurrentUser() user: AdminAuthUser) {
-    return this.dashboard.summary(user);
-  }
-
-  @Get('search')
-  search(@Query('q') q: string, @CurrentUser() user: AdminAuthUser) {
-    return this.dashboard.search(q ?? '', user);
-  }
-
-  @Get('agent-profile/:ddFileId')
-  async agentProfile(@Param('ddFileId') ddFileId: string, @CurrentUser() user: AdminAuthUser) {
-    const profile = await this.dashboard.agentProfile(ddFileId, user);
-    if (!profile) throw new NotFoundException('Agent record not found');
-    return profile;
+  summary() {
+    return this.dashboard.summary();
   }
 }

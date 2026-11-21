@@ -23,13 +23,6 @@ export class ForgotPasswordDto extends HumanVerifiedDto {
   email: string;
 }
 
-export class GoogleLoginDto {
-  // The Google Identity Services ID token (a signed JWT). Verified server-side.
-  @IsString()
-  @MinLength(20)
-  credential: string;
-}
-
 export class MfaTicketDto {
   @IsString()
   @MaxLength(2048)
@@ -54,14 +47,15 @@ export class AdminInviteUserDto {
   @IsIn(ADMIN_ROLES, { message: `role must be one of: ${ADMIN_ROLES.join(', ')}` })
   role?: AdminRole;
 
-  @IsOptional()
-  @IsString()
-  regionalOfficeId?: string;
-
-  // ISO date/time after which a time-bound role (e.g. AUDITOR) loses access.
+  // ISO date/time after which the account loses access; omit for no expiry.
   @IsOptional()
   @IsString()
   accessExpiresAt?: string;
+}
+
+export class AdminSetRoleDto {
+  @IsIn(ADMIN_ROLES, { message: `role must be one of: ${ADMIN_ROLES.join(', ')}` })
+  role: AdminRole;
 }
 
 export class AdminSetActiveDto {

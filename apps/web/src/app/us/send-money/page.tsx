@@ -38,7 +38,7 @@ function HowSendingWorks() {
       />
       <div className="grid gap-8 lg:grid-cols-2">
         <div>
-          <h3 style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: '14px' }}>What you&apos;ll need</h3>
+          <h3 className="mb-3">What you&apos;ll need</h3>
           <Checklist
             items={[
               'Valid government-issued photo ID',
@@ -47,7 +47,7 @@ function HowSendingWorks() {
             ]}
           />
         </div>
-        <div className="space-y-4">
+        <div className="grid content-start gap-4">
           <Callout variant="info">
             Before you pay, your agent will disclose all fees and the total your recipient will receive.
           </Callout>
@@ -62,7 +62,8 @@ function HowSendingWorks() {
 }
 
 export default async function SendMoneyHub() {
-  const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
+  const cfg = await getSendMoneyConfig();
+  const corridors = getCorridors();
   const enabled = cfg.enabled;
   const widgetCountries = toWidgetCountries(corridors);
   const groups = groupByRegion(corridors);
@@ -93,7 +94,7 @@ export default async function SendMoneyHub() {
           <div>
             <div className="eyebrow"><span /><p>Money transfer from the USA</p></div>
             <h1 className="page-title">Send Money from the USA, Worldwide</h1>
-            <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
+            <p className="lead">
               World Direct Link is a licensed U.S. money transmitter (NMLS {company.nmls})
               {` helping families send money home since ${company.foundedYear}. `}
               {enabled
@@ -115,13 +116,13 @@ export default async function SendMoneyHub() {
       {enabled && (
       <Section>
         <SectionHeading title="Countries we send to" subtitle="Pick a country to see payout options and find an agent near you." />
-        <div className="space-y-8">
+        <div className="grid gap-10">
           {groups.map(({ key, label, items }) => (
             <div key={key}>
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--gold)' }}>{label}</h2>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-navy pb-2">
+                <h2 className="text-[1.375rem]">{label}</h2>
                 {REGION_LINKS[key] && (
-                  <Link href={REGION_LINKS[key]!.href} className="text-sm font-semibold text-primary hover:underline">
+                  <Link href={REGION_LINKS[key]!.href} className="link link-row">
                     {REGION_LINKS[key]!.label} →
                   </Link>
                 )}
@@ -132,10 +133,10 @@ export default async function SendMoneyHub() {
                     prefetch={false}
                     key={c.slug}
                     href={corridorPath(c.slug)}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 hover:border-primary"
+                    className="row-link"
                   >
-                    <span className="font-semibold text-ink">{c.name}</span>
-                    <span className="text-[11px] text-ink/50">{payoutMethods(c).join(' · ')}</span>
+                    <span>{c.name}</span>
+                    <span>{payoutMethods(c).join(' · ')}</span>
                   </Link>
                 ))}
               </div>

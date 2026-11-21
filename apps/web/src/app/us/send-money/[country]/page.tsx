@@ -27,14 +27,11 @@ import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { getFeatures } from '@/lib/site-features';
 import { breadcrumbJsonLd, faqJsonLd } from '@/lib/seo-schema';
 
-// Statically generate a page for every network-map country at build time.
-export async function generateStaticParams() {
-  const corridors = await getCorridors();
-  return corridors.map((c) => ({ country: c.slug }));
-}
+// Statically generate a page for every country in the network list.
+export const generateStaticParams = () => getCorridors().map((c) => ({ country: c.slug }));
 
 export async function generateMetadata({ params }: { params: { country: string } }): Promise<Metadata> {
-  const c = await getCorridor(params.country);
+  const c = getCorridor(params.country);
   if (!c) return { title: 'Corridor not found' };
   const methods = payoutMethodsWithPartners(c);
   const facts = countryFacts(c.name);
@@ -45,12 +42,9 @@ export async function generateMetadata({ params }: { params: { country: string }
 }
 
 export default async function CorridorPage({ params }: { params: { country: string } }) {
-  const [c, all, cfg, features] = await Promise.all([
-    getCorridor(params.country),
-    getCorridors(),
-    getSendMoneyConfig(),
-    getFeatures(),
-  ]);
+  const c = getCorridor(params.country);
+  const all = getCorridors();
+  const [cfg, features] = await Promise.all([getSendMoneyConfig(), getFeatures()]);
   if (!cfg.enabled || !c) notFound();
 
   const methods = payoutMethods(c);
@@ -76,13 +70,13 @@ export default async function CorridorPage({ params }: { params: { country: stri
           <div>
             <div className="eyebrow"><span /><p>USA → {c.name}</p></div>
             <h1 className="page-title">Send Money to {c.name} from the USA</h1>
-            <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '58ch' }}>
+            <p className="lead">
               Send money from the United States to {c.name}{facts ? `, in ${facts.region},` : ''}
               {` with World Direct Link - a licensed U.S. money transmitter serving families since ${company.foundedYear}. Your recipient in `}
               {c.name} can receive funds by {methods.join(', ')}
               {facts ? `, and ${c.name}'s national currency is the ${facts.currency} (${facts.code})` : ''}.
             </p>
-            <div style={{ marginTop: '28px', display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+            <div className="button-row">
               <ButtonPrimary href={`${routes.findAgent.path}?to=${encodeURIComponent(c.name)}`}>Find an agent to send</ButtonPrimary>
               <ButtonSecondary href={routes.becomeAgent.path}>Become an agent</ButtonSecondary>
             </div>
@@ -111,15 +105,15 @@ export default async function CorridorPage({ params }: { params: { country: stri
           })}
         </div>
         {features['feature.recipientNeeds'] && methods.some((m) => RECIPIENT_NEEDS[m]) && (
-          <div style={{ marginTop: '36px' }}>
-            <h3 style={{ fontFamily: 'var(--display)', fontSize: '1.5rem', color: 'var(--navy)', marginBottom: '6px' }}>What your recipient needs</h3>
-            <p style={{ color: 'var(--muted)', marginBottom: '18px', maxWidth: '62ch' }}>
+          <div className="mt-12">
+            <h3 className="text-[1.625rem]">What your recipient needs</h3>
+            <p className="copy mb-5 mt-2">
               Share this with your recipient before you send. A name that matches their ID or account is the most common reason a payout goes smoothly.
             </p>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {methods.filter((m) => RECIPIENT_NEEDS[m]).map((m) => (
-                <div key={m} className="rounded-xl border border-[#e4e9ef] bg-white p-5">
-                  <p style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: '10px' }}>{m}</p>
+                <div key={m} className="card">
+                  <p className="sub-title mb-1">{m}</p>
                   <Checklist items={RECIPIENT_NEEDS[m]} />
                 </div>
               ))}
@@ -129,16 +123,16 @@ export default async function CorridorPage({ params }: { params: { country: stri
       </Section>
 
       {/* Distinctive, verifiable per-country facts (currency + region) and any
-          admin-authored overview - no fees, rates, or invented statistics. */}
+          listed overview - no fees, rates, or invented statistics. */}
       {(facts || overview) && (
         <Section>
           <SectionHeading title={`Good to know about ${c.name}`} />
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div>
               {overview ? (
-                <p style={{ color: 'var(--muted)', fontSize: '1rem', lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{overview}</p>
+                <p className="copy whitespace-pre-wrap">{overview}</p>
               ) : (
-                <p style={{ color: 'var(--muted)', fontSize: '1rem', lineHeight: 1.8, maxWidth: '60ch' }}>
+                <p className="copy">
                   Families in {c.name} count on money from loved ones for everyday needs - food, rent, school
                   fees and healthcare. World Direct Link helps customers in the United States send that support
                   through authorized agent locations near them.
@@ -146,22 +140,22 @@ export default async function CorridorPage({ params }: { params: { country: stri
               )}
             </div>
             {facts && (
-              <aside className="rounded-2xl border border-[#e4e9ef] bg-white p-5">
-                <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '12px' }}>
+              <aside className="card">
+                <p className="kicker">
                   {c.name} at a glance
                 </p>
-                <dl style={{ display: 'grid', gap: '10px', margin: 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-                    <dt style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Currency</dt>
-                    <dd style={{ margin: 0, fontWeight: 600, textAlign: 'right', fontSize: '0.9rem' }}>{facts.currency} ({facts.code})</dd>
+                <dl className="facts facts-compact">
+                  <div>
+                    <dt>Currency</dt>
+                    <dd>{facts.currency} ({facts.code})</dd>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-                    <dt style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Region</dt>
-                    <dd style={{ margin: 0, fontWeight: 600, textAlign: 'right', fontSize: '0.9rem', textTransform: 'capitalize' }}>{facts.region}</dd>
+                  <div>
+                    <dt>Region</dt>
+                    <dd className="capitalize">{facts.region}</dd>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-                    <dt style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Payout options</dt>
-                    <dd style={{ margin: 0, fontWeight: 600, textAlign: 'right', fontSize: '0.9rem' }}>{methods.join(', ')}</dd>
+                  <div>
+                    <dt>Payout options</dt>
+                    <dd>{methods.join(', ')}</dd>
                   </div>
                 </dl>
               </aside>
@@ -172,11 +166,11 @@ export default async function CorridorPage({ params }: { params: { country: stri
 
       <Section>
         <SectionHeading title={`Sending money to ${c.name} - questions & answers`} />
-        <div className="space-y-4" style={{ maxWidth: '760px' }}>
+        <div className="qa narrow">
           {faqs.map((f) => (
-            <div key={f.q} className="rounded-xl border border-[#e4e9ef] bg-white p-5">
-              <p style={{ fontWeight: 700, color: 'var(--navy)' }}>{f.q}</p>
-              <p style={{ marginTop: '8px', color: 'var(--muted)', lineHeight: 1.7 }}>{f.a}</p>
+            <div key={f.q}>
+              <p className="sub-title">{f.q}</p>
+              <p>{f.a}</p>
             </div>
           ))}
         </div>
@@ -184,18 +178,18 @@ export default async function CorridorPage({ params }: { params: { country: stri
 
       <Section muted>
         <SectionHeading title="Other countries we serve" subtitle={`World Direct Link sends money from the USA to ${all.length} countries in our network.`} />
-        <div className="flex flex-wrap gap-2">
+        <div className="chips">
           {others.map((o) => (
             <Link
               prefetch={false}
               key={o.slug}
               href={corridorPath(o.slug)}
-              className="rounded-full border border-[#e4e9ef] bg-white px-4 py-2 text-sm font-medium text-ink hover:border-primary"
+              className="chip"
             >
               Send to {o.name}
             </Link>
           ))}
-          <Link href={routes.sendMoney.path} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+          <Link href={routes.sendMoney.path} className="chip chip-solid">
             View all countries →
           </Link>
         </div>

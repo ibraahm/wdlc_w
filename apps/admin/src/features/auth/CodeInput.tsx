@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { Input } from '@/components/ui/Input';
 
 const LENGTH = 6;
 
@@ -51,9 +52,9 @@ export default function CodeInput({
   }
 
   return (
-    <div className="flex justify-between gap-2" role="group" aria-label="6-digit authentication code">
+    <div className="flex gap-2" role="group" aria-label="6-digit authentication code">
       {Array.from({ length: LENGTH }, (_, i) => (
-        <input
+        <Input
           key={i}
           ref={(el) => { refs.current[i] = el; }}
           value={value[i] ?? ''}
@@ -66,7 +67,7 @@ export default function CodeInput({
           disabled={disabled}
           autoFocus={autoFocus && i === 0}
           aria-label={`Digit ${i + 1}`}
-          className="h-12 w-0 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white text-center text-xl font-semibold tabular-nums text-gray-900 caret-transparent transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
+          className="h-12 min-w-0 flex-1 text-center text-xl font-semibold tabular-nums caret-transparent"
         />
       ))}
     </div>

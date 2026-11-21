@@ -2,12 +2,11 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
+import { cx } from './ui/cx';
 
-export type RowMenuItem =
-  | { label: string; href: string; external?: boolean; danger?: boolean }
-  | { label: string; onClick: () => void; danger?: boolean; disabled?: boolean };
+type RowMenuItem = { label: string; onClick: () => void; danger?: boolean };
 
-const MENU_WIDTH = 208;
+const MENU_WIDTH = 216;
 
 /**
  * "⋯" overflow menu for secondary row actions, so rows show one or two primary
@@ -45,9 +44,6 @@ export default function RowMenu({ items, label = 'More actions' }: { items: RowM
     };
   }, [open]);
 
-  const itemClass = (danger?: boolean) =>
-    `block w-full rounded-md px-3 py-2 text-left text-sm disabled:opacity-50 ${danger ? 'text-red-700 hover:bg-red-50' : 'text-navy hover:bg-gold/10'}`;
-
   return (
     <>
       <button
@@ -57,42 +53,28 @@ export default function RowMenu({ items, label = 'More actions' }: { items: RowM
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => { setPos(null); setOpen((v) => !v); }}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-smoke bg-white text-navy hover:border-gold"
+        className="btn btn-secondary btn-icon"
       >
-        <span aria-hidden="true" className="text-base leading-none">⋯</span>
+        <span aria-hidden="true" className="text-lg leading-none">⋯</span>
       </button>
       {open && (
         <div
           ref={menuRef}
           role="menu"
           style={{ position: 'fixed', top: pos?.top ?? 0, left: pos?.left ?? 0, width: MENU_WIDTH, visibility: pos ? 'visible' : 'hidden' }}
-          className="z-50 rounded-lg border border-smoke bg-white p-1 shadow-lg"
+          className="menu"
         >
-          {items.map((item) =>
-            'href' in item ? (
-              <a
-                key={item.label}
-                role="menuitem"
-                href={item.href}
-                {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                className={itemClass(item.danger)}
-                onClick={() => setOpen(false)}
-              >
-                {item.label}
-              </a>
-            ) : (
-              <button
-                key={item.label}
-                role="menuitem"
-                type="button"
-                disabled={item.disabled}
-                className={itemClass(item.danger)}
-                onClick={() => { setOpen(false); item.onClick(); }}
-              >
-                {item.label}
-              </button>
-            ),
-          )}
+          {items.map((item) => (
+            <button
+              key={item.label}
+              role="menuitem"
+              type="button"
+              className={cx('menu-item', item.danger && 'menu-item-danger')}
+              onClick={() => { setOpen(false); item.onClick(); }}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       )}
     </>

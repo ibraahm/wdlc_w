@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GeocodeService } from './geocode.service';
 import { Readable } from 'stream';
 import ExcelJS from 'exceljs';
-import { STAFF_STATUS } from '../branch-staff/branch-staff';
 
 interface ImportRow {
   businessName: string;
@@ -49,9 +48,10 @@ export class LocationsService {
         where: { active: true, latitude: { not: null }, longitude: { not: null } },
         select,
       }),
+      // Legacy rows: branch staff recorded before the agent tools were removed, still pinned to the map.
       this.prisma.agentUser.findMany({
         where: {
-          status: STAFF_STATUS.ACTIVE,
+          status: 'ACTIVE',
           showOnMap: true,
           latitude: { not: null },
           longitude: { not: null },

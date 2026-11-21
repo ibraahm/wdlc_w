@@ -1,11 +1,5 @@
 import { securityHeaders } from '@wdlc/shared/next-config/security-headers.mjs';
 
-// The Freshdesk widget loads its script and iframe from Freshworks and calls
-// the Freshdesk API, so those origins are allowed only when it's configured.
-const freshdesk = process.env.NEXT_PUBLIC_FRESHDESK_WIDGET_ID
-  ? ['https://*.freshworks.com', 'https://*.freshdesk.com']
-  : [];
-
 /** @type {import('next').NextConfig} */
 const config = {
   transpilePackages: ['@wdlc/shared'],
@@ -22,9 +16,20 @@ const config = {
   // rules come before wildcard rules.
   async redirects() {
     const P = (source, destination) => ({ source, destination, permanent: true });
-    const us = ['accessibility', 'agents', 'find-an-agent', 'forms', 'legal', 'privacy', 'support', 'terms', 'trust'];
+    const us = ['accessibility', 'agents', 'find-an-agent', 'legal', 'privacy', 'support', 'terms', 'trust'];
     return [
       P('/', '/us'),
+
+      // Removed pages: the partners page and the teller application give way
+      // to the agent application, the generic form pages to the contact page.
+      ...['/agents', '/us/agents'].flatMap((agents) => [
+        P(`${agents}/partners`, '/us/agents/become-an-agent'),
+        P(`${agents}/teller-application`, '/us/agents/become-an-agent'),
+      ]),
+      P('/forms', '/us/support/contact'),
+      P('/forms/:slug+', '/us/support/contact'),
+      P('/us/forms', '/us/support/contact'),
+      P('/us/forms/:slug+', '/us/support/contact'),
 
       // Corridors: old single-country slugs normalise to usa-to-<country>,
       // under /us; everything else under /send-money moves as-is.
@@ -40,6 +45,9 @@ const config = {
         P(`/services/${s}`, `/us/services#${s}`),
         P(`/us/services/${s}`, `/us/services#${s}`),
       ]),
+      // The check-on-a-transfer page was removed in favour of the contact page.
+      P('/services/track', '/us/support/contact'),
+      P('/us/services/track', '/us/support/contact'),
       P('/services', '/us/services'),
       P('/services/:path+', '/us/services/:path+'),
 
@@ -84,12 +92,10 @@ const config = {
   // or font origins are needed.
   headers: async () => [
     ...securityHeaders({
-      scriptSrc: freshdesk,
-      fontSrc: freshdesk,
       // Map tiles for the agent locator.
-      connectSrc: ['https://*.tile.openstreetmap.org', ...freshdesk],
+      connectSrc: ['https://*.tile.openstreetmap.org'],
       // The embedded Google Maps HQ map.
-      frameSrc: ['https://www.google.com', 'https://maps.google.com', ...freshdesk],
+      frameSrc: ['https://www.google.com', 'https://maps.google.com'],
     }),
     // Files in public/ are otherwise revalidated on every use.
     { source: '/flags/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },

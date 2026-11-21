@@ -61,35 +61,37 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
   return (
     <article>
       <JsonLd data={articleJsonLd} />
-      <header className="border-b border-[#e2e8f0] bg-[#f8fafc]">
-        <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
-          <Link href={backHref} className="text-sm font-semibold text-[#13325f] hover:underline">
-            ← {backLabel}
-          </Link>
-          <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.18em] text-[#b8860b]">
-            {isPress ? 'Press Release' : 'News'}
-          </p>
-          <h1 className="mt-3 font-display text-3xl font-medium leading-tight text-primary-strong md:text-4xl">
-            {post.title}
-          </h1>
-          <p className="mt-4 text-sm text-muted">
-            {formatPublishedDate(post.publishedAt)}{post.author ? ` · ${post.author}` : ''}
-          </p>
-          {post.summary && (
-            <p className="mt-5 border-l-2 border-[#b8860b] pl-4 font-display text-lg italic leading-relaxed text-ink/80">
-              {post.summary}
+      <header className="page-hero">
+        <div className="shell">
+          <div className="narrow">
+            <Link href={backHref} className="link link-row">
+              ← {backLabel}
+            </Link>
+            <p className="kicker mt-6">
+              {isPress ? 'Press Release' : 'News'}
             </p>
-          )}
+            <h1 className="max-w-none text-[clamp(2rem,4vw,2.75rem)]">
+              {post.title}
+            </h1>
+            <p className="meta mt-4">
+              {formatPublishedDate(post.publishedAt)}{post.author ? ` · ${post.author}` : ''}
+            </p>
+            {post.summary && (
+              <p className="pull mt-5">
+                {post.summary}
+              </p>
+            )}
+          </div>
         </div>
       </header>
 
       <Section>
-        <div className="mx-auto max-w-3xl">
+        <div className="narrow">
           {post.imageUrl && (
             // Fixed aspect-ratio box reserves the image's space before it
             // loads, so the article body does not jump (CLS). Above the
             // fold, so it is deliberately not lazy-loaded.
-            <div className="mb-10 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#0f1f3d]">
+            <div className="mb-10 aspect-[16/9] w-full overflow-hidden rounded bg-navy">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={post.imageUrl} alt={post.title} decoding="async" className="h-full w-full object-cover" />
             </div>
@@ -101,17 +103,17 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
               dangerouslySetInnerHTML={{ __html: post.body }}
             />
           ) : (
-            <p className="italic text-muted">No content available.</p>
+            <p className="meta">No content available.</p>
           )}
 
-          <div className="mt-12 border-t border-[#e2e8f0] pt-6">
+          <div className="mt-12 border-t border-line pt-6">
             {isPress && (
-              <p className="mb-4 text-sm text-ink/70">
+              <p className="copy mb-4 text-[0.9375rem]">
                 Media inquiries:{' '}
-                <a href={`mailto:${company.email}`} className="font-semibold text-[#13325f] underline">{company.email}</a>
+                <a href={`mailto:${company.email}`}>{company.email}</a>
               </p>
             )}
-            <Link href={backHref} className="text-sm font-semibold text-[#13325f] hover:underline">
+            <Link href={backHref} className="link link-row">
               ← Back to {backLabel}
             </Link>
           </div>

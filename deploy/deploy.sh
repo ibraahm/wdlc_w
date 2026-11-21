@@ -106,16 +106,11 @@ wdlc_build
 BUILD_OK=1
 
 # ── 3b. Data backfills (idempotent; non-fatal so they never block a deploy) ──
-# Recompute agent DD document statuses so changes to the status/cadence logic
-# (e.g. risk-based recheck intervals) apply immediately instead of waiting for
-# the nightly cron. Only rows whose status changed are written.
-npm run backfill:dd --prefix backend \
-  || echo "WARNING: DD status backfill failed - the nightly cron will recompute. Continuing."
 # One-time menu cleanup after the Oct 2026 page consolidation (no-op once applied).
 npm run nav:consolidate --prefix backend \
   || echo "WARNING: menu consolidation failed - menus still work via redirects. Continuing."
 npm run content:cleanup --prefix backend \
-  || echo "WARNING: content cleanup failed - only page descriptions are affected. Continuing."
+  || echo "WARNING: content cleanup failed - only stored settings and menu links are affected. Continuing."
 # One-time: ten News & Press drafts for review (never published automatically).
 npm run news:drafts --prefix backend \
   || echo "WARNING: adding news drafts failed. Continuing."

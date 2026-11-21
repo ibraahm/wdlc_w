@@ -1,16 +1,16 @@
 import { company } from './company';
 import { corridorPath, absoluteUrl } from '@/lib/routes';
 import { organizationRef } from './seo-schema';
-import { getCmsNetworkCountries } from './cms';
 import { payoutMethods, type NetworkCountry } from './network';
+import { networkCountries } from './network-countries';
 import { countryFacts, displayCountryName, isOriginCountry } from './country-facts';
 import { regionCorridors } from './regions';
 import { getSendMoneyConfig } from './send-money-config';
 
 // ── Corridor SEO model ───────────────────────────────────────────────────────
 // "Corridor" = USA → destination country. One indexable page per country,
-// generated from the same network map the admin maintains, so the public
-// pages never drift from the real payout coverage. No rates/fees are shown
+// generated from the network list in network-countries.ts, so the pages
+// never drift from the payout coverage. No rates/fees are shown
 // (the platform is non-transactional and correspondent-settled), so there is
 // no remittance-disclosure exposure - the pages advertise coverage and payout
 // methods, not quotes.
@@ -55,7 +55,7 @@ export const RECIPIENT_NEEDS: Record<string, string[]> = {
   ],
 };
 
-/** The admin-entered payout partner(s) behind one payout method, if any. */
+/** The payout partner(s) behind one payout method, if listed. */
 export function payoutPartner(c: Pick<NetworkCountry, 'payoutDetails'>, method: string): string | null {
   const d = c.payoutDetails ?? {};
   const value =
@@ -88,33 +88,35 @@ export function relatedCorridors(c: Corridor, all: Corridor[], limit = 12): Corr
   return [...sameRegion, ...rest].slice(0, limit);
 }
 
-/** All active corridors, alphabetized, each with a slug. */
-export async function getCorridors(): Promise<Corridor[]> {
-  const countries = await getCmsNetworkCountries();
+/** The corridors for a list of countries, alphabetized, each with a slug. */
+export function buildCorridors(countries: NetworkCountry[]): Corridor[] {
   const bySlug = new Map<string, Corridor>();
   for (const c of countries) {
-    if (c.active === false) continue;
     // The USA is the origin, not a destination - never a corridor.
     if (isOriginCountry(c.name)) continue;
     const country = countrySlug(c.name);
-    // The network map is admin-editable, so two country names could slugify
-    // to the same string (e.g. "Congo" and "Congo."). Keep the first so a
-    // collision can never emit a duplicate static param or shadow a route.
+    // Two country names could slugify to the same string (e.g. "Congo" and
+    // "Congo."). Keep the first so a collision can never emit a duplicate
+    // static param or shadow a route.
     const slug = `${SLUG_PREFIX}${country}`;
-    // The slug comes from the name as stored (so existing URLs never change);
+    // The slug comes from the name as listed (so existing URLs never change);
     // pages show the everyday name ("DR Congo", not "Congo, the Democratic…").
     if (country && !bySlug.has(slug)) bySlug.set(slug, { ...c, name: displayCountryName(c.name), slug });
   }
   return Array.from(bySlug.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+const corridors = buildCorridors(networkCountries);
+
+/** Every corridor we serve. */
+export const getCorridors = (): Corridor[] => corridors;
+
 /** The corridors we link to most prominently; none while the corridor pages are switched off. */
 export async function getKeyCorridors(): Promise<Corridor[]> {
-  const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
-  return cfg.enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
+  return (await getSendMoneyConfig()).enabled ? regionCorridors('east-africa', corridors).slice(0, 6) : [];
 }
 
-/** Admin-authored free-text overview for a corridor, if set on the network map. */
+/** Free-text overview for a corridor, if the network list has one. */
 export function corridorOverview(c: Corridor): string | null {
   const raw = c.payoutDetails?.overview;
   return raw && raw.trim() ? raw.trim() : null;
@@ -124,7 +126,7 @@ export function corridorOverview(c: Corridor): string | null {
 export function toWidgetCountries(corridors: Corridor[]) {
   return corridors.map((c) => {
     const f = countryFacts(c.name);
-    // Payout is USD unless the network map sets a per-corridor override.
+    // Payout is USD unless the network list sets a per-corridor override.
     const payoutCurrency = c.payoutDetails?.payoutCurrency;
     return {
       name: c.name,
@@ -138,10 +140,7 @@ export function toWidgetCountries(corridors: Corridor[]) {
   });
 }
 
-export async function getCorridor(slug: string): Promise<Corridor | null> {
-  const corridors = await getCorridors();
-  return corridors.find((c) => c.slug === slug) ?? null;
-}
+export const getCorridor = (slug: string): Corridor | null => corridors.find((c) => c.slug === slug) ?? null;
 
 /** JSON-LD Service describing the USA → country money-transfer corridor. */
 export function corridorJsonLd(c: Corridor) {

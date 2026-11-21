@@ -1,5 +1,6 @@
 import { load, requireSession } from '@/lib/page';
-import { PageHeader, AccessDenied } from '@/components/page';
+import { PageHeader } from '@/components/page';
+import AccessDenied from '@/components/AccessDenied';
 import { apiGetSettings, apiGetSystemStatus } from '@/features/settings/api';
 import AdvancedSettings from '@/features/settings/system/AdvancedSettings';
 import SystemStatusBoard from '@/features/settings/system/SystemStatusBoard';
@@ -13,8 +14,8 @@ export default async function SystemSettingsPage() {
   const { data } = await load(() => Promise.all([apiGetSystemStatus(), apiGetSettings()]));
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <PageHeader title="System">Server configuration health and advanced settings.</PageHeader>
+    <div className="max-w-3xl space-y-6">
+      <PageHeader title="System" description="Server configuration health and advanced settings." />
       {data && <SystemStatusBoard status={data[0]} />}
       <AdvancedSettings initialSettings={data?.[1] ?? []} />
     </div>

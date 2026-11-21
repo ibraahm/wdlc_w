@@ -3,8 +3,7 @@ import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.cookies, {
+export const metadata = pageMetadata(routes.cookies, {
     title: 'Cookie Policy',
     description: 'How World Direct Link, Corp. uses cookies and similar technologies on this website.',
   });
@@ -14,7 +13,7 @@ export default async function CookiePolicyPage() {
     <>
       <PageHero title="Cookie Policy" />
       <Section>
-        <div className="max-w-3xl">
+        <div>
           <EffectiveDate route={routes.cookies} className="mb-6" />
           <Prose>
             <p>
@@ -51,13 +50,6 @@ export default async function CookiePolicyPage() {
             </ul>
             <p>
               We do not use this website to set advertising cookies or to sell personal information.
-            </p>
-            <p>
-              <strong>Analytics is cookieless.</strong> We measure page views with first-party,
-              cookieless analytics that set no cookies and use no third-party trackers. What it
-              records (page path, approximate country from your IP, and a one-way hashed IP for
-              unique-visitor counts) is described in our{' '}
-              <a href={routes.privacy.path}>Privacy Policy</a>.
             </p>
 
             <h2>Managing cookies</h2>

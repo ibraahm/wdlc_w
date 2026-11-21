@@ -14,12 +14,12 @@ import { REGION_PAGES, regionCorridors, type RegionPageSlug } from '@/lib/region
 import { company } from '@/lib/company';
 
 // Regional landing page (e.g. /send-money/east-africa): every corridor we serve
-// in the region, with its payout methods. Built only from the network map, so
+// in the region, with its payout methods. Built only from the network list, so
 // it never lists a country we don't pay out to.
 
-export async function regionMetadata(slug: RegionPageSlug): Promise<Metadata> {
+export function regionMetadata(slug: RegionPageSlug): Metadata {
   const region = REGION_PAGES[slug];
-  const list = regionCorridors(slug, await getCorridors());
+  const list = regionCorridors(slug, getCorridors());
   const named = list.slice(0, 4).map((c) => c.name).join(', ');
   const title = `Send Money to ${region.name} from the USA`;
   const description = `Send money from the United States to ${named}${list.length > 4 ? ' and more' : ''} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}) serving customers since ${company.foundedYear}. Cash pickup, bank deposit and mobile wallet payout.`;
@@ -27,9 +27,9 @@ export async function regionMetadata(slug: RegionPageSlug): Promise<Metadata> {
 }
 
 export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
-  const [cfg, all] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
+  const cfg = await getSendMoneyConfig();
   const region = REGION_PAGES[slug];
-  const list = regionCorridors(slug, all);
+  const list = regionCorridors(slug, getCorridors());
   if (!cfg.enabled || list.length === 0) notFound();
 
   const methods = Array.from(new Set(list.flatMap((c) => payoutMethods(c))));
@@ -72,7 +72,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
         <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Send Money', href: routes.sendMoney.path }, { label: region.name }]} />
         <div className="eyebrow"><span /><p>USA → {region.name}</p></div>
         <h1 className="page-title">Send Money to {region.name} from the USA</h1>
-        <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '62ch' }}>
+        <p className="lead">
           {region.intro} Send in person at an authorized agent; your recipient is paid by {methods.join(', ').toLowerCase()},
           depending on the country.
         </p>
@@ -87,10 +87,10 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
               prefetch={false}
               key={c.slug}
               href={corridorPath(c.slug)}
-              className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 hover:border-primary"
+              className="row-link"
             >
-              <span className="font-semibold text-ink">Send money to {c.name}</span>
-              <span className="text-[11px] text-ink/50">{payoutMethods(c).join(' · ')}</span>
+              <span>Send money to {c.name}</span>
+              <span>{payoutMethods(c).join(' · ')}</span>
             </Link>
           ))}
         </div>

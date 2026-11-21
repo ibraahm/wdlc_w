@@ -100,18 +100,18 @@ export function HumanVerificationField({
   const inputId = useId();
 
   return (
-    <div className="rounded-lg border border-[#d9e0e8] bg-[#f8fafc] p-4">
-      <label htmlFor={inputId} className="block text-sm font-bold text-primary-strong">
+    <div className="fieldset gap-2">
+      <label htmlFor={inputId} className="label mb-0">
         Quick check *
       </label>
-      <p className="mt-1 text-sm text-ink/70" aria-live="polite">
+      <p className="copy text-[0.9375rem]" aria-live="polite">
         {loading
           ? 'Loading a question…'
           : challenge
-            ? <>To show you&apos;re a person, what is <strong className="text-base text-ink">{challenge.question.replace(/^What is\s*/i, '').replace(/\?$/, '')}</strong>?</>
+            ? <>To show you&apos;re a person, what is <strong className="text-ink">{challenge.question.replace(/^What is\s*/i, '').replace(/\?$/, '')}</strong>?</>
             : 'The question did not load.'}
       </p>
-      <div className="mt-2 flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <input
           id={inputId}
           inputMode="numeric"
@@ -119,19 +119,19 @@ export function HumanVerificationField({
           placeholder="Answer"
           value={answer}
           onChange={(event) => onAnswerChange(event.target.value)}
-          className="w-28 rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-lg text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+          className="input w-28"
           disabled={!challenge || loading}
         />
         <button
           type="button"
           onClick={onRefresh}
-          className="text-sm font-semibold text-primary underline-offset-2 hover:underline disabled:opacity-60"
+          className="link link-row whitespace-nowrap"
           disabled={loading}
         >
           {challenge ? 'Different question' : 'Try again'}
         </button>
       </div>
-      {error ? <p className="mt-2 text-sm text-[#a73535] font-medium">{error}</p> : null}
+      {error ? <p className="error">{error}</p> : null}
     </div>
   );
 }

@@ -1,8 +1,6 @@
 // The web app's only door to the backend API. Every server-side read goes
 // through fetchJson so a failing or mis-addressed request leaves a log line
 // instead of silently turning into the fallback.
-//
-// Imports only lib/env: the edge middleware (lib/maintenance.ts) loads this too.
 import { API_URL } from './env';
 
 export const backendUrl = (path: string) => `${API_URL}${path}`;

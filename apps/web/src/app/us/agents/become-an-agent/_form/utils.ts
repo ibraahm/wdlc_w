@@ -1,7 +1,7 @@
 // Framework-free helpers for the agent application form: US phone, ZIP and
-// country handling. The option lists live in @wdlc/shared/agent-application.
+// country handling. The option lists live in options.ts.
 
-import { isUsPhone, isUsZip, usPhoneDigits } from '@wdlc/shared/validation';
+import { isUsPhone, isUsZip, usPhoneDigits } from '@/lib/validation';
 
 export const US_COUNTRY = 'United States';
 

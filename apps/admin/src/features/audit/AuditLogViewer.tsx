@@ -9,8 +9,15 @@ import { exportAuditCsvAction } from '@/features/audit/actions';
 import { auditActor as actorOf } from '@/features/audit/labels';
 import { downloadText } from '@/lib/download';
 import { formatShortDateTime, todayIso } from '@/lib/format';
-import { inlineInputCls } from '@/components/ui-admin';
-import { auditPath, paths } from '@/lib/routes';
+import { PageHeader, type PageHead } from '@/components/page';
+import { Button } from '@/components/ui/Button';
+import { Card, Toolbar } from '@/components/ui/Card';
+import { Field } from '@/components/ui/Field';
+import { ErrorText } from '@/components/ui/ErrorText';
+import { Badge, type Tone } from '@/components/ui/Status';
+import { FROM_MD, Table } from '@/components/ui/Table';
+import { cx } from '@/components/ui/cx';
+import { auditPath, paths } from '@/lib/paths';
 
 const ENTITIES = ['', 'Page', 'SiteSetting', 'NavItem', 'NetworkCountry', 'Partner', 'NewsPost', 'AgentApplication', 'AgentDDFile', 'AgentDocument', 'DDSignatureDoc', 'FormSubmission', 'Course', 'AdminUser', 'AgentUser'];
 
@@ -44,19 +51,19 @@ function valueText(v: unknown): string {
   return JSON.stringify(v, null, 2);
 }
 
+const PRE = 'overflow-auto whitespace-pre-wrap break-words rounded border p-2 font-mono text-xs';
+
 function ValueCell({ v, tone }: { v: unknown; tone: 'before' | 'after' }) {
-  const text = valueText(v);
-  const empty = v === undefined;
   const cls =
-    tone === 'before'
-      ? 'bg-red-50 border-red-100 text-red-900'
-      : 'bg-green-50 border-green-100 text-green-900';
-  return (
-    <pre className={`max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md border p-2 text-[11px] ${empty ? 'bg-gray-50 border-gray-100 text-gray-400 italic' : cls}`}>
-      {text}
-    </pre>
-  );
+    v === undefined
+      ? 'bg-sunken italic text-muted'
+      : tone === 'before'
+        ? 'border-danger/20 bg-danger-50 text-danger-ink'
+        : 'border-success/20 bg-success-50 text-success-ink';
+  return <pre className={cx(PRE, 'max-h-56', cls)}>{valueText(v)}</pre>;
 }
+
+const STATE_TONE: Record<DiffRow['state'], Tone> = { added: 'success', removed: 'danger', changed: 'warning', same: 'neutral' };
 
 function AuditDetail({ entry }: { entry: AuditLogEntry }) {
   const [raw, setRaw] = useState(false);
@@ -66,41 +73,34 @@ function AuditDetail({ entry }: { entry: AuditLogEntry }) {
   const changed = rows.filter((r) => r.state !== 'same');
   const visible = showUnchanged ? rows : changed;
 
-  const badge: Record<DiffRow['state'], string> = {
-    added: 'bg-green-100 text-green-700',
-    removed: 'bg-red-100 text-red-700',
-    changed: 'bg-amber-100 text-amber-700',
-    same: 'bg-gray-100 text-gray-500',
-  };
-
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         {canDiff && (
-          <button onClick={() => setRaw((r) => !r)} className="rounded-md border border-gray-300 px-2 py-1 text-[11px] font-semibold text-gray-700 hover:bg-white">
+          <Button variant="secondary" size="sm" onClick={() => setRaw((r) => !r)}>
             {raw ? 'Field diff' : 'Raw JSON'}
-          </button>
+          </Button>
         )}
         {canDiff && !raw && rows.length !== changed.length && (
-          <button onClick={() => setShowUnchanged((s) => !s)} className="rounded-md border border-gray-300 px-2 py-1 text-[11px] font-semibold text-gray-700 hover:bg-white">
+          <Button variant="secondary" size="sm" onClick={() => setShowUnchanged((s) => !s)}>
             {showUnchanged ? 'Only changed' : `Show all fields (${rows.length})`}
-          </button>
+          </Button>
         )}
         {canDiff && !raw && (
-          <span className="text-[11px] text-gray-500">{changed.length} field{changed.length === 1 ? '' : 's'} changed</span>
+          <span className="text-sm text-muted">{changed.length} field{changed.length === 1 ? '' : 's'} changed</span>
         )}
       </div>
 
       {canDiff && !raw ? (
         visible.length === 0 ? (
-          <p className="text-[11px] text-gray-400">No field-level changes recorded.</p>
+          <p className="text-sm text-muted">No field-level changes recorded.</p>
         ) : (
           <div className="space-y-2">
             {visible.map((r) => (
-              <div key={r.key} className="rounded-lg border border-gray-200 bg-white p-2">
-                <div className="mb-1 flex items-center gap-2">
-                  <code className="text-[11px] font-semibold text-gray-800">{r.key}</code>
-                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${badge[r.state]}`}>{r.state}</span>
+              <div key={r.key} className="rounded border bg-white p-3">
+                <div className="mb-2 flex items-center gap-2">
+                  <code className="font-mono text-xs font-semibold text-navy">{r.key}</code>
+                  <Badge tone={STATE_TONE[r.state]}>{r.state}</Badge>
                 </div>
                 {r.state === 'added' ? (
                   <ValueCell v={r.after} tone="after" />
@@ -122,19 +122,19 @@ function AuditDetail({ entry }: { entry: AuditLogEntry }) {
         <div className="grid gap-3 md:grid-cols-2">
           {entry.before != null && (
             <div>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Before</p>
-              <pre className="max-h-72 overflow-auto rounded-lg border border-gray-200 bg-white p-2 text-[11px] text-gray-700">{JSON.stringify(entry.before, null, 2)}</pre>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">Before</p>
+              <pre className={cx(PRE, 'max-h-72 bg-white text-navy')}>{JSON.stringify(entry.before, null, 2)}</pre>
             </div>
           )}
           {entry.after != null && (
             <div>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">After</p>
-              <pre className="max-h-72 overflow-auto rounded-lg border border-gray-200 bg-white p-2 text-[11px] text-gray-700">{JSON.stringify(entry.after, null, 2)}</pre>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">After</p>
+              <pre className={cx(PRE, 'max-h-72 bg-white text-navy')}>{JSON.stringify(entry.after, null, 2)}</pre>
             </div>
           )}
         </div>
       )}
-      {entry.ip && <p className="mt-2 text-[11px] text-gray-400">IP {entry.ip}</p>}
+      {entry.ip && <p className="mt-2 text-xs text-muted">IP {entry.ip}</p>}
     </div>
   );
 }
@@ -145,12 +145,14 @@ export default function AuditLogViewer({
   page,
   pageSize,
   filters,
+  head,
 }: {
   items: AuditLogEntry[];
   total: number;
   page: number;
   pageSize: number;
   filters: AuditFilters;
+  head: PageHead;
 }) {
   const router = useRouter();
   const [f, setF] = useState<AuditFilters>(filters);
@@ -180,91 +182,91 @@ export default function AuditLogViewer({
   const hasActive = AUDIT_FILTER_KEYS.some((k) => f[k]);
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-gray-200 bg-white p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <input value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && go({})} placeholder="Action contains…" className={inlineInputCls} />
-          <select value={f.entity} onChange={(e) => setF({ ...f, entity: e.target.value })} className={inlineInputCls}>
+    <div className="space-y-6">
+      <PageHeader
+        {...head}
+        actions={
+          <Button variant="secondary" onClick={exportCsv} disabled={exporting}>
+            {exporting ? 'Exporting…' : 'Export CSV'}
+          </Button>
+        }
+      />
+
+      <Card>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Field label="Action" value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && go({})} placeholder="Action contains…" />
+          <Field as="select" label="Entity" value={f.entity} onChange={(e) => setF({ ...f, entity: e.target.value })}>
             {ENTITIES.map((en) => <option key={en} value={en}>{en || 'All entities'}</option>)}
-          </select>
-          <select value={f.actorType} onChange={(e) => setF({ ...f, actorType: e.target.value })} className={inlineInputCls}>
+          </Field>
+          <Field as="select" label="Actor" value={f.actorType} onChange={(e) => setF({ ...f, actorType: e.target.value })}>
             <option value="">Any actor</option>
             <option value="admin">Admin</option>
             <option value="agent">Agent</option>
-          </select>
-          <label className="flex items-center gap-1 text-xs text-gray-500">From<input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className={`${inlineInputCls} flex-1`} /></label>
-          <label className="flex items-center gap-1 text-xs text-gray-500">To<input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className={`${inlineInputCls} flex-1`} /></label>
+          </Field>
+          <Field label="From" type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />
+          <Field label="To" type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button onClick={() => go({})} className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:opacity-90">Apply filters</button>
+        <Toolbar className="mt-4 items-center">
+          <Button onClick={() => go({})}>Apply filters</Button>
           {hasActive && (
-            <button onClick={() => { setF(NO_AUDIT_FILTERS); router.push(paths.audit); }} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Clear</button>
+            <Button variant="quiet" onClick={() => { setF(NO_AUDIT_FILTERS); router.push(paths.audit); }}>Clear</Button>
           )}
-          <span className="ml-auto text-xs text-gray-500">{total.toLocaleString()} event{total === 1 ? '' : 's'}</span>
-          <button onClick={exportCsv} disabled={exporting} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
-            {exporting ? 'Exporting…' : 'Export CSV'}
-          </button>
-        </div>
-        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
-      </div>
+          <span className="ml-auto text-sm text-muted" role="status">{total.toLocaleString()} event{total === 1 ? '' : 's'}</span>
+        </Toolbar>
+        <ErrorText className="mt-3">{error}</ErrorText>
+      </Card>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-        <table className="min-w-full divide-y divide-gray-200 text-sm">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-4 py-3 text-left font-semibold text-gray-900">Time</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-900">Actor</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-900">Action</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-900">Entity</th>
-              <th className="px-4 py-3 text-right font-semibold text-gray-900"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {items.length === 0 ? (
-              <tr><td colSpan={5} className="px-4 py-10 text-center text-gray-400">No audit events match these filters.</td></tr>
-            ) : items.map((e) => {
-              const open = openId === e.id;
-              const hasDetail = e.before != null || e.after != null;
-              return (
-                <Fragment key={e.id}>
-                  <tr className="hover:bg-gray-50">
-                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">{formatShortDateTime(e.createdAt)}</td>
-                    <td className="px-4 py-2.5">
-                      <span className="text-gray-800">{actorOf(e)}</span>
-                      {e.actorType && <span className="ml-1.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">{e.actorType}</span>}
-                    </td>
-                    <td className="px-4 py-2.5"><code className="text-[12px] text-navy">{e.action}</code></td>
-                    <td className="px-4 py-2.5 text-gray-600">{e.entity ?? '—'}{e.entityId ? <span className="text-gray-400"> · {e.entityId.slice(-8)}</span> : ''}</td>
-                    <td className="px-4 py-2.5 text-right">
-                      {hasDetail && (
-                        <button onClick={() => setOpenId(open ? null : e.id)} className="text-xs font-medium text-navy hover:underline">
-                          {open ? 'Hide' : 'Details'}
-                        </button>
-                      )}
+      <Card flush>
+        <Table
+          stack
+          caption="Audit events"
+          className="sm:min-w-[560px]"
+          columns={[{ label: 'Time' }, { label: 'Actor' }, { label: 'Action' }, { label: 'Entity', className: FROM_MD }, { label: 'Details', className: 'text-right', labelHidden: true }]}
+        >
+          {items.length === 0 ? (
+            <tr><td colSpan={5} className="empty-note">No audit events match these filters.</td></tr>
+          ) : items.map((e) => {
+            const open = openId === e.id;
+            const hasDetail = e.before != null || e.after != null;
+            return (
+              <Fragment key={e.id}>
+                <tr>
+                  <td className="text-muted whitespace-nowrap">{formatShortDateTime(e.createdAt)}</td>
+                  <td>
+                    {actorOf(e)}
+                    {e.actorType && <Badge className="ml-2">{e.actorType}</Badge>}
+                  </td>
+                  <td><code>{e.action}</code></td>
+                  <td className={`${FROM_MD} text-muted`}>{e.entity ?? '—'}{e.entityId ? ` · ${e.entityId.slice(-8)}` : ''}</td>
+                  <td className="text-right">
+                    {hasDetail && (
+                      <Button variant="quiet" size="sm" aria-expanded={open} onClick={() => setOpenId(open ? null : e.id)}>
+                        {open ? 'Hide' : 'Details'}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+                {open && hasDetail && (
+                  <tr className="row-panel">
+                    <td colSpan={5}>
+                      <AuditDetail entry={e} />
                     </td>
                   </tr>
-                  {open && hasDetail && (
-                    <tr className="bg-gray-50/60">
-                      <td colSpan={5} className="px-4 py-3">
-                        <AuditDetail entry={e} />
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                )}
+              </Fragment>
+            );
+          })}
+        </Table>
+      </Card>
 
       {total > pageSize && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-gray-500">{from.toLocaleString()}–{to.toLocaleString()} of {total.toLocaleString()}</span>
+        <nav className="flex items-center justify-between gap-3" aria-label="Pages">
+          <span className="text-sm text-muted">{from.toLocaleString()}–{to.toLocaleString()} of {total.toLocaleString()}</span>
           <div className="flex gap-2">
-            <button disabled={page === 0} onClick={() => go({ page: page - 1 })} className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40">Previous</button>
-            <button disabled={to >= total} onClick={() => go({ page: page + 1 })} className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40">Next</button>
+            <Button variant="secondary" size="sm" disabled={page === 0} onClick={() => go({ page: page - 1 })}>Previous</Button>
+            <Button variant="secondary" size="sm" disabled={to >= total} onClick={() => go({ page: page + 1 })}>Next</Button>
           </div>
-        </div>
+        </nav>
       )}
     </div>
   );

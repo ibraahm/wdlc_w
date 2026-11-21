@@ -1,10 +1,12 @@
 // Human-readable names for audit-log action codes, shared by the dashboard
-// activity feed and the agent 360 timeline. Unmapped codes are humanized
-// ("agent.dd.review.record" → "Agent DD review record") rather than shown raw.
+// activity feed. Unmapped codes are humanized
+// ("admin.user.role.change" → "Admin user role change") rather than shown raw.
 const ACTION_LABEL: Record<string, string> = {
   'setting.set': 'Changed setting',
   'admin.login.success': 'Signed in',
   'admin.user.create': 'Created admin user',
+  // Written by the agent applications, due-diligence and branch screens while
+  // they existed; kept so those entries stay readable.
   'agent.application.status.change': 'Application status changed',
   'agent.dd.file.create': 'Opened DD file',
   'agent.dd.stage.change': 'DD stage changed',

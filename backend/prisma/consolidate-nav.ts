@@ -92,10 +92,9 @@ async function sendMoneyFirst() {
 
       const first = Math.min(...top.map((t) => t.order)) - 1;
       const parent = await prisma.navItem.create({ data: { label: 'Send Money', href: '/us/send-money', location: 'HEADER', order: first } });
-      const live = new Set((await prisma.networkCountry.findMany({ where: { active: true }, select: { name: true } })).map((c) => c.name));
       const children = [
-        ...(live.has('Somalia') ? [{ label: 'Somalia', href: '/us/send-money/usa-to-somalia' }] : []),
-        ...(live.has('Kenya') ? [{ label: 'Kenya', href: '/us/send-money/usa-to-kenya' }] : []),
+        { label: 'Somalia', href: '/us/send-money/usa-to-somalia' },
+        { label: 'Kenya', href: '/us/send-money/usa-to-kenya' },
         { label: 'East Africa', href: '/us/send-money/east-africa' },
         { label: 'Africa', href: '/us/send-money/africa' },
         { label: 'All Countries', href: '/us/send-money' },

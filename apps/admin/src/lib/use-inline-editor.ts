@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useConfirm } from '@/components/ui/Feedback';
+import { useConfirm } from '@/components/ui/use-feedback';
 import type { ActionResult } from './action';
 import { useAction } from './use-action';
 

@@ -15,7 +15,6 @@ import {
 } from '@/lib/auth';
 import {
   apiLogin,
-  apiGoogleLogin,
   apiLoginMfa,
   apiEnrollSetup,
   apiEnrollConfirm,
@@ -59,11 +58,6 @@ async function finishLogin(secondStep: (ticket: string) => Promise<AuthResult>):
 
 export async function loginAction(formData: FormData) {
   return beginStepUp(() => apiLogin(text(formData, 'email'), text(formData, 'password'), humanVerification(formData)));
-}
-
-export async function googleLoginAction(credential: string) {
-  if (!credential) return fail('Missing Google credential.');
-  return beginStepUp(() => apiGoogleLogin(credential));
 }
 
 export async function mfaLoginAction(code: string) {

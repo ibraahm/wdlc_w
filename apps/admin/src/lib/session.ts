@@ -9,7 +9,6 @@ export type AdminUser = {
   role: string;
   active?: boolean;
   mustChangePassword?: boolean;
-  regionalOfficeId?: string | null;
 };
 
 export type AuthResult = {

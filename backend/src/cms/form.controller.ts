@@ -8,20 +8,17 @@ import {
   Patch,
   Post,
   Query,
-  Req,
 } from '@nestjs/common';
-import type { Request } from 'express';
 import { FormService } from './form.service';
 import { SubmitFormDto, SetSubmissionStatusDto, SubmissionNoteDto, SubmissionReplyDto } from './dto/form.dto';
 import { HumanVerificationService, humanCheckFailure } from '../common/human-verification.service';
 import { ReqMeta, RequestMeta } from '../common/request-meta.decorator';
 import { AppConfig } from '../config/app-config';
-import { SignerMetadataDiagnostics } from '../common/signer-metadata.diagnostics';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { AdminAccess } from '../auth/decorators/access.decorator';
-import { CONTENT, OPERATIONS } from '../auth/admin-roles';
+import { STAFF } from '../auth/admin-roles';
 
 @AdminAccess()
 @Controller('cms/forms')
@@ -32,46 +29,45 @@ export class FormController {
     private forms: FormService,
     private humanVerification: HumanVerificationService,
     private config: AppConfig,
-    private signerDiagnostics: SignerMetadataDiagnostics,
   ) {}
 
-  @Roles(CONTENT)
+  @Roles(STAFF)
   @Get('all-submissions')
   allSubmissions(@Query('archived') archived?: string) {
     return this.forms.listAllSubmissions(archived === 'true');
   }
 
-  @Roles(OPERATIONS)
+  @Roles(STAFF)
   @Patch('submissions/:submissionId/archive')
   archiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.archiveSubmission(submissionId, user.id, true);
   }
 
-  @Roles(OPERATIONS)
+  @Roles(STAFF)
   @Patch('submissions/:submissionId/unarchive')
   unarchiveSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.archiveSubmission(submissionId, user.id, false);
   }
 
-  @Roles(OPERATIONS)
+  @Roles(STAFF)
   @Delete('submissions/:submissionId')
   removeSubmission(@Param('submissionId') submissionId: string, @CurrentUser() user: AdminAuthUser) {
     return this.forms.deleteSubmission(submissionId, user.id);
   }
 
-  @Roles(CONTENT)
+  @Roles(STAFF)
   @Patch('submissions/:submissionId/status')
   setSubmissionStatus(@Param('submissionId') submissionId: string, @Body() dto: SetSubmissionStatusDto) {
     return this.forms.setSubmissionStatus(submissionId, dto.status, dto.assignee);
   }
 
-  @Roles(CONTENT)
+  @Roles(STAFF)
   @Post('submissions/:submissionId/note')
   addSubmissionNote(@Param('submissionId') submissionId: string, @Body() dto: SubmissionNoteDto, @CurrentUser() user: AdminAuthUser) {
     return this.forms.addNote(submissionId, dto.body, { id: user.id, name: user.email });
   }
 
-  @Roles(OPERATIONS)
+  @Roles(STAFF)
   @Post('submissions/:submissionId/reply')
   replySubmission(@Param('submissionId') submissionId: string, @Body() dto: SubmissionReplyDto, @CurrentUser() user: AdminAuthUser) {
     return this.forms.reply(submissionId, dto.subject, dto.body, { id: user.id, name: user.email });
@@ -85,7 +81,7 @@ export class FormController {
 
   @Public()
   @Post(':slug/submit')
-  async submit(@Param('slug') slug: string, @Body() dto: SubmitFormDto, @Req() req: Request, @ReqMeta() meta: RequestMeta) {
+  async submit(@Param('slug') slug: string, @Body() dto: SubmitFormDto, @ReqMeta() meta: RequestMeta) {
     // `recaptcha` is the form's legacy "verification required" flag in the CMS.
     const form = await this.forms.getPublic(slug) as { recaptcha?: boolean };
     const action = dto.verificationAction || 'form_submit';
@@ -98,8 +94,6 @@ export class FormController {
     if (form.recaptcha !== false) {
       this.humanVerification.assertHuman(dto, action, humanCheckFailure.cmsForm);
     }
-
-    this.signerDiagnostics.log(`form submit slug=${slug}`, req);
 
     return this.forms.submit(slug, dto.data, meta);
   }

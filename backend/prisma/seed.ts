@@ -1,8 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { builderForms } from './seed-forms';
-import { homeBlocks } from './seed-home';
-import { networkCountries } from './seed-network';
 import { BCRYPT_ROUNDS } from '../src/common/security.constants';
 
 const prisma = new PrismaClient();
@@ -50,9 +48,6 @@ async function main() {
     tagline: 'Sending Money Home Since 1999',
     nmlsId: '1119263',
     description: 'Licensed money transmitter headquartered in Stone Mountain, Georgia, serving families with reliable in-person money transfer services.',
-    // Public site maintenance switch - set to true in admin → Settings to show
-    // the maintenance notice across the public site.
-    maintenanceMode: false,
   };
   for (const [key, value] of Object.entries(settings)) {
     await prisma.siteSetting.upsert({
@@ -92,9 +87,7 @@ async function main() {
     await prisma.navItem.createMany({ data: [
       { label: 'Find an Agent', href: '/us/find-an-agent', parentId: agents.id, location: 'HEADER', order: 1 },
       { label: 'Become an Agent', href: '/us/agents/become-an-agent', parentId: agents.id, location: 'HEADER', order: 2 },
-      { label: 'Teller Application', href: '/us/agents/teller-application', parentId: agents.id, location: 'HEADER', order: 3 },
-      { label: 'Agent Resources', href: '/us/agents/resources', parentId: agents.id, location: 'HEADER', order: 4 },
-      { label: 'Partners', href: '/us/agents/partners', parentId: agents.id, location: 'HEADER', order: 5 },
+      { label: 'Agent Resources', href: '/us/agents/resources', parentId: agents.id, location: 'HEADER', order: 3 },
     ]});
 
     const compliance = await prisma.navItem.create({ data: { label: 'Compliance', href: '/company/compliance', location: 'HEADER', order: 5 } });
@@ -124,9 +117,7 @@ async function main() {
       f('Check on a Transfer', '/us/services/track', 'Services'),
 
       f('Become an Agent', '/us/agents/become-an-agent', 'Agents & Partners'),
-      f('Teller Application', '/us/agents/teller-application', 'Agents & Partners'),
       f('Agent Resources', '/us/agents/resources', 'Agents & Partners'),
-      f('Partners', '/us/agents/partners', 'Agents & Partners'),
 
       f('Compliance Overview', '/company/compliance', 'Compliance'),
       f('Fraud & Consumer Scams', '/us/compliance/fraud', 'Compliance'),
@@ -138,83 +129,6 @@ async function main() {
       f('Contact Us', '/us/support/contact', 'Support'),
       f('Report or File a Complaint', '/us/compliance/report', 'Support'),
     ]});
-  });
-
-  // ── All frontend pages ────────────────────────────────────────────────────
-  const pages = [
-    { slug: 'home',                      title: 'Home',                                  description: 'Reliable money transfers for families sending money home.' },
-    { slug: 'about',                     title: 'About World Direct Link',               description: 'Serving customers since 1999.' },
-    { slug: 'licenses',                  title: 'Licenses & Regulatory Disclosures',     description: 'Licensed, registered, and verifiable. NMLS ID 1119263.' },
-    { slug: 'support/contact',             title: 'Contact Us',                            description: "We're here to help - reach our headquarters or send us a message." },
-    { slug: 'services',                  title: 'Our Services',                          description: 'Cash pickup, bank deposit, and mobile wallet payout.' },
-    { slug: 'services/track',            title: 'Check on Your Transfer',                 description: 'How to get an update on a transfer you have already sent.' },
-    { slug: 'agents/become-an-agent',    title: 'Become an Agent',                   description: 'Grow your business with a licensed money transmitter.' },
-    { slug: 'agents/resources',          title: 'Agent Resources',                       description: 'Tools and documents World Direct Link authorized delegates need to stay compliant.' },
-    { slug: 'agents/partners',           title: 'Our Partners',                          description: 'World Direct Link works with established correspondent partners to deliver funds reliably worldwide.' },
-    { slug: 'compliance',                title: 'Compliance & Anti-Money Laundering',    description: 'How we meet our federal and state obligations.' },
-    { slug: 'compliance/fraud',          title: 'Protect Yourself from Fraud',           description: 'Stay alert, stay safe.' },
-    { slug: 'compliance/report',         title: 'Report Fraud or File a Complaint',      description: 'One secure intake for fraud, suspicious activity, transaction concerns, refund issues, and agent conduct.' },
-    { slug: 'compliance/law-enforcement',title: 'Law Enforcement Requests',              description: 'World Direct Link cooperates fully with lawful requests from law enforcement.' },
-    { slug: 'compliance/resources',      title: 'Compliance Resources',                  description: 'Helpful references for customers, agents, and partners.' },
-    { slug: 'news',                      title: 'Newsroom',                              description: 'Stay up to date on World Direct Link news, community initiatives, and service updates.' },
-    { slug: 'support/help',              title: 'Help Center',                           description: 'Find answers about sending, receiving, fees, refunds, and your consumer rights.' },
-    { slug: 'privacy',                   title: 'Privacy Policy',                        description: 'Privacy policy for World Direct Link, Corp.' },
-    { slug: 'terms',                     title: 'Terms of Use',                          description: 'Terms of use for the World Direct Link, Corp. website.' },
-    { slug: 'legal/cookies',             title: 'Cookie Policy',                         description: 'How World Direct Link, Corp. uses cookies and similar technologies.' },
-    { slug: 'legal/electronic-communications', title: 'Electronic Communications Consent', description: 'Consent to receive disclosures and communications electronically.' },
-    { slug: 'accessibility',             title: 'Accessibility Statement',               description: 'World Direct Link, Corp. is committed to digital accessibility for all users.' },
-  ];
-
-  // Additive: only create pages that don't exist yet. Existing pages - including
-  // any edited in the admin (home blocks, copy, SEO) - are left untouched, so
-  // re-running the seed to add NEW pages never clobbers previously seeded ones.
-  let createdPages = 0;
-  for (const p of pages) {
-    const existing = await prisma.page.findUnique({ where: { slug: p.slug }, select: { id: true } });
-    if (existing) continue;
-    const blocks = p.slug === 'home' ? JSON.stringify(homeBlocks) : JSON.stringify([]);
-    await prisma.page.create({
-      data: {
-        slug: p.slug,
-        title: p.title,
-        description: p.description,
-        status: 'PUBLISHED',
-        publishedAt: new Date(),
-        authorId: admin.id,
-        seoTitle: p.title + ' | World Direct Link',
-        seoDescription: p.description,
-        blocks,
-      },
-    });
-    createdPages++;
-  }
-  console.log(`Seeded ${createdPages} new page(s); ${pages.length - createdPages} already existed`);
-
-  // The page seed above is create-only, so refresh the home page content once
-  // to pick up corrected homeBlocks (removed unverified marketing figures).
-  // Bump the version suffix whenever homeBlocks changes and a refresh is wanted.
-  await seedOnce('home.blocks.v3', async () => {
-    const res = await prisma.page.updateMany({ where: { slug: 'home' }, data: { blocks: JSON.stringify(homeBlocks) } });
-    if (res.count) console.log('Refreshed home page blocks');
-  });
-
-  // Global payout network map countries from the legacy Elementor map.
-  // Additive: existing admin-edited countries are preserved.
-  await seedOnce('network.countries.v1', async () => {
-    for (const country of networkCountries) {
-      await prisma.networkCountry.upsert({
-        where: { name: country.name },
-        update: {},
-        create: {
-          name: country.name,
-          payoutTypes: JSON.stringify(country.payoutTypes),
-          payoutDetails: JSON.stringify(country.payoutDetails ?? {}),
-          flagUrl: country.flagUrl ?? null,
-          active: country.active ?? true,
-        },
-      });
-    }
-    console.log(`Seeded ${networkCountries.length} network countries`);
   });
 
   // ── Remove any previously-seeded demo agent locations ─────────────────────
@@ -261,14 +175,6 @@ async function main() {
     create: { key: 'application.draftTimeoutMinutes', value: JSON.stringify(30) },
   });
   console.log('Seeded default site settings');
-
-  // ── Remove any previously-seeded demo DD files (dev placeholder data) ──────
-  {
-    const removed = await prisma.agentDDFile.deleteMany({
-      where: { agentName: { in: ['Cedar Riverside Remittance', 'Horn Express Services'] } },
-    });
-    if (removed.count) console.log(`Removed ${removed.count} demo DD file(s)`);
-  }
 }
 
 main()

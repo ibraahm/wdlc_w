@@ -6,7 +6,7 @@ type Params = { filter: Exclude<Filter, 'all'> };
 export const dynamicParams = false;
 export const generateStaticParams = (): Params[] => [{ filter: 'news' }, { filter: 'press' }];
 
-export const generateMetadata = ({ params }: { params: Params }) => newsroomMetadata(params.filter);
+export const metadata = newsroomMetadata;
 
 export default function Page({ params }: { params: Params }) {
   return <Newsroom filter={params.filter} />;

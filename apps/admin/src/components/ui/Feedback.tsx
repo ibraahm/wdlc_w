@@ -1,41 +1,13 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Button } from './Button';
+import type { Tone } from './Status';
+import { FeedbackContext, type ConfirmOptions, type FeedbackApi, type ToastVariant } from './use-feedback';
 
-type ToastVariant = 'success' | 'error' | 'info';
 type ToastItem = { id: number; message: string; variant: ToastVariant };
-export type ConfirmOptions = {
-  title?: string;
-  message: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  danger?: boolean;
-};
 
-type FeedbackApi = {
-  toast: (message: string, variant?: ToastVariant) => void;
-  confirm: (opts: ConfirmOptions) => Promise<boolean>;
-};
-
-const FeedbackContext = createContext<FeedbackApi | null>(null);
-
-export function useToast(): FeedbackApi['toast'] {
-  const ctx = useContext(FeedbackContext);
-  if (!ctx) throw new Error('useToast must be used within FeedbackProvider');
-  return ctx.toast;
-}
-
-export function useConfirm(): FeedbackApi['confirm'] {
-  const ctx = useContext(FeedbackContext);
-  if (!ctx) throw new Error('useConfirm must be used within FeedbackProvider');
-  return ctx.confirm;
-}
-
-const TOAST_STYLE: Record<ToastVariant, string> = {
-  success: 'border-green-200 bg-green-50 text-green-800',
-  error: 'border-red-200 bg-red-50 text-red-800',
-  info: 'border-gray-200 bg-white text-gray-800',
-};
+const TOAST_TONE: Record<ToastVariant, Tone> = { success: 'success', error: 'danger', info: 'info' };
 
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -66,44 +38,39 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
     <FeedbackContext.Provider value={api}>
       {children}
 
-      <div className="pointer-events-none fixed top-4 right-4 z-[100] flex w-80 max-w-[90vw] flex-col gap-2">
+      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[100] flex flex-col items-end gap-2">
         {toasts.map((t) => (
           <div
             key={t.id}
-            role="status"
-            className={`pointer-events-auto rounded-lg border px-4 py-3 text-sm shadow-lg ${TOAST_STYLE[t.variant]}`}
+            role={t.variant === 'error' ? 'alert' : 'status'}
+            className="menu pointer-events-auto flex w-full max-w-sm items-start gap-3 px-4 py-3"
           >
+            <span className={`dot mt-[7px] dot-${TOAST_TONE[t.variant]}`} aria-hidden="true" />
             {t.message}
           </div>
         ))}
       </div>
 
       {confirmState && (
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4"
-          onClick={() => close(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-semibold text-gray-900">{confirmState.opts.title ?? 'Please confirm'}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-gray-600">{confirmState.opts.message}</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => close(false)}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-              >
+        <div className="backdrop z-[110] flex items-center justify-center p-4" onClick={() => close(false)}>
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-title"
+            aria-describedby="confirm-message"
+            className="menu w-full max-w-sm p-6"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => { if (e.key === 'Escape') close(false); }}
+          >
+            <h2 id="confirm-title" className="card-title">{confirmState.opts.title ?? 'Please confirm'}</h2>
+            <p id="confirm-message" className="mt-2 text-muted">{confirmState.opts.message}</p>
+            <div className="form-actions mt-6 justify-end">
+              <Button variant="secondary" onClick={() => close(false)}>
                 {confirmState.opts.cancelLabel ?? 'Cancel'}
-              </button>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => close(true)}
-                className={`rounded-lg px-4 py-2 text-xs font-semibold text-white ${confirmState.opts.danger ? 'bg-red-600 hover:bg-red-700' : 'bg-navy hover:opacity-90'}`}
-              >
+              </Button>
+              <Button variant={confirmState.opts.danger ? 'danger' : 'primary'} autoFocus onClick={() => close(true)}>
                 {confirmState.opts.confirmLabel ?? 'Confirm'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

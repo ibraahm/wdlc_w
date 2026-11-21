@@ -5,12 +5,6 @@ import { AppConfig } from '../config/app-config';
 import { PASSWORD_RESET_MINUTES, SETUP_LINK_HOURS } from './security.constants';
 import { COMPANY_LEGAL_NAME, COMPANY_NMLS } from './company';
 
-type MailAttachment = {
-  filename: string;
-  content: Buffer;
-  contentType: string;
-};
-
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -46,12 +40,12 @@ export class MailService {
     }
   }
 
-  private async sendRaw(to: string, subject: string, html: string, attachments: MailAttachment[] = []) {
+  private async sendRaw(to: string, subject: string, html: string) {
     const from = this.config.mailFrom;
 
     if (!this.smtpTransport && !this.config.sendgridApiKey) {
       this.logger.log(
-        `DEV MAIL | To: ${to} | Subject: ${subject} | Link: ${firstLink(html) ?? '(no link found)'} | Attachments: ${attachments.length}`,
+        `DEV MAIL | To: ${to} | Subject: ${subject} | Link: ${firstLink(html) ?? '(no link found)'}`,
       );
       return;
     }
@@ -63,23 +57,11 @@ export class MailService {
           from: `"${from.name}" <${from.email}>`,
           subject,
           html,
-          attachments,
         });
         return;
       }
 
-      await sgMail.send({
-        to,
-        from,
-        subject,
-        html,
-        attachments: attachments.map((attachment) => ({
-          filename: attachment.filename,
-          content: attachment.content.toString('base64'),
-          type: attachment.contentType,
-          disposition: 'attachment',
-        })),
-      });
+      await sgMail.send({ to, from, subject, html });
     } catch (err) {
       // Surface the real reason (auth, connection, sender not allowed) and, so a
       // credential/reset email is never lost during setup, log the recovery link.
@@ -128,42 +110,45 @@ export class MailService {
         <p>You have been invited to the <strong>World Direct Link</strong> admin console.
         Click the button below to set your password. This link expires in <strong>${SETUP_LINK_HOURS} hours</strong>.</p>
         ${actionButton(link, 'Set Your Password')}
-        <p style="font-size:13px;color:#6b7280">After setting your password you can also sign in with Google using this email address.</p>
       `),
     );
   }
 
+  /** Tells the company inbox that an agent application is waiting in Submissions. */
   sendAgentApplicationNotification(params: {
-    applicationId: string;
+    submissionId: string;
     applicantName: string;
-    businessName?: string | null;
+    businessName: string | null;
     email: string;
     phone: string;
-    pdf: Buffer;
+    address: string;
+    businessType: string | null;
+    anticipatedVolume: string | null;
   }) {
-    const to = this.config.applicationNotifyTo;
-    const subject = `Agent application received: ${params.businessName || params.applicantName}`;
+    const rows: [string, string | null][] = [
+      ['Applicant', params.applicantName],
+      ['Business', params.businessName || 'Not provided'],
+      ['Email', params.email],
+      ['Phone', params.phone],
+      ['Address', params.address],
+      ['Type of business', params.businessType],
+      ['Anticipated volume', params.anticipatedVolume],
+      ['Reference', params.submissionId],
+    ];
+    const cell = 'padding:6px 0';
     return this.sendRaw(
-      to,
-      subject,
+      this.config.applicationNotifyTo,
+      `Agent application received: ${params.businessName || params.applicantName}`,
       emailLayout('Agent application received', `
         <p>A new Become an Agent application was submitted.</p>
         <table cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border-collapse:collapse">
-          <tr><td style="padding:6px 0;color:#6b7280">Application ID</td><td style="padding:6px 0;font-weight:600">${escapeHtml(params.applicationId)}</td></tr>
-          <tr><td style="padding:6px 0;color:#6b7280">Applicant</td><td style="padding:6px 0;font-weight:600">${escapeHtml(params.applicantName)}</td></tr>
-          <tr><td style="padding:6px 0;color:#6b7280">Business</td><td style="padding:6px 0;font-weight:600">${escapeHtml(params.businessName || 'Not provided')}</td></tr>
-          <tr><td style="padding:6px 0;color:#6b7280">Email</td><td style="padding:6px 0;font-weight:600">${escapeHtml(params.email)}</td></tr>
-          <tr><td style="padding:6px 0;color:#6b7280">Phone</td><td style="padding:6px 0;font-weight:600">${escapeHtml(params.phone)}</td></tr>
+          ${rows
+            .filter(([, value]) => value)
+            .map(([label, value]) => `<tr><td style="${cell};color:#6b7280">${label}</td><td style="${cell};font-weight:600">${escapeHtml(value as string)}</td></tr>`)
+            .join('\n          ')}
         </table>
-        <p>The signed application PDF is attached.</p>
+        <p>The full application is in the admin console under Submissions.</p>
       `),
-      [
-        {
-          filename: `agent-application-${params.applicationId}.pdf`,
-          content: params.pdf,
-          contentType: 'application/pdf',
-        },
-      ],
     );
   }
 }

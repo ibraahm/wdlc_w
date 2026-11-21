@@ -5,17 +5,11 @@ import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser, AdminAuthUser } from '../auth/decorators/current-user.decorator';
 import { AdminAccess } from '../auth/decorators/access.decorator';
-import { CONTENT, OPERATIONS, SUPER_ADMIN_ONLY } from '../auth/admin-roles';
+import { SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 
 // Keys visible to anonymous requests; all other keys require admin auth
 const PUBLIC_SETTING_KEYS = new Set([
   'application.draftTimeoutMinutes',
-  'maintenanceMode',
-  'maintenance.message',
-  'maintenance.until',
-  'maintenance.formsOpen',
-  'announcement',
-  'announcements',
   'sendMoney.enabled',
   'sendMoney.transferTime',
   'sendMoney.feeNote',
@@ -39,7 +33,7 @@ export class SettingController {
   constructor(private settings: SettingService) {}
 
   // Admin-only: full settings list (used by the admin settings page)
-  @Roles(CONTENT)
+  @Roles(SUPER_ADMIN_ONLY)
   @Get()
   getAll() {
     return this.settings.getAll();
@@ -63,7 +57,7 @@ export class SettingController {
     return this.settings.get(key);
   }
 
-  @Roles(OPERATIONS)
+  @Roles(SUPER_ADMIN_ONLY)
   @Put(':key')
   set(@Param('key') key: string, @Body() dto: UpsertSettingDto, @CurrentUser() user: AdminAuthUser) {
     return this.settings.set(key, dto.value, user.id);

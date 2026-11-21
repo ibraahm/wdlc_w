@@ -15,9 +15,9 @@ import { memoryStorage } from 'multer';
 import { LocationsService } from './locations.service';
 import { CreateLocationDto, UpdateLocationDto } from './dto/location.dto';
 import { AdminAccess } from '../auth/decorators/access.decorator';
-import { OPERATIONS } from '../auth/admin-roles';
+import { STAFF } from '../auth/admin-roles';
 
-@AdminAccess(OPERATIONS)
+@AdminAccess(STAFF)
 @Controller('admin/locations')
 export class LocationsAdminController {
   constructor(private locations: LocationsService) {}
