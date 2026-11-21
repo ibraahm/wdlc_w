@@ -3,7 +3,7 @@ export default function Loading() {
   return (
     <div className="space-y-8">
       <HeaderSkeleton />
-      <CardsSkeleton count={4} />
+      <CardsSkeleton count={3} />
       <TableSkeleton rows={6} cols={4} />
     </div>
   );

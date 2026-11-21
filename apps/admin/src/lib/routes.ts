@@ -9,7 +9,6 @@ export const paths = {
   forgotPassword: '/forgot-password',
   resetPassword: '/reset-password',
   dashboard: '/dashboard',
-  analytics: '/analytics',
   submissions: '/submissions',
   news: '/news',
   locations: '/agents',
@@ -25,7 +24,6 @@ export const paths = {
 /** Reachable without a session; a signed-in visitor is sent on to their landing page. */
 export const SIGNED_OUT_PATHS = [paths.login, paths.forgotPassword, paths.resetPassword];
 
-export const analyticsPath = (days: number) => `${paths.analytics}?days=${days}`;
 /** `query` holds the audit screen's filters and page number. */
 export const auditPath = (query: URLSearchParams) => `${paths.audit}${query.size ? `?${query}` : ''}`;
 
@@ -53,10 +51,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Dashboard',
     icon: 'dashboard',
-    tabs: [
-      { href: paths.dashboard, label: 'Overview', requires: 'viewDashboard' },
-      { href: paths.analytics, label: 'Visitor Analytics', requires: 'viewAnalytics' },
-    ],
+    tabs: [{ href: paths.dashboard, label: 'Overview', requires: 'viewDashboard' }],
   },
   {
     label: 'Inbox',

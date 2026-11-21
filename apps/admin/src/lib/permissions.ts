@@ -33,8 +33,6 @@ export const ROLE_GROUPS = { SUPER_ADMIN_ONLY, STAFF };
 export const CAPABILITIES = {
   // admin/dashboard/summary
   viewDashboard: STAFF,
-  // admin/analytics/summary
-  viewAnalytics: STAFF,
   // cms/forms: all-submissions and every action on a submission
   manageSubmissions: STAFF,
   // cms/news, cms/network, cms/nav: every route, delete included

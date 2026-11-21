@@ -17,11 +17,6 @@ export function settingFlag(settings: Setting[], key: string, defaultValue: bool
   return flag(valueOf(settings, key), defaultValue);
 }
 
-/** A structured value (object or array). */
-export function settingJson(settings: Setting[], key: string): unknown {
-  return valueOf(settings, key);
-}
-
 /**
  * For the raw editor, which edits the stored encoding rather than reading the
  * value: a row holding one JSON string is edited as plain text and re-encoded

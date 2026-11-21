@@ -23,7 +23,6 @@ export default async function DashboardPage() {
     { label: 'Open submissions', value: s.submissions.open, href: paths.submissions, tone: 'border-purple-200 bg-purple-50 text-purple-900', sub: 'awaiting reply' },
     { label: 'Published news', value: s.news.published, href: paths.news, tone: 'border-blue-200 bg-blue-50 text-blue-900', sub: `${s.news.drafts} in draft` },
     { label: 'Active agent locations', value: s.locations.active, href: paths.locations, tone: 'border-green-200 bg-green-50 text-green-900', sub: `${s.locations.inactive} hidden` },
-    { label: 'Website visits', value: s.visits.last7Days, href: paths.analytics, tone: 'border-amber-200 bg-amber-50 text-amber-900', sub: 'last 7 days' },
   ];
 
   return (
@@ -35,7 +34,7 @@ export default async function DashboardPage() {
       {tiles ? (
         <section aria-labelledby="overview-heading">
           <h2 id="overview-heading" className="admin-section-title">Overview</h2>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {tiles.map((t) => (
               <Link key={t.label} href={t.href} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${t.tone}`}>
                 <div className="text-3xl font-bold">{t.value.toLocaleString('en-US')}</div>

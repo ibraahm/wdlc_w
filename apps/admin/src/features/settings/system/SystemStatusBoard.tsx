@@ -71,7 +71,7 @@ export default function SystemStatusBoard({ status }: { status: SystemStatus }) 
       <p className="mt-4 text-[11px] text-gray-400">
         Note: backend env vars take effect after a service restart; the public apps&rsquo;
         <code> NEXT_PUBLIC_*</code> values are compiled at build time, so changing them needs a rebuild.
-        Live toggles (maintenance, announcements, Send Money) are on the Website tab.
+        Live toggles (Send Money, brand features) are on the Website tab.
       </p>
     </div>
   );

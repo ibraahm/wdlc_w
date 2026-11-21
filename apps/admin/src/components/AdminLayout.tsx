@@ -7,7 +7,7 @@ import { logoutAction } from '@/features/auth/actions';
 import type { AdminUser } from '@/lib/session';
 import { roleLabel } from '@/lib/permissions';
 import { PUBLIC_WEB_URL as CONFIGURED_SITE_URL } from '@/lib/public-env';
-import { NAV_SECTIONS, canOpen, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
+import { NAV_SECTIONS, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
 import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
 
 // 24px line icons (stroke paths).
@@ -51,7 +51,6 @@ function publicSiteUrl(): string {
 interface AdminLayoutProps {
   children: React.ReactNode;
   user: AdminUser;
-  maintenanceOn?: boolean;
 }
 
 function initials(name: string) {
@@ -94,7 +93,7 @@ function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
   );
 }
 
-export default function AdminLayout({ children, user, maintenanceOn = false }: AdminLayoutProps) {
+export default function AdminLayout({ children, user }: AdminLayoutProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Resolve the public-site URL after mount (uses window when no env is set).
@@ -219,12 +218,6 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
           </div>
         </header>
 
-        {maintenanceOn && (
-          <div role="status" className="admin-maint-banner">
-            <span><strong>Maintenance mode is on.</strong> Visitors to the public website see the maintenance page.</span>
-            {pathname !== paths.settings && canOpen(user, paths.settings) && <Link href={paths.settings}>Manage</Link>}
-          </div>
-        )}
         <main id="admin-main" className="admin-content">
           {showTabs && (
             <nav className="admin-tabs" aria-label={`${current.label} sections`}>
