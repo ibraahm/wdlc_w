@@ -1,14 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import VisitBeacon from '@wdlc/shared/analytics/VisitBeacon';
-import { ANNOUNCEMENT_KEYS, MAX_ANNOUNCEMENTS } from '@wdlc/shared/public-site/settings';
-import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
-import Announcement, { type AnnouncementConfig } from '@/components/Announcement';
-import FreshdeskWidget from '@/components/FreshdeskWidget';
 import { company } from '@/lib/company';
 import { SITE_URL } from '@/lib/routes';
-import { FRESHDESK_WIDGET_ID } from '@/lib/public-env';
-import { getCmsSetting } from '@/lib/cms';
 import { OPEN_GRAPH_DEFAULTS, TITLE_TEMPLATE } from '@/lib/page-metadata';
 import { organizationJsonLd } from '@/lib/seo-schema';
 import { getSocialLinks } from '@/lib/social';
@@ -90,35 +83,17 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Admin-controlled site notices (up to 3). The `announcements` array is what
-  // admin writes today; the single `announcement` object is the older key, still
-  // read because databases saved before the change may hold only that.
-  let announcements: AnnouncementConfig[] = [];
-  const list = await getCmsSetting<unknown>(ANNOUNCEMENT_KEYS.list, null);
-  if (Array.isArray(list)) {
-    announcements = list.filter((a) => a && typeof a === 'object').slice(0, MAX_ANNOUNCEMENTS) as AnnouncementConfig[];
-  } else {
-    const single = await getCmsSetting<unknown>(ANNOUNCEMENT_KEYS.legacySingle, null);
-    if (single && typeof single === 'object') announcements = [single as AnnouncementConfig];
-  }
-  const anyAnnouncement = announcements.some((a) => a?.enabled && (a.message ?? '').trim());
-
-  const freshdeskWidgetId = FRESHDESK_WIDGET_ID;
   const socialProfiles = (await getSocialLinks()).map((l) => l.url);
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
         <JsonLd data={organizationJsonLd(socialProfiles)} />
-        {anyAnnouncement && <Announcement items={announcements} />}
         <div className="progress" id="progress" />
         {/* Header and footer are rendered by the section layouts (/us and
             /company), each with its own navigation. */}
         {children}
-        <VisitBeacon />
-        {freshdeskWidgetId && <FreshdeskWidget widgetId={freshdeskWidgetId} />}
         <script dangerouslySetInnerHTML={{ __html: DESIGN_EFFECTS }} />
-        <MaintenanceViewingBar />
       </body>
     </html>
   );

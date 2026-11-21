@@ -1,11 +1,5 @@
 import { securityHeaders } from '@wdlc/shared/next-config/security-headers.mjs';
 
-// The Freshdesk widget loads its script and iframe from Freshworks and calls
-// the Freshdesk API, so those origins are allowed only when it's configured.
-const freshdesk = process.env.NEXT_PUBLIC_FRESHDESK_WIDGET_ID
-  ? ['https://*.freshworks.com', 'https://*.freshdesk.com']
-  : [];
-
 /** @type {import('next').NextConfig} */
 const config = {
   transpilePackages: ['@wdlc/shared'],
@@ -95,12 +89,10 @@ const config = {
   // or font origins are needed.
   headers: async () => [
     ...securityHeaders({
-      scriptSrc: freshdesk,
-      fontSrc: freshdesk,
       // Map tiles for the agent locator.
-      connectSrc: ['https://*.tile.openstreetmap.org', ...freshdesk],
+      connectSrc: ['https://*.tile.openstreetmap.org'],
       // The embedded Google Maps HQ map.
-      frameSrc: ['https://www.google.com', 'https://maps.google.com', ...freshdesk],
+      frameSrc: ['https://www.google.com', 'https://maps.google.com'],
     }),
     // Files in public/ are otherwise revalidated on every use.
     { source: '/flags/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },

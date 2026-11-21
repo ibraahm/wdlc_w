@@ -8,7 +8,7 @@ export const REVALIDATE_TOKEN_HEADER = 'x-revalidate-token';
 
 /** The tags the web app puts on its cached backend reads. */
 export const CACHE_TAGS = {
-  /** Announcements, maintenance mode, feature switches, social links, Send Money copy. */
+  /** Feature switches, social links, Send Money copy. */
   settings: 'cms-settings',
   /** Network map, Send Money widget countries, hub and corridor pages. */
   network: 'cms-network',

@@ -30,23 +30,6 @@ export function settingFlag(value: unknown, defaultValue: boolean): boolean {
   return defaultValue;
 }
 
-export const ANNOUNCEMENT_KEYS = { list: 'announcements', legacySingle: 'announcement' } as const;
-export const MAX_ANNOUNCEMENTS = 3;
-
-export const MAINTENANCE_KEYS = {
-  on: 'maintenanceMode',
-  message: 'maintenance.message',
-  until: 'maintenance.until',
-  formsOpen: 'maintenance.formsOpen',
-} as const;
-
-/** Until a switch is saved the site is open, and its forms stay open during maintenance. */
-export const MAINTENANCE_DEFAULTS = { on: false, formsOpen: true } as const;
-
-export const MAINTENANCE_DEFAULT_MESSAGE =
-  'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
-export const MAINTENANCE_MESSAGE_MAX = 280;
-
 export const SEND_MONEY_KEYS = {
   enabled: 'sendMoney.enabled',
   transferTime: 'sendMoney.transferTime',
