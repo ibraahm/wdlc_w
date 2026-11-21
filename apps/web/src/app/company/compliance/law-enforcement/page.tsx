@@ -4,9 +4,9 @@ import { PageHero, Section, SectionHeading, Steps, Callout } from '@/components/
 import { company } from '@/lib/company';
 
 export const metadata = pageMetadata(routes.lawEnforcement, {
-  title: 'Law Enforcement Requests',
-  description: 'World Direct Link cooperates fully with lawful requests from law enforcement.',
-});
+    title: 'Law Enforcement Requests',
+    description: 'How law enforcement agencies can submit lawful records requests to World Direct Link, Corp.',
+  });
 
 export default async function LawEnforcementPage() {
   return (

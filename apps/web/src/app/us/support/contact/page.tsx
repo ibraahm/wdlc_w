@@ -7,9 +7,9 @@ import HQMap from '@/components/HQMap';
 import { company } from '@/lib/company';
 
 export const metadata = pageMetadata(routes.contact, {
-  title: 'Contact Us',
-  description: "We're here to help - reach our headquarters or send us a message.",
-});
+    title: 'Contact Us',
+    description: 'Contact World Direct Link headquarters, customer support, claims, or general support from one place.',
+  });
 
 const fields: Field[] = [
   { name: 'name', label: 'Full Name', type: 'text', required: true },

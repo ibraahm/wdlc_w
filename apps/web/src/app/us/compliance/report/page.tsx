@@ -9,9 +9,9 @@ const CFPB_REMITTANCE_URL =
   'https://www.consumerfinance.gov/ask-cfpb/what-is-a-remittance-transfer-and-what-are-my-rights-en-1161/';
 
 export const metadata = pageMetadata(routes.report, {
-  title: 'Report Fraud or File a Complaint',
-  description: 'One secure intake for fraud, suspicious activity, transaction concerns, refund issues, and agent conduct.',
-});
+    title: 'Report Fraud or File a Complaint',
+    description: 'Report fraud or file a complaint with World Direct Link, learn your rights on money transfers sent abroad, and how to escalate to the CFPB or your state regulator.',
+  });
 
 export default async function ReportPage() {
   return (

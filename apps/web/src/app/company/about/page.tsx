@@ -7,9 +7,9 @@ import { company } from '@/lib/company';
 import { activeJurisdictionCount } from '@/lib/site';
 
 export const metadata = pageMetadata(routes.about, {
-  title: 'About World Direct Link',
-  description: `Serving customers since ${company.foundedYear}.`,
-});
+    title: 'About Us',
+    description: `World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business (NMLS ${company.nmls}) headquartered in Stone Mountain, Georgia, operating since ${company.foundedYear}.`,
+  });
 
 export default async function AboutPage() {
 

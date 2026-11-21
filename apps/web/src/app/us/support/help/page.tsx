@@ -5,9 +5,9 @@ import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonPrimary } 
 import Link from 'next/link';
 
 export const metadata = pageMetadata(routes.help, {
-  title: 'Help Center',
-  description: 'Find answers about sending, receiving, fees, refunds, and your consumer rights.',
-});
+    title: 'Help Center',
+    description: 'Find answers about sending money, fees, refunds, and your consumer rights with World Direct Link.',
+  });
 
 const rights = [
   {

@@ -8,9 +8,9 @@ import AgentApplicationForm from './_form/AgentApplicationForm';
 import { getCmsForm, getCmsSetting } from '@/lib/cms';
 
 export const metadata = pageMetadata(routes.becomeAgent, {
-  title: 'Become an Agent',
-  description: 'Grow your business with a licensed money transmitter.',
-});
+    title: 'Become an Agent',
+    description: 'Partner with World Direct Link to offer money transfer services, earn commissions, and serve your community with ongoing support.',
+  });
 
 export default async function BecomeAnAgentPage() {
 

@@ -4,9 +4,9 @@ import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary, Checkl
 import { company } from '@/lib/company';
 
 export const metadata = pageMetadata(routes.agentResources, {
-  title: 'Agent Resources',
-  description: 'Tools and documents World Direct Link authorized delegates need to stay compliant.',
-});
+    title: 'Agent Resources',
+    description: 'Tools and documents World Direct Link authorized delegates need to stay compliant and serve customers well.',
+  });
 
 export default async function AgentResourcesPage() {
   return (
