@@ -1,16 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBranchCode, isUsPhone, isUsZip, usPhoneDigits } from './validation';
-
-describe('isBranchCode', () => {
-  it('accepts six lowercase letters or digits', () => {
-    expect(isBranchCode('uswdlc')).toBe(true);
-    expect(isBranchCode('ab12cd')).toBe(true);
-  });
-
-  it.each(['USWDLC', 'uswdl', 'uswdlcx', 'us-wdl', ' uswdlc', 'uswdlc\n', ''])('rejects %j', (value) => {
-    expect(isBranchCode(value)).toBe(false);
-  });
-});
+import { isUsPhone, isUsZip, usPhoneDigits } from './validation';
 
 describe('usPhoneDigits', () => {
   it('strips punctuation and the +1 country code', () => {

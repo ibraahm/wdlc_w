@@ -1,8 +1,5 @@
 // Input rules both apps check before calling the backend (which checks again).
 
-/** Branch codes are six lowercase letters or digits, e.g. "uswdlc". */
-export const isBranchCode = (value: string) => /^[a-z0-9]{6}$/.test(value);
-
 /**
  * The digits of a U.S. number without punctuation or the +1 country code. Ten
  * digits for a complete number; an incomplete or over-long one keeps whatever
