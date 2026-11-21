@@ -119,7 +119,7 @@ export default function UsersManager({ initialUsers: users, currentUserId }: Use
   const { run, pending: isPending, error: addError } = useAction();
 
   // Invite-only: the backend emails a link where the user sets their own
-  // password (they can also sign in with Google); no admin ever sets one.
+  // password; no admin ever sets one.
   function handleAdd(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -194,7 +194,7 @@ export default function UsersManager({ initialUsers: users, currentUserId }: Use
             </div>
 
             <p className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-800">
-              We&apos;ll email this person a secure link to set their own password. They can also sign in with Google using this email - no password is set by you.
+              We&apos;ll email this person a secure link to set their own password - no password is set by you.
             </p>
 
             <ErrorBox>{addError}</ErrorBox>

@@ -9,14 +9,9 @@ const config = {
   eslint: { ignoreDuringBuilds: true },
   headers: async () =>
     securityHeaders({
-      // Google Identity Services (gsi/client) for Google sign-in: its script,
-      // its stylesheet, its token calls and the iframe it renders the button in.
-      scriptSrc: ['https://accounts.google.com'],
       // The fonts are loaded from Google Fonts (app/layout.tsx).
-      styleSrc: ['https://fonts.googleapis.com', 'https://accounts.google.com'],
+      styleSrc: ['https://fonts.googleapis.com'],
       fontSrc: ['https://fonts.gstatic.com'],
-      connectSrc: ['https://accounts.google.com'],
-      frameSrc: ['https://accounts.google.com'],
     }),
 };
 

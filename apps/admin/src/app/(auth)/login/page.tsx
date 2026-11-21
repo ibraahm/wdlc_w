@@ -7,7 +7,6 @@ import QRCode from 'qrcode';
 import { loginAction, mfaLoginAction, enrollSetupAction, enrollConfirmAction } from '@/features/auth/actions';
 import type { MfaStage } from '@/features/auth/types';
 import MathChallengeField from '@/features/auth/MathChallengeField';
-import GoogleSignInButton from '@/features/auth/GoogleSignInButton';
 import CodeInput from '@/features/auth/CodeInput';
 import { paths } from '@/lib/routes';
 
@@ -30,8 +29,6 @@ export default function LoginPage() {
       <p className="auth-title">Sign in to Admin</p>
 
       {error && <div className="auth-error mb-5">{error}</div>}
-
-      <GoogleSignInButton onStepUp={setStage} />
 
       <form onSubmit={submitCreds} className="auth-form">
         <div className="auth-field">
