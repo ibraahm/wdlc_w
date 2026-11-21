@@ -149,4 +149,3 @@ export function EmptyState({
 // Form fields. Radius and the gold focus ring come from globals.css.
 export const inlineInputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
 export const inputCls = `w-full ${inlineInputCls}`;
-export const labelCls = 'block text-xs font-medium text-gray-600 mb-1';
