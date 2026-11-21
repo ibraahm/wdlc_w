@@ -13,7 +13,6 @@ import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { CmsModule } from './cms/cms.module';
 import { AgentsModule } from './agents/agents.module';
 import { DashboardModule } from './dashboard/dashboard.module';
-import { AnalyticsModule } from './analytics/analytics.module';
 import { HealthModule } from './health/health.module';
 import { SystemModule } from './system/system.module';
 
@@ -61,7 +60,6 @@ import { SystemModule } from './system/system.module';
     CmsModule,
     AgentsModule,
     DashboardModule,
-    AnalyticsModule,
     HealthModule,
     SystemModule,
   ],

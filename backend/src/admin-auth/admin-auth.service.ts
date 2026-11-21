@@ -25,7 +25,6 @@ import {
   ADMIN_MFA_TICKET_EXPIRES,
 } from '../common/security.constants';
 import { resetLinkToken, setupLinkToken, unusablePasswordHash } from '../common/link-token';
-import { verifiedGoogleEmail } from './google-identity';
 import { RefreshTokenStore } from './refresh-token.store';
 import { AdminInviteUserDto } from './dto/admin-auth.dto';
 import { AdminRole } from '../auth/admin-roles';
@@ -62,7 +61,7 @@ const listedUser = (u: ListedUser) => ({
 });
 
 /**
- * Admin sign-in: password check with lockout or Google identity, then the
+ * Admin sign-in: password check with lockout, then the
  * mandatory second factor, access/refresh tokens, forgot / reset / change
  * password, and managing the admin accounts themselves.
  */
@@ -134,23 +133,6 @@ export class AdminAuthService {
       throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
     }
     this.assertRoleInUse(user, meta);
-    return this.stepUp(user, meta);
-  }
-
-  // Google replaces the password, not the second factor. It only ever proves
-  // the identity of an account that already exists.
-  async loginWithGoogle(credential: string, meta: RequestMeta): Promise<MfaStepUp> {
-    const email = await verifiedGoogleEmail(this.config.adminGoogleClientId, credential);
-    const user = await this.prisma.adminUser.findUnique({ where: { email } });
-    if (!user) {
-      this.record('login.google.no_account', undefined, { entity: 'AdminUser', after: { email }, ip: meta.ip, userAgent: meta.userAgent });
-      throw new ForbiddenException('No admin account is linked to this Google email.');
-    }
-    if (isLocked(user.lockedUntil)) throw new UnauthorizedException(ACCOUNT_LOCKED_MESSAGE);
-    if (!user.active) throw new UnauthorizedException(ACCOUNT_INACTIVE_MESSAGE);
-    this.assertRoleInUse(user, meta);
-
-    this.record('login.google.verified', user.id, meta);
     return this.stepUp(user, meta);
   }
 
@@ -294,7 +276,7 @@ export class AdminAuthService {
   }
 
   // Invite: create the account with no usable password and email a one-time
-  // link so the user sets their own password (they can also use Google sign-in).
+  // link so the user sets their own password.
   async inviteUser(dto: AdminInviteUserDto, actorId: string) {
     const existing = await this.prisma.adminUser.findUnique({ where: { email: dto.email } });
     if (existing) throw new ConflictException('Email already in use');

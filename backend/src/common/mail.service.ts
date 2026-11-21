@@ -110,7 +110,6 @@ export class MailService {
         <p>You have been invited to the <strong>World Direct Link</strong> admin console.
         Click the button below to set your password. This link expires in <strong>${SETUP_LINK_HOURS} hours</strong>.</p>
         ${actionButton(link, 'Set Your Password')}
-        <p style="font-size:13px;color:#6b7280">After setting your password you can also sign in with Google using this email address.</p>
       `),
     );
   }

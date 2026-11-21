@@ -23,13 +23,6 @@ export class ForgotPasswordDto extends HumanVerifiedDto {
   email: string;
 }
 
-export class GoogleLoginDto {
-  // The Google Identity Services ID token (a signed JWT). Verified server-side.
-  @IsString()
-  @MinLength(20)
-  credential: string;
-}
-
 export class MfaTicketDto {
   @IsString()
   @MaxLength(2048)

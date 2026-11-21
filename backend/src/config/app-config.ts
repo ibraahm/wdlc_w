@@ -33,9 +33,6 @@ export class AppConfig {
   readonly humanVerificationOwnSecret: string | undefined;
   readonly humanVerificationTtlMs: number;
 
-  /** Empty string when Google sign-in is off. */
-  readonly adminGoogleClientId: string;
-
   readonly smtp: { host: string; port: number; secure: boolean; user: string | undefined; pass: string } | null;
   readonly sendgridApiKey: string | undefined;
   readonly mailFromEmail: string | undefined;
@@ -44,10 +41,6 @@ export class AppConfig {
 
   readonly adminBaseUrl: string | undefined;
 
-  readonly analyticsIngestKey: string | undefined;
-  readonly analyticsIpSalt: string;
-  readonly geoCountryHeader: string | undefined;
-  readonly geoipDbPath: string | undefined;
 
   constructor(env: Env = process.env) {
     this.nodeEnv = env.NODE_ENV || 'development';
@@ -63,8 +56,6 @@ export class AppConfig {
     this.ownAdminJwtSecret = env.ADMIN_JWT_SECRET || undefined;
     this.humanVerificationOwnSecret = env.HUMAN_VERIFICATION_SECRET || undefined;
     this.humanVerificationTtlMs = Number(env.HUMAN_VERIFICATION_TTL_SECONDS ?? '600') * 1000;
-
-    this.adminGoogleClientId = env.ADMIN_GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID || '';
 
     this.smtp = env.SMTP_HOST
       ? {
@@ -82,10 +73,6 @@ export class AppConfig {
 
     this.adminBaseUrl = env.ADMIN_BASE_URL || undefined;
 
-    this.analyticsIngestKey = env.ANALYTICS_INGEST_KEY || undefined;
-    this.analyticsIpSalt = env.ANALYTICS_IP_SALT || env.JWT_SECRET || 'wdlc-analytics';
-    this.geoCountryHeader = env.GEO_COUNTRY_HEADER?.toLowerCase() || undefined;
-    this.geoipDbPath = env.GEOIP_DB_PATH || undefined;
   }
 
   /** As configured; undefined when neither the admin secret nor the shared one is set. */
