@@ -1,4 +1,4 @@
-// Input rules both apps check before calling the backend (which checks again).
+// Input rules the forms check before calling the backend (which checks again).
 
 /**
  * The digits of a U.S. number without punctuation or the +1 country code. Ten

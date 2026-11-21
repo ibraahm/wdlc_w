@@ -11,7 +11,7 @@ import {
   DEFAULT_DOLLAR_VOLUME,
   LOCATION_COUNTS,
   DEFAULT_LOCATIONS,
-} from '@wdlc/shared/agent-application/options';
+} from './options';
 import {
   US_COUNTRY,
   ESIGN_CONSENT_TEXT,
