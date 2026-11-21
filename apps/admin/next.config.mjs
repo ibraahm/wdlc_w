@@ -8,11 +8,8 @@ const config = {
   // Lint is its own CI step (and `npm run lint`), so the build does not repeat it.
   eslint: { ignoreDuringBuilds: true },
   headers: async () =>
-    securityHeaders({
-      // The fonts are loaded from Google Fonts (app/layout.tsx).
-      styleSrc: ['https://fonts.googleapis.com'],
-      fontSrc: ['https://fonts.gstatic.com'],
-    }),
+    // Everything, fonts included, is served from the console's own origin.
+    securityHeaders(),
 };
 
 export default config;
