@@ -51,7 +51,7 @@ describe('role groups mirror backend/src/auth/admin-roles.ts', () => {
 describe('menu', () => {
   const tabs = NAV_SECTIONS.flatMap((s) => s.tabs);
   const labelsFor = (role: string) => tabsFor({ role }, tabs).map((t) => t.label);
-  const EDITOR_TABS = ['Overview', 'Visitor Analytics', 'Submissions', 'News & Press', 'Agent Locations', 'Network Map', 'Partners', 'Menus'];
+  const EDITOR_TABS = ['Overview', 'Visitor Analytics', 'Submissions', 'News & Press', 'Agent Locations', 'Network Map', 'Menus'];
 
   it('every tab requires a defined capability', () => {
     for (const tab of tabs) expect(Object.keys(CAPABILITIES), tab.href).toContain(tab.requires);

@@ -21,7 +21,7 @@ export default async function WebsiteSubmissionsPage({ searchParams }: { searchP
   return (
     <div className="space-y-6">
       <PageHeader title="Submissions">
-        Contact, claim and support messages and agent and teller applications from the website. Reply by email or add internal notes.
+        Contact, claim and support messages and agent applications from the website. Reply by email or add internal notes.
       </PageHeader>
       {rows ? (
         <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={user.name} />
