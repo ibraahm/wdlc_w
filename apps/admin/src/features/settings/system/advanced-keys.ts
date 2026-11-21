@@ -10,7 +10,6 @@ import {
   SEND_MONEY_KEYS,
   SOCIAL_KEY_PREFIX,
 } from '@wdlc/shared/public-site/settings';
-import { LETTERHEAD_KEYS } from '../applications/keys';
 
 // Brand & trust switches and social profiles are whole families of keys.
 const OWNED_PREFIXES = [FEATURE_KEY_PREFIX, SOCIAL_KEY_PREFIX];
@@ -20,13 +19,13 @@ const INTERNAL_PREFIXES = ['__seed__:', 'cert.'];
 
 // Keys the apps no longer read; hidden so nobody edits a dead value.
 const RETIRED_KEYS = [
-  'docusign.enabled',
+  'docusign.enabled', 'brand.logo', 'brand.address',
   'siteName', 'legalName', 'tagline', 'nmlsId', 'description', 'siteTagline', 'nmls',
   'contactEmail', 'contactPhone', 'footerText',
 ];
 
 const OWNED_KEYS = new Set<string>([
-  ...[ANNOUNCEMENT_KEYS, MAINTENANCE_KEYS, SEND_MONEY_KEYS, APPLICATION_KEYS, LETTERHEAD_KEYS].flatMap((group) =>
+  ...[ANNOUNCEMENT_KEYS, MAINTENANCE_KEYS, SEND_MONEY_KEYS, APPLICATION_KEYS].flatMap((group) =>
     Object.values(group),
   ),
   ...RETIRED_KEYS,

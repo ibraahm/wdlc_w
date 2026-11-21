@@ -30,19 +30,6 @@ export function AccessDenied({ user }: { user: { role: string } }) {
   );
 }
 
-/** Wraps a form the role may read but not change: every control inside is disabled. */
-export function ReadOnlyUnless({ canEdit, children, className }: { canEdit: boolean; children: ReactNode; className?: string }) {
-  if (canEdit) return <>{children}</>;
-  return (
-    <>
-      <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
-        Your role can view these settings but not change them.
-      </p>
-      <fieldset disabled className={className}>{children}</fieldset>
-    </>
-  );
-}
-
 const STAT_TONES = {
   plain: 'border-gray-200 bg-white text-gray-900',
   red: 'border-red-200 bg-red-50 text-red-700',

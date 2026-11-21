@@ -5,7 +5,7 @@ import type { ActionResult } from './action';
 
 /**
  * Checkbox selection over a list plus the bulk actions run on it. `noun` names
- * one item ("application") for the result toast.
+ * one item ("submission") for the result toast.
  */
 export function useBulkSelection(noun: string) {
   const router = useRouter();

@@ -8,7 +8,7 @@ import { SettingRow } from '@/features/settings/controls';
 import { inputCls } from '@/components/ui-admin';
 import { isAdvancedKey } from './advanced-keys';
 
-/** Raw key/value editor for anything without its own control (Super Admin). */
+/** Raw key/value editor for anything without its own control. */
 export default function AdvancedSettings({ initialSettings }: { initialSettings: Setting[] }) {
   const [settings, setSettings] = useState<Setting[]>(initialSettings.filter((s) => isAdvancedKey(s.key)));
   const [showAdd, setShowAdd] = useState(false);

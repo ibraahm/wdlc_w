@@ -13,5 +13,5 @@ export async function apiGetPublicSettings(): Promise<Setting[]> {
 
 export const apiSetSetting = (key: string, value: unknown) => backend.put<void>(`/cms/settings/${key}`, { value });
 
-/** Read-only config/health for Super Admins; the backend never includes secret values. */
+/** Read-only config/health for Administrators; the backend never includes secret values. */
 export const apiGetSystemStatus = () => backend.get<SystemStatus>('/admin/system/status');

@@ -3,7 +3,7 @@
 import { searchMatcher } from '@/lib/search';
 import { useAction } from '@/lib/use-action';
 import { useMemo, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import type { AdminLocation, LocationInput } from '@/features/locations/types';
 import {
   createLocationAction,
@@ -14,7 +14,6 @@ import {
 import { EmptyState } from '@/components/ui-admin';
 import { useConfirm } from '@/components/ui/Feedback';
 import { ErrorBox, StatCard } from '@/components/page';
-import { readLocationPrefill, type LocationPrefill } from '@/lib/routes';
 
 const EMPTY_FORM: LocationInput = {
   businessName: '',
@@ -25,8 +24,6 @@ const EMPTY_FORM: LocationInput = {
   country: 'USA',
   publicPhone: '',
 };
-
-const fromPrefill = ({ phone, ...rest }: LocationPrefill): LocationInput => ({ ...rest, publicPhone: phone });
 
 const inputClass = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900';
 
@@ -147,16 +144,10 @@ export default function LocationsManager({
   locations: AdminLocation[];
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const prefill = readLocationPrefill(searchParams);
-  const hasPrefill = prefill !== null;
   const { run, pending: isPending, error, setError } = useAction();
   const confirmDialog = useConfirm();
   const [importing, setImporting] = useState(false);
-  const [adding, setAdding] = useState(hasPrefill);
-  const [newLocationInitial, setNewLocationInitial] = useState<LocationInput>(
-    prefill ? fromPrefill(prefill) : EMPTY_FORM,
-  );
+  const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [visibilityFilter, setVisibilityFilter] = useState<'ALL' | 'ACTIVE' | 'HIDDEN' | 'UNPINNED'>('ALL');
@@ -261,11 +252,7 @@ export default function LocationsManager({
             <button
               type="button"
               onClick={() => {
-                setAdding((value) => {
-                  const next = !value;
-                  if (next && !hasPrefill) setNewLocationInitial(EMPTY_FORM);
-                  return next;
-                });
+                setAdding((value) => !value);
                 setEditingId(null);
               }}
               className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy-mid"
@@ -298,20 +285,13 @@ export default function LocationsManager({
       <ErrorBox>{error}</ErrorBox>
 
       {adding && (
-        <div className="space-y-2">
-          {hasPrefill && (
-            <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-xs text-blue-700">
-              Prefilled from the onboarding file. Review the address, then save to publish this location when active.
-            </p>
-          )}
-          <LocationForm
-            initial={newLocationInitial}
-            submitLabel="Add location"
-            busy={isPending}
-            onSubmit={handleCreate}
-            onCancel={() => setAdding(false)}
-          />
-        </div>
+        <LocationForm
+          initial={EMPTY_FORM}
+          submitLabel="Add location"
+          busy={isPending}
+          onSubmit={handleCreate}
+          onCancel={() => setAdding(false)}
+        />
       )}
 
       {locations.length === 0 ? (

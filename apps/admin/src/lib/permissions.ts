@@ -6,18 +6,15 @@
 // names, and permissions.test.ts fails when the two files disagree. Each
 // capability names the group the backend puts on the route(s) listed beside it.
 
-export const ADMIN_ROLES = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'MANAGER', 'EDITOR', 'REGIONAL_OFFICER', 'AUDITOR'] as const;
+export const ADMIN_ROLES = ['SUPER_ADMIN', 'EDITOR'] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
 const ROLE_LABELS: Record<AdminRole, string> = {
-  SUPER_ADMIN: 'Super Admin',
-  COMPLIANCE_OFFICER: 'Compliance Officer',
-  MANAGER: 'Manager',
+  SUPER_ADMIN: 'Administrator',
   EDITOR: 'Editor',
-  REGIONAL_OFFICER: 'Regional Officer',
-  AUDITOR: 'Auditor (read-only)',
 };
 
+/** A role's display name; a retired stored role (e.g. AUDITOR) is shown in title case. */
 export function roleLabel(role: string): string {
   return (
     ROLE_LABELS[role as AdminRole] ??
@@ -28,91 +25,31 @@ export function roleLabel(role: string): string {
 type RoleGroup = readonly AdminRole[];
 
 const SUPER_ADMIN_ONLY: RoleGroup = ['SUPER_ADMIN'];
-const COMPLIANCE: RoleGroup = ['SUPER_ADMIN', 'COMPLIANCE_OFFICER'];
-const COMPLIANCE_AND_AUDIT: RoleGroup = [...COMPLIANCE, 'AUDITOR'];
-const SUPER_ADMIN_AND_MANAGER: RoleGroup = ['SUPER_ADMIN', 'MANAGER'];
-const OPERATIONS: RoleGroup = [...COMPLIANCE, 'MANAGER'];
-const CONTENT: RoleGroup = [...OPERATIONS, 'EDITOR'];
-const FIELD: RoleGroup = [...OPERATIONS, 'REGIONAL_OFFICER'];
-const STAFF: RoleGroup = [...CONTENT, 'REGIONAL_OFFICER'];
+const STAFF: RoleGroup = ['SUPER_ADMIN', 'EDITOR'];
 
 /** The backend's role groups, by the names it gives them. */
-export const ROLE_GROUPS = {
-  SUPER_ADMIN_ONLY,
-  COMPLIANCE,
-  COMPLIANCE_AND_AUDIT,
-  SUPER_ADMIN_AND_MANAGER,
-  OPERATIONS,
-  CONTENT,
-  FIELD,
-  STAFF,
-};
+export const ROLE_GROUPS = { SUPER_ADMIN_ONLY, STAFF };
 
 export const CAPABILITIES = {
-  // admin/dashboard/summary, admin/search, admin/agent-profile/:id
+  // admin/dashboard/summary
   viewDashboard: STAFF,
   // admin/analytics/summary
-  viewAnalytics: OPERATIONS,
-
-  // admin/agent-applications: list, export.xlsx, :id/pdf
-  viewApplications: FIELD,
-  // …/:id/applicant, details, address, archive, unarchive
-  editApplications: OPERATIONS,
-  // …/:id/status, DELETE :id
-  decideApplications: COMPLIANCE,
-  // DELETE …/:id/force
-  hardDeleteApplications: SUPER_ADMIN_ONLY,
-  // admin/teller-applications: list
-  viewTellerApplications: OPERATIONS,
-  // PATCH admin/teller-applications/:id
-  decideTellerApplications: COMPLIANCE,
-
-  // admin/agent-dd: list, :id, :id/pdf, :id/application.pdf
-  viewDDFiles: FIELD,
-  // admin/agent-dd/dashboard
-  viewDDSummary: OPERATIONS,
-  // admin/agent-dd: create, :id/documents/:code, signatures
-  editDDFiles: OPERATIONS,
-  // admin/agent-dd/:id/stage, risk, review, branch-code
-  manageDDLifecycle: COMPLIANCE,
-  // admin/agent-dd/:id/risk-assessments: list and create
-  assessRisk: FIELD,
-
-  // admin/agent-dd/branches, admin/regional-offices list
-  viewBranches: OPERATIONS,
-  // admin/regional-offices: create, update
-  manageRegionalOffices: COMPLIANCE,
-  // DELETE admin/regional-offices/:id
-  deleteRegionalOffices: SUPER_ADMIN_ONLY,
-
-  // cms/forms: all-submissions, submissions/:id/status, note
-  viewSubmissions: CONTENT,
-  // cms/forms/submissions/:id: reply, archive, unarchive, delete
-  manageSubmissions: OPERATIONS,
-
-  // cms/news, cms/network, cms/partners: admin list, create, update
-  editContent: CONTENT,
-  // DELETE on cms/news, cms/network, cms/partners
-  deleteContent: SUPER_ADMIN_AND_MANAGER,
+  viewAnalytics: STAFF,
+  // cms/forms: all-submissions and every action on a submission
+  manageSubmissions: STAFF,
+  // cms/news, cms/network, cms/partners, cms/nav: every route, delete included
+  editContent: STAFF,
   // admin/locations: every route, including import
-  manageLocations: OPERATIONS,
-  // cms/nav/admin
-  viewNavigation: CONTENT,
-  // cms/nav: create, update
-  editNavigation: OPERATIONS,
-  // DELETE cms/nav/:id
-  deleteNavigation: SUPER_ADMIN_ONLY,
+  manageLocations: STAFF,
 
-  // GET cms/settings
-  viewSettings: CONTENT,
-  // PUT cms/settings/:key
-  editSettings: OPERATIONS,
+  // cms/settings: list and PUT :key
+  manageSettings: SUPER_ADMIN_ONLY,
   // admin/system/status
   viewSystemSettings: SUPER_ADMIN_ONLY,
   // admin/auth/users/*
   manageUsers: SUPER_ADMIN_ONLY,
   // admin/audit
-  viewAuditLog: COMPLIANCE_AND_AUDIT,
+  viewAuditLog: SUPER_ADMIN_ONLY,
 } satisfies Record<string, RoleGroup>;
 
 export type Capability = keyof typeof CAPABILITIES;

@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/features/auth/actions';
 import type { AdminUser } from '@/lib/session';
-import GlobalSearch from '@/features/dashboard/GlobalSearch';
-import { can, roleLabel } from '@/lib/permissions';
+import { roleLabel } from '@/lib/permissions';
 import { PUBLIC_WEB_URL as CONFIGURED_SITE_URL } from '@/lib/public-env';
 import { NAV_SECTIONS, canOpen, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
 import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
@@ -14,7 +13,6 @@ import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
 // 24px line icons (stroke paths).
 const ICONS: Record<NavIcon | 'menu' | 'close', string> = {
   dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
-  store: 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6',
   inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3',
   menu: 'M4 6h16M4 12h16M4 18h16',
@@ -217,7 +215,6 @@ export default function AdminLayout({ children, user, maintenanceOn = false }: A
             )}
           </div>
           <div className="admin-topbar-right">
-            {can(user, 'viewDashboard') && <GlobalSearch />}
             <AccountMenu user={user} siteUrl={siteUrl} />
           </div>
         </header>

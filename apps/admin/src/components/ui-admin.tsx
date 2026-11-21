@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 // Shared primitives: one definition per control so every screen gets the same
@@ -131,14 +130,10 @@ export function EmptyState({
   icon = 'i',
   title,
   description,
-  actionHref,
-  actionLabel,
 }: {
   icon?: string;
   title: string;
   description: string;
-  actionHref?: string;
-  actionLabel?: string;
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-smoke bg-white px-6 py-14 text-center shadow-sm">
@@ -147,14 +142,6 @@ export function EmptyState({
       </div>
       <h3 className="text-base font-bold text-navy">{title}</h3>
       <p className="mt-2 max-w-md text-sm leading-6 text-charcoal/60">{description}</p>
-      {actionHref && actionLabel && (
-        <Link
-          href={actionHref}
-          className="mt-5 rounded-lg bg-navy px-4 py-2 text-sm font-bold text-ivory hover:bg-navy-mid"
-        >
-          {actionLabel}
-        </Link>
-      )}
     </div>
   );
 }

@@ -8,7 +8,7 @@ export default function TwoFactorSettings({ enabled }: { enabled: boolean }) {
           <h2 className="font-semibold text-gray-900 text-sm">Two-factor authentication</h2>
           <p className="text-xs text-gray-500 mt-0.5">
             Required for all admin accounts. You enter a code from your authenticator app each time you sign in.
-            Lost access to your authenticator? Ask a Super Admin to reset it.
+            Lost access to your authenticator? Ask an Administrator to reset it.
           </p>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${enabled ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>

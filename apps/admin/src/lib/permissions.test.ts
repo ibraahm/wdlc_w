@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_ROLES, CAPABILITIES, ROLE_GROUPS } from './permissions';
+import { ADMIN_ROLES, CAPABILITIES, ROLE_GROUPS, roleLabel } from './permissions';
 import { NAV_SECTIONS, canOpen, landingPath, paths, tabsFor } from './routes';
 
 const BACKEND_ROLES_FILE = fileURLToPath(new URL('../../../../backend/src/auth/admin-roles.ts', import.meta.url));
@@ -50,30 +50,52 @@ describe('role groups mirror backend/src/auth/admin-roles.ts', () => {
 
 describe('menu', () => {
   const tabs = NAV_SECTIONS.flatMap((s) => s.tabs);
+  const labelsFor = (role: string) => tabsFor({ role }, tabs).map((t) => t.label);
+  const EDITOR_TABS = ['Overview', 'Visitor Analytics', 'Submissions', 'News & Press', 'Agent Locations', 'Network Map', 'Partners', 'Menus'];
 
   it('every tab requires a defined capability', () => {
     for (const tab of tabs) expect(Object.keys(CAPABILITIES), tab.href).toContain(tab.requires);
   });
 
-  it.each(ADMIN_ROLES)('%s lands on a page it may open', (role) => {
+  it('shows an Editor the dashboard, the inbox and the website pages', () => {
+    expect(labelsFor('EDITOR')).toEqual(EDITOR_TABS);
+  });
+
+  it('shows an Administrator those plus settings, users and the audit log', () => {
+    expect(labelsFor('SUPER_ADMIN')).toEqual([...EDITOR_TABS, 'Website', 'System', 'Users', 'Audit Log']);
+  });
+
+  it('keeps settings, users and the audit log from an Editor', () => {
+    for (const href of [paths.settings, paths.systemSettings, paths.users, paths.audit]) {
+      expect(canOpen({ role: 'EDITOR' }, href), href).toBe(false);
+      expect(canOpen({ role: 'SUPER_ADMIN' }, href), href).toBe(true);
+    }
+  });
+
+  it.each(ADMIN_ROLES)('%s lands on the dashboard, which it may open', (role) => {
     const user = { role };
-    const landing = landingPath(user);
-    expect(canOpen(user, landing)).toBe(true);
-    // A role with any tab at all starts on one of its tabs, never the account fallback.
-    if (tabsFor(user, tabs).length > 0) expect(tabs.map((t) => t.href)).toContain(landing);
+    expect(landingPath(user)).toBe(paths.dashboard);
+    expect(canOpen(user, landingPath(user))).toBe(true);
   });
 
-  it('gives every role at least one tab', () => {
-    for (const role of ADMIN_ROLES) expect(tabsFor({ role }, tabs), role).not.toHaveLength(0);
+  it.each(['AUDITOR', 'REGIONAL_OFFICER', 'NOT_A_ROLE'])('sends the retired or unknown role %s to the account page and shows it no tabs', (role) => {
+    expect(landingPath({ role })).toBe(paths.account);
+    expect(tabsFor({ role }, tabs)).toEqual([]);
   });
 
-  it('sends an unknown role to the account page and shows it no tabs', () => {
-    expect(landingPath({ role: 'NOT_A_ROLE' })).toBe(paths.account);
+  it('sends a visitor without a session to the account page', () => {
     expect(landingPath(null)).toBe(paths.account);
-    expect(tabsFor({ role: 'NOT_A_ROLE' }, tabs)).toEqual([]);
   });
 
   it('refuses to answer for a path that is not a registered page', () => {
     expect(() => canOpen({ role: 'SUPER_ADMIN' }, '/no-such-page')).toThrow();
+  });
+});
+
+describe('role labels', () => {
+  it('names the two roles and still reads a retired stored role', () => {
+    expect(roleLabel('SUPER_ADMIN')).toBe('Administrator');
+    expect(roleLabel('EDITOR')).toBe('Editor');
+    expect(roleLabel('COMPLIANCE_OFFICER')).toBe('Compliance Officer');
   });
 });

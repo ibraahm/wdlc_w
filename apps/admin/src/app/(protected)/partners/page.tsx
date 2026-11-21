@@ -1,4 +1,3 @@
-import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
 import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListPartners } from '@/features/partners/api';
@@ -16,7 +15,7 @@ export default async function PartnersPage() {
         Manage correspondent, banking, and technology partners shown on the public
         Partners page. Changes take effect immediately.
       </PageHeader>
-      {data ? <PartnersManager partners={data} canDelete={can(user, 'deleteContent')} /> : <ErrorBox>{error}</ErrorBox>}
+      {data ? <PartnersManager partners={data} /> : <ErrorBox>{error}</ErrorBox>}
     </div>
   );
 }

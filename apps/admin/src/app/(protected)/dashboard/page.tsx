@@ -6,139 +6,50 @@ import { AccessDenied, ErrorBox, PageHeader } from '@/components/page';
 import { apiGetAuditLog } from '@/features/audit/api';
 import { apiDashboardSummary } from '@/features/dashboard/api';
 import { actionLabel } from '@/features/audit/labels';
-import { paths, tellerApplicationsPath, canOpen } from '@/lib/routes';
-
-/** A dashboard figure that links to its page only for roles that can open that page. */
-function Tile({ user, page, href = page, className, children }: {
-  user: { role: string };
-  /** The page in the route table whose access rule decides whether this is a link. */
-  page: string;
-  href?: string;
-  className: string;
-  children: React.ReactNode;
-}) {
-  return canOpen(user, page) ? <Link href={href} className={className}>{children}</Link> : <div className={className}>{children}</div>;
-}
+import { paths, canOpen } from '@/lib/routes';
 
 export default async function DashboardPage() {
   const { user } = await requireSession();
   if (!canOpen(user, paths.dashboard)) return <AccessDenied user={user} />;
 
-  // The audit log is served to fewer roles than the dashboard; the others get no activity feed.
+  // The audit log is served to Administrators only; Editors get no activity feed.
   const [summary, activity] = await Promise.all([
     load(apiDashboardSummary),
     can(user, 'viewAuditLog') ? load(() => apiGetAuditLog({ take: 12 })) : null,
   ]);
-
-  const header = (
-    <PageHeader title="Dashboard">
-      Welcome back, {user.name}. Here&apos;s the state of the business at a glance.
-    </PageHeader>
-  );
-  const activityFeed = activity && <RecentActivity activity={activity} />;
-
-  if (!summary.data) {
-    return (
-      <div className="space-y-8">
-        {header}
-        <ErrorBox>Dashboard figures unavailable: {summary.error}</ErrorBox>
-        {activityFeed}
-      </div>
-    );
-  }
   const s = summary.data;
 
-  const kpis = [
-    { label: 'Applications to review', value: s.applications.pending, page: paths.applications, tone: 'blue' as const, sub: `${s.applications.total} total` },
-    { label: 'Active branches', value: s.branches.active, page: paths.branches, tone: 'green' as const, sub: 'live' },
-    { label: 'Teller applications', value: s.tellerApplicationsPending, page: paths.applications, href: tellerApplicationsPath, tone: 'amber' as const, sub: 'pending review' },
-    { label: 'Open submissions', value: s.submissionsOpen, page: paths.submissions, tone: 'purple' as const, sub: 'awaiting reply' },
-  ] as { label: string; value: number; page: string; href?: string; tone: string; sub: string }[];
-  const kpiTone: Record<string, string> = {
-    blue: 'border-blue-200 bg-blue-50 text-blue-900',
-    green: 'border-green-200 bg-green-50 text-green-900',
-    amber: 'border-amber-200 bg-amber-50 text-amber-900',
-    purple: 'border-purple-200 bg-purple-50 text-purple-900',
-    red: 'border-red-200 bg-red-50 text-red-900',
-    gray: 'border-smoke bg-white text-navy',
-  };
-
-  const pipeline = [
-    { label: 'Application', value: s.pipeline.application },
-    { label: 'Under review', value: s.pipeline.underReview },
-    { label: 'DD in progress', value: s.pipeline.ddInProgress },
-    { label: 'Active', value: s.pipeline.active },
+  const tiles = s && [
+    { label: 'Open submissions', value: s.submissions.open, href: paths.submissions, tone: 'border-purple-200 bg-purple-50 text-purple-900', sub: 'awaiting reply' },
+    { label: 'Published news', value: s.news.published, href: paths.news, tone: 'border-blue-200 bg-blue-50 text-blue-900', sub: `${s.news.drafts} in draft` },
+    { label: 'Active agent locations', value: s.locations.active, href: paths.locations, tone: 'border-green-200 bg-green-50 text-green-900', sub: `${s.locations.inactive} hidden` },
+    { label: 'Website visits', value: s.visits.last7Days, href: paths.analytics, tone: 'border-amber-200 bg-amber-50 text-amber-900', sub: 'last 7 days' },
   ];
-
-  const attention = [
-    { label: 'DD documents expired', value: s.dd.expired, tone: 'red' as const },
-    { label: 'DD reviews due', value: s.dd.reviewsDue, tone: 'amber' as const },
-    { label: 'DD documents expiring', value: s.dd.expiring, tone: 'amber' as const },
-    { label: 'DD documents missing', value: s.dd.missing, tone: 'gray' as const },
-  ].filter((a) => a.value > 0);
-  const attnTone: Record<string, string> = {
-    red: 'bg-red-50 border-red-200 text-red-800',
-    amber: 'bg-amber-50 border-amber-200 text-amber-800',
-    gray: 'bg-gray-50 border-gray-200 text-gray-700',
-  };
 
   return (
     <div className="space-y-8">
-      {header}
+      <PageHeader title="Dashboard">
+        Welcome back, {user.name}. Here&apos;s the website at a glance.
+      </PageHeader>
 
-      <section aria-labelledby="kpi-heading">
-        <h2 id="kpi-heading" className="admin-section-title">Key metrics</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {kpis.map((k) => (
-            <Tile key={k.label} user={user} page={k.page} href={k.href} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${kpiTone[k.tone]}`}>
-              <div className="text-3xl font-bold">{k.value}</div>
-              <div className="mt-1 text-xs font-semibold">{k.label}</div>
-              <div className="mt-0.5 text-[11px] opacity-70">{k.sub}</div>
-            </Tile>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="pipeline-heading">
-        <h2 id="pipeline-heading" className="admin-section-title">Agent onboarding pipeline</h2>
-        <div className="flex flex-wrap items-stretch gap-2">
-          {pipeline.map((stage, i) => (
-            <div key={stage.label} className="flex items-center gap-2">
-              <Tile user={user} page={paths.dd} className="min-w-[120px] rounded-xl border border-smoke bg-white p-4 text-center transition-shadow hover:shadow-sm">
-                <div className="text-2xl font-bold text-navy">{stage.value}</div>
-                <div className="mt-1 text-xs font-medium text-charcoal/60">{stage.label}</div>
-              </Tile>
-              {i < pipeline.length - 1 && <span className="text-charcoal/30" aria-hidden>&rarr;</span>}
-            </div>
-          ))}
-          {(s.pipeline.suspended > 0 || s.pipeline.terminated > 0) && (
-            <div className="ml-auto flex items-center gap-3 self-center text-xs text-charcoal/50">
-              {s.pipeline.suspended > 0 && <span>Suspended: <strong>{s.pipeline.suspended}</strong></span>}
-              {s.pipeline.terminated > 0 && <span>Terminated: <strong>{s.pipeline.terminated}</strong></span>}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section aria-labelledby="attention-heading">
-        <h2 id="attention-heading" className="admin-section-title">Needs attention</h2>
-        {attention.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {attention.map((a) => (
-              <Tile key={a.label} user={user} page={paths.dd} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${attnTone[a.tone]}`}>
-                <div className="text-2xl font-bold">{a.value}</div>
-                <div className="mt-1 text-xs font-medium">{a.label}</div>
-              </Tile>
+      {tiles ? (
+        <section aria-labelledby="overview-heading">
+          <h2 id="overview-heading" className="admin-section-title">Overview</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {tiles.map((t) => (
+              <Link key={t.label} href={t.href} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${t.tone}`}>
+                <div className="text-3xl font-bold">{t.value.toLocaleString('en-US')}</div>
+                <div className="mt-1 text-xs font-semibold">{t.label}</div>
+                <div className="mt-0.5 text-[11px] opacity-70">{t.sub}</div>
+              </Link>
             ))}
           </div>
-        ) : (
-          <div className="rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-800">
-            All clear. No expiring documents or reviews due.
-          </div>
-        )}
-      </section>
+        </section>
+      ) : (
+        <ErrorBox>Dashboard figures unavailable: {summary.error}</ErrorBox>
+      )}
 
-      {activityFeed}
+      {activity && <RecentActivity activity={activity} />}
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
 import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListNewsPosts } from '@/features/news/api';
@@ -15,7 +14,7 @@ export default async function NewsPage() {
       <PageHeader title="News &amp; Press Releases">
         Publish news articles and official press releases. Set category to NEWS or PRESS to control which section they appear in on the public site.
       </PageHeader>
-      {data ? <NewsManager posts={data} canDelete={can(user, 'deleteContent')} /> : <ErrorBox>{error}</ErrorBox>}
+      {data ? <NewsManager posts={data} /> : <ErrorBox>{error}</ErrorBox>}
     </div>
   );
 }

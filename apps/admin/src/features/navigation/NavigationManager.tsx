@@ -21,14 +21,10 @@ function ItemEditor({
   item,
   showColumn,
   indent = false,
-  canEdit,
-  canDelete,
 }: {
   item: NavItem;
   showColumn: boolean;
   indent?: boolean;
-  canEdit: boolean;
-  canDelete: boolean;
 }) {
   const [label, setLabel] = useState(item.label);
   const [href, setHref] = useState(item.href);
@@ -71,16 +67,16 @@ function ItemEditor({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-center">
         <div className="sm:col-span-4">
           <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Label</label>
-          <input className={inputCls} value={label} readOnly={!canEdit} onChange={(e) => setLabel(e.target.value)} />
+          <input className={inputCls} value={label} onChange={(e) => setLabel(e.target.value)} />
         </div>
         <div className={showColumn ? 'sm:col-span-3' : 'sm:col-span-5'}>
           <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Link (href)</label>
-          <input className={inputCls} value={href} readOnly={!canEdit} onChange={(e) => setHref(e.target.value)} placeholder="/about" />
+          <input className={inputCls} value={href} onChange={(e) => setHref(e.target.value)} placeholder="/about" />
         </div>
         {showColumn && (
           <div className="sm:col-span-2">
             <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Column</label>
-            <input className={inputCls} value={column} readOnly={!canEdit} onChange={(e) => setColumn(e.target.value)} placeholder="Services" />
+            <input className={inputCls} value={column} onChange={(e) => setColumn(e.target.value)} placeholder="Services" />
           </div>
         )}
         <div className="sm:col-span-1">
@@ -89,44 +85,37 @@ function ItemEditor({
             type="number"
             className={inputCls}
             value={order}
-            readOnly={!canEdit}
             onChange={(e) => setOrder(Number(e.target.value))}
           />
         </div>
         <div className="flex items-end gap-1 sm:col-span-2">
-          {canEdit && (
-            <>
-              <button
-                type="button"
-                onClick={save}
-                disabled={pending || !dirty}
-                className={`px-3 py-2 text-xs font-medium rounded-lg disabled:opacity-50 ${
-                  saved ? 'bg-green-100 text-green-700' : 'bg-primary text-white hover:bg-blue-700'
-                }`}
-              >
-                {pending ? '…' : saved ? 'Saved' : 'Save'}
-              </button>
-              <button
-                type="button"
-                onClick={toggleVisible}
-                disabled={pending}
-                title={item.visible ? 'Hide from site' : 'Show on site'}
-                className="px-2 py-2 text-xs font-medium rounded-lg border border-gray-300 hover:bg-gray-50"
-              >
-                {item.visible ? 'Visible' : 'Hidden'}
-              </button>
-            </>
-          )}
-          {canDelete && (
-            <button
-              type="button"
-              onClick={remove}
-              disabled={pending}
-              className="px-2 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
-            >
-              Delete
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={save}
+            disabled={pending || !dirty}
+            className={`px-3 py-2 text-xs font-medium rounded-lg disabled:opacity-50 ${
+              saved ? 'bg-green-100 text-green-700' : 'bg-primary text-white hover:bg-blue-700'
+            }`}
+          >
+            {pending ? '…' : saved ? 'Saved' : 'Save'}
+          </button>
+          <button
+            type="button"
+            onClick={toggleVisible}
+            disabled={pending}
+            title={item.visible ? 'Hide from site' : 'Show on site'}
+            className="px-2 py-2 text-xs font-medium rounded-lg border border-gray-300 hover:bg-gray-50"
+          >
+            {item.visible ? 'Visible' : 'Hidden'}
+          </button>
+          <button
+            type="button"
+            onClick={remove}
+            disabled={pending}
+            className="px-2 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+          >
+            Delete
+          </button>
         </div>
       </div>
       {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
@@ -197,7 +186,7 @@ function AddItemForm({
   );
 }
 
-export default function NavigationManager({ items, canEdit, canDelete }: { items: NavItem[]; canEdit: boolean; canDelete: boolean }) {
+export default function NavigationManager({ items }: { items: NavItem[] }) {
   const [tab, setTab] = useState<Loc>('HEADER');
 
   const current = TABS.find((t) => t.id === tab)!;
@@ -226,31 +215,29 @@ export default function NavigationManager({ items, canEdit, canDelete }: { items
 
       <div className="space-y-3">
         {forLoc.length === 0 && (
-          <p className="text-sm text-gray-400 italic">{canEdit ? 'No items yet - add one below.' : 'No items yet.'}</p>
+          <p className="text-sm text-gray-400 italic">No items yet - add one below.</p>
         )}
         {forLoc.map((item) => (
           <div key={item.id} className="space-y-2">
-            <ItemEditor item={item} showColumn={showColumn} canEdit={canEdit} canDelete={canDelete} />
+            <ItemEditor item={item} showColumn={showColumn} />
             {allowChildren && (
               <>
                 {item.children?.map((child) => (
-                  <ItemEditor key={child.id} item={child} showColumn={false} indent canEdit={canEdit} canDelete={canDelete} />
+                  <ItemEditor key={child.id} item={child} showColumn={false} indent />
                 ))}
-                {canEdit && <AddItemForm location={tab} parentId={item.id} showColumn={false} compact />}
+                <AddItemForm location={tab} parentId={item.id} showColumn={false} compact />
               </>
             )}
           </div>
         ))}
       </div>
 
-      {canEdit && (
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">
-            Add a new {tab === 'HEADER' ? 'top-level menu item' : tab === 'FOOTER' ? 'footer link' : 'utility link'}
-          </h3>
-          <AddItemForm location={tab} showColumn={showColumn} />
-        </div>
-      )}
+      <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+        <h3 className="text-sm font-semibold text-gray-900 mb-3">
+          Add a new {tab === 'HEADER' ? 'top-level menu item' : tab === 'FOOTER' ? 'footer link' : 'utility link'}
+        </h3>
+        <AddItemForm location={tab} showColumn={showColumn} />
+      </div>
 
       <p className="text-xs text-gray-400">
         Changes appear on the public site within ~60 seconds (page cache). Lower “Order” numbers show first.

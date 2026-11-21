@@ -1,4 +1,3 @@
-import { can } from '@/lib/permissions';
 import { load, requireSession } from '@/lib/page';
 import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
 import { apiListNetworkCountries } from '@/features/network/api';
@@ -16,7 +15,7 @@ export default async function NetworkPage() {
         Manage the payout destinations shown on the interactive global network map.
         Each country can have one or more payout types (Cash Collection, Mobile Money, Bank Transfer).
       </PageHeader>
-      {data ? <NetworkManager countries={data} canDelete={can(user, 'deleteContent')} /> : <ErrorBox>{error}</ErrorBox>}
+      {data ? <NetworkManager countries={data} /> : <ErrorBox>{error}</ErrorBox>}
     </div>
   );
 }
