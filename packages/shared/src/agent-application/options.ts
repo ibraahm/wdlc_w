@@ -1,5 +1,4 @@
-// The answers the public agent application offers, which the admin's review
-// screen offers again when correcting an application. The backend (not part of
+// The answers the public agent application offers. The backend (not part of
 // this workspace) enforces its own copy of the same allowlists.
 
 export const US_STATES = [
@@ -28,11 +27,9 @@ export const PRODUCTS = ['Money Transmission'];
 export const LANGUAGES = ['English', 'Spanish', 'French', 'Arabic', 'Somali', 'Amharic', 'Other'];
 
 export const DOLLAR_VOLUMES = ['$0 - $50,000', '$50,000 - $100,000', '$100,000 - $250,000', '$250,000 - $500,000', '$500,000 - $1,000,000', 'Over $1,000,000'];
-// Pre-selected on the form, and what the admin shows for applications that
-// predate the field.
+// Pre-selected on the form.
 export const DEFAULT_DOLLAR_VOLUME = '$100,000 - $250,000';
 
 // A pick-one instead of free text, so the value is always a clean count.
-// "10+" still parses as 10 in the admin's review flags.
 export const LOCATION_COUNTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'];
 export const DEFAULT_LOCATIONS = '1';
