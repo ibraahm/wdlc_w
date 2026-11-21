@@ -1,6 +1,6 @@
 'use client';
 
-import { payoutMethods } from '@/lib/network';
+import { payoutMethods, type NetworkCountry } from '@/lib/network';
 import { company } from '@/lib/company';
 import { routes } from '@/lib/routes';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,11 +9,11 @@ import { useRouter } from 'next/navigation';
 type WidgetCountry = {
   name: string;
   slug: string;
-  payoutTypes: string[];
+  payoutTypes: NetworkCountry['payoutTypes'];
   iso2?: string;
   // The recipient's national currency (a fact), and the currency funds are
   // actually paid out in for this corridor. Payout defaults to USD unless the
-  // network map specifies otherwise, so we never imply a payout currency we
+  // network list specifies otherwise, so we never imply a payout currency we
   // can't stand behind.
   currency?: string;
   currencyCode?: string;

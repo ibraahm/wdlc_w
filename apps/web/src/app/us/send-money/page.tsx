@@ -62,7 +62,8 @@ function HowSendingWorks() {
 }
 
 export default async function SendMoneyHub() {
-  const [cfg, corridors] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
+  const cfg = await getSendMoneyConfig();
+  const corridors = getCorridors();
   const enabled = cfg.enabled;
   const widgetCountries = toWidgetCountries(corridors);
   const groups = groupByRegion(corridors);

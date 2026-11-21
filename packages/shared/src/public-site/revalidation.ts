@@ -10,8 +10,6 @@ export const REVALIDATE_TOKEN_HEADER = 'x-revalidate-token';
 export const CACHE_TAGS = {
   /** Feature switches, social links, Send Money copy. */
   settings: 'cms-settings',
-  /** Network map, Send Money widget countries, hub and corridor pages. */
-  network: 'cms-network',
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];

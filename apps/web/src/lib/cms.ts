@@ -2,8 +2,6 @@ import { CACHE_TAGS } from '@wdlc/shared/public-site/revalidation';
 import { PUBLIC_SETTINGS_PATH } from '@wdlc/shared/public-site/settings';
 import { cache } from 'react';
 import { fetchJson } from './backend';
-import type { NetworkCountry } from './network';
-import { defaultNetworkCountries } from './networkDefaults';
 import { decodeSettings, type SettingRow } from './settings';
 
 export type CmsNavItem = {
@@ -55,20 +53,9 @@ type CmsForm = { fields: { name: string; options?: string[] }[] };
 export const getCmsForm = cache((slug: string) =>
   fetchJson<CmsForm | null>(`/cms/forms/${slug}`, { fallback: null, revalidate: 60, missingOk: true }));
 
-// Tagged so an admin change to the network map (adding a country, toggling one
-// Active/Hidden) refreshes the map, the Send Money widget, the hub and the
-// corridor pages on the live site at once (via /api/revalidate) instead of
-// waiting out the 60s cache.
-export const getCmsNetworkCountries = cache(async (): Promise<NetworkCountry[]> => {
-  const countries = await fetchJson<NetworkCountry[]>('/cms/network', { fallback: [], revalidate: 60, tags: [CACHE_TAGS.network] });
-  return countries.length > 0 ? countries : defaultNetworkCountries;
-});
-
 // All public (allowlisted) settings in a single request, as a key -> value map.
-// Tagged so an admin save can force-refresh this on the live site immediately
-// (via /api/revalidate) instead of waiting out the 60s
-// cache - this is what makes the announcement banner and feature toggles
-// appear right after saving.
+// Tagged so an admin save refreshes this on the live site at once (via
+// /api/revalidate) instead of after the 60s cache.
 export const getCmsPublicSettings = cache(async (): Promise<Record<string, unknown>> =>
   decodeSettings(await fetchJson<SettingRow[]>(PUBLIC_SETTINGS_PATH, { fallback: [], revalidate: 60, tags: [CACHE_TAGS.settings] })));
 

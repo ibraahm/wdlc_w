@@ -11,13 +11,13 @@ import {
 } from '@/lib/routes';
 
 // lastModified is only set where a real date exists (a policy's effective date,
-// a corridor's last edit, an article's publish date). Stamping every URL with
+// an article's publish date). Stamping every URL with
 // "now" on each request teaches search engines to ignore the field.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [hidden, locations, corridors, posts, { enabled }] = await Promise.all([
+  const corridors = getCorridors();
+  const [hidden, locations, posts, { enabled }] = await Promise.all([
     getFeatures().then(hiddenPaths),
     getAgentLocations(),
-    getCorridors(),
     getCmsNewsPosts(),
     getSendMoneyConfig(),
   ]);
@@ -41,7 +41,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const corridorEntries: MetadataRoute.Sitemap = enabled
     ? corridors.map((c) => ({
         url: absoluteUrl(corridorPath(c.slug)),
-        ...(c.updatedAt ? { lastModified: new Date(c.updatedAt) } : {}),
         changeFrequency: 'weekly' as const,
         priority: 0.8,
       }))

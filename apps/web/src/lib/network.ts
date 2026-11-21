@@ -1,37 +1,35 @@
-// The payout network as the admin maintains it: the countries we pay out to
-// and how. No runtime imports, so client components can use it too.
+// The payout network: the countries we pay out to and how. No runtime imports,
+// so client components can use it too. The countries are in network-countries.ts.
 
-import { PAYOUT_TYPES } from '@wdlc/shared/network/payout-types';
+export const PAYOUT_TYPES = {
+  cash: 'Cash Collection',
+  mobile: 'Mobile Money',
+  bank: 'Bank Transfer',
+} as const;
 
-/** A country on the network map. */
+type PayoutType = (typeof PAYOUT_TYPES)[keyof typeof PAYOUT_TYPES];
+
 export type NetworkCountry = {
-  id: string;
   name: string;
-  payoutTypes: string[];
+  payoutTypes: PayoutType[];
+  /** Optional specifics shown on the country's page. */
   payoutDetails?: {
     mobileMoney?: string[];
     cashPartner?: string;
     bankName?: string;
     overview?: string;
+    /** Defaults to USD. */
     payoutCurrency?: string;
   };
-  flagUrl?: string;
-  active: boolean;
-  updatedAt?: string;
 };
 
-// Stored payout types → customer-friendly display. Rows saved before the
-// types were fixed may already hold the display wording.
-const PAYOUT_LABELS: Record<string, string> = {
+const PAYOUT_LABELS: Record<PayoutType, string> = {
   [PAYOUT_TYPES.cash]: 'Cash Pickup',
-  'Cash Pickup': 'Cash Pickup',
   [PAYOUT_TYPES.mobile]: 'Mobile Wallet',
-  'Mobile Wallet': 'Mobile Wallet',
   [PAYOUT_TYPES.bank]: 'Bank Deposit',
-  'Bank Deposit': 'Bank Deposit',
 };
 
-/** De-duplicated, customer-friendly payout labels available for a country. */
+/** Customer-friendly payout labels available for a country. */
 export function payoutMethods(country: Pick<NetworkCountry, 'payoutTypes'>): string[] {
-  return Array.from(new Set((country.payoutTypes ?? []).map((t) => PAYOUT_LABELS[t] ?? t)));
+  return country.payoutTypes.map((t) => PAYOUT_LABELS[t]);
 }

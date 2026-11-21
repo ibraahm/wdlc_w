@@ -25,10 +25,11 @@ export default async function FindAnAgentPage({
 }: {
   searchParams?: { to?: string; payout?: string; q?: string };
 }) {
-  const [agents, corridors] = await Promise.all([getAgentLocations(), getCorridors()]);
+  const agents = await getAgentLocations();
+  const corridors = getCorridors();
 
   // Carry the corridor context from the Send Money widget. Validate the
-  // destination against the real network map (so only genuine corridors echo),
+  // destination against the real network list (so only genuine corridors echo),
   // and only surface a payout method the destination actually supports.
   const toParam = searchParams?.to?.trim();
   const destination = toParam

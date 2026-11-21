@@ -32,7 +32,7 @@ export const metadata = pageMetadata(routes.home, {
 const PAYOUT_OPTIONS = ['Cash pickup', 'Bank deposit', 'Mobile wallet'];
 
 export default async function UsHomePage() {
-  const corridors = await getCorridors();
+  const corridors = getCorridors();
   const activeLicenses = licenses.filter((l) => (l.status ?? 'Active') === 'Active');
 
   return (

@@ -14,12 +14,12 @@ import { REGION_PAGES, regionCorridors, type RegionPageSlug } from '@/lib/region
 import { company } from '@/lib/company';
 
 // Regional landing page (e.g. /send-money/east-africa): every corridor we serve
-// in the region, with its payout methods. Built only from the network map, so
+// in the region, with its payout methods. Built only from the network list, so
 // it never lists a country we don't pay out to.
 
-export async function regionMetadata(slug: RegionPageSlug): Promise<Metadata> {
+export function regionMetadata(slug: RegionPageSlug): Metadata {
   const region = REGION_PAGES[slug];
-  const list = regionCorridors(slug, await getCorridors());
+  const list = regionCorridors(slug, getCorridors());
   const named = list.slice(0, 4).map((c) => c.name).join(', ');
   const title = `Send Money to ${region.name} from the USA`;
   const description = `Send money from the United States to ${named}${list.length > 4 ? ' and more' : ''} with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}) serving customers since ${company.foundedYear}. Cash pickup, bank deposit and mobile wallet payout.`;
@@ -27,9 +27,9 @@ export async function regionMetadata(slug: RegionPageSlug): Promise<Metadata> {
 }
 
 export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
-  const [cfg, all] = await Promise.all([getSendMoneyConfig(), getCorridors()]);
+  const cfg = await getSendMoneyConfig();
   const region = REGION_PAGES[slug];
-  const list = regionCorridors(slug, all);
+  const list = regionCorridors(slug, getCorridors());
   if (!cfg.enabled || list.length === 0) notFound();
 
   const methods = Array.from(new Set(list.flatMap((c) => payoutMethods(c))));

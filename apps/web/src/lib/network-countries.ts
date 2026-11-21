@@ -1,9 +1,12 @@
-import { PAYOUT_TYPES } from '@wdlc/shared/network/payout-types';
-import type { NetworkCountry } from './network';
+// The countries World Direct Link pays out to, and how. This list is the
+// source for the Send Money widget, the destination directory, the corridor
+// and regional pages and their sitemap entries; a corridor's URL is built from
+// the name as written here, so renaming a country moves its page.
+import { PAYOUT_TYPES, type NetworkCountry } from './network';
 
 const { cash: CASH, mobile: MOBILE, bank: BANK } = PAYOUT_TYPES;
 
-const countryRows = [
+export const networkCountries: NetworkCountry[] = [
   { name: 'Angola', payoutTypes: [CASH] },
   { name: 'Australia', payoutTypes: [CASH] },
   { name: 'Austria', payoutTypes: [CASH] },
@@ -54,15 +57,3 @@ const countryRows = [
   { name: 'Yemen', payoutTypes: [CASH] },
   { name: 'Zambia', payoutTypes: [CASH] },
 ];
-
-function countryId(name: string) {
-  return `seed-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`;
-}
-
-export const defaultNetworkCountries: NetworkCountry[] = countryRows.map((country) => ({
-  id: countryId(country.name),
-  name: country.name,
-  payoutTypes: country.payoutTypes,
-  payoutDetails: {},
-  active: true,
-}));

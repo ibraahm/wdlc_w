@@ -27,14 +27,11 @@ import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { getFeatures } from '@/lib/site-features';
 import { breadcrumbJsonLd, faqJsonLd } from '@/lib/seo-schema';
 
-// Statically generate a page for every network-map country at build time.
-export async function generateStaticParams() {
-  const corridors = await getCorridors();
-  return corridors.map((c) => ({ country: c.slug }));
-}
+// Statically generate a page for every country in the network list.
+export const generateStaticParams = () => getCorridors().map((c) => ({ country: c.slug }));
 
 export async function generateMetadata({ params }: { params: { country: string } }): Promise<Metadata> {
-  const c = await getCorridor(params.country);
+  const c = getCorridor(params.country);
   if (!c) return { title: 'Corridor not found' };
   const methods = payoutMethodsWithPartners(c);
   const facts = countryFacts(c.name);
@@ -45,12 +42,9 @@ export async function generateMetadata({ params }: { params: { country: string }
 }
 
 export default async function CorridorPage({ params }: { params: { country: string } }) {
-  const [c, all, cfg, features] = await Promise.all([
-    getCorridor(params.country),
-    getCorridors(),
-    getSendMoneyConfig(),
-    getFeatures(),
-  ]);
+  const c = getCorridor(params.country);
+  const all = getCorridors();
+  const [cfg, features] = await Promise.all([getSendMoneyConfig(), getFeatures()]);
   if (!cfg.enabled || !c) notFound();
 
   const methods = payoutMethods(c);
@@ -129,7 +123,7 @@ export default async function CorridorPage({ params }: { params: { country: stri
       </Section>
 
       {/* Distinctive, verifiable per-country facts (currency + region) and any
-          admin-authored overview - no fees, rates, or invented statistics. */}
+          listed overview - no fees, rates, or invented statistics. */}
       {(facts || overview) && (
         <Section>
           <SectionHeading title={`Good to know about ${c.name}`} />
