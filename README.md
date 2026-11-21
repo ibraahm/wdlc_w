@@ -13,7 +13,7 @@ sign in to it.
 ## Repository structure
 
 ```
-backend/              NestJS API (auth, CMS, public forms, agent locations, analytics, audit)
+backend/              NestJS API (auth, CMS, public forms, agent locations, audit)
   prisma/             schema.prisma, migrations, seed and one-off data scripts
 apps/
   web/                Public website (Next.js)
@@ -31,7 +31,7 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
 |-------|-----------|
 | API | NestJS 10, Prisma, PostgreSQL |
 | Frontends | Next.js 14 App Router, TypeScript, Tailwind CSS |
-| Auth | JWT admin sessions, rotating refresh tokens in httpOnly cookies, bcrypt; optional Google sign-in for admins |
+| Auth | JWT admin sessions, rotating refresh tokens in httpOnly cookies, bcrypt, mandatory authenticator-app 2FA |
 | Email | SMTP, or SendGrid when SMTP is not configured; logged to the console when neither is |
 | Spreadsheets | `exceljs` (agent location import) |
 | Bot protection | Server-signed math challenge on logins and public forms; `@nestjs/throttler` rate limits |
@@ -44,18 +44,20 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
 - **The public website** has two halves: the customer site under `/us` (send money, find an
   agent, become an agent, support, legal) and the corporate site under `/company` (about,
   compliance, licenses, news). `/` and every pre-split URL redirect to their new home; the
-  rules are in `apps/web/next.config.mjs`. Pages are written in code and read CMS data
-  (navigation, settings, news, forms, the agent and partner network) from the API.
+  rules are in `apps/web/next.config.mjs`, as are the redirects for pages that were
+  removed. Pages, their titles and descriptions, and the list of payout countries
+  (`apps/web/src/lib/network-countries.ts`) are written in code; the site reads the
+  customer menus, site settings, news, agent locations and the agent application's option
+  lists from the API.
 - **Browsers never call the API.** Pages fetch it server-side, and forms post to the web
   app's own `/api/*` route handlers, which forward to the API with the visitor's IP.
 - **The admin** calls the API server-side (server components, server actions, middleware). It
-  covers an overview dashboard, visitor analytics, the form submissions inbox, news, the
-  agent locations on the public map (including spreadsheet import), the network map,
-  partners, menus, site settings including maintenance mode, admin users and the audit log.
-  Agent and teller applications sent from the website arrive in the submissions inbox like
-  any other form (forms `agent-application` and `teller-application`).
-  A saved site setting or network-map change asks the website to refresh at once; news,
-  menus, pages and agent locations appear when the website's own cache expires (1-2 minutes).
+  covers an overview dashboard, the form submissions inbox, news, the agent locations on
+  the public map (including spreadsheet import), menus, site settings, admin users and the
+  audit log. Agent applications sent from the website arrive in the submissions inbox like
+  any other form (form `agent-application`).
+  A saved site setting asks the website to refresh at once; news, menus and agent
+  locations appear when the website's own cache expires (1-2 minutes).
 
 ## Auth
 
@@ -68,7 +70,7 @@ Only admins sign in. Tokens are signed with `ADMIN_JWT_SECRET`.
   | Role | Stored as | Can open |
   |------|-----------|----------|
   | Administrator | `SUPER_ADMIN` | Everything below, plus Settings (Website, System), Users and the Audit Log |
-  | Editor | `EDITOR` | Dashboard, Visitor Analytics, Submissions, News, Agent Locations, Network Map, Partners, Menus |
+  | Editor | `EDITOR` | Dashboard, Submissions, News, Agent Locations, Menus |
 
   The role groups live in `backend/src/auth/admin-roles.ts` and are mirrored in
   `apps/admin/src/lib/permissions.ts`; a test fails when the two disagree.
@@ -77,7 +79,7 @@ Only admins sign in. Tokens are signed with `ADMIN_JWT_SECRET`.
   `REGIONAL_OFFICER` have no access and cannot sign in until an Administrator gives them
   one of the two roles on the Users screen, where they are marked "Retired role — no
   access".
-- **Agents and tellers** do not sign in anywhere.
+- **Agents** do not sign in anywhere.
 
 ## Removed features
 
@@ -87,6 +89,13 @@ their staff, regional offices, a per-agent profile page and a global search over
 records. These screens and their API routes are gone. **Their database tables are left in
 place, with their data**; nothing reads or writes them any more, and no migration drops
 them. Audit-log entries written by those features remain readable in the Audit Log.
+
+Also removed, from the website and the admin alike: the partners page and its editor, the
+teller application, the generic `/us/forms/<slug>` pages, the check-on-a-transfer page,
+CMS pages (page titles and descriptions are now in code), the network-map editor (the
+country list is now in code), visitor analytics, maintenance mode, announcements, the
+Freshdesk widget and Google sign-in for staff. The public URLs of the removed pages
+redirect permanently to the agent application or the contact page.
 
 Refresh tokens are stored hashed and rotate on every use. Cookies are `secure` in production,
 so the admin must be served over HTTPS.
@@ -98,9 +107,8 @@ All under `/api`. The controllers in `backend/src/**` are the reference.
 | Area | Routes |
 |------|--------|
 | Health | `/health`, `/health/ready` |
-| Public content | `/cms/pages`, `/cms/nav`, `/cms/settings`, `/cms/news`, `/cms/network`, `/cms/partners` |
+| Public content | `/cms/nav`, `/cms/settings`, `/cms/news` |
 | Public forms | `/cms/forms`, `/agents`, `/human-verification` |
-| Analytics ingest | `/analytics` |
 | Admin | `/admin/auth`, `/admin/*` |
 
 ## Database
