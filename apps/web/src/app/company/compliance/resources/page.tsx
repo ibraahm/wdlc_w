@@ -2,11 +2,10 @@ import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading } from '@/components/ui';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.complianceResources, {
-    title: 'Compliance Resources',
-    description: 'Helpful compliance references for customers, agents, and partners of World Direct Link, Corp.',
-  });
+export const metadata = pageMetadata(routes.complianceResources, {
+  title: 'Compliance Resources',
+  description: 'Helpful references for customers, agents, and partners.',
+});
 
 const resources = [
   { title: 'FinCEN', body: 'Financial Crimes Enforcement Network', href: 'https://www.fincen.gov' },

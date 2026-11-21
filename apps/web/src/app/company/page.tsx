@@ -149,7 +149,7 @@ export default function CompanyHomePage() {
         <SectionHeading eyebrow="Governance and compliance" title="Built to the standard regulators expect" subtitle="The commitments behind every transaction, and the places to go when something needs attention." />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <Card title="BSA/AML program" href={routes.compliance.path}>Customer identification, transaction monitoring, suspicious-activity reporting, OFAC sanctions screening and independent review, applied across every agent and corridor.</Card>
-          <Card title="Correspondent due diligence" href={routes.partners.path}>Payout partners undergo annual due diligence and ongoing risk-based monitoring before and while they deliver funds for our customers.</Card>
+          <Card title="Correspondent due diligence">Payout partners undergo annual due diligence and ongoing risk-based monitoring before and while they deliver funds for our customers.</Card>
           <Card title="Agent oversight" href={routes.agentResources.path}>A board-approved due-diligence checklist, risk-based re-review cadence, and required training with certification in BSA/AML, sanctions screening and fraud prevention.</Card>
           <Card title="Consumer protection" href={routes.licenses.path}>Written pre-payment disclosures, receipts, error-resolution rights and a published complaint process under federal remittance rules, with state regulator contacts listed for every license.</Card>
         </div>
@@ -164,7 +164,7 @@ export default function CompanyHomePage() {
           </Card>
           <Card title="Payout and correspondent partners">
             <p>Banks, mobile money operators and cash-payout networks in destination markets. Inquiries go to our operations team.</p>
-            <div style={{ marginTop: '20px' }}><Link className="button button-outline" href={routes.partners.path}>Partnership inquiries</Link></div>
+            <div style={{ marginTop: '20px' }}><Link className="button button-outline" href={routes.contact.path}>Partnership inquiries</Link></div>
           </Card>
           <Card title="Agent resources">
             <p>Regulatory notices, training material and support for authorized agents.</p>

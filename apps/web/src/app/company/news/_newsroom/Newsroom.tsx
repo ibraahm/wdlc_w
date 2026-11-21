@@ -19,11 +19,10 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 // Every view's canonical is the newsroom itself: the filtered views list the
 // same posts and are not pages of their own.
-export function newsroomMetadata(filter: Filter) {
-  return pageMetadata(routes.news, filter === 'press'
-    ? { title: 'Press Releases', description: 'Official announcements and press releases from World Direct Link, Corp.' }
-    : { title: 'Newsroom', description: 'Company news, press releases, community initiatives, and service updates from World Direct Link, Corp.' });
-}
+export const newsroomMetadata = pageMetadata(routes.news, {
+  title: 'Newsroom',
+  description: 'Stay up to date on World Direct Link news, community initiatives, and service updates.',
+});
 
 function FeaturedStory({ post }: { post: NewsPostSummary }) {
   return (

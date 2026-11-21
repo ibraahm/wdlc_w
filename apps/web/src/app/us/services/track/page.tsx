@@ -10,11 +10,10 @@ import {
 } from '@/components/ui';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.track, {
-    title: 'Check on Your Transfer',
-    description: 'How to get an update on a transfer you have already sent, and how to report a problem.',
-  });
+export const metadata = pageMetadata(routes.track, {
+  title: 'Check on Your Transfer',
+  description: 'How to get an update on a transfer you have already sent.',
+});
 
 // There is no online tracking system: transfers are handled by the agent
 // location that sent them. This page says so plainly and gives the real ways

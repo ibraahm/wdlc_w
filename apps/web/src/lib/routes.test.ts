@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REGION_PAGES } from './regions';
 import {
-  hasDedicatedFormPage, hiddenPaths, isOpenDuringMaintenance, routes, sitemapRoutes, type SiteRoute,
+  hiddenPaths, isOpenDuringMaintenance, routes, sitemapRoutes, type SiteRoute,
 } from './routes';
 import {
   companyFooterNav, companyHeaderNav, companyUtilityNav, footerNav, headerNav, utilityNav, type NavNode,
@@ -24,8 +24,6 @@ describe('route table', () => {
   it('gives each CMS form one page', () => {
     const slugs = all.flatMap((r) => (r.formSlug ? [r.formSlug] : []));
     expect(slugs.filter((s, i) => slugs.indexOf(s) !== i)).toEqual([]);
-    for (const slug of slugs) expect(hasDedicatedFormPage(slug), slug).toBe(true);
-    expect(hasDedicatedFormPage('some-other-form')).toBe(false);
   });
 });
 
@@ -55,17 +53,17 @@ describe('default menus', () => {
 });
 
 describe('maintenance allowlist', () => {
-  it('opens exactly the routes marked openDuringMaintenance, plus forms and legal pages', () => {
+  it('opens exactly the routes marked openDuringMaintenance, plus the legal pages', () => {
     for (const route of all) {
       const underOpenPrefix =
-        route.path.startsWith('/us/forms/') || route.path.startsWith('/us/legal/') ||
+        route.path.startsWith('/us/legal/') ||
         all.some((r) => r.openDuringMaintenance && route.path.startsWith(`${r.path}/`));
       expect(isOpenDuringMaintenance(route.path), route.path).toBe(!!route.openDuringMaintenance || underOpenPrefix);
     }
   });
 
   it('keeps the application, contact and report forms reachable', () => {
-    for (const key of ['becomeAgent', 'contact', 'report', 'tellerApplication'] as const) {
+    for (const key of ['becomeAgent', 'contact', 'report'] as const) {
       expect(isOpenDuringMaintenance(routes[key].path), key).toBe(true);
     }
   });
@@ -74,8 +72,8 @@ describe('maintenance allowlist', () => {
     const open = routes.contact.path;
     expect(isOpenDuringMaintenance(`${open}/thanks`)).toBe(true);
     expect(isOpenDuringMaintenance(`${open}-us`)).toBe(false);
-    expect(isOpenDuringMaintenance('/us/forms/anything')).toBe(true);
-    expect(isOpenDuringMaintenance('/us/forms')).toBe(false);
+    expect(isOpenDuringMaintenance('/us/legal/anything')).toBe(true);
+    expect(isOpenDuringMaintenance('/us/legal')).toBe(false);
   });
 
   it('closes the home pages and the send-money pages', () => {
@@ -90,10 +88,8 @@ describe('sitemap', () => {
     expect(sitemapRoutes.map((r) => r.path)).toEqual(all.filter((r) => r.sitemap).map((r) => r.path));
   });
 
-  it('leaves out the transactional pages', () => {
-    const listed = sitemapRoutes.map((r) => r.path);
-    expect(listed).not.toContain(routes.tellerApplication.path);
-    expect(listed).toContain(routes.home.path);
+  it('lists every page in the table', () => {
+    expect(sitemapRoutes).toHaveLength(all.length);
   });
 });
 

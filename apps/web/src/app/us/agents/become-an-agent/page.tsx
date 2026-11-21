@@ -7,11 +7,10 @@ import ProofBar from '@/components/ProofBar';
 import AgentApplicationForm from './_form/AgentApplicationForm';
 import { getCmsForm, getCmsSetting } from '@/lib/cms';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.becomeAgent, {
-    title: 'Become an Agent',
-    description: 'Partner with World Direct Link to offer money transfer services, earn commissions, and serve your community with ongoing support.',
-  });
+export const metadata = pageMetadata(routes.becomeAgent, {
+  title: 'Become an Agent',
+  description: 'Grow your business with a licensed money transmitter.',
+});
 
 export default async function BecomeAnAgentPage() {
 
@@ -92,12 +91,6 @@ export default async function BecomeAnAgentPage() {
                 ))}
               </ol>
             </div>
-
-            {/* Kept low-key: business owners were picking this by mistake. */}
-            <p className="text-xs text-gray-500">
-              Already employed at a World Direct Link location? Staff use the{' '}
-              <a href={routes.tellerApplication.path} className="underline">teller application</a> (branch code required).
-            </p>
           </div>
 
         </div>

@@ -19,20 +19,6 @@ export type CmsNavItem = {
 
 type CmsFooterColumn = { title: string; links: { label: string; href: string }[] };
 
-export type CmsPage = {
-  slug: string;
-  title: string;
-  description?: string;
-  seoTitle?: string;
-  seoDescription?: string;
-  status: string;
-};
-
-// React cache() deduplicates calls with the same slug within a single request -
-// generateMetadata and the page component both call this but only one fetch fires.
-export const getCmsPage = cache((slug: string) =>
-  fetchJson<CmsPage | null>(`/cms/pages/published/${slug}`, { fallback: null, revalidate: 60, missingOk: true }));
-
 // Every visible menu item, all locations, in one request per render.
 const getNavItems = cache(() => fetchJson<CmsNavItem[] | null>('/cms/nav', { fallback: null, revalidate: 60 }));
 
@@ -63,31 +49,9 @@ export async function getCmsFooterNav(): Promise<CmsFooterColumn[] | null> {
   return cols;
 }
 
-export type CmsFormField = {
-  id: string;
-  type: string;
-  name: string;
-  label: string;
-  placeholder?: string;
-  required?: boolean;
-  options?: string[];
-  width?: 'full' | 'half';
-  helpText?: string;
-};
+type CmsForm = { fields: { name: string; options?: string[] }[] };
 
-export type CmsForm = {
-  id: string;
-  slug: string;
-  name: string;
-  description?: string;
-  fields: CmsFormField[];
-  status: string;
-  submitLabel: string;
-  successMessage: string;
-  recaptcha: boolean;
-};
-
-/** A published, CMS-built form by slug. */
+/** A published form's definition; the agent application reads its option lists from it. */
 export const getCmsForm = cache((slug: string) =>
   fetchJson<CmsForm | null>(`/cms/forms/${slug}`, { fallback: null, revalidate: 60, missingOk: true }));
 

@@ -17,22 +17,16 @@ export const absoluteUrl = (path: string) => `${SITE_URL}${path}`;
 const US = '/us';
 const COMPANY = '/company';
 const LEGAL = `${US}/legal`;
-const FORMS = `${US}/forms`;
 
 export type SiteRoute = {
   path: string;
-  /** Slug of the CMS page whose SEO title and description override this page's metadata. */
-  cmsSlug?: string;
   /**
    * ISO date (YYYY-MM-DD) the policy text on this page took effect. This is the
    * record customers and regulators rely on, so change it only for a real
    * revision of the text - never to an auto-generated "current" date.
    */
   effectiveDate?: string;
-  /**
-   * Slug of the CMS form this page submits to. The page is that form's only
-   * address: the generic form page refuses the slug.
-   */
+  /** Slug of the CMS form this page submits to. */
   formSlug?: string;
   /** Present when the page is listed in sitemap.xml. */
   sitemap?: { priority: number; changeFrequency: 'weekly' | 'monthly' };
@@ -46,34 +40,30 @@ const page = { priority: 0.7, changeFrequency: 'monthly' } as const;
 
 // Declaration order is the sitemap order.
 export const routes = {
-  home: { path: US, cmsSlug: 'home', sitemap: { priority: 1, changeFrequency: 'weekly' } },
+  home: { path: US, sitemap: { priority: 1, changeFrequency: 'weekly' } },
   company: { path: COMPANY, sitemap: { priority: 0.9, changeFrequency: 'monthly' } },
-  about: { path: `${COMPANY}/about`, cmsSlug: 'about', sitemap: page },
-  services: { path: `${US}/services`, cmsSlug: 'services', sitemap: page },
-  track: { path: `${US}/services/track`, cmsSlug: 'services/track', sitemap: page },
+  about: { path: `${COMPANY}/about`, sitemap: page },
+  services: { path: `${US}/services`, sitemap: page },
+  track: { path: `${US}/services/track`, sitemap: page },
   sendMoney: { path: `${US}/send-money`, sitemap: page },
   findAgent: { path: `${US}/find-an-agent`, sitemap: page },
-  becomeAgent: { path: `${US}/agents/become-an-agent`, cmsSlug: 'agents/become-an-agent', formSlug: 'agent-application', sitemap: page, openDuringMaintenance: true },
-  agentResources: { path: `${US}/agents/resources`, cmsSlug: 'agents/resources', sitemap: page },
-  partners: { path: `${US}/agents/partners`, cmsSlug: 'agents/partners', sitemap: page },
-  compliance: { path: `${COMPANY}/compliance`, cmsSlug: 'compliance', effectiveDate: '2026-06-20', sitemap: page },
-  fraud: { path: `${US}/compliance/fraud`, cmsSlug: 'compliance/fraud', sitemap: page },
-  report: { path: `${US}/compliance/report`, cmsSlug: 'compliance/report', formSlug: 'suspicious-activity-report', sitemap: page, openDuringMaintenance: true },
-  lawEnforcement: { path: `${COMPANY}/compliance/law-enforcement`, cmsSlug: 'compliance/law-enforcement', sitemap: page },
-  complianceResources: { path: `${COMPANY}/compliance/resources`, cmsSlug: 'compliance/resources', sitemap: page },
-  news: { path: `${COMPANY}/news`, cmsSlug: 'news', sitemap: page },
-  licenses: { path: `${COMPANY}/licenses`, cmsSlug: 'licenses', effectiveDate: '2026-06-20', sitemap: page },
+  becomeAgent: { path: `${US}/agents/become-an-agent`, formSlug: 'agent-application', sitemap: page, openDuringMaintenance: true },
+  agentResources: { path: `${US}/agents/resources`, sitemap: page },
+  compliance: { path: `${COMPANY}/compliance`, effectiveDate: '2026-06-20', sitemap: page },
+  fraud: { path: `${US}/compliance/fraud`, sitemap: page },
+  report: { path: `${US}/compliance/report`, formSlug: 'suspicious-activity-report', sitemap: page, openDuringMaintenance: true },
+  lawEnforcement: { path: `${COMPANY}/compliance/law-enforcement`, sitemap: page },
+  complianceResources: { path: `${COMPANY}/compliance/resources`, sitemap: page },
+  news: { path: `${COMPANY}/news`, sitemap: page },
+  licenses: { path: `${COMPANY}/licenses`, effectiveDate: '2026-06-20', sitemap: page },
   trust: { path: `${US}/trust`, sitemap: page, feature: 'feature.trustPage' },
-  help: { path: `${US}/support/help`, cmsSlug: 'support/help', sitemap: page },
-  contact: { path: `${US}/support/contact`, cmsSlug: 'support/contact', formSlug: 'contact-us', sitemap: page, openDuringMaintenance: true },
-  privacy: { path: `${US}/privacy`, cmsSlug: 'privacy', effectiveDate: '2026-06-20', sitemap: page, openDuringMaintenance: true },
-  terms: { path: `${US}/terms`, cmsSlug: 'terms', effectiveDate: '2026-06-20', sitemap: page, openDuringMaintenance: true },
-  accessibility: { path: `${US}/accessibility`, cmsSlug: 'accessibility', sitemap: page },
-  cookies: { path: `${LEGAL}/cookies`, cmsSlug: 'legal/cookies', effectiveDate: '2026-06-20', sitemap: page },
-  electronicCommunications: { path: `${LEGAL}/electronic-communications`, cmsSlug: 'legal/electronic-communications', effectiveDate: '2026-06-20', sitemap: page },
-  // CMS forms and the teller application are transactional, not content, so
-  // they are left out of the sitemap.
-  tellerApplication: { path: `${US}/agents/teller-application`, openDuringMaintenance: true },
+  help: { path: `${US}/support/help`, sitemap: page },
+  contact: { path: `${US}/support/contact`, formSlug: 'contact-us', sitemap: page, openDuringMaintenance: true },
+  privacy: { path: `${US}/privacy`, effectiveDate: '2026-06-20', sitemap: page, openDuringMaintenance: true },
+  terms: { path: `${US}/terms`, effectiveDate: '2026-06-20', sitemap: page, openDuringMaintenance: true },
+  accessibility: { path: `${US}/accessibility`, sitemap: page },
+  cookies: { path: `${LEGAL}/cookies`, effectiveDate: '2026-06-20', sitemap: page },
+  electronicCommunications: { path: `${LEGAL}/electronic-communications`, effectiveDate: '2026-06-20', sitemap: page },
 } as const satisfies Record<string, SiteRoute>;
 
 const allRoutes: SiteRoute[] = Object.values(routes);
@@ -90,13 +80,6 @@ export const newsPostPath = (slug: string) => `${routes.news.path}/${slug}`;
 /** The newsroom filtered to press releases. A view of the newsroom, not a page of its own. */
 export const pressReleasesPath = `${routes.news.path}?type=press`;
 
-// No page in the table submits to 'complaint', but the generic form page has
-// always refused it too.
-const dedicatedFormSlugs = new Set(['complaint', ...allRoutes.flatMap((r) => (r.formSlug ? [r.formSlug] : []))]);
-
-/** True for a CMS form the generic form page must not serve. */
-export const hasDedicatedFormPage = (slug: string) => dedicatedFormSlugs.has(slug);
-
 /** Static routes listed in sitemap.xml, in order. */
 export const sitemapRoutes = allRoutes.filter((r) => r.sitemap);
 
@@ -107,7 +90,6 @@ export const sitemapRoutes = allRoutes.filter((r) => r.sitemap);
  */
 const openDuringMaintenance: string[] = [
   ...allRoutes.filter((r) => r.openDuringMaintenance).map((r) => r.path),
-  `${FORMS}/`,
   `${LEGAL}/`,
 ];
 

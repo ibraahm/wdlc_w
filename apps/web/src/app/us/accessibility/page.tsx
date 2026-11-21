@@ -3,11 +3,10 @@ import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose } from '@/components/ui';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.accessibility, {
-    title: 'Accessibility Statement',
-    description: 'World Direct Link, Corp. is committed to digital accessibility for all users.',
-  });
+export const metadata = pageMetadata(routes.accessibility, {
+  title: 'Accessibility Statement',
+  description: 'World Direct Link, Corp. is committed to digital accessibility for all users.',
+});
 
 export default async function AccessibilityPage() {
   return (

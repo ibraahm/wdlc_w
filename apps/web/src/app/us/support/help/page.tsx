@@ -4,11 +4,10 @@ import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Accordion, CtaBand, ButtonPrimary } from '@/components/ui';
 import Link from 'next/link';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.help, {
-    title: 'Help Center',
-    description: 'Find answers about sending money, fees, refunds, and your consumer rights with World Direct Link.',
-  });
+export const metadata = pageMetadata(routes.help, {
+  title: 'Help Center',
+  description: 'Find answers about sending, receiving, fees, refunds, and your consumer rights.',
+});
 
 const rights = [
   {

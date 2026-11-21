@@ -22,9 +22,20 @@ const config = {
   // rules come before wildcard rules.
   async redirects() {
     const P = (source, destination) => ({ source, destination, permanent: true });
-    const us = ['accessibility', 'agents', 'find-an-agent', 'forms', 'legal', 'privacy', 'support', 'terms', 'trust'];
+    const us = ['accessibility', 'agents', 'find-an-agent', 'legal', 'privacy', 'support', 'terms', 'trust'];
     return [
       P('/', '/us'),
+
+      // Removed pages: the partners page and the teller application give way
+      // to the agent application, the generic form pages to the contact page.
+      ...['/agents', '/us/agents'].flatMap((agents) => [
+        P(`${agents}/partners`, '/us/agents/become-an-agent'),
+        P(`${agents}/teller-application`, '/us/agents/become-an-agent'),
+      ]),
+      P('/forms', '/us/support/contact'),
+      P('/forms/:slug+', '/us/support/contact'),
+      P('/us/forms', '/us/support/contact'),
+      P('/us/forms/:slug+', '/us/support/contact'),
 
       // Corridors: old single-country slugs normalise to usa-to-<country>,
       // under /us; everything else under /send-money moves as-is.

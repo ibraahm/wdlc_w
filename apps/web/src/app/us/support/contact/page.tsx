@@ -6,11 +6,10 @@ import ContactForm, { type Field } from '@/components/ContactForm';
 import HQMap from '@/components/HQMap';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.contact, {
-    title: 'Contact Us',
-    description: 'Contact World Direct Link headquarters, customer support, claims, or general support from one place.',
-  });
+export const metadata = pageMetadata(routes.contact, {
+  title: 'Contact Us',
+  description: "We're here to help - reach our headquarters or send us a message.",
+});
 
 const fields: Field[] = [
   { name: 'name', label: 'Full Name', type: 'text', required: true },

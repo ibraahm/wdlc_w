@@ -3,12 +3,10 @@ import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.electronicCommunications, {
-    title: 'Electronic Communications Consent',
-    description:
-      'Consent to receive disclosures and communications electronically from World Direct Link, Corp.',
-  });
+export const metadata = pageMetadata(routes.electronicCommunications, {
+  title: 'Electronic Communications Consent',
+  description: 'Consent to receive disclosures and communications electronically.',
+});
 
 export default async function ElectronicCommunicationsPage() {
   return (

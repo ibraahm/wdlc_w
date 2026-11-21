@@ -2,11 +2,10 @@ import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Checklist, Callout, Card, EffectiveDate } from '@/components/ui';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.compliance, {
-    title: 'Compliance & Anti-Money Laundering',
-    description: 'World Direct Link maintains a comprehensive, risk-based BSA/AML compliance program.',
-  });
+export const metadata = pageMetadata(routes.compliance, {
+  title: 'Compliance & Anti-Money Laundering',
+  description: 'How we meet our federal and state obligations.',
+});
 
 export default async function CompliancePage() {
   return (

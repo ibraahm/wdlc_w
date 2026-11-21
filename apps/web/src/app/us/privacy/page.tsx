@@ -3,11 +3,10 @@ import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/company';
 
-export const generateMetadata = () =>
-  pageMetadata(routes.privacy, {
-    title: 'Privacy Policy',
-    description: 'Privacy policy for World Direct Link, Corp.',
-  });
+export const metadata = pageMetadata(routes.privacy, {
+  title: 'Privacy Policy',
+  description: 'Privacy policy for World Direct Link, Corp.',
+});
 
 export default async function PrivacyPage() {
   return (

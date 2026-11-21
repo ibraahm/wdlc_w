@@ -36,11 +36,10 @@ const PAYOUT_METHODS = [
   },
 ];
 
-export const generateMetadata = () =>
-  pageMetadata(routes.services, {
-    title: 'Our Services',
-    description: 'World Direct Link makes it simple to support family abroad. Choose the payout method that works best for your recipient: cash pickup, bank deposit, or mobile wallet.',
-  });
+export const metadata = pageMetadata(routes.services, {
+  title: 'Our Services',
+  description: 'Cash pickup, bank deposit, and mobile wallet payout.',
+});
 
 export default async function ServicesPage() {
   return (
