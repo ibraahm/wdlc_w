@@ -9,12 +9,14 @@ import { SUBMISSION_STATUS, SUBMISSION_STATUSES as STATUSES } from '@/features/s
 import { setSubmissionStatusAction, addSubmissionNoteAction, replySubmissionAction, archiveSubmissionAction, unarchiveSubmissionAction, deleteSubmissionAction, bulkArchiveSubmissionsAction, bulkUnarchiveSubmissionsAction, bulkDeleteSubmissionsAction } from '@/features/submissions/actions';
 import { useToast, useConfirm } from '@/components/ui/use-feedback';
 import { Button } from '@/components/ui/Button';
-import { Card, DescriptionList } from '@/components/ui/Card';
-import { Field, Select } from '@/components/ui/Field';
+import { Card } from '@/components/ui/Card';
+import { DescriptionList } from '@/components/ui/DescriptionList';
+import { Field } from '@/components/ui/Field';
+import { Select } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { Badge, StatusDot } from '@/components/ui/Status';
 import { Tabs } from '@/components/ui/Tabs';
-import { Checkbox } from '@/components/ui/Toggle';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { cx } from '@/components/ui/cx';
 import LinkTabs from '@/components/ui/LinkTabs';
 import RowMenu from '@/components/RowMenu';

@@ -1,13 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useAction } from '@/lib/use-action';
 import { useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
 import { resetPasswordAction } from '@/features/auth/actions';
 import { ADMIN_PASSWORD_HINT, ADMIN_PASSWORD_MIN_LENGTH } from '@/features/auth/password';
 import { paths } from '@/lib/paths';
-import { AUTH_FORM, AuthFooterLink, AuthHeading } from '@/components/auth';
+import { AuthFooterLink, AuthHeading } from '@/components/auth';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Alert } from '@/components/ui/Alert';
@@ -49,10 +48,10 @@ function ResetPasswordForm() {
 
       <Alert tone="danger" className="mb-5">{error}</Alert>
 
-      <form onSubmit={handleSubmit} className={AUTH_FORM}>
+      <form onSubmit={handleSubmit}>
         <input type="hidden" name="token" value={token} />
-        <Field id="newPassword" name="newPassword" type="password" label="New password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" help={ADMIN_PASSWORD_HINT} />
-        <Field id="confirmPassword" name="confirmPassword" type="password" label="Confirm new password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" />
+        <Field name="newPassword" type="password" label="New password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" help={ADMIN_PASSWORD_HINT} />
+        <Field name="confirmPassword" type="password" label="Confirm new password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" />
         <Button type="submit" block disabled={isPending}>
           {isPending ? 'Updating…' : 'Update Password'}
         </Button>
@@ -63,7 +62,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<p className="py-6 text-center text-base text-muted">Loading…</p>}>
+    <Suspense fallback={<p className="empty-note">Loading…</p>}>
       <ResetPasswordForm />
     </Suspense>
   );

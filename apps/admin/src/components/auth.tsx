@@ -12,9 +12,6 @@ export function AuthHeading({ title, children }: { title: string; children?: Rea
   );
 }
 
-export const AUTH_FORM = 'space-y-5';
-
-
 /** The link, or link-like button, under an auth form. */
 export function AuthFooterLink({ href, onClick, children }: { href?: string; onClick?: () => void; children: ReactNode }) {
   return (

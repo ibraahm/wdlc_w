@@ -5,7 +5,7 @@ import { useAction } from '@/lib/use-action';
 import { forgotPasswordAction } from '@/features/auth/actions';
 import MathChallengeField from '@/features/auth/MathChallengeField';
 import { paths } from '@/lib/paths';
-import { AUTH_FORM, AuthFooterLink, AuthHeading } from '@/components/auth';
+import { AuthFooterLink, AuthHeading } from '@/components/auth';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Alert } from '@/components/ui/Alert';
@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
 
       <Alert tone="danger" className="mb-5">{error}</Alert>
 
-      <form onSubmit={handleSubmit} className={AUTH_FORM}>
+      <form onSubmit={handleSubmit}>
         <Field id="email" name="email" type="email" label="Email address" required autoComplete="email" placeholder="name@worlddirectlink.com" />
         <MathChallengeField context="admin_forgot_password" />
         <Button type="submit" block disabled={isPending}>

@@ -1,5 +1,6 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { PageHeader } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
 import AccessDenied from '@/components/AccessDenied';
 import { apiGetSettings } from '@/features/settings/api';
 import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
@@ -24,7 +25,7 @@ export default async function WebsiteSettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader title="Website Settings" description="The Send Money widget, the agent application form, brand features and social profiles for the public site." />
-      <ErrorBox>{error}</ErrorBox>
+      <Alert tone="danger">{error}</Alert>
       <SiteFeatures settings={settings} />
       <Card title="Agent application form">
         <SettingRow

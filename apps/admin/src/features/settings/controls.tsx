@@ -7,9 +7,9 @@ import { useSavedFlash } from '@/lib/use-saved-flash';
 import type { Setting } from '@/features/settings/types';
 import { saveSettingsAction } from '@/features/settings/actions';
 import { editableSetting } from '@/features/settings/codec';
-import { SaveButton } from '@/components/ui/Button';
+import { SaveButton } from '@/components/ui/SaveButton';
 import { Field } from '@/components/ui/Field';
-import { Switch } from '@/components/ui/Toggle';
+import { Switch } from '@/components/ui/Switch';
 
 /** The key a setting is stored under, for whoever needs to find it in the raw list. */
 function SettingKey({ children }: { children: string }) {

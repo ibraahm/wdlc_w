@@ -4,7 +4,8 @@ import { useInlineEditor } from '@/lib/use-inline-editor';
 import { useState } from 'react';
 import type { NewsPost, NewsPostInput } from '@/features/news/types';
 import { createNewsPostAction, updateNewsPostAction, deleteNewsPostAction } from '@/features/news/actions';
-import { ErrorBox, PageHeader, type PageHead } from '@/components/page';
+import { PageHeader, type PageHead } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card, EmptyState } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
@@ -54,6 +55,12 @@ function PostForm({
     }));
   }
 
+  /** value and onChange for a field that edits `key` as plain text. */
+  const text = (key: 'category' | 'status' | 'author' | 'summary' | 'body' | 'imageUrl') => ({
+    value: form[key] || '',
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => set(key, e.target.value),
+  });
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.title.trim() || !form.slug.trim()) return;
@@ -72,15 +79,15 @@ function PostForm({
           placeholder="url-friendly-slug"
           required
         />
-        <Field as="select" label="Category" value={form.category} onChange={(e) => set('category', e.target.value)}>
+        <Field as="select" label="Category" {...text('category')}>
           <option value="NEWS">News</option>
           <option value="PRESS">Press Release</option>
         </Field>
-        <Field as="select" label="Status" value={form.status} onChange={(e) => set('status', e.target.value)}>
+        <Field as="select" label="Status" {...text('status')}>
           <option value="DRAFT">Draft</option>
           <option value="PUBLISHED">Published</option>
         </Field>
-        <Field label="Author" value={form.author || ''} onChange={(e) => set('author', e.target.value)} placeholder="Author name" />
+        <Field label="Author" {...text('author')} placeholder="Author name" />
         <Field
           label="Publish date"
           type="date"
@@ -88,21 +95,9 @@ function PostForm({
           onChange={(e) => set('publishedAt', e.target.value ? e.target.value : null)}
         />
       </div>
-      <Field
-        label="Summary (shown in listing)"
-        value={form.summary || ''}
-        onChange={(e) => set('summary', e.target.value)}
-        placeholder="One-paragraph summary for the listing page"
-      />
-      <Field as="textarea"
-        label="Body (HTML or plain text)"
-        controlClassName="font-mono"
-        value={form.body || ''}
-        onChange={(e) => set('body', e.target.value)}
-        placeholder="Full article content…"
-        rows={10}
-      />
-      <Field label="Image URL (optional)" value={form.imageUrl || ''} onChange={(e) => set('imageUrl', e.target.value)} placeholder="https://…" />
+      <Field label="Summary (shown in listing)" {...text('summary')} placeholder="One-paragraph summary for the listing page" />
+      <Field as="textarea" label="Body (HTML or plain text)" controlClassName="font-mono" {...text('body')} placeholder="Full article content…" rows={10} />
+      <Field label="Image URL (optional)" {...text('imageUrl')} placeholder="https://…" />
       <div className="form-actions">
         <Button type="submit" disabled={busy}>
           {busy ? 'Saving…' : submitLabel}
@@ -143,7 +138,7 @@ export default function NewsManager({ posts, head }: { posts: NewsPost[]; head: 
   return (
     <div className="space-y-6">
       <PageHeader {...head} actions={!creating && <Button onClick={editor.startCreating}>New post</Button>} />
-      <ErrorBox>{error}</ErrorBox>
+      <Alert tone="danger">{error}</Alert>
 
       {creating && (
         <Card title="New post">

@@ -1,5 +1,6 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { PageHeader } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
 import AccessDenied from '@/components/AccessDenied';
 import { apiGetAuditLog } from '@/features/audit/api';
 import { auditLogQuery, readAuditFilters } from '@/features/audit/query';
@@ -24,7 +25,7 @@ export default async function AuditPage({ searchParams }: { searchParams?: Recor
   ) : (
     <div className="space-y-6">
       <PageHeader {...HEAD} />
-      <ErrorBox>{error}</ErrorBox>
+      <Alert tone="danger">{error}</Alert>
     </div>
   );
 }

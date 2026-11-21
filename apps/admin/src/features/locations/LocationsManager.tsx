@@ -17,9 +17,10 @@ import { Field } from '@/components/ui/Field';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Status';
 import { FROM_LG, Table } from '@/components/ui/Table';
-import { Switch } from '@/components/ui/Toggle';
+import { Switch } from '@/components/ui/Switch';
 import { useConfirm } from '@/components/ui/use-feedback';
-import { ErrorBox, PageHeader, StatCard, type PageHead } from '@/components/page';
+import { PageHeader, type PageHead } from '@/components/page';
+import { StatCard } from '@/components/ui/Stat';
 
 const EMPTY_FORM: LocationInput = {
   businessName: '',
@@ -195,7 +196,7 @@ export default function LocationsManager({ locations, head }: { locations: Admin
           Import complete: {importResult.created} created, {importResult.updated} updated, {importResult.geocoded} geocoded.
         </Alert>
       )}
-      <ErrorBox>{error}</ErrorBox>
+      <Alert tone="danger">{error}</Alert>
 
       {adding && (
         <Card title="Add location">

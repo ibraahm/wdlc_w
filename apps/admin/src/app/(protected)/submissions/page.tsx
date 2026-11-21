@@ -1,5 +1,6 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { PageHeader } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
 import AccessDenied from '@/components/AccessDenied';
 import { apiListAllSubmissions } from '@/features/submissions/api';
 import { isOpenSubmission } from '@/features/submissions/status';
@@ -25,7 +26,7 @@ export default async function WebsiteSubmissionsPage({ searchParams }: { searchP
       {rows ? (
         <SubmissionsInbox view={view} rows={visible} counts={counts} currentUser={user.name} />
       ) : (
-        <ErrorBox>{error}</ErrorBox>
+        <Alert tone="danger">{error}</Alert>
       )}
     </div>
   );

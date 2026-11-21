@@ -1,5 +1,6 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader } from '@/components/page';
+import { PageHeader } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
 import AccessDenied from '@/components/AccessDenied';
 import { apiListLocations } from '@/features/locations/api';
 import LocationsManager from '@/features/locations/LocationsManager';
@@ -15,7 +16,7 @@ export default async function AgentsPage() {
   ) : (
     <div className="space-y-6">
       <PageHeader {...HEAD} />
-      <ErrorBox>{error}</ErrorBox>
+      <Alert tone="danger">{error}</Alert>
     </div>
   );
 }

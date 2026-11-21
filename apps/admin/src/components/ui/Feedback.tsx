@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Button } from './Button';
-import { StatusDot, type Tone } from './Status';
+import type { Tone } from './Status';
 import { FeedbackContext, type ConfirmOptions, type FeedbackApi, type ToastVariant } from './use-feedback';
 
 type ToastItem = { id: number; message: string; variant: ToastVariant };
@@ -45,7 +45,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             role={t.variant === 'error' ? 'alert' : 'status'}
             className="menu pointer-events-auto flex w-full max-w-sm items-start gap-3 px-4 py-3"
           >
-            <span className="mt-[7px]"><StatusDot tone={TOAST_TONE[t.variant]} /></span>
+            <span className={`dot mt-[7px] dot-${TOAST_TONE[t.variant]}`} aria-hidden="true" />
             {t.message}
           </div>
         ))}

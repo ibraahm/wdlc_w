@@ -7,7 +7,7 @@ import { addSettingAction } from '@/features/settings/actions';
 import { SettingRow } from '@/features/settings/controls';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
-import { ErrorText } from '@/components/ui/Alert';
+import { ErrorText } from '@/components/ui/ErrorText';
 import { isAdvancedKey } from './advanced-keys';
 
 /** Raw key/value editor for anything without its own control. */

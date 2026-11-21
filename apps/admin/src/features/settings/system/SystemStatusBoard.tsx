@@ -49,10 +49,8 @@ export default function SystemStatusBoard({ status }: { status: SystemStatus }) 
                     <StatusDot tone={TONE[it.state]} />
                     {it.label}
                   </span>
-                  <span className="ml-auto min-w-0 text-right [overflow-wrap:anywhere]">
-                    <span className={cx('font-medium', VALUE_CLS[it.state])}>{it.value}</span>
-                    {it.hint && <span className="block text-xs text-muted">{it.hint}</span>}
-                  </span>
+                  <span className={cx('ml-auto min-w-0 text-right font-medium [overflow-wrap:anywhere]', VALUE_CLS[it.state])}>{it.value}</span>
+                  {it.hint && <span className="basis-full text-right text-xs text-muted">{it.hint}</span>}
                 </li>
               ))}
             </ul>

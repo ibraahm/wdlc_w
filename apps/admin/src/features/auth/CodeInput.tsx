@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { Input } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Input';
 
 const LENGTH = 6;
 

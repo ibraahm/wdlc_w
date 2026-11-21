@@ -7,12 +7,14 @@ import { inviteUserAction, setUserActiveAction, setUserRoleAction, resetUserMfaA
 import { ADMIN_ROLES, roleLabel, type AdminRole } from '@/lib/permissions';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Field, Select } from '@/components/ui/Field';
-import { ErrorText } from '@/components/ui/Alert';
+import { Field } from '@/components/ui/Field';
+import { Select } from '@/components/ui/Input';
+import { ErrorText } from '@/components/ui/ErrorText';
 import { Badge } from '@/components/ui/Status';
 import { Table } from '@/components/ui/Table';
 import { useConfirm } from '@/components/ui/use-feedback';
-import { ErrorBox, PageHeader, type PageHead } from '@/components/page';
+import { PageHeader, type PageHead } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
 
 interface UserRowProps {
   user: User;
@@ -161,7 +163,7 @@ export default function UsersManager({ initialUsers: users, currentUserId, head,
               <Field id="user-expires" name="accessExpiresAt" type="date" label="Access expires" help="Optional. After this date the account can no longer sign in." />
             </div>
 
-            <ErrorBox>{addError}</ErrorBox>
+            <Alert tone="danger">{addError}</Alert>
 
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={isPending}>

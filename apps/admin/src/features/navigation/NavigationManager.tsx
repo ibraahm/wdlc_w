@@ -6,12 +6,13 @@ import { useSavedFlash } from '@/lib/use-saved-flash';
 import type { NavItem } from '@/features/navigation/types';
 import { useConfirm } from '@/components/ui/use-feedback';
 import { createNavItemAction, updateNavItemAction, deleteNavItemAction } from '@/features/navigation/actions';
-import { Button, SaveButton } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
+import { SaveButton } from '@/components/ui/SaveButton';
 import { Card } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
-import { ErrorText } from '@/components/ui/Alert';
+import { ErrorText } from '@/components/ui/ErrorText';
 import { Tabs } from '@/components/ui/Tabs';
-import { Switch } from '@/components/ui/Toggle';
+import { Switch } from '@/components/ui/Switch';
 import { cx } from '@/components/ui/cx';
 
 type Loc = 'HEADER' | 'UTILITY' | 'FOOTER';
@@ -190,7 +191,7 @@ export default function NavigationManager({ items }: { items: NavItem[] }) {
                       {item.children?.map((child) => (
                         <ItemEditor key={child.id} item={child} showColumn={false} indent />
                       ))}
-                      <details className="px-5 pb-2.5 lg:pl-11">
+                      <details className="-mt-1 px-5 pb-2 lg:pl-11">
                         <summary className="btn btn-quiet btn-sm list-none [&::-webkit-details-marker]:hidden">+ Sub-item</summary>
                         <div className="mt-2">
                           <AddItemForm location={tab} parentId={item.id} showColumn={false} compact />

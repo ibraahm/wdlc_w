@@ -7,7 +7,7 @@ import type { MfaStage } from '@/features/auth/types';
 import MathChallengeField from '@/features/auth/MathChallengeField';
 import CodeInput from '@/features/auth/CodeInput';
 import { paths } from '@/lib/paths';
-import { AUTH_FORM, AuthFooterLink, AuthHeading } from '@/components/auth';
+import { AuthFooterLink, AuthHeading } from '@/components/auth';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -33,7 +33,7 @@ export default function LoginPage() {
 
       <Alert tone="danger" className="mb-5">{error}</Alert>
 
-      <form onSubmit={submitCreds} className={AUTH_FORM}>
+      <form onSubmit={submitCreds}>
         <Field id="email" name="email" type="email" label="Email address" autoComplete="email" required placeholder="name@worlddirectlink.com" />
         <Field id="password" name="password" type="password" label="Password" autoComplete="current-password" required />
         <MathChallengeField context="admin_login" />
@@ -102,7 +102,7 @@ function SecondFactor({ stage, onBack }: { stage: MfaStage; onBack: () => void }
 
       <Alert tone="danger" className="mb-5">{error}</Alert>
 
-      <form onSubmit={(e) => { e.preventDefault(); verify(); }} className={AUTH_FORM}>
+      <form onSubmit={(e) => { e.preventDefault(); verify(); }}>
         <CodeInput value={code} onChange={setCode} onComplete={verify} disabled={isPending || (enrolling && !setup)} autoFocus />
         <Button type="submit" block disabled={isPending || code.length !== 6}>
           {isPending ? 'Verifying…' : enrolling ? 'Turn on & sign in' : 'Verify'}

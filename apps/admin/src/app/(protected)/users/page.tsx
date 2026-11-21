@@ -1,5 +1,5 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox } from '@/components/page';
+import { Alert } from '@/components/ui/Alert';
 import AccessDenied from '@/components/AccessDenied';
 import { apiListUsers } from '@/features/users/api';
 import UsersManager from '@/features/users/UsersManager';
@@ -13,7 +13,7 @@ export default async function UsersPage() {
 
   return (
     <UsersManager initialUsers={users.data ?? []} currentUserId={user.id} head={{ title: 'Users', description: 'Manage admin team members.' }}>
-      <ErrorBox>{users.error}</ErrorBox>
+      <Alert tone="danger">{users.error}</Alert>
     </UsersManager>
   );
 }

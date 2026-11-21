@@ -460,5 +460,8 @@ a.stat {
 .auth-card {
   @apply w-full max-w-[400px] rounded-lg bg-white p-6 shadow-pop sm:p-8;
 }
+.auth-card form > * + * {
+  @apply mt-5;
+}
 
 @tailwind utilities;

@@ -13,7 +13,7 @@ import { PageHeader, type PageHead } from '@/components/page';
 import { Button } from '@/components/ui/Button';
 import { Card, Toolbar } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
-import { ErrorText } from '@/components/ui/Alert';
+import { ErrorText } from '@/components/ui/ErrorText';
 import { Badge, type Tone } from '@/components/ui/Status';
 import { FROM_MD, Table } from '@/components/ui/Table';
 import { cx } from '@/components/ui/cx';

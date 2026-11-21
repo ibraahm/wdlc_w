@@ -9,7 +9,6 @@ import { roleLabel } from '@/lib/permissions';
 import { PUBLIC_WEB_URL as CONFIGURED_SITE_URL } from '@/lib/public-env';
 import { NAV_SECTIONS, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
 import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
-import { Badge } from './ui/Status';
 import LinkTabs from '@/components/ui/LinkTabs';
 
 // 24px line icons (stroke paths).
@@ -81,7 +80,7 @@ function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
           <div className="mb-1.5 border-b px-3 pb-3 pt-2">
             <div className="cell-title truncate">{user.name}</div>
             <div className="cell-sub truncate">{user.email}</div>
-            <Badge tone="gold" className="mt-2">{roleLabel(user.role)}</Badge>
+            <span className="badge badge-gold mt-2">{roleLabel(user.role)}</span>
           </div>
           {siteUrl && (
             <a role="menuitem" className="menu-item" href={siteUrl} target="_blank" rel="noopener noreferrer">View public site ↗</a>

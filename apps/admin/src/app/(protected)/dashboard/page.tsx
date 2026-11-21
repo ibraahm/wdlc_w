@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { timeAgo } from '@/lib/format';
 import { can } from '@/lib/permissions';
 import { load, requireSession, type Loaded } from '@/lib/page';
-import { ErrorBox, PageHeader, StatBody } from '@/components/page';
+import { PageHeader } from '@/components/page';
+import { StatBody } from '@/components/ui/Stat';
+import { Alert } from '@/components/ui/Alert';
 import AccessDenied from '@/components/AccessDenied';
 import { Card } from '@/components/ui/Card';
 import { FROM_SM, Table } from '@/components/ui/Table';
@@ -43,7 +45,7 @@ export default async function DashboardPage() {
           ))}
         </section>
       ) : (
-        <ErrorBox>Dashboard figures unavailable: {summary.error}</ErrorBox>
+        <Alert tone="danger">Dashboard figures unavailable: {summary.error}</Alert>
       )}
 
       <div className={cx('grid items-start gap-6', activity && 'lg:grid-cols-[minmax(0,1fr)_320px]')}>
@@ -85,7 +87,7 @@ function RecentActivity({ activity }: { activity: Loaded<Awaited<ReturnType<type
       actions={<Link href={paths.audit} className="btn btn-secondary btn-sm">View audit log</Link>}
     >
       {activity.error ? (
-        <ErrorBox className="m-4">Recent activity unavailable: {activity.error}</ErrorBox>
+        <Alert tone="danger" className="m-4">Recent activity unavailable: {activity.error}</Alert>
       ) : auditItems.length === 0 ? (
         <p className="empty-note">No activity yet.</p>
       ) : (
