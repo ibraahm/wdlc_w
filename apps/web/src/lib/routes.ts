@@ -42,7 +42,6 @@ export const routes = {
   company: { path: COMPANY, sitemap: { priority: 0.9, changeFrequency: 'monthly' } },
   about: { path: `${COMPANY}/about`, sitemap: page },
   services: { path: `${US}/services`, sitemap: page },
-  track: { path: `${US}/services/track`, sitemap: page },
   sendMoney: { path: `${US}/send-money`, sitemap: page },
   findAgent: { path: `${US}/find-an-agent`, sitemap: page },
   becomeAgent: { path: `${US}/agents/become-an-agent`, formSlug: 'agent-application', sitemap: page },

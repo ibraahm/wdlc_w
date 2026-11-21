@@ -95,7 +95,7 @@ export default async function ServicesPage() {
             subtitle="Check the status of a transfer you've already started."
           />
           <div className="mt-6 max-w-md">
-            <Card title="Check on a Transfer" href={routes.track.path}>
+            <Card title="Check on a Transfer" href={routes.contact.path}>
               How to get an update on a transfer you have already sent.
             </Card>
           </div>

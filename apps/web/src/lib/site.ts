@@ -36,7 +36,6 @@ export const headerNav: NavNode[] = [
     children: [
       { label: 'Services Overview', href: routes.services.path },
       { label: 'Payout Methods', href: `${routes.services.path}#payout-methods` },
-      { label: 'Check on a Transfer', href: routes.track.path },
     ],
   },
   {
@@ -88,7 +87,6 @@ export const footerNav: { title: string; links: { label: string; href: string }[
       { label: 'Services Overview', href: routes.services.path },
       { label: 'Send Money', href: routes.sendMoney.path },
       { label: 'Payout Methods', href: `${routes.services.path}#payout-methods` },
-      { label: 'Check on a Transfer', href: routes.track.path },
     ],
   },
   {

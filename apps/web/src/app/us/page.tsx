@@ -190,7 +190,7 @@ export default async function UsHomePage() {
               { q: 'Can I send money on this website or through an app?', a: 'No. World Direct Link transfers are completed in person at an authorized agent. The website helps you find the nearest agent, understand what to bring, and see where your family can collect.' },
               { q: 'How much will it cost?', a: 'Fees and exchange rates depend on the destination, amount and delivery method. Your agent shows them in a written pre-payment disclosure before you pay, and you can decline at no cost.' },
               { q: 'How do I know an agent is genuine?', a: `Every authorized location is listed in our locator and operates under World Direct Link, Corp.’s licenses (NMLS ID ${company.nmls}). If a location is not in the locator, call us before sending.` },
-              { q: 'I already sent money. How do I check on it?', a: `Use the reference number on your receipt with the Track a transfer page, or contact the agent who sent it. Our support team can also help at ${company.tollFree}.` },
+              { q: 'I already sent money. How do I check on it?', a: `Contact the agent who sent it, with the reference number on your receipt. Our support team can also help at ${company.tollFree}.` },
               { q: 'What if something goes wrong?', a: 'Federal remittance rules give you error-resolution rights. Contact us first; if your complaint is not resolved, your state regulator’s contact details are on our Licenses page.' },
             ]}
           />

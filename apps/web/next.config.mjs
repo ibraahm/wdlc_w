@@ -45,6 +45,9 @@ const config = {
         P(`/services/${s}`, `/us/services#${s}`),
         P(`/us/services/${s}`, `/us/services#${s}`),
       ]),
+      // The check-on-a-transfer page was removed in favour of the contact page.
+      P('/services/track', '/us/support/contact'),
+      P('/us/services/track', '/us/support/contact'),
       P('/services', '/us/services'),
       P('/services/:path+', '/us/services/:path+'),
 

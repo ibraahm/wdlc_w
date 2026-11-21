@@ -23,7 +23,7 @@ const LINKS: { title: string; href: string; body: string }[] = [
   { title: 'Compliance program', href: routes.compliance.path, body: 'How we meet our federal and state anti-money-laundering and sanctions obligations.' },
   { title: 'Fraud & consumer scams', href: routes.fraud.path, body: 'Common scams to watch for, and what to do if someone asks you to send money.' },
   { title: 'Report a problem or complaint', href: routes.report.path, body: 'Tell us about a problem with a transfer or an agent, and how complaints are handled.' },
-  { title: 'Check on a transfer', href: routes.track.path, body: 'Ask about the status of a transfer you have sent.' },
+  { title: 'Check on a transfer', href: routes.contact.path, body: 'Ask about the status of a transfer you have sent.' },
   { title: 'Privacy', href: routes.privacy.path, body: 'What information we collect, why, and how it is protected.' },
   { title: 'Law enforcement requests', href: routes.lawEnforcement.path, body: 'How authorities can submit legal process to World Direct Link.' },
   { title: 'Accessibility', href: routes.accessibility.path, body: 'Our commitment to a website everyone can use.' },
