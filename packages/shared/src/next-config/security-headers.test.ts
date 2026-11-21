@@ -50,11 +50,12 @@ describe('what differs between the apps', () => {
     }
   });
 
-  it('only the admin loads its fonts from Google Fonts', async () => {
-    const admin = (await headersOf(adminConfig))['Content-Security-Policy'];
-    const web = (await headersOf(webConfig))['Content-Security-Policy'];
-    expect(directive(admin, 'font-src')).toEqual(["'self'", 'https://fonts.gstatic.com']);
-    expect(directive(web, 'font-src')).toEqual(["'self'"]);
+  it('both apps serve their own fonts and styles', async () => {
+    for (const config of [adminConfig, webConfig]) {
+      const csp = (await headersOf(config))['Content-Security-Policy'];
+      expect(directive(csp, 'font-src')).toEqual(["'self'"]);
+      expect(directive(csp, 'style-src')).toEqual(["'self'", "'unsafe-inline'"]);
+    }
   });
 
   it('only the website may frame Google Maps and fetch map tiles', async () => {
