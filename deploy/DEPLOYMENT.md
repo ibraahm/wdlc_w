@@ -227,6 +227,13 @@ ID in `ADMIN_GOOGLE_CLIENT_ID` (`backend/.env`) and `NEXT_PUBLIC_ADMIN_GOOGLE_CL
 (`apps/admin/.env.local`), rebuild the admin and restart. It signs in existing admin
 accounts by verified email and never creates accounts.
 
+**Admin roles after upgrading.** The admin has two roles, Administrator (`SUPER_ADMIN`) and
+Editor. Accounts stored with an earlier role are not rewritten: `MANAGER` and
+`COMPLIANCE_OFFICER` sign in as Editor, while `AUDITOR` and `REGIONAL_OFFICER` cannot sign
+in until an Administrator picks a role for them on the Users screen. The database tables of
+the removed agent-operations features (applications review, onboarding files, branch staff,
+regional offices) are left in place with their data; no migration drops them.
+
 **Maintenance mode.** Turned on in the admin under Settings. `MAINTENANCE_PASSWORD` in
 `apps/web/.env.local` lets the team unlock the full site from the maintenance notice.
 
