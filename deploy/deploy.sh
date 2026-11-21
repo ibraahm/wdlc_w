@@ -110,7 +110,7 @@ BUILD_OK=1
 npm run nav:consolidate --prefix backend \
   || echo "WARNING: menu consolidation failed - menus still work via redirects. Continuing."
 npm run content:cleanup --prefix backend \
-  || echo "WARNING: content cleanup failed - only page descriptions are affected. Continuing."
+  || echo "WARNING: content cleanup failed - only stored settings and menu links are affected. Continuing."
 # One-time: ten News & Press drafts for review (never published automatically).
 npm run news:drafts --prefix backend \
   || echo "WARNING: adding news drafts failed. Continuing."
