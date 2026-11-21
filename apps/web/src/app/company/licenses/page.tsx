@@ -83,52 +83,32 @@ export default async function LicensesPage() {
       <Section muted>
         <SectionHeading title="State licenses" />
 
-        {/* Phones: one entry per state (same data as the table). */}
-        <ul className="reg-list md:hidden">
-          {rows.map((r) => (
-            <li key={r.state}>
-              <div className="reg-head">
-                <span>{r.state}</span>
-                <span className={`status ${(r.status ?? 'Active') === 'Active' ? 'status-active' : ''}`}>
-                  {r.status ?? 'Active'}
-                </span>
-              </div>
-              {r.licenseType && <p className="meta">{r.licenseType}{r.since ? `, licensed ${r.since}` : ''}</p>}
-              <p className="meta">License <span className="reg-num text-[0.9375rem]">{r.number}</span></p>
-              <div><RegulatorContact contact={regulatorMap.get(r.state)} /></div>
-              {stateDisclosures[r.state] && (
-                <a href={`#notice-${stateSlug(r.state)}`}>Consumer notice ↓</a>
-              )}
-            </li>
-          ))}
-        </ul>
-
-        <table className="reg-table hidden md:table">
-          <thead>
-            <tr>
-              <th scope="col">State</th>
-              <th scope="col">License number</th>
-              <th scope="col">State regulator</th>
-              <th scope="col">Status</th>
-              <th scope="col"><span className="sr-only">Consumer notice</span></th>
+        <table className="reg-table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">State</th>
+              <th scope="col" role="columnheader">License number</th>
+              <th scope="col" role="columnheader">State regulator</th>
+              <th scope="col" role="columnheader">Status</th>
+              <th scope="col" role="columnheader"><span className="sr-only">Consumer notice</span></th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((r) => (
-              <tr key={r.state}>
-                <th scope="row">
+              <tr key={r.state} role="row">
+                <th scope="row" role="rowheader">
                   {r.state}
                   {r.licenseType && <span className="meta block font-normal">{r.licenseType}{r.since ? `, licensed ${r.since}` : ''}</span>}
                 </th>
-                <td className="reg-num">{r.number}</td>
-                <td><RegulatorContact contact={regulatorMap.get(r.state)} /></td>
-                <td>
+                <td className="reg-num" role="cell">{r.number}</td>
+                <td role="cell"><RegulatorContact contact={regulatorMap.get(r.state)} /></td>
+                <td role="cell">
                   <span className={`status ${(r.status ?? 'Active') === 'Active' ? 'status-active' : ''}`}>
                     <span />
                     {r.status ?? 'Active'}
                   </span>
                 </td>
-                <td className="whitespace-nowrap text-right">
+                <td className="reg-notice" role="cell">
                   {stateDisclosures[r.state] && (
                     <a href={`#notice-${stateSlug(r.state)}`}>Consumer notice ↓</a>
                   )}
