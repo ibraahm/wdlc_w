@@ -15,7 +15,7 @@ export default function NotFound() {
     <div className="site-us">
       <a className="skip-link" href="#main">Skip to main content</a>
       <SiteNav site={usSite} />
-      <main id="main" className="page-hero">
+      <main id="main" className="page-hero min-h-[50vh]">
         <div className="shell">
           <div className="eyebrow"><span /><p>404</p></div>
           <h1>Page not found</h1>

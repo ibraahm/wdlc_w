@@ -78,7 +78,7 @@ function PressList({ posts }: { posts: NewsPostSummary[] }) {
           <ul className="press-list">
             {items.map((post) => (
               <li key={post.id}>
-                <Link prefetch={false} href={newsPostPath(post.slug)}>
+                <Link prefetch={false} href={newsPostPath(post.slug)} className="press-row">
                   <time className="meta">
                     {post.publishedAt ? formatPublishedDate(post.publishedAt) : 'Undated'}
                   </time>

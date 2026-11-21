@@ -125,7 +125,7 @@ export function HumanVerificationField({
         <button
           type="button"
           onClick={onRefresh}
-          className="link min-h-[44px] whitespace-nowrap text-[0.9375rem]"
+          className="link link-row whitespace-nowrap"
           disabled={loading}
         >
           {challenge ? 'Different question' : 'Try again'}

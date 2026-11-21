@@ -112,7 +112,7 @@ export default async function AboutPage() {
             <div key={item.title} className="card">
               <h3>{item.title}</h3>
               <p className="card-body">{item.body}</p>
-              <Link href={item.link.href} className="link mt-4 inline-block text-[0.9375rem]">
+              <Link href={item.link.href} className="link link-row mt-2">
                 {item.link.label} →
               </Link>
             </div>

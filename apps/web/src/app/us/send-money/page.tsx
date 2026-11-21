@@ -122,7 +122,7 @@ export default async function SendMoneyHub() {
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-navy pb-2">
                 <h2 className="text-[1.375rem]">{label}</h2>
                 {REGION_LINKS[key] && (
-                  <Link href={REGION_LINKS[key]!.href} className="link text-[0.9375rem]">
+                  <Link href={REGION_LINKS[key]!.href} className="link link-row">
                     {REGION_LINKS[key]!.label} →
                   </Link>
                 )}

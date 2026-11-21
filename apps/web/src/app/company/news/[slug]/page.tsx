@@ -64,7 +64,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
       <header className="page-hero">
         <div className="shell">
           <div className="narrow">
-            <Link href={backHref} className="link text-[0.9375rem]">
+            <Link href={backHref} className="link link-row">
               ← {backLabel}
             </Link>
             <p className="kicker mt-6">
@@ -113,7 +113,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
                 <a href={`mailto:${company.email}`}>{company.email}</a>
               </p>
             )}
-            <Link href={backHref} className="link text-[0.9375rem]">
+            <Link href={backHref} className="link link-row">
               ← Back to {backLabel}
             </Link>
           </div>
