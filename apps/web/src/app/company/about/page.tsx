@@ -24,7 +24,7 @@ export default async function AboutPage() {
 
       {/* Factual, verifiable statements only. */}
       <Section>
-        <div className="max-w-3xl space-y-6 text-lg text-gray-700 leading-relaxed">
+        <div className="copy text-lg">
           <p>
             {`World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business headquartered in Stone Mountain, Georgia. Since ${company.foundedYear}, we have provided in-person money transfer services through authorized agent locations in the United States and established payout partners abroad.`}
           </p>
@@ -53,11 +53,8 @@ export default async function AboutPage() {
             },
           ].map((s) => (
             <figure key={s.label}>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{s.label}</p>
-              <blockquote
-                className="mt-4 border-l-2 border-gold pl-6 text-2xl leading-snug text-navy"
-                style={{ fontFamily: 'var(--display)' }}
-              >
+              <p className="kicker">{s.label}</p>
+              <blockquote className="statement">
                 {s.text}
               </blockquote>
             </figure>
@@ -81,7 +78,7 @@ export default async function AboutPage() {
               value: (
                 <>
                   Licensed in {activeJurisdictionCount} U.S. jurisdictions ·{' '}
-                  <Link href={routes.licenses.path} className="font-medium text-primary hover:underline">View licenses →</Link>
+                  <Link href={routes.licenses.path}>View licenses →</Link>
                 </>
               ),
             },
@@ -94,7 +91,7 @@ export default async function AboutPage() {
 
       <Section muted>
         <SectionHeading title="How we operate" />
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-3">
           {[
             {
               title: 'Licensed and registered',
@@ -112,10 +109,10 @@ export default async function AboutPage() {
               link: { href: routes.sendMoney.path, label: 'Countries we serve' },
             },
           ].map((item) => (
-            <div key={item.title} className="rounded-xl border border-gray-200 bg-white p-6">
-              <h3 className="text-base font-semibold text-gray-900">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-gray-700">{item.body}</p>
-              <Link href={item.link.href} className="mt-4 inline-block text-sm font-semibold text-primary hover:underline">
+            <div key={item.title} className="card">
+              <h3>{item.title}</h3>
+              <p className="card-body">{item.body}</p>
+              <Link href={item.link.href} className="link mt-4 inline-block text-[0.9375rem]">
                 {item.link.label} →
               </Link>
             </div>
@@ -125,19 +122,19 @@ export default async function AboutPage() {
 
       <Section>
         <SectionHeading title="For partners and regulators" />
-        <dl className="grid gap-6 text-sm md:grid-cols-2">
+        <dl className="grid gap-6 md:grid-cols-2">
           <div>
-            <dt className="font-semibold text-gray-900">Banking, payout and agent partnerships</dt>
-            <dd className="mt-1 text-gray-700">
-              <a href={`mailto:${company.emails.general}`} className="text-primary hover:underline">{company.emails.general}</a>
+            <dt className="sub-title">Banking, payout and agent partnerships</dt>
+            <dd className="copy mt-1">
+              <a href={`mailto:${company.emails.general}`}>{company.emails.general}</a>
               {' · '}
-              <a href={`tel:${company.tollFree}`} className="hover:text-primary">{company.tollFree}</a>
+              <a href={`tel:${company.tollFree}`}>{company.tollFree}</a>
             </dd>
           </div>
           <div>
-            <dt className="font-semibold text-gray-900">Regulatory and law enforcement requests</dt>
-            <dd className="mt-1 text-gray-700">
-              See <Link href={routes.lawEnforcement.path} className="text-primary hover:underline">Law Enforcement Requests</Link>{' '}
+            <dt className="sub-title">Regulatory and law enforcement requests</dt>
+            <dd className="copy mt-1">
+              See <Link href={routes.lawEnforcement.path}>Law Enforcement Requests</Link>{' '}
               for how to submit a request.
             </dd>
           </div>
@@ -148,7 +145,7 @@ export default async function AboutPage() {
         <ButtonPrimary href={routes.findAgent.path}>Find an Agent</ButtonPrimary>
         <Link
           href={routes.sendMoney.path}
-          className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-white/50 text-white font-semibold hover:bg-white/10 transition-colors"
+          className="button"
         >
           Send Money
         </Link>

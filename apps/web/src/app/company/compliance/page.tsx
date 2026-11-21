@@ -17,9 +17,9 @@ export default async function CompliancePage() {
       />
 
       <Section>
-        <div className="max-w-3xl space-y-6">
+        <div className="stack">
           <EffectiveDate route={routes.compliance} />
-          <p className="text-lg text-gray-700 leading-relaxed">
+          <p className="lead">
             World Direct Link, Corp. maintains a comprehensive, risk-based compliance program designed
             to prevent the misuse of our services for money laundering, terrorist financing, or other
             illegal activity. Our program is approved by our Board of Directors, administered by our
@@ -40,7 +40,7 @@ export default async function CompliancePage() {
             'Five-year recordkeeping and regulatory cooperation',
           ]}
         />
-        <div className="mt-8 max-w-3xl">
+        <div className="narrow mt-8">
           <Callout variant="info">
             Every transaction is screened against OFAC&apos;s SDN and related lists, regardless of amount.
           </Callout>
@@ -49,7 +49,7 @@ export default async function CompliancePage() {
 
       <Section>
         <SectionHeading title="Explore our compliance resources" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <Card title="Fraud & Consumer Scams" href={routes.fraud.path}>
             Learn how to spot and avoid common money-transfer scams.
           </Card>

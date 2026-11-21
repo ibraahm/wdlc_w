@@ -14,7 +14,7 @@ export default async function ElectronicCommunicationsPage() {
     <>
       <PageHero title="Electronic Communications Consent" />
       <Section>
-        <div className="max-w-3xl">
+        <div>
           <EffectiveDate route={routes.electronicCommunications} className="mb-6" />
           <Prose>
             <p>

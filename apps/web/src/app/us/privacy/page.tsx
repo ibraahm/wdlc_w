@@ -14,7 +14,7 @@ export default async function PrivacyPage() {
       <PageHero title="Privacy Policy" />
 
       <Section>
-        <div className="max-w-3xl">
+        <div>
           <EffectiveDate route={routes.privacy} className="mb-6" />
           <Prose>
             <p>This Privacy Policy explains how {company.legalName} (&ldquo;we,&rdquo; &ldquo;us&rdquo;) collects, uses, shares, and protects personal information in connection with this website and our services.</p>

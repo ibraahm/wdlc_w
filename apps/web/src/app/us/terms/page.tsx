@@ -14,7 +14,7 @@ export default async function TermsPage() {
       <PageHero title="Terms of Use" />
 
       <Section>
-        <div className="max-w-3xl">
+        <div>
           <EffectiveDate route={routes.terms} className="mb-6" />
           <Prose>
             <h2>Use of this website</h2>

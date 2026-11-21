@@ -65,7 +65,7 @@ export default async function StateAgentsPage({ params }: { params: { state: str
         <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Find an Agent', href: routes.findAgent.path }, { label: st.name }]} />
         <div className="eyebrow"><span /><p>{st.name}</p></div>
         <h1 className="page-title">Money Transfer Agents in {st.name}</h1>
-        <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '62ch' }}>
+        <p className="lead">
           Send money from {st.name} to Somalia, Kenya, East Africa and worldwide at {agents.length === 1 ? 'an' : agents.length}{' '}
           authorized World Direct Link agent location{agents.length === 1 ? '' : 's'}. Bring a valid photo ID and your
           recipient&apos;s details; the agent discloses fees and the amount received before you pay.
@@ -74,10 +74,10 @@ export default async function StateAgentsPage({ params }: { params: { state: str
 
       <Section muted>
         <SectionHeading title={`Locations in ${st.name}`} />
-        <div className="space-y-8">
+        <div className="grid gap-8">
           {cities.map(([city, list]) => (
             <div key={city}>
-              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--navy)', marginBottom: '10px' }}>{city}</h2>
+              <h2 className="text-[1.375rem]">{city}</h2>
               <ul className="location-index">
                 {list.map((a) => (
                   <li key={a.id}>
@@ -97,11 +97,11 @@ export default async function StateAgentsPage({ params }: { params: { state: str
           <SectionHeading title={`Send money from ${st.name} to`} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {keyCorridors.map((c) => (
-              <Link prefetch={false} key={c.slug} href={corridorPath(c.slug)} className="rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 font-semibold text-ink hover:border-primary">
+              <Link prefetch={false} key={c.slug} href={corridorPath(c.slug)} className="row-link">
                 {c.name}
               </Link>
             ))}
-            <Link href={regionPath('africa')} className="rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 font-semibold text-ink hover:border-primary">
+            <Link href={regionPath('africa')} className="row-link">
               All of Africa
             </Link>
           </div>

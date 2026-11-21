@@ -46,7 +46,7 @@ export default async function TrustPage() {
 
       <Section>
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="space-y-5 text-lg text-gray-700 leading-relaxed" style={{ maxWidth: '62ch' }}>
+          <div className="copy text-lg">
             <p>
               {company.legalName} is a state-licensed money transmitter and FinCEN-registered Money
               Services Business. Every transfer is sent through an authorized agent under our license and
@@ -54,14 +54,14 @@ export default async function TrustPage() {
             </p>
             <p>
               Anyone can confirm our licenses on the{' '}
-              <a href={NMLS_RECORD_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+              <a href={NMLS_RECORD_URL} target="_blank" rel="noopener noreferrer">
                 NMLS Consumer Access
               </a>{' '}
               website.
             </p>
           </div>
-          <div className="rounded-2xl border border-[#e4e9ef] bg-white p-6">
-            <p className="mb-4 text-xs font-bold uppercase tracking-[0.14em] text-[#C9A84C]">How we protect transfers</p>
+          <div className="card">
+            <p className="kicker">How we protect transfers</p>
             <Checklist
               items={[
                 `Licensed in ${activeJurisdictionCount} U.S. jurisdictions and registered with FinCEN`,
@@ -76,7 +76,7 @@ export default async function TrustPage() {
 
       <Section muted>
         <SectionHeading title="Everything in one place" />
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {LINKS.map((l) => (
             <Card key={l.href} title={l.title} href={l.href}>{l.body}</Card>
           ))}
@@ -85,7 +85,7 @@ export default async function TrustPage() {
 
       <Section>
         <SectionHeading title="Staying safe when you send" />
-        <div style={{ maxWidth: '760px' }}>
+        <div className="narrow">
           <Checklist
             items={[
               'Only send money to people you know and have met in person.',
@@ -93,7 +93,7 @@ export default async function TrustPage() {
               'Be careful if someone pressures you to send money quickly or to keep it secret.',
               'Double-check your recipient’s full name, phone number and country before you send.',
               <>If you think you sent money to a scammer, call us right away at{' '}
-                <a href={`tel:${company.tollFree}`} className="font-semibold text-primary underline">{company.tollFree}</a>.</>,
+                <a href={`tel:${company.tollFree}`}>{company.tollFree}</a>.</>,
             ]}
           />
         </div>

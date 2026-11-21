@@ -13,7 +13,7 @@ export default async function CookiePolicyPage() {
     <>
       <PageHero title="Cookie Policy" />
       <Section>
-        <div className="max-w-3xl">
+        <div>
           <EffectiveDate route={routes.cookies} className="mb-6" />
           <Prose>
             <p>

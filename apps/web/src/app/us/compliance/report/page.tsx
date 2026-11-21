@@ -23,12 +23,12 @@ export default async function ReportPage() {
       />
 
       <Section>
-        <div className="max-w-3xl space-y-6">
+        <div className="narrow">
           <FactTable
             rows={[
-              { label: 'Email', value: <a className="text-primary hover:underline" href={`mailto:${company.emails.compliance}`}>{company.emails.compliance}</a> },
+              { label: 'Email', value: <a href={`mailto:${company.emails.compliance}`}>{company.emails.compliance}</a> },
               { label: 'Fax', value: company.complianceFax },
-              { label: 'Phone', value: <a className="text-primary hover:underline" href={`tel:${company.tollFree}`}>{company.tollFree}</a> },
+              { label: 'Phone', value: <a href={`tel:${company.tollFree}`}>{company.tollFree}</a> },
             ]}
           />
         </div>
@@ -36,7 +36,7 @@ export default async function ReportPage() {
 
       <Section muted>
         <SectionHeading title="Report or complaint form" />
-        <div className="max-w-2xl space-y-6">
+        <div className="narrow grid gap-6">
           <ContactForm
             fields={[
               { name: 'issueType', label: 'What are you reporting?', type: 'select', required: true, options: ['Fraud or scam', 'Suspicious activity', 'Transaction issue', 'Refund or fee issue', 'Agent conduct', 'Other complaint'] },
@@ -61,12 +61,12 @@ export default async function ReportPage() {
       {/* The single home for consumer rights and complaint escalation (the
           licenses page links here rather than repeating it). */}
       <Section>
-        <div id="your-rights" className="scroll-mt-28" />
+        <div id="your-rights" />
         <SectionHeading
           title="Your rights when you send money"
           subtitle="Federal law (the Remittance Transfer Rule, 12 CFR Part 1005, enforced by the Consumer Financial Protection Bureau) gives you specific rights on money transfers sent abroad."
         />
-        <div className="max-w-3xl space-y-4">
+        <div className="narrow grid gap-5">
           <FactTable
             rows={[
               { label: 'Before you pay', value: 'You receive a written disclosure of the exchange rate, all fees and taxes, the exact amount your recipient will get, and the date the money will be available - and the same details again on your receipt.' },
@@ -77,7 +77,7 @@ export default async function ReportPage() {
           />
           <Callout variant="info">
             These are general rights; the disclosures and receipt for your specific transfer always govern. Learn more at the{' '}
-            <a href={CFPB_REMITTANCE_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+            <a href={CFPB_REMITTANCE_URL} target="_blank" rel="noopener noreferrer">
               CFPB&rsquo;s guide to remittance transfers
             </a>
             .
@@ -90,7 +90,7 @@ export default async function ReportPage() {
           title="If your complaint isn't resolved"
           subtitle="Here's how to get it resolved - in order."
         />
-        <div className="max-w-3xl">
+        <div className="narrow">
           <Steps
             items={[
               {
@@ -99,7 +99,7 @@ export default async function ReportPage() {
                   <>
                     Our consumer assistance team resolves most issues directly. Use the form above, call{' '}
                     <strong>{company.tollFree}</strong>, or email{' '}
-                    <a href={`mailto:${company.emails.compliance}`} className="underline">{company.emails.compliance}</a>.
+                    <a href={`mailto:${company.emails.compliance}`}>{company.emails.compliance}</a>.
                     Please have your transaction details ready.
                   </>
                 ),
@@ -109,7 +109,7 @@ export default async function ReportPage() {
                 body: (
                   <>
                     If your issue isn&rsquo;t resolved, submit a complaint to the Consumer Financial Protection Bureau at{' '}
-                    <a href={CFPB_COMPLAINT_URL} target="_blank" rel="noopener noreferrer" className="underline">consumerfinance.gov/complaint</a>{' '}
+                    <a href={CFPB_COMPLAINT_URL} target="_blank" rel="noopener noreferrer">consumerfinance.gov/complaint</a>{' '}
                     or call (855) 411-2372 (TTY/TDD 711).
                   </>
                 ),
@@ -119,7 +119,7 @@ export default async function ReportPage() {
                 body: (
                   <>
                     Each state&rsquo;s financial regulator is listed with its license on our{' '}
-                    <a href={routes.licenses.path} className="underline">Licenses &amp; Regulatory Disclosures</a> page. Several states also
+                    <a href={routes.licenses.path}>Licenses &amp; Regulatory Disclosures</a> page. Several states also
                     require a specific consumer notice - select your state there to read it.
                   </>
                 ),
@@ -136,7 +136,7 @@ export default async function ReportPage() {
         />
         <Callout variant="gold">
           View all license and regulatory information at{' '}
-          <a href={routes.licenses.path} className="font-semibold underline">worlddirectlink.com/licenses</a>.
+          <a href={routes.licenses.path}>worlddirectlink.com/licenses</a>.
         </Callout>
       </Section>
     </>

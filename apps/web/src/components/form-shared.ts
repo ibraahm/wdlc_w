@@ -1,7 +1,6 @@
 import type { ProxyError } from '@/lib/backend-proxy';
 
-export const inputCls =
-  'w-full rounded-lg border border-[#d9e0e8] bg-white px-3 py-2 text-ink focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none';
+export const inputCls = 'input';
 
 type SubmitResult =
   | { ok: true }

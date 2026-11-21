@@ -78,7 +78,7 @@ export default function AgentLocator({ agents, initialQuery = '' }: { agents: Ag
     filtered.forEach((a) => {
       // Circle markers need no image files (the default pin's PNGs don't bundle).
       const marker = L.circleMarker([a.latitude, a.longitude], {
-        radius: 8, color: '#0b1f3a', weight: 2, fillColor: '#c9a84c', fillOpacity: 0.95,
+        radius: 8, color: '#0b1f3a', weight: 2, fillColor: '#c8960c', fillOpacity: 0.95,
       }).addTo(map);
       const addr = fullAddress(a);
       marker.bindPopup(
@@ -116,15 +116,15 @@ export default function AgentLocator({ agents, initialQuery = '' }: { agents: Ag
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by city, state, ZIP, or name"
-          className="agent-locator-search"
+          className="input"
           aria-label="Search network locations"
         />
-        <p className="agent-locator-count">
+        <p className="meta agent-locator-count">
           {filtered.length} {filtered.length === 1 ? 'location' : 'locations'}
         </p>
         <ul className="agent-locator-items">
           {filtered.length === 0 && (
-            <li className="agent-locator-empty">No network locations match your search.</li>
+            <li className="meta py-4">No network locations match your search.</li>
           )}
           {filtered.map((a) => (
             <li key={a.id}>
@@ -144,7 +144,7 @@ export default function AgentLocator({ agents, initialQuery = '' }: { agents: Ag
         </ul>
       </div>
 
-      <div className="agent-locator-map-wrap">
+      <div>
         {failed ? (
           <div className="agent-locator-fallback">
             <p>The map could not be loaded. Agent locations are listed on the left.</p>

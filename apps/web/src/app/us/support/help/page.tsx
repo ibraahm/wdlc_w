@@ -61,16 +61,16 @@ export default async function HelpPage() {
       />
 
       <Section muted>
-        <div className="max-w-2xl mx-auto">
+        <div className="narrow">
           <div className="relative">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg aria-hidden="true" className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
             </svg>
             <input
               type="search"
               disabled
               placeholder="Search help articles…"
-              className="w-full pl-10 pr-4 py-3 border border-[#d9e0e8] rounded-lg bg-white text-muted cursor-not-allowed"
+              aria-label="Search help articles" className="input pl-11"
             />
           </div>
         </div>
@@ -78,11 +78,11 @@ export default async function HelpPage() {
 
       <Section>
         <SectionHeading title="Your rights as a sender" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid gap-5 sm:grid-cols-2">
           {rights.map((r) => (
-            <div key={r.title} className="bg-white border border-[#d9e0e8] rounded-xl p-6 shadow-sm">
-              <h3 className="font-bold text-primary-strong">{r.title}</h3>
-              <p className="mt-2 text-muted text-sm leading-relaxed">{r.body}</p>
+            <div key={r.title} className="card">
+              <h3>{r.title}</h3>
+              <p className="card-body">{r.body}</p>
             </div>
           ))}
         </div>
@@ -90,9 +90,9 @@ export default async function HelpPage() {
 
       <Section muted>
         <SectionHeading title="Frequently asked questions" />
-        <div className="max-w-2xl">
+        <div className="narrow">
           <Accordion items={faqs} />
-          <p className="mt-6 text-xs italic text-muted">
+          <p className="meta mt-6">
             Recipients may receive less than the amount sent due to fees charged by the recipient&apos;s bank and foreign taxes, as disclosed on your receipt.
           </p>
         </div>
@@ -102,7 +102,7 @@ export default async function HelpPage() {
         <ButtonPrimary href={routes.contact.path}>Contact Us</ButtonPrimary>
         <Link
           href={routes.report.path}
-          className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-white/50 text-white font-bold hover:bg-white/10 transition-colors"
+          className="button"
         >
           Report or File a Complaint
         </Link>

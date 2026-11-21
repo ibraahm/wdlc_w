@@ -35,13 +35,10 @@ export default async function ResourcesPage() {
                 href={r.href}
                 target={external ? '_blank' : undefined}
                 rel={external ? 'noopener noreferrer' : undefined}
-                className="block bg-white border border-[#d9e0e8] rounded-xl p-6 shadow-sm hover:shadow-md hover:border-secondary/60 transition-all"
+                className="card"
               >
-                <div className="w-10 h-10 rounded-lg bg-[#fff4cc] flex items-center justify-center mb-3 text-primary font-black text-lg">
-                  {external ? '↗' : '→'}
-                </div>
-                <h3 className="font-bold text-primary-strong">{r.title}</h3>
-                <p className="mt-1 text-muted text-sm">{r.body}</p>
+                <h3>{r.title}</h3>
+                <p className="card-body">{r.body}</p>
               </a>
             );
           })}

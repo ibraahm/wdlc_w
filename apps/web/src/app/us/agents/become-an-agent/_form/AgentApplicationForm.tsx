@@ -361,75 +361,56 @@ export default function AgentApplicationForm({
 
   if (submitted) {
     return (
-      <div className="rounded-xl border border-green-200 bg-green-50 p-6 text-green-900">
-        <div className="flex items-center gap-3">
-          <svg className="w-6 h-6 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <p className="font-medium">
-            Thank you - your {isBusiness ? 'business' : 'individual'} application has been received.
-            Our agent onboarding team will be in touch shortly.
-          </p>
-        </div>
+      <div className="callout callout-ok" role="status">
+        <p className="font-semibold">
+          Thank you - your {isBusiness ? 'business' : 'individual'} application has been received.
+          Our agent onboarding team will be in touch shortly.
+        </p>
       </div>
     );
   }
 
   if (step === 0) {
     return (
-      <div className="space-y-5">
-        <div>
-          <p className="text-sm font-medium text-gray-700 mb-3">Are you applying as an individual or on behalf of a business?</p>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => pickType('INDIVIDUAL')}
-              className="group text-left rounded-xl border-2 border-[#d9e0e8] hover:border-primary bg-white p-4 transition-colors focus:outline-none focus:border-primary"
-            >
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-purple-100 text-purple-700 mb-3">
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-              </div>
-              <p className="font-bold text-primary-strong text-sm">Individual</p>
-              <p className="text-xs text-ink/60 mt-0.5">Sole proprietor, no registered company</p>
-            </button>
-            <button
-              type="button"
-              onClick={() => pickType('BUSINESS')}
-              className="group text-left rounded-xl border-2 border-[#d9e0e8] hover:border-primary bg-white p-4 transition-colors focus:outline-none focus:border-primary"
-            >
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-100 text-sky-700 mb-3">
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3m6-14h6m-6 4h6m-2 4h2" /></svg>
-              </div>
-              <p className="font-bold text-primary-strong text-sm">Business</p>
-              <p className="text-xs text-ink/60 mt-0.5">Registered company or multi-location store</p>
-            </button>
-          </div>
+      <div>
+        <p className="label">Are you applying as an individual or on behalf of a business?</p>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => pickType('INDIVIDUAL')} className="option-card">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+            <b>Individual</b>
+            <small>Sole proprietor, no registered company</small>
+          </button>
+          <button type="button" onClick={() => pickType('BUSINESS')} className="option-card">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3m6-14h6m-6 4h6m-2 4h2" /></svg>
+            <b>Business</b>
+            <small>Registered company or multi-location store</small>
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="form">
       {/* Tapping the pill goes back to the applicant-type choice. */}
-      <div className="flex items-center gap-2 text-sm">
-        <span className="text-gray-500">Applying as:</span>
+      <div className="flex items-center gap-3">
+        <span className="meta">Applying as:</span>
         <button
           type="button"
           onClick={() => { setStep(0); setError(''); }}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#d9e0e8] bg-white font-medium text-primary-strong hover:bg-gray-50 transition-colors"
+          className="chip"
         >
-          {isBusiness ? '🏢 Business' : '👤 Individual'}
-          <span className="text-xs text-gray-400">change</span>
+          {isBusiness ? 'Business' : 'Individual'}
+          <span>change</span>
         </button>
       </div>
       <Stepper steps={stepLabels} current={step} />
 
-      <div key={step} className="animate-[fadeIn_240ms_ease]">
+      <div key={step} className="step-panel">
         {step === 1 && (
-          <div className="space-y-5">
-            <h2 className="text-lg font-bold text-primary-strong">{isBusiness ? 'Business contact' : 'Your details'}</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="form">
+            <h2 className="text-[1.5rem]">{isBusiness ? 'Business contact' : 'Your details'}</h2>
+            <div className="form-grid">
               <Field label="First Name" required>
                 <input value={firstName} onChange={(e) => setFirstName(e.target.value)} required className={inputCls} />
               </Field>
@@ -455,13 +436,10 @@ export default function AgentApplicationForm({
                 )}
               </>
             )}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="form-grid">
               <Field label="Phone" required>
-                <div className="flex overflow-hidden rounded-lg border border-[#d9e0e8] bg-white focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
-                  <span className="inline-flex items-center gap-2 border-r border-[#d9e0e8] bg-gray-50 px-3 text-sm font-bold text-primary-strong">
-                    <span aria-hidden="true">🇺🇸</span>
-                    <span>+1</span>
-                  </span>
+                <div className="input input-group">
+                  <span>+1</span>
                   <input
                     type="tel"
                     value={phone}
@@ -470,10 +448,9 @@ export default function AgentApplicationForm({
                     inputMode="tel"
                     autoComplete="tel-national"
                     placeholder="(404) 555-0123"
-                    className="min-w-0 flex-1 border-0 bg-white px-3 py-2 text-ink focus:outline-none"
                   />
                 </div>
-                <p className="mt-1 text-xs text-ink/50">U.S. numbers only. Area code and prefix cannot start with 0 or 1.</p>
+                <p className="help">U.S. numbers only. Area code and prefix cannot start with 0 or 1.</p>
               </Field>
               <Field label="Email Address" required>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={inputCls} />
@@ -483,9 +460,9 @@ export default function AgentApplicationForm({
         )}
 
         {step === 2 && (
-          <div className="space-y-5">
-            <h2 className="text-lg font-bold text-primary-strong">{isBusiness ? 'Business location' : 'Your address'}</h2>
-            <p className="text-sm text-ink/60">
+          <div className="form">
+            <h2 className="text-[1.5rem]">{isBusiness ? 'Business location' : 'Your address'}</h2>
+            <p className="copy text-[0.9375rem]">
               {isBusiness
                 ? 'Enter the physical address of the store or office where you will serve customers - not your home address or a PO box (unless that is genuinely your place of business).'
                 : 'Enter the physical address where you will offer services - not a PO box.'}
@@ -500,18 +477,15 @@ export default function AgentApplicationForm({
                 placeholder={isBusiness ? 'Address where you will serve customers' : 'Street address'}
                 className={inputCls}
               />
-              <p className="mt-1 text-xs text-ink/50">
+              <p className="help">
                 U.S. locations only. City and state fill from ZIP.{isBusiness ? ' Use your business location, not your home.' : ''}
               </p>
             </Field>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="form-grid">
               <Field label="Country" required>
-                <div className="flex items-center justify-between rounded-lg border border-[#d9e0e8] bg-gray-50 px-3 py-2 text-ink">
-                  <span className="inline-flex items-center gap-2 font-semibold">
-                    <span aria-hidden="true">🇺🇸</span>
-                    <span>{US_COUNTRY}</span>
-                  </span>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-ink/45">Locked</span>
+                <div className="input flex items-center justify-between bg-cream">
+                  <span className="font-semibold">{US_COUNTRY}</span>
+                  <span className="meta">Locked</span>
                 </div>
               </Field>
               <Field label="State" required>
@@ -528,7 +502,7 @@ export default function AgentApplicationForm({
                 </select>
               </Field>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="form-grid">
               <Field label="City" required>
                 <input
                   required
@@ -552,11 +526,11 @@ export default function AgentApplicationForm({
                     placeholder="30303"
                   />
                   {zipLookupLoading && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-primary animate-pulse">checking...</span>
+                    <span className="meta absolute right-3 top-1/2 -translate-y-1/2">checking...</span>
                   )}
                 </div>
                 {zipLookupMessage && (
-                  <p className={`mt-1 text-xs ${zipLookupMessage.includes('filled') ? 'text-emerald-700' : 'text-[#a73535]'}`}>
+                  <p className={`help ${zipLookupMessage.includes('filled') ? 'ok-text' : 'error'}`}>
                     {zipLookupMessage}
                   </p>
                 )}
@@ -566,8 +540,8 @@ export default function AgentApplicationForm({
         )}
 
         {step === 3 && (
-          <div className="space-y-5">
-            <h2 className="text-lg font-bold text-primary-strong">Products &amp; experience</h2>
+          <div className="form">
+            <h2 className="text-[1.5rem]">Products &amp; experience</h2>
             <Field label="Which products do you plan to offer to consumers?" required>
               <select value={productsOffered} onChange={(e) => setProductsOffered(e.target.value)} className={inputCls}>
                 <option value="" disabled>Select…</option>
@@ -575,8 +549,8 @@ export default function AgentApplicationForm({
               </select>
             </Field>
 
-            <div className="rounded-lg border border-[#d9e0e8] bg-white p-4 space-y-4">
-              <p className="text-sm font-bold text-primary-strong">Money transfer experience</p>
+            <div className="fieldset">
+              <p className="sub-title">Money transfer experience</p>
             <Field label="Do you currently offer money transfer services?" required>
               <YesNo name="currentlyProvides" value={currentlyProvides} onChange={setCurrentlyProvides} />
             </Field>
@@ -606,8 +580,8 @@ export default function AgentApplicationForm({
 
             </div>
 
-            <div className="rounded-lg border border-[#d9e0e8] bg-white p-4 space-y-4">
-              <p className="text-sm font-bold text-primary-strong">Your customers &amp; expected activity</p>
+            <div className="fieldset">
+              <p className="sub-title">Your customers &amp; expected activity</p>
             <Field label="What is the preferred language for your consumer base?">
               <select value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)} className={inputCls}>
                 <option value="">Select…</option>
@@ -620,7 +594,7 @@ export default function AgentApplicationForm({
               </Field>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="form-grid">
               <Field label="Anticipated monthly dollar volume (USD)" required>
                 <select value={anticipatedDollarVolume} onChange={(e) => setAnticipatedDollarVolume(e.target.value)} className={inputCls}>
                   <option value="" disabled>Select…</option>
@@ -640,8 +614,8 @@ export default function AgentApplicationForm({
         )}
 
         {step === 4 && (
-          <div className="space-y-5">
-            <h2 className="text-lg font-bold text-primary-strong">Almost done</h2>
+          <div className="form">
+            <h2 className="text-[1.5rem]">Almost done</h2>
             <Field label="How did you find out about us?" required>
               <select value={howFound} onChange={(e) => setHowFound(e.target.value)} className={inputCls}>
                 <option value="" disabled>Select…</option>
@@ -657,9 +631,9 @@ export default function AgentApplicationForm({
               <textarea value={comments} onChange={(e) => setComments(e.target.value)} rows={3} placeholder="Questions, notes, or context for our team…" className={inputCls} />
             </Field>
 
-            <div className="rounded-lg border border-[#d9e0e8] bg-white p-4">
-              <p className="text-sm font-bold text-primary-strong mb-3">Electronic signature</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="fieldset">
+              <p className="sub-title">Electronic signature</p>
+              <div className="form-grid">
                 <Field label="Full legal name" required>
                   <input value={signatureName} onChange={(e) => setSignatureName(e.target.value)} className={inputCls} />
                 </Field>
@@ -667,12 +641,11 @@ export default function AgentApplicationForm({
                   <input value={signatureTitle} onChange={(e) => setSignatureTitle(e.target.value)} className={inputCls} />
                 </Field>
               </div>
-              <label className="mt-4 flex items-start gap-3 text-sm text-ink/75">
+              <label className="consent">
                 <input
                   type="checkbox"
                   checked={signatureConsent}
                   onChange={(e) => setSignatureConsent(e.target.checked)}
-                  className="mt-1"
                 />
                 <span>{ESIGN_CONSENT_TEXT}</span>
               </label>
@@ -687,31 +660,31 @@ export default function AgentApplicationForm({
               onRefresh={() => { void hv.refresh(); }}
             />
 
-            <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 text-sm">
-              <p className="font-semibold text-primary-strong mb-2">Review summary</p>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-ink/70">
-                <div><dt className="inline text-ink/45">Type: </dt><dd className="inline">{isBusiness ? 'Business' : 'Individual'}</dd></div>
-                <div><dt className="inline text-ink/45">Name: </dt><dd className="inline">{firstName} {lastName}</dd></div>
-                {isBusiness && <div><dt className="inline text-ink/45">Company: </dt><dd className="inline">{company}</dd></div>}
-                <div><dt className="inline text-ink/45">Email: </dt><dd className="inline">{email}</dd></div>
-                <div><dt className="inline text-ink/45">Phone: </dt><dd className="inline">{phone}</dd></div>
-                <div><dt className="inline text-ink/45">Location: </dt><dd className="inline">{[city, stateField, country].filter(Boolean).join(', ')}</dd></div>
-                {currentlyProvides && <div><dt className="inline text-ink/45">Current company: </dt><dd className="inline">{currentProvider}</dd></div>}
-                {providedPast && <div><dt className="inline text-ink/45">Previous company: </dt><dd className="inline">{pastProvider}</dd></div>}
-                {signatureName && <div><dt className="inline text-ink/45">Signed by: </dt><dd className="inline">{signatureName}</dd></div>}
+            <div className="callout">
+              <p className="sub-title mb-2">Review summary</p>
+              <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                <div><dt className="inline text-muted">Type: </dt><dd className="inline">{isBusiness ? 'Business' : 'Individual'}</dd></div>
+                <div><dt className="inline text-muted">Name: </dt><dd className="inline">{firstName} {lastName}</dd></div>
+                {isBusiness && <div><dt className="inline text-muted">Company: </dt><dd className="inline">{company}</dd></div>}
+                <div><dt className="inline text-muted">Email: </dt><dd className="inline">{email}</dd></div>
+                <div><dt className="inline text-muted">Phone: </dt><dd className="inline">{phone}</dd></div>
+                <div><dt className="inline text-muted">Location: </dt><dd className="inline">{[city, stateField, country].filter(Boolean).join(', ')}</dd></div>
+                {currentlyProvides && <div><dt className="inline text-muted">Current company: </dt><dd className="inline">{currentProvider}</dd></div>}
+                {providedPast && <div><dt className="inline text-muted">Previous company: </dt><dd className="inline">{pastProvider}</dd></div>}
+                {signatureName && <div><dt className="inline text-muted">Signed by: </dt><dd className="inline">{signatureName}</dd></div>}
               </dl>
             </div>
           </div>
         )}
       </div>
 
-      {error && <p className="text-sm text-[#a73535] font-medium">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={back}
-          className="inline-flex items-center gap-1 px-4 py-2.5 rounded-lg border border-[#d9e0e8] text-ink/70 font-semibold hover:bg-gray-50 transition-colors"
+          className="button button-secondary"
         >
           ← Back
         </button>
@@ -719,7 +692,7 @@ export default function AgentApplicationForm({
           <button
             type="button"
             onClick={next}
-            className="inline-flex items-center gap-1 px-6 py-2.5 rounded-lg bg-primary text-white font-bold hover:bg-primary-strong transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            className="button"
           >
             Continue →
           </button>
@@ -727,7 +700,7 @@ export default function AgentApplicationForm({
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center justify-center px-6 py-2.5 rounded-lg bg-primary text-white font-bold hover:bg-primary-strong transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="button"
           >
             {pending ? 'Submitting…' : 'Submit Application'}
           </button>

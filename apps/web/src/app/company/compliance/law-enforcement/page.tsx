@@ -37,8 +37,8 @@ export default async function LawEnforcementPage() {
               {company.legalName}<br />
               {company.address.line1}<br />
               {company.address.city}, {company.address.state} {company.address.zip}<br /><br />
-              <a href={`mailto:${company.emails.lawEnforcement}`} className="underline">{company.emails.lawEnforcement}</a><br />
-              <a href={`tel:${company.tollFree}`} className="underline">{company.tollFree}</a>
+              <a href={`mailto:${company.emails.lawEnforcement}`}>{company.emails.lawEnforcement}</a><br />
+              <a href={`tel:${company.tollFree}`}>{company.tollFree}</a>
             </Callout>
           </div>
         </div>

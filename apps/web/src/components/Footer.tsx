@@ -22,11 +22,13 @@ export default async function Footer({ site }: { site: SiteVariant }) {
   return (
     <footer className="footer">
       <div className="shell">
-        <div className="footer-grid">
+        <div className="footer-id">
           <div>
             <strong>{site.brand.name}</strong>
             <span className="footer-brand-sub">{company.tagline}</span>
-            <p style={{ marginBottom: '12px' }}>
+          </div>
+          <address className="not-italic">
+            <p>
               {company.address.line1}<br />
               {company.address.city}, {company.address.state} {company.address.zip}
             </p>
@@ -34,8 +36,10 @@ export default async function Footer({ site }: { site: SiteVariant }) {
               <a href={`tel:${company.tollFree}`}>{company.tollFree}</a><br />
               <a href={`mailto:${company.email}`}>{company.email}</a>
             </p>
-          </div>
+          </address>
+        </div>
 
+        <div className="footer-grid">
           {columns.map((col) => (
             <nav key={col.title}>
               <span className="footer-col-label">{col.title}</span>
@@ -70,13 +74,13 @@ export default async function Footer({ site }: { site: SiteVariant }) {
         )}
 
         <div className="footer-bottom">
-          <p style={{ margin: 0 }}>
+          <p>
             {company.legalName} · NMLS #{company.nmls} ·{' '}
             <a href={NMLS_RECORD_URL} target="_blank" rel="noopener noreferrer">
               Verify on NMLS
             </a>
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
+          <div className="footer-legal">
             <span>&copy; {year} {company.legalName}</span>
             <Link prefetch={false} href={routes.privacy.path}>Privacy</Link>
             <Link prefetch={false} href={routes.cookies.path}>Cookies</Link>

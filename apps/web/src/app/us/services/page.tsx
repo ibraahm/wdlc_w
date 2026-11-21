@@ -3,7 +3,6 @@ import { routes } from '@/lib/routes';
 import {
   PageHero,
   Section,
-  Container,
   SectionHeading,
   Card,
   Callout,
@@ -51,15 +50,14 @@ export default async function ServicesPage() {
       />
 
       <Section>
-        <Container>
-          <p className="max-w-3xl text-lg text-gray-700">
+          <p className="lead mt-0">
             World Direct Link makes it simple to support family abroad. All transfers are
             initiated in person at an authorized World Direct Link agent and delivered in U.S. dollars
             through our correspondent network. Choose the payout method that works best for
             your recipient.
           </p>
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2">
             <Card heading="h2" title="Send Money" href={routes.sendMoney.path}>
               Start a transfer in person at any authorized World Direct Link agent - see what to bring and where we send.
             </Card>
@@ -67,39 +65,34 @@ export default async function ServicesPage() {
               Locate an authorized World Direct Link agent near you.
             </Card>
           </div>
-        </Container>
       </Section>
 
       <Section muted>
-        <Container>
-          <div id="payout-methods" className="scroll-mt-28" />
+          <div id="payout-methods" />
           <SectionHeading title="Payout methods" subtitle="How your recipient can receive the money. Availability depends on the destination - each country page lists its options." />
-          <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-5 lg:grid-cols-3">
             {PAYOUT_METHODS.map((m) => (
-              <div key={m.id} id={m.id} className="scroll-mt-28 rounded-2xl border border-gray-200 bg-white p-6">
-                <h3 className="text-lg font-semibold text-gray-900">{m.title}</h3>
-                <p className="mt-3 text-gray-700">{m.body}</p>
+              <div key={m.id} id={m.id} className="card">
+                <h3>{m.title}</h3>
+                <p className="card-body">{m.body}</p>
                 <div className="mt-4">
                   <Callout variant="info">{m.note}</Callout>
                 </div>
               </div>
             ))}
           </div>
-        </Container>
       </Section>
 
       <Section>
-        <Container>
           <SectionHeading
             title="Already sent a transfer?"
             subtitle="Check the status of a transfer you've already started."
           />
-          <div className="mt-6 max-w-md">
+          <div className="max-w-md">
             <Card title="Check on a Transfer" href={routes.contact.path}>
               How to get an update on a transfer you have already sent.
             </Card>
           </div>
-        </Container>
       </Section>
 
       <CtaBand heading="Find an agent to get started">

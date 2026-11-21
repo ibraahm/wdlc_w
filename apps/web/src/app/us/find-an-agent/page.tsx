@@ -69,7 +69,7 @@ export default async function FindAnAgentPage({
             {chosenPayout ? <> by <strong>{chosenPayout}</strong></> : null}. Find your nearest authorized
             World Direct Link agent below to start your transfer - {destMethods.join(', ')} available for{' '}
             {destination.name}.{' '}
-            <Link href={corridorPath(destination.slug)} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+            <Link href={corridorPath(destination.slug)} className="link">
               Back to {destination.name} details
             </Link>
             .
@@ -91,10 +91,10 @@ export default async function FindAnAgentPage({
       {states.length > 0 && (
         <Section>
           <h2>Browse by state</h2>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="chips mt-5">
             {states.map(([st, n]) => (
-              <Link prefetch={false} key={st.code} href={agentStatePath(st.slug)} className="rounded-full border border-[#e4e9ef] bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-primary">
-                {st.name} <span className="text-ink/50">({n})</span>
+              <Link prefetch={false} key={st.code} href={agentStatePath(st.slug)} className="chip">
+                {st.name} <span>({n})</span>
               </Link>
             ))}
           </div>
@@ -104,7 +104,7 @@ export default async function FindAnAgentPage({
       {agents.length > 0 && (
         <Section>
           <h2>All money transmission locations</h2>
-          <p>Browse every authorized {`World Direct Link, Corp.`} location and view directions, hours and services:</p>
+          <p className="copy mt-3">Browse every authorized {`World Direct Link, Corp.`} location and view directions, hours and services:</p>
           <ul className="location-index">
             {agents.map((a) => (
               <li key={a.id}>

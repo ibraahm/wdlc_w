@@ -9,13 +9,12 @@ export default function HQMap() {
   const fullLink = `https://www.google.com/maps/search/?api=1&query=${q}`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#d9e0e8] bg-gray-100">
+    <div className="map-frame">
       <iframe
         title={label}
         src={src}
         width="100%"
         height={340}
-        style={{ border: 0, display: 'block' }}
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
         allowFullScreen
@@ -25,7 +24,7 @@ export default function HQMap() {
         href={fullLink}
         target="_blank"
         rel="noopener noreferrer"
-        className="block px-3 py-1.5 text-xs text-gray-400 hover:text-primary text-right"
+        className="map-link"
       >
         View larger map ↗
       </a>

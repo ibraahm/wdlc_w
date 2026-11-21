@@ -72,7 +72,7 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
         <Breadcrumb items={[{ label: 'Home', href: routes.home.path }, { label: 'Send Money', href: routes.sendMoney.path }, { label: region.name }]} />
         <div className="eyebrow"><span /><p>USA → {region.name}</p></div>
         <h1 className="page-title">Send Money to {region.name} from the USA</h1>
-        <p style={{ marginTop: '16px', color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: '62ch' }}>
+        <p className="lead">
           {region.intro} Send in person at an authorized agent; your recipient is paid by {methods.join(', ').toLowerCase()},
           depending on the country.
         </p>
@@ -87,10 +87,10 @@ export default async function RegionPage({ slug }: { slug: RegionPageSlug }) {
               prefetch={false}
               key={c.slug}
               href={corridorPath(c.slug)}
-              className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e9ef] bg-white px-4 py-3 hover:border-primary"
+              className="row-link"
             >
-              <span className="font-semibold text-ink">Send money to {c.name}</span>
-              <span className="text-[11px] text-ink/50">{payoutMethods(c).join(' · ')}</span>
+              <span>Send money to {c.name}</span>
+              <span>{payoutMethods(c).join(' · ')}</span>
             </Link>
           ))}
         </div>

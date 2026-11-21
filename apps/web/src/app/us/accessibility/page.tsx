@@ -13,7 +13,7 @@ export default async function AccessibilityPage() {
     <>
       <PageHero title="Accessibility Statement" />
       <Section>
-        <div className="max-w-3xl">
+        <div>
           <Prose>
             <p>
               {company.legalName} is committed to ensuring that this website is accessible to people of

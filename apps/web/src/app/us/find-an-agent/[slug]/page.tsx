@@ -88,7 +88,7 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
           ]}
         />
 
-        <p>
+        <p className="copy mb-6">
           This is an authorized <strong>{company.legalName}</strong> agent location offering licensed
           money-transmission services{place ? ` in ${place}` : ''}. Visit us to send money to Somalia,
           Ethiopia, the Horn of Africa, and other countries across Africa and the Middle East - with cash pickup, bank
@@ -111,7 +111,7 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
           ]}
         />
 
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+        <div className="button-row">
           <ButtonPrimary href={links.google} external>Directions (Google Maps)</ButtonPrimary>
           <ButtonSecondary href={links.apple} external>Apple Maps</ButtonSecondary>
           <ButtonSecondary href={links.bing} external>Bing Maps</ButtonSecondary>
@@ -119,15 +119,20 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
       </Section>
 
       <Section>
-        <h2>Services at this location</h2>
+        <div className="grid gap-10 lg:grid-cols-2">
+        <div>
+        <h2 className="mb-4">Services at this location</h2>
         <Checklist items={MONEY_SERVICES.map((s) => s)} />
-
-        <h2 style={{ marginTop: '2rem' }}>Popular money transfer destinations</h2>
-        <p>
+        </div>
+        <div>
+        <h2>Popular money transfer destinations</h2>
+        <p className="copy my-3">
           Customers near {place || 'this location'} use {company.shortName} to send money to:
         </p>
         <Checklist items={FEATURED_CORRIDORS.map((c) => `Send money to ${c}`)} />
-        <p>…and to the rest of Africa and the Middle East.</p>
+        <p className="copy mt-3">…and to the rest of Africa and the Middle East.</p>
+        </div>
+        </div>
       </Section>
 
       <Section>
@@ -138,7 +143,7 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
           with a transaction, call {company.tollFree}.
         </Callout>
 
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+        <div className="button-row">
           <ButtonSecondary href={routes.findAgent.path}>← All locations</ButtonSecondary>
         </div>
       </Section>
