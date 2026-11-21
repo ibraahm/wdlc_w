@@ -1,58 +1,51 @@
 import type { Config } from 'tailwindcss';
 
+// The console's design tokens. The palette, type scale, radii and shadows
+// replace Tailwind's defaults, so a utility outside this set generates no CSS.
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
-    extend: {
-      colors: {
-        navy: '#0b1f3a',
-        'navy-mid': '#152d50',
-        gold: '#c8960c',
-        'gold-light': '#e8b020',
-        ivory: '#fafaf7',
-        cream: '#f5f2eb',
-        smoke: '#e8e4dc',
-        charcoal: '#2c2c2c',
-        primary: '#0b1f3a',
-        secondary: '#c8960c',
-        // Warm neutral scale aligned to the shell (ivory → cream → smoke →
-        // charcoal → navy). Overriding Tailwind's cool default gray makes every
-        // existing gray-* utility across the console match the navy-gold theme:
-        // borders become smoke, headings (gray-900) become navy.
-        gray: {
-          50: '#fafaf7',
-          100: '#f4f1ea',
-          200: '#e8e4dc',
-          300: '#d7d0c4',
-          400: '#b0a799',
-          500: '#857d70',
-          600: '#5d574e',
-          700: '#403b34',
-          800: '#2c2c2c',
-          900: '#0b1f3a',
-        },
-        // Same idea for blue: Tailwind's bright default blue (buttons, links,
-        // info badges, tab underlines) read as off-brand next to navy/gold, so
-        // the scale is remapped to navy tints.
-        blue: {
-          50: '#eef2f8',
-          100: '#dbe3ef',
-          200: '#b9c7dc',
-          300: '#8ea3c2',
-          400: '#5f7aa0',
-          500: '#3a5781',
-          600: '#1e3a63',
-          700: '#152d50',
-          800: '#0f2442',
-          900: '#0b1f3a',
-        },
-      },
-      fontFamily: {
-        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        body: ['"DM Sans"', 'system-ui', 'sans-serif'],
-      },
+    colors: {
+      transparent: 'transparent',
+      current: 'currentColor',
+      white: '#ffffff',
+      // Brand
+      navy: { DEFAULT: '#0b1f3a', hover: '#17325c', 50: '#eef2f8', 100: '#dbe3ef' },
+      gold: { DEFAULT: '#c8960c', light: '#e8b020', ink: '#7a5a07', 50: '#fbf5e3' },
+      // Surfaces and lines
+      canvas: '#f5f3ee',
+      sunken: '#faf9f6',
+      line: { DEFAULT: '#e4dfd5', strong: '#8d8779' },
+      // Secondary text; primary text is navy
+      muted: '#586172',
+      // Status: a solid, a text colour that passes AA on its tint, and the tint
+      success: { DEFAULT: '#1c7c4a', ink: '#14613a', 50: '#e7f4ec' },
+      warning: { DEFAULT: '#c77700', ink: '#8a5300', 50: '#fdf2dc' },
+      danger: { DEFAULT: '#b42318', ink: '#a01f15', 50: '#fdecea' },
+    },
+    fontFamily: {
+      sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+      mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+    },
+    fontSize: {
+      xs: ['0.75rem', '1rem'],
+      sm: ['0.8125rem', '1.25rem'],
+      base: ['0.875rem', '1.375rem'],
+      lg: ['1rem', '1.5rem'],
+      xl: ['1.25rem', '1.75rem'],
+      '2xl': ['1.5rem', '2rem'],
+      '3xl': ['2rem', '2.25rem'],
+    },
+    borderRadius: { none: '0', sm: '4px', DEFAULT: '8px', lg: '12px', full: '9999px' },
+    borderColor: ({ theme }) => ({ ...theme('colors'), DEFAULT: '#e4dfd5' }),
+    boxShadow: {
+      none: 'none',
+      sm: '0 1px 2px rgba(11, 31, 58, 0.06)',
+      pop: '0 12px 32px rgba(11, 31, 58, 0.18)',
     },
   },
+  // Colours are written as plain values; an opacity is asked for with the slash form (bg-navy/50).
+  corePlugins: { textOpacity: false, backgroundOpacity: false, borderOpacity: false, divideOpacity: false, placeholderOpacity: false, ringOpacity: false },
   plugins: [],
 };
 

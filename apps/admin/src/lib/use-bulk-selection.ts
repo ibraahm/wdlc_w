@@ -1,6 +1,6 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useConfirm, useToast, type ConfirmOptions } from '@/components/ui/Feedback';
+import { useConfirm, useToast, type ConfirmOptions } from '@/components/ui/use-feedback';
 import type { ActionResult } from './action';
 
 /**

@@ -4,6 +4,7 @@ import { FEATURE_DEFAULTS, type FeatureKey } from '@wdlc/shared/public-site/sett
 import type { Setting } from '@/features/settings/types';
 import { settingFlag } from '@/features/settings/codec';
 import { FeatureToggle } from '@/features/settings/controls';
+import { Card } from '@/components/ui/Card';
 
 const BRAND_FEATURES: Record<FeatureKey, { label: string; description: string }> = {
   'feature.proofBar': {
@@ -31,10 +32,8 @@ const BRAND_FEATURES: Record<FeatureKey, { label: string; description: string }>
 /** On/off switches for the brand & trust features added to the public site. */
 export default function BrandFeatures({ settings }: { settings: Setting[] }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      <h2 className="font-semibold text-gray-900 text-sm mb-1">Brand &amp; trust features</h2>
-      <p className="text-xs text-gray-500 mb-2">Turn each part on or off. Changes take effect within a minute.</p>
-      <div className="divide-y divide-gray-100">
+    <Card title="Brand & trust features" description={<>Turn each part on or off. Changes take effect within a minute.</>}>
+      <div className="settings">
         {(Object.keys(FEATURE_DEFAULTS) as FeatureKey[]).map((key) => (
           <FeatureToggle
             key={key}
@@ -45,6 +44,6 @@ export default function BrandFeatures({ settings }: { settings: Setting[] }) {
           />
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

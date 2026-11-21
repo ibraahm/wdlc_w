@@ -2,12 +2,15 @@
 
 import { useState } from 'react';
 import { useAction } from '@/lib/use-action';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { resetPasswordAction } from '@/features/auth/actions';
 import { ADMIN_PASSWORD_HINT, ADMIN_PASSWORD_MIN_LENGTH } from '@/features/auth/password';
-import { paths } from '@/lib/routes';
+import { paths } from '@/lib/paths';
+import { AUTH_FORM, AuthFooterLink, AuthHeading } from '@/components/auth';
+import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
+import { Alert } from '@/components/ui/Alert';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -24,42 +27,35 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <div style={{ textAlign: 'center', padding: '16px 0' }}>
-        <div className="auth-error" style={{ marginBottom: '20px' }}>Invalid or missing reset token.</div>
-        <Link href={paths.forgotPassword} className="auth-link" style={{ fontSize: '0.82rem' }}>Request a new link</Link>
-      </div>
+      <>
+        <Alert tone="danger">Invalid or missing reset token.</Alert>
+        <AuthFooterLink href={paths.forgotPassword}>Request a new link</AuthFooterLink>
+      </>
     );
   }
 
   if (success) {
     return (
-      <div style={{ textAlign: 'center', padding: '16px 0' }}>
-        <div className="auth-success" style={{ marginBottom: '20px' }}>Password updated successfully.</div>
-        <Link href={paths.login} className="auth-link" style={{ fontSize: '0.82rem' }}>Sign in</Link>
-      </div>
+      <>
+        <Alert tone="success">Password updated successfully.</Alert>
+        <AuthFooterLink href={paths.login}>Sign in</AuthFooterLink>
+      </>
     );
   }
 
   return (
     <>
-      <p className="auth-title">Set new password</p>
+      <AuthHeading title="Set new password" />
 
-      {error && <div className="auth-error" style={{ marginBottom: '20px' }}>{error}</div>}
+      <Alert tone="danger" className="mb-5">{error}</Alert>
 
-      <form onSubmit={handleSubmit} className="auth-form">
+      <form onSubmit={handleSubmit} className={AUTH_FORM}>
         <input type="hidden" name="token" value={token} />
-        <div className="auth-field">
-          <label htmlFor="newPassword" className="auth-label">New password</label>
-          <input id="newPassword" name="newPassword" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} className="auth-input" placeholder="••••••••" />
-          <p className="mt-1 text-xs text-gray-500">{ADMIN_PASSWORD_HINT}</p>
-        </div>
-        <div className="auth-field">
-          <label htmlFor="confirmPassword" className="auth-label">Confirm new password</label>
-          <input id="confirmPassword" name="confirmPassword" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} className="auth-input" placeholder="••••••••" />
-        </div>
-        <button type="submit" disabled={isPending} className="auth-submit">
+        <Field id="newPassword" name="newPassword" type="password" label="New password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" help={ADMIN_PASSWORD_HINT} />
+        <Field id="confirmPassword" name="confirmPassword" type="password" label="Confirm new password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" />
+        <Button type="submit" block disabled={isPending}>
           {isPending ? 'Updating…' : 'Update Password'}
-        </button>
+        </Button>
       </form>
     </>
   );
@@ -67,7 +63,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: '0.88rem', padding: '24px 0' }}>Loading…</div>}>
+    <Suspense fallback={<p className="py-6 text-center text-base text-muted">Loading…</p>}>
       <ResetPasswordForm />
     </Suspense>
   );

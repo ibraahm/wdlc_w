@@ -2,10 +2,13 @@
 
 import { useState } from 'react';
 import { useAction } from '@/lib/use-action';
-import Link from 'next/link';
 import { forgotPasswordAction } from '@/features/auth/actions';
 import MathChallengeField from '@/features/auth/MathChallengeField';
-import { paths } from '@/lib/routes';
+import { paths } from '@/lib/paths';
+import { AUTH_FORM, AuthFooterLink, AuthHeading } from '@/components/auth';
+import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
+import { Alert } from '@/components/ui/Alert';
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
@@ -19,33 +22,28 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <div style={{ textAlign: 'center', padding: '16px 0' }}>
-        <div className="auth-success" style={{ marginBottom: '20px' }}>If an account exists, reset instructions have been sent.</div>
-        <Link href={paths.login} className="auth-link" style={{ fontSize: '0.82rem' }}>Back to sign in</Link>
-      </div>
+      <>
+        <Alert tone="success">If an account exists, reset instructions have been sent.</Alert>
+        <AuthFooterLink href={paths.login}>Back to sign in</AuthFooterLink>
+      </>
     );
   }
 
   return (
     <>
-      <p className="auth-title">Reset your password</p>
+      <AuthHeading title="Reset your password" />
 
-      {error && <div className="auth-error" style={{ marginBottom: '20px' }}>{error}</div>}
+      <Alert tone="danger" className="mb-5">{error}</Alert>
 
-      <form onSubmit={handleSubmit} className="auth-form">
-        <div className="auth-field">
-          <label htmlFor="email" className="auth-label">Email address</label>
-          <input id="email" name="email" type="email" required autoComplete="email" className="auth-input" placeholder="name@worlddirectlink.com" />
-        </div>
+      <form onSubmit={handleSubmit} className={AUTH_FORM}>
+        <Field id="email" name="email" type="email" label="Email address" required autoComplete="email" placeholder="name@worlddirectlink.com" />
         <MathChallengeField context="admin_forgot_password" />
-        <button type="submit" disabled={isPending} className="auth-submit">
+        <Button type="submit" block disabled={isPending}>
           {isPending ? 'Sending…' : 'Send Reset Link'}
-        </button>
+        </Button>
       </form>
 
-      <p className="auth-footer">
-        <Link href={paths.login} className="auth-link">Back to sign in</Link>
-      </p>
+      <AuthFooterLink href={paths.login}>Back to sign in</AuthFooterLink>
     </>
   );
 }

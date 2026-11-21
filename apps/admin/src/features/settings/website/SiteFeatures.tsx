@@ -4,14 +4,13 @@ import { SEND_MONEY_DEFAULTS, SEND_MONEY_KEYS, SEND_MONEY_MAX_LENGTH } from '@wd
 import type { Setting } from '@/features/settings/types';
 import { settingFlag, settingText } from '@/features/settings/codec';
 import { FeatureText, FeatureToggle } from '@/features/settings/controls';
+import { Card } from '@/components/ui/Card';
 
 /** The Send Money widget: its switch and its copy. */
 export default function SiteFeatures({ settings }: { settings: Setting[] }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      <h2 className="font-semibold text-gray-900 text-sm mb-1">Public website</h2>
-      <p className="text-xs text-gray-500 mb-2">Changes take effect within a minute.</p>
-      <div className="divide-y divide-gray-100">
+    <Card title="Public website" description={<>Changes take effect within a minute.</>}>
+      <div className="settings">
         <FeatureToggle
           settingKey={SEND_MONEY_KEYS.enabled}
           label="Send Money widget & corridor pages"
@@ -33,6 +32,6 @@ export default function SiteFeatures({ settings }: { settings: Setting[] }) {
           value={settingText(settings, SEND_MONEY_KEYS.feeNote, SEND_MONEY_DEFAULTS.feeNote)}
         />
       </div>
-    </div>
+    </Card>
   );
 }

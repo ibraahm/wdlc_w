@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
 import { HV_ANSWER_FIELD, HV_TOKEN_FIELD, challengeUrl, type Challenge } from '@wdlc/shared/human-verification/challenge';
 
 /**
@@ -53,33 +55,24 @@ export default function MathChallengeField({ context }: { context: string }) {
   }, [refresh]);
 
   return (
-    <div className="auth-field" ref={wrapRef}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <label htmlFor={HV_ANSWER_FIELD} className="auth-label">
-          {loading ? 'Loading verification…' : challenge?.question ?? 'Verification unavailable'}
-        </label>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          disabled={loading}
-          className="auth-link"
-          style={{ fontSize: '0.72rem', background: 'none', border: 0, cursor: 'pointer' }}
-        >
-          New question
-        </button>
-      </div>
-      <input
+    <div ref={wrapRef}>
+      <Field
         id={HV_ANSWER_FIELD}
         name={HV_ANSWER_FIELD}
+        label={loading ? 'Loading verification…' : challenge?.question ?? 'Verification unavailable'}
         inputMode="numeric"
         autoComplete="off"
         required
         disabled={!challenge || loading}
-        className="auth-input"
         placeholder="Your answer"
+        error={error}
+        trailing={
+          <Button variant="secondary" onClick={() => void refresh()} disabled={loading}>
+            New question
+          </Button>
+        }
       />
       <input type="hidden" name={HV_TOKEN_FIELD} value={challenge?.token ?? ''} />
-      {error ? <p style={{ color: '#a73535', fontSize: '0.8rem', marginTop: '6px' }}>{error}</p> : null}
     </div>
   );
 }

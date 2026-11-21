@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { useAction } from '@/lib/use-action';
-import Link from 'next/link';
-import QRCode from 'qrcode';
 import { loginAction, mfaLoginAction, enrollSetupAction, enrollConfirmAction } from '@/features/auth/actions';
 import type { MfaStage } from '@/features/auth/types';
 import MathChallengeField from '@/features/auth/MathChallengeField';
 import CodeInput from '@/features/auth/CodeInput';
-import { paths } from '@/lib/routes';
+import { paths } from '@/lib/paths';
+import { AUTH_FORM, AuthFooterLink, AuthHeading } from '@/components/auth';
+import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Alert } from '@/components/ui/Alert';
 
 export default function LoginPage() {
   const [stage, setStage] = useState<'creds' | MfaStage>('creds');
@@ -26,28 +29,20 @@ export default function LoginPage() {
 
   return (
     <>
-      <p className="auth-title">Sign in to Admin</p>
+      <AuthHeading title="Sign in to Admin" />
 
-      {error && <div className="auth-error mb-5">{error}</div>}
+      <Alert tone="danger" className="mb-5">{error}</Alert>
 
-      <form onSubmit={submitCreds} className="auth-form">
-        <div className="auth-field">
-          <label htmlFor="email" className="auth-label">Email address</label>
-          <input id="email" name="email" type="email" autoComplete="email" required className="auth-input" placeholder="name@worlddirectlink.com" />
-        </div>
-        <div className="auth-field">
-          <label htmlFor="password" className="auth-label">Password</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" required className="auth-input" placeholder="••••••••" />
-        </div>
+      <form onSubmit={submitCreds} className={AUTH_FORM}>
+        <Field id="email" name="email" type="email" label="Email address" autoComplete="email" required placeholder="name@worlddirectlink.com" />
+        <Field id="password" name="password" type="password" label="Password" autoComplete="current-password" required />
         <MathChallengeField context="admin_login" />
-        <button type="submit" disabled={isPending} className="auth-submit">
+        <Button type="submit" block disabled={isPending}>
           {isPending ? 'Signing in…' : 'Sign In'}
-        </button>
+        </Button>
       </form>
 
-      <p className="auth-footer">
-        <Link href={paths.forgotPassword} className="auth-link">Forgot password?</Link>
-      </p>
+      <AuthFooterLink href={paths.forgotPassword}>Forgot password?</AuthFooterLink>
     </>
   );
 }
@@ -65,7 +60,8 @@ function SecondFactor({ stage, onBack }: { stage: MfaStage; onBack: () => void }
     if (!enrolling) return;
     enrollSetupAction().then(async (res) => {
       if (!res.ok) { setError(res.error); return; }
-      const qr = await QRCode.toDataURL(res.data.otpauthUrl, { margin: 1, width: 176 }).catch(() => '');
+      // Only a first sign-in draws a QR code, so the library is fetched then.
+      const qr = await import('qrcode').then((m) => m.toDataURL(res.data.otpauthUrl, { margin: 1, width: 176 })).catch(() => '');
       setSetup({ secret: res.data.secret, qr });
     });
   }, [enrolling, setError]);
@@ -81,44 +77,39 @@ function SecondFactor({ stage, onBack }: { stage: MfaStage; onBack: () => void }
 
   return (
     <>
-      <p className="auth-title">{enrolling ? 'Set up two-factor authentication' : 'Two-factor verification'}</p>
-      <p className="mb-5 text-sm text-gray-500">
+      <AuthHeading title={enrolling ? 'Set up two-factor authentication' : 'Two-factor verification'}>
         {enrolling
           ? 'Two-factor authentication is required for all admin accounts. Scan this code with an authenticator app (Google Authenticator, Authy, 1Password…), then enter the 6-digit code it shows.'
           : 'Enter the 6-digit code from your authenticator app.'}
-      </p>
+      </AuthHeading>
 
       {enrolling && (
-        <div className="mb-5 flex items-center gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
+        <div className="mb-5 flex items-center gap-4 rounded border bg-sunken p-4">
           {setup?.qr ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={setup.qr} alt="Authenticator setup QR code" width={120} height={120} className="shrink-0 rounded-lg bg-white" />
+            <img src={setup.qr} alt="Authenticator setup QR code" width={120} height={120} className="shrink-0 rounded bg-white" />
           ) : (
-            <div className="h-[120px] w-[120px] shrink-0 animate-pulse rounded-lg bg-gray-200" aria-label="Loading QR code" />
+            <div role="img" aria-label="Loading QR code"><Skeleton className="h-[120px] w-[120px] shrink-0" /></div>
           )}
-          <div className="min-w-0 text-xs text-gray-500">
+          <div className="min-w-0 text-sm text-muted">
             <p className="mb-1">Can&rsquo;t scan? Enter this key:</p>
-            <code className="block font-mono text-[13px] leading-relaxed text-gray-800">
+            <code className="block break-words font-mono text-sm text-navy">
               {setup?.secret.match(/.{1,4}/g)?.join(' ') ?? '…'}
             </code>
           </div>
         </div>
       )}
 
-      {error && <div className="auth-error mb-5">{error}</div>}
+      <Alert tone="danger" className="mb-5">{error}</Alert>
 
-      <form onSubmit={(e) => { e.preventDefault(); verify(); }} className="auth-form">
+      <form onSubmit={(e) => { e.preventDefault(); verify(); }} className={AUTH_FORM}>
         <CodeInput value={code} onChange={setCode} onComplete={verify} disabled={isPending || (enrolling && !setup)} autoFocus />
-        <button type="submit" disabled={isPending || code.length !== 6} className="auth-submit">
+        <Button type="submit" block disabled={isPending || code.length !== 6}>
           {isPending ? 'Verifying…' : enrolling ? 'Turn on & sign in' : 'Verify'}
-        </button>
+        </Button>
       </form>
 
-      <p className="auth-footer">
-        <button type="button" className="auth-link border-0 bg-transparent cursor-pointer" onClick={onBack}>
-          Back to sign in
-        </button>
-      </p>
+      <AuthFooterLink onClick={onBack}>Back to sign in</AuthFooterLink>
     </>
   );
 }

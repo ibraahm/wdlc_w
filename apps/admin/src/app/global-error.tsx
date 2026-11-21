@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import { Button } from '@/components/ui/Button';
+import './globals.css';
 
 // Catches render/layout errors. The most common one in production is a stale
 // JS chunk right after a deploy (the open tab references the previous build).
@@ -28,25 +30,21 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
 
   return (
     <html lang="en">
-      <body style={{ fontFamily: 'system-ui, sans-serif', display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', margin: 0, background: '#f6f7f9' }}>
-        <div style={{ textAlign: 'center', maxWidth: 420, padding: 24 }}>
-          <h1 style={{ fontSize: 18, fontWeight: 700, color: '#0f2742', marginBottom: 8 }}>
+      <body className="flex min-h-svh items-center justify-center p-6">
+        <main className="max-w-md text-center">
+          <h1 className="text-xl font-semibold text-navy">
             {isChunkError ? 'Updating to the latest version…' : 'Something went wrong'}
           </h1>
-          <p style={{ fontSize: 14, color: '#556', lineHeight: 1.6, marginBottom: 20 }}>
+          <p className="mt-2 text-base text-muted">
             {isChunkError
               ? 'The app was just updated. Reloading to get the newest version.'
               : 'An unexpected error occurred. Please try again.'}
           </p>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-            <button onClick={() => window.location.reload()} style={{ background: '#0f2742', color: '#fff', border: 0, borderRadius: 8, padding: '10px 18px', fontSize: 14, cursor: 'pointer' }}>
-              Reload
-            </button>
-            <button onClick={() => reset()} style={{ background: '#fff', color: '#0f2742', border: '1px solid #ccd', borderRadius: 8, padding: '10px 18px', fontSize: 14, cursor: 'pointer' }}>
-              Try again
-            </button>
+          <div className="mt-6 flex justify-center gap-2">
+            <Button onClick={() => window.location.reload()}>Reload</Button>
+            <Button variant="secondary" onClick={() => reset()}>Try again</Button>
           </div>
-        </div>
+        </main>
       </body>
     </html>
   );

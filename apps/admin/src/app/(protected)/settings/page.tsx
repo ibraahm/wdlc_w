@@ -1,8 +1,10 @@
 import { load, requireSession } from '@/lib/page';
-import { ErrorBox, PageHeader, AccessDenied } from '@/components/page';
+import { ErrorBox, PageHeader } from '@/components/page';
+import AccessDenied from '@/components/AccessDenied';
 import { apiGetSettings } from '@/features/settings/api';
 import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
 import { SettingRow } from '@/features/settings/controls';
+import { Card } from '@/components/ui/Card';
 import SiteFeatures from '@/features/settings/website/SiteFeatures';
 import BrandFeatures from '@/features/settings/website/BrandFeatures';
 import SocialProfiles from '@/features/settings/website/SocialProfiles';
@@ -20,19 +22,17 @@ export default async function WebsiteSettingsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <PageHeader title="Website Settings">
-        The Send Money widget, the agent application form, brand features and social profiles for the public site.
-      </PageHeader>
+    <div className="max-w-3xl space-y-6">
+      <PageHeader title="Website Settings" description="The Send Money widget, the agent application form, brand features and social profiles for the public site." />
       <ErrorBox>{error}</ErrorBox>
       <SiteFeatures settings={settings} />
-      <div className="bg-white rounded-xl border border-gray-200 px-6 py-2">
+      <Card title="Agent application form">
         <SettingRow
           setting={draftTimeout}
           label="Application draft timeout (minutes)"
           description="How long an unfinished agent application is kept before it expires."
         />
-      </div>
+      </Card>
       <BrandFeatures settings={settings} />
       <SocialProfiles settings={settings} />
     </div>

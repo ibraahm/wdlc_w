@@ -5,7 +5,9 @@ import { useAction } from '@/lib/use-action';
 import { useRouter } from 'next/navigation';
 import { changePasswordAction } from '@/features/auth/actions';
 import { ADMIN_PASSWORD_HINT, ADMIN_PASSWORD_MIN_LENGTH } from '@/features/auth/password';
-import { inputCls } from '@/components/ui-admin';
+import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
+import { Alert } from '@/components/ui/Alert';
 
 export default function ChangePasswordForm({
   redirectTo,
@@ -37,29 +39,15 @@ export default function ChangePasswordForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="space-y-3 max-w-md">
-      <div>
-        <label htmlFor="cpw-current" className="block text-xs font-medium text-gray-700 mb-1">Current password</label>
-        <input id="cpw-current" name="currentPassword" type="password" required autoComplete="current-password" className={inputCls} />
-      </div>
-      <div>
-        <label htmlFor="cpw-new" className="block text-xs font-medium text-gray-700 mb-1">New password</label>
-        <input id="cpw-new" name="newPassword" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" className={inputCls} />
-        <p className="text-[11px] text-gray-500 mt-1">{ADMIN_PASSWORD_HINT}</p>
-      </div>
-      <div>
-        <label htmlFor="cpw-confirm" className="block text-xs font-medium text-gray-700 mb-1">Confirm new password</label>
-        <input id="cpw-confirm" name="confirmPassword" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" className={inputCls} />
-      </div>
-      {error && <p role="alert" className="text-red-500 text-xs">{error}</p>}
-      {done && !redirectTo && <p aria-live="polite" className="text-green-600 text-xs">Password changed.</p>}
-      <button
-        type="submit"
-        disabled={pending}
-        className="px-4 py-2 bg-primary text-white text-xs font-medium rounded-lg hover:bg-blue-700 disabled:opacity-60"
-      >
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-4">
+      <Field id="cpw-current" name="currentPassword" type="password" label="Current password" required autoComplete="current-password" />
+      <Field id="cpw-new" name="newPassword" type="password" label="New password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" help={ADMIN_PASSWORD_HINT} />
+      <Field id="cpw-confirm" name="confirmPassword" type="password" label="Confirm new password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" />
+      <Alert tone="danger">{error}</Alert>
+      {done && !redirectTo && <Alert tone="success">Password changed.</Alert>}
+      <Button type="submit" disabled={pending}>
         {pending ? 'Changing…' : 'Change password'}
-      </button>
+      </Button>
     </form>
   );
 }

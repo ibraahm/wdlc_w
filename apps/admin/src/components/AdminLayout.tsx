@@ -9,20 +9,23 @@ import { roleLabel } from '@/lib/permissions';
 import { PUBLIC_WEB_URL as CONFIGURED_SITE_URL } from '@/lib/public-env';
 import { NAV_SECTIONS, isActive, tabsFor, type NavIcon, paths } from '@/lib/routes';
 import { usePopoverDismiss } from '@/lib/use-popover-dismiss';
+import { Badge } from './ui/Status';
+import LinkTabs from '@/components/ui/LinkTabs';
 
 // 24px line icons (stroke paths).
-const ICONS: Record<NavIcon | 'menu' | 'close', string> = {
+const ICONS: Record<NavIcon | 'menu' | 'close' | 'chevron', string> = {
   dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
   inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3',
   menu: 'M4 6h16M4 12h16M4 18h16',
   settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
   close: 'M6 6l12 12M18 6L6 18',
+  chevron: 'M6 9l6 6 6-6',
 };
 
-function Icon({ name }: { name: keyof typeof ICONS }) {
+function Icon({ name, className }: { name: keyof typeof ICONS; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={className ?? 'h-[18px] w-[18px]'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={ICONS[name]} />
     </svg>
   );
@@ -67,25 +70,25 @@ function AccountMenu({ user, siteUrl }: { user: AdminUser; siteUrl: string }) {
   usePopoverDismiss([ref], open, () => setOpen(false));
 
   return (
-    <div className="admin-account" ref={ref}>
-      <button type="button" className="admin-account-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="admin-account-avatar" aria-hidden="true">{initials(user.name)}</span>
-        <span className="admin-account-name">{user.name}</span>
-        <span className="admin-account-caret" aria-hidden="true">▾</span>
+    <div className="relative ml-auto" ref={ref}>
+      <button type="button" className="account-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${user.name}`} onClick={() => setOpen((v) => !v)}>
+        <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
+        <span className="hidden max-w-[220px] truncate sm:block">{user.name}</span>
+        <Icon name="chevron" className="hidden h-4 w-4 text-muted sm:block" />
       </button>
       {open && (
-        <div className="admin-account-menu" role="menu">
-          <div className="admin-account-head">
-            <div className="admin-account-head-name">{user.name}</div>
-            <div className="admin-account-head-email">{user.email}</div>
-            <span className="admin-account-role">{roleLabel(user.role)}</span>
+        <div className="menu absolute right-0 top-[calc(100%+8px)] w-64" role="menu">
+          <div className="mb-1.5 border-b px-3 pb-3 pt-2">
+            <div className="cell-title truncate">{user.name}</div>
+            <div className="cell-sub truncate">{user.email}</div>
+            <Badge tone="gold" className="mt-2">{roleLabel(user.role)}</Badge>
           </div>
           {siteUrl && (
-            <a role="menuitem" className="admin-account-item" href={siteUrl} target="_blank" rel="noopener noreferrer">View public site ↗</a>
+            <a role="menuitem" className="menu-item" href={siteUrl} target="_blank" rel="noopener noreferrer">View public site ↗</a>
           )}
-          <Link role="menuitem" className="admin-account-item" href={paths.account}>My account</Link>
+          <Link role="menuitem" className="menu-item" href={paths.account}>My account</Link>
           <form action={logoutAction}>
-            <button role="menuitem" type="submit" className="admin-account-item is-danger">Sign out</button>
+            <button role="menuitem" type="submit" className="menu-item menu-item-danger">Sign out</button>
           </form>
         </div>
       )}
@@ -139,52 +142,54 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
   }, [pathname]);
 
   const brand = (
-    <div className="admin-sidebar-brand-text">
-      <span className="admin-sidebar-brand-name">World Direct Link</span>
-      <span className="admin-sidebar-brand-sub">Admin Console</span>
-    </div>
+    <span className="brand">
+      <span className="brand-mark" aria-hidden="true">W</span>
+      <span className="min-w-0">
+        <span className="brand-name">World Direct Link</span>
+        <span className="brand-sub">Admin Console</span>
+      </span>
+    </span>
   );
 
   const nav = (
-    <nav className="admin-nav" aria-label="Main navigation">
-      {sections.map((sec) => {
-        const active = sec === current;
-        return (
-          <Link
-            key={sec.label}
-            href={sec.tabs[0].href}
-            aria-current={active ? 'page' : undefined}
-            className={`admin-nav-link ${active ? 'is-active' : ''}`}
-          >
-            <Icon name={sec.icon} />
-            {sec.label}
-          </Link>
-        );
-      })}
+    <nav className="side-nav" aria-label="Main navigation">
+      {sections.map((sec) => (
+        <Link key={sec.label} href={sec.tabs[0].href} aria-current={sec === current ? 'page' : undefined} className="side-link">
+          <Icon name={sec.icon} />
+          {sec.label}
+        </Link>
+      ))}
     </nav>
   );
 
+  // The current section's pages: in the top bar on a wide screen, above the page on a narrow one.
   const showTabs = current && current.tabs.length > 1 && LANDING_PATHS.has(pathname);
+  const sectionTabs = (className: string) =>
+    showTabs && (
+      <LinkTabs
+        label={`${current.label} sections`}
+        className={className}
+        items={current.tabs}
+        current={activeTab?.href}
+      />
+    );
 
   return (
-    <div className="admin-layout">
-      <a href="#admin-main" className="admin-skip-link">Skip to content</a>
+    <div className="shell">
+      <a href="#admin-main" className="skip-link">Skip to content</a>
 
-      <aside className="admin-sidebar" aria-label="Admin navigation">
-        <div className="admin-sidebar-brand">
-          <span className="admin-brand-mark" aria-hidden="true">WDL</span>
-          {brand}
-        </div>
+      <aside className="on-dark sidebar sidebar-desktop" aria-label="Admin navigation">
+        <div className="sidebar-head">{brand}</div>
         {nav}
       </aside>
 
       {drawerOpen && (
         <>
-          <div className="admin-drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-          <aside className="admin-drawer" aria-modal="true" role="dialog" aria-label="Admin menu">
-            <div className="admin-sidebar-brand">
+          <div className="backdrop lg:hidden" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+          <aside className="on-dark sidebar sidebar-drawer" aria-modal="true" role="dialog" aria-label="Admin menu">
+            <div className="sidebar-head">
               {brand}
-              <button type="button" className="admin-drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
+              <button type="button" autoFocus className="btn btn-quiet btn-icon" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
                 <Icon name="close" />
               </button>
             </div>
@@ -193,44 +198,35 @@ export default function AdminLayout({ children, user }: AdminLayoutProps) {
         </>
       )}
 
-      <div className="admin-main-area">
-        <header className="admin-topbar">
-          <div className="admin-topbar-left">
-            <button type="button" className="admin-hamburger" onClick={() => setDrawerOpen(true)} aria-label="Open menu" aria-expanded={drawerOpen}>
-              <Icon name="menu" />
-            </button>
-            {crumbs.length > 0 && (
-              <nav className="admin-breadcrumbs" aria-label="Breadcrumb">
-                {crumbs.map((c) => (
-                  <span key={c.href} className="admin-crumb">
-                    {c.last ? (
-                      <span aria-current="page" className="admin-crumb-current">{c.label}</span>
-                    ) : (
-                      <Link href={c.href}>{c.label}</Link>
-                    )}
-                  </span>
-                ))}
-              </nav>
-            )}
-          </div>
-          <div className="admin-topbar-right">
-            <AccountMenu user={user} siteUrl={siteUrl} />
-          </div>
-        </header>
+      <header className="topbar">
+        <button type="button" className="btn btn-secondary btn-icon lg:hidden" onClick={() => setDrawerOpen(true)} aria-label="Open menu" aria-expanded={drawerOpen}>
+          <Icon name="menu" />
+        </button>
+        <span className="truncate font-semibold lg:hidden">World Direct Link</span>
+        {sectionTabs('hidden lg:flex')}
+        {crumbs.length > 0 && (
+          <nav className="hidden min-w-0 flex-wrap items-center gap-1.5 text-sm sm:flex" aria-label="Breadcrumb">
+            {crumbs.map((c, i) => (
+              <span key={c.href} className="flex items-center gap-1.5 capitalize">
+                {i > 0 && <span className="text-muted" aria-hidden="true">/</span>}
+                {c.last ? (
+                  <span aria-current="page" className="font-medium">{c.label}</span>
+                ) : (
+                  <Link href={c.href} className="text-muted hover:text-navy hover:underline">{c.label}</Link>
+                )}
+              </span>
+            ))}
+          </nav>
+        )}
+        <AccountMenu user={user} siteUrl={siteUrl} />
+      </header>
 
-        <main id="admin-main" className="admin-content">
-          {showTabs && (
-            <nav className="admin-tabs" aria-label={`${current.label} sections`}>
-              {current.tabs.map((t) => (
-                <Link key={t.href} href={t.href} aria-current={t === activeTab ? 'page' : undefined} className="admin-tab">
-                  {t.label}
-                </Link>
-              ))}
-            </nav>
-          )}
+      <main id="admin-main" className="content">
+        <div className="max-w-[1200px]">
+          {sectionTabs('-mt-2 mb-5 border-b lg:hidden')}
           {children}
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

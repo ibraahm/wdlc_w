@@ -4,7 +4,12 @@ import { useInlineEditor } from '@/lib/use-inline-editor';
 import { useState } from 'react';
 import type { NewsPost, NewsPostInput } from '@/features/news/types';
 import { createNewsPostAction, updateNewsPostAction, deleteNewsPostAction } from '@/features/news/actions';
-import { ErrorBox } from '@/components/page';
+import { ErrorBox, PageHeader, type PageHead } from '@/components/page';
+import { Button } from '@/components/ui/Button';
+import { Card, EmptyState } from '@/components/ui/Card';
+import { Field } from '@/components/ui/Field';
+import { Badge, type Tone } from '@/components/ui/Status';
+import { FROM_MD, Table } from '@/components/ui/Table';
 import { formatNumericDate } from '@/lib/format';
 
 function slugify(s: string) {
@@ -56,114 +61,67 @@ function PostForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 bg-gray-50 border border-gray-200 rounded-lg p-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Title *</label>
-          <input
-            value={form.title}
-            onChange={(e) => handleTitleChange(e.target.value)}
-            placeholder="Post title"
-            required
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Slug *</label>
-          <input
-            value={form.slug}
-            onChange={(e) => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
-            placeholder="url-friendly-slug"
-            required
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Category</label>
-          <select
-            value={form.category}
-            onChange={(e) => set('category', e.target.value)}
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="NEWS">News</option>
-            <option value="PRESS">Press Release</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
-          <select
-            value={form.status}
-            onChange={(e) => set('status', e.target.value)}
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="DRAFT">Draft</option>
-            <option value="PUBLISHED">Published</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Author</label>
-          <input
-            value={form.author || ''}
-            onChange={(e) => set('author', e.target.value)}
-            placeholder="Author name"
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Publish Date</label>
-          <input
-            type="date"
-            value={form.publishedAt ? form.publishedAt.slice(0, 10) : ''}
-            onChange={(e) => set('publishedAt', e.target.value ? e.target.value : null)}
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-      </div>
-      <div>
-        <label className="block text-xs font-medium text-gray-600 mb-1">Summary (shown in listing)</label>
-        <input
-          value={form.summary || ''}
-          onChange={(e) => set('summary', e.target.value)}
-          placeholder="One-paragraph summary for the listing page"
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Title *" value={form.title} onChange={(e) => handleTitleChange(e.target.value)} placeholder="Post title" required />
+        <Field
+          label="Slug *"
+          controlClassName="font-mono"
+          value={form.slug}
+          onChange={(e) => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
+          placeholder="url-friendly-slug"
+          required
+        />
+        <Field as="select" label="Category" value={form.category} onChange={(e) => set('category', e.target.value)}>
+          <option value="NEWS">News</option>
+          <option value="PRESS">Press Release</option>
+        </Field>
+        <Field as="select" label="Status" value={form.status} onChange={(e) => set('status', e.target.value)}>
+          <option value="DRAFT">Draft</option>
+          <option value="PUBLISHED">Published</option>
+        </Field>
+        <Field label="Author" value={form.author || ''} onChange={(e) => set('author', e.target.value)} placeholder="Author name" />
+        <Field
+          label="Publish date"
+          type="date"
+          value={form.publishedAt ? form.publishedAt.slice(0, 10) : ''}
+          onChange={(e) => set('publishedAt', e.target.value ? e.target.value : null)}
         />
       </div>
-      <div>
-        <label className="block text-xs font-medium text-gray-600 mb-1">Body (HTML or plain text)</label>
-        <textarea
-          value={form.body || ''}
-          onChange={(e) => set('body', e.target.value)}
-          placeholder="Full article content…"
-          rows={10}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-medium text-gray-600 mb-1">Image URL (optional)</label>
-        <input
-          value={form.imageUrl || ''}
-          onChange={(e) => set('imageUrl', e.target.value)}
-          placeholder="https://…"
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
-      <div className="flex gap-2 justify-end">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm border border-gray-300 rounded hover:bg-gray-50">
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={busy}
-          className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-        >
+      <Field
+        label="Summary (shown in listing)"
+        value={form.summary || ''}
+        onChange={(e) => set('summary', e.target.value)}
+        placeholder="One-paragraph summary for the listing page"
+      />
+      <Field as="textarea"
+        label="Body (HTML or plain text)"
+        controlClassName="font-mono"
+        value={form.body || ''}
+        onChange={(e) => set('body', e.target.value)}
+        placeholder="Full article content…"
+        rows={10}
+      />
+      <Field label="Image URL (optional)" value={form.imageUrl || ''} onChange={(e) => set('imageUrl', e.target.value)} placeholder="https://…" />
+      <div className="form-actions">
+        <Button type="submit" disabled={busy}>
           {busy ? 'Saving…' : submitLabel}
-        </button>
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
       </div>
     </form>
   );
 }
 
-export default function NewsManager({ posts }: { posts: NewsPost[] }) {
+const CATEGORY_LABEL: Record<string, string> = { NEWS: 'News', PRESS: 'Press Release' };
+const STATUS: Record<string, { label: string; tone: Tone }> = {
+  PUBLISHED: { label: 'Published', tone: 'success' },
+  DRAFT: { label: 'Draft', tone: 'neutral' },
+};
+
+export default function NewsManager({ posts, head }: { posts: NewsPost[]; head: PageHead }) {
   const editor = useInlineEditor();
   const { pending: isPending, error, creating, editingId } = editor;
 
@@ -182,101 +140,71 @@ export default function NewsManager({ posts }: { posts: NewsPost[] }) {
     );
   }
 
-  const CATEGORY_LABEL: Record<string, string> = { NEWS: 'News', PRESS: 'Press Release' };
-  const STATUS_STYLES: Record<string, string> = {
-    PUBLISHED: 'bg-green-100 text-green-700',
-    DRAFT: 'bg-gray-100 text-gray-600',
-  };
-
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <PageHeader {...head} actions={!creating && <Button onClick={editor.startCreating}>New post</Button>} />
       <ErrorBox>{error}</ErrorBox>
 
-      {!creating && (
-        <div className="flex justify-end">
-          <button
-            onClick={editor.startCreating}
-            className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
-          >
-            + New Post
-          </button>
-        </div>
-      )}
-
       {creating && (
-        <PostForm
-          initial={EMPTY}
-          submitLabel="Create Post"
-          busy={isPending}
-          onSubmit={handleCreate}
-          onCancel={editor.cancelCreating}
-        />
+        <Card title="New post">
+          <PostForm initial={EMPTY} submitLabel="Create post" busy={isPending} onSubmit={handleCreate} onCancel={editor.cancelCreating} />
+        </Card>
       )}
 
-      {posts.length === 0 && !creating ? (
-        <div className="border border-dashed border-gray-300 rounded-lg py-12 text-center text-gray-400 text-sm">
-          No posts yet. Click "New Post" to create one.
-        </div>
+      {posts.length === 0 ? (
+        !creating && <EmptyState title="No posts yet" description="Create a news article or press release to show it on the public site." />
       ) : (
-        <div className="space-y-3">
-          {posts.map((post) =>
-            editingId === post.id ? (
-              <PostForm
-                key={post.id}
-                initial={{
-                  title: post.title,
-                  slug: post.slug,
-                  category: post.category,
-                  summary: post.summary,
-                  body: post.body,
-                  author: post.author,
-                  imageUrl: post.imageUrl,
-                  status: post.status,
-                  publishedAt: post.publishedAt ?? null,
-                }}
-                submitLabel="Save Changes"
-                busy={isPending}
-                onSubmit={(data) => handleUpdate(post.id, data)}
-                onCancel={editor.cancelEditing}
-              />
-            ) : (
-              <div key={post.id} className="flex items-start gap-3 border border-gray-200 rounded-lg px-4 py-3 bg-white">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-gray-900 truncate">{post.title}</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLES[post.status] ?? 'bg-gray-100 text-gray-600'}`}>
-                      {post.status}
-                    </span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
-                      {CATEGORY_LABEL[post.category] ?? post.category}
-                    </span>
-                  </div>
-                  <div className="text-xs text-gray-400 mt-0.5 space-x-2">
-                    <span>/{post.slug}</span>
-                    {post.author && <span>· {post.author}</span>}
-                    {post.publishedAt && <span>· {formatNumericDate(post.publishedAt)}</span>}
-                  </div>
-                  {post.summary && <p className="text-sm text-gray-500 mt-1 line-clamp-1">{post.summary}</p>}
-                </div>
-                <div className="flex gap-1 shrink-0">
-                  <button
-                    onClick={() => editor.startEditing(post.id)}
-                    className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(post.id, post.title)}
-                    disabled={isPending}
-                    className="px-3 py-1 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 disabled:opacity-50"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            )
-          )}
-        </div>
+        <Card flush>
+          <Table
+            stack
+            caption="News posts"
+            columns={[{ label: 'Post' }, { label: 'Category', className: FROM_MD }, { label: 'Status' }, { label: 'Actions', className: 'text-right' }]}
+          >
+            {posts.map((post) =>
+              editingId === post.id ? (
+                <tr key={post.id} className="row-panel">
+                  <td colSpan={4}>
+                    <PostForm
+                      initial={{
+                        title: post.title,
+                        slug: post.slug,
+                        category: post.category,
+                        summary: post.summary,
+                        body: post.body,
+                        author: post.author,
+                        imageUrl: post.imageUrl,
+                        status: post.status,
+                        publishedAt: post.publishedAt ?? null,
+                      }}
+                      submitLabel="Save changes"
+                      busy={isPending}
+                      onSubmit={(data) => handleUpdate(post.id, data)}
+                      onCancel={editor.cancelEditing}
+                    />
+                  </td>
+                </tr>
+              ) : (
+                <tr key={post.id}>
+                  <td className="sm:w-full sm:max-w-0">
+                    <div className="cell-title truncate">{post.title}</div>
+                    <div className="cell-sub truncate">
+                      {[`/${post.slug}`, post.author, post.publishedAt && formatNumericDate(post.publishedAt)].filter(Boolean).join(' · ')}
+                    </div>
+                    {post.summary && <div className="cell-sub truncate">{post.summary}</div>}
+                  </td>
+                  <td className={`${FROM_MD} whitespace-nowrap`}>{CATEGORY_LABEL[post.category] ?? post.category}</td>
+                  <td><Badge tone={STATUS[post.status]?.tone}>{STATUS[post.status]?.label ?? post.status}</Badge></td>
+                  <td className="text-right whitespace-nowrap">
+                    <div className="row-actions">
+                      <Button variant="secondary" size="sm" onClick={() => editor.startEditing(post.id)}>Edit</Button>
+                      <Button variant="quiet" size="sm" destructive onClick={() => handleDelete(post.id, post.title)} disabled={isPending}>Delete</Button>
+                    </div>
+                  </td>
+                </tr>
+              ),
+            )}
+          </Table>
+        </Card>
       )}
     </div>
   );

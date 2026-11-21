@@ -2,7 +2,11 @@ import Link from 'next/link';
 import { timeAgo } from '@/lib/format';
 import { can } from '@/lib/permissions';
 import { load, requireSession, type Loaded } from '@/lib/page';
-import { AccessDenied, ErrorBox, PageHeader } from '@/components/page';
+import { ErrorBox, PageHeader, StatBody } from '@/components/page';
+import AccessDenied from '@/components/AccessDenied';
+import { Card } from '@/components/ui/Card';
+import { FROM_SM, Table } from '@/components/ui/Table';
+import { cx } from '@/components/ui/cx';
 import { apiGetAuditLog } from '@/features/audit/api';
 import { apiDashboardSummary } from '@/features/dashboard/api';
 import { actionLabel } from '@/features/audit/labels';
@@ -20,72 +24,81 @@ export default async function DashboardPage() {
   const s = summary.data;
 
   const tiles = s && [
-    { label: 'Open submissions', value: s.submissions.open, href: paths.submissions, tone: 'border-purple-200 bg-purple-50 text-purple-900', sub: 'awaiting reply' },
-    { label: 'Published news', value: s.news.published, href: paths.news, tone: 'border-blue-200 bg-blue-50 text-blue-900', sub: `${s.news.drafts} in draft` },
-    { label: 'Active agent locations', value: s.locations.active, href: paths.locations, tone: 'border-green-200 bg-green-50 text-green-900', sub: `${s.locations.inactive} hidden` },
+    { label: 'Open submissions', value: s.submissions.open, href: paths.submissions, sub: 'awaiting reply' },
+    { label: 'Published news', value: s.news.published, href: paths.news, sub: `${s.news.drafts} in draft` },
+    { label: 'Active agent locations', value: s.locations.active, href: paths.locations, sub: `${s.locations.inactive} hidden` },
   ];
+  const shortcuts = SHORTCUTS.filter((sc) => canOpen(user, sc.href));
 
   return (
-    <div className="space-y-8">
-      <PageHeader title="Dashboard">
-        Welcome back, {user.name}. Here&apos;s the website at a glance.
-      </PageHeader>
+    <div className="space-y-6">
+      <PageHeader title="Dashboard" description={<>Welcome back, {user.name}. Here&apos;s the website at a glance.</>} />
 
       {tiles ? (
-        <section aria-labelledby="overview-heading">
-          <h2 id="overview-heading" className="admin-section-title">Overview</h2>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {tiles.map((t) => (
-              <Link key={t.label} href={t.href} className={`rounded-xl border p-4 transition-shadow hover:shadow-sm ${t.tone}`}>
-                <div className="text-3xl font-bold">{t.value.toLocaleString('en-US')}</div>
-                <div className="mt-1 text-xs font-semibold">{t.label}</div>
-                <div className="mt-0.5 text-[11px] opacity-70">{t.sub}</div>
-              </Link>
-            ))}
-          </div>
+        <section aria-label="Overview" className="grid gap-4 sm:grid-cols-3">
+          {tiles.map((t) => (
+            <Link key={t.label} href={t.href} className="stat">
+              <StatBody label={t.label} value={t.value.toLocaleString('en-US')} sub={t.sub} />
+            </Link>
+          ))}
         </section>
       ) : (
         <ErrorBox>Dashboard figures unavailable: {summary.error}</ErrorBox>
       )}
 
-      {activity && <RecentActivity activity={activity} />}
+      <div className={cx('grid items-start gap-6', activity && 'lg:grid-cols-[minmax(0,1fr)_320px]')}>
+        {activity && <RecentActivity activity={activity} />}
+        <Card title="Shortcuts">
+          <ul className={cx('grid gap-2', !activity && 'sm:grid-cols-2')}>
+            {shortcuts.map((sc) => (
+              <li key={sc.href}>
+                <Link href={sc.href} className="flex items-center justify-between gap-3 rounded border px-4 py-3 transition-colors hover:border-navy hover:bg-navy-50">
+                  <span>
+                    <span className="cell-title block">{sc.label}</span>
+                    <span className="cell-sub block">{sc.hint}</span>
+                  </span>
+                  <span aria-hidden="true" className="text-muted">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }
 
+// Links to the screens the team opens most; each is shown only to roles that may open it.
+const SHORTCUTS = [
+  { href: paths.submissions, label: 'Answer submissions', hint: 'Messages and agent applications' },
+  { href: paths.news, label: 'Write a news post', hint: 'News and press releases' },
+  { href: paths.locations, label: 'Update agent locations', hint: 'The public agent map' },
+  { href: paths.navigation, label: 'Edit website menus', hint: 'Header, utility bar and footer' },
+];
+
 function RecentActivity({ activity }: { activity: Loaded<Awaited<ReturnType<typeof apiGetAuditLog>>> }) {
   const auditItems = activity.data?.items ?? [];
   return (
-    <section aria-labelledby="recent-activity-heading">
-      <h2 id="recent-activity-heading" className="admin-section-title">Recent activity</h2>
-      <div className="overflow-hidden rounded-xl border border-smoke bg-white">
-        {activity.error ? (
-          <ErrorBox className="m-4">Recent activity unavailable: {activity.error}</ErrorBox>
-        ) : auditItems.length === 0 ? (
-          <p className="py-8 text-center text-sm text-charcoal/50">No activity yet.</p>
-        ) : (
-          <table className="min-w-full divide-y divide-smoke">
-            <thead>
-              <tr className="bg-ivory">
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-charcoal/50">Action</th>
-                <th className="hidden px-6 py-3 text-left text-xs font-semibold uppercase text-charcoal/50 md:table-cell">By</th>
-                <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-charcoal/50">When</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-smoke">
-              {auditItems.map((entry) => (
-                <tr key={entry.id} className="transition-colors hover:bg-ivory/60">
-                  <td className="px-6 py-3 text-sm font-medium text-navy">{actionLabel(entry.action)}</td>
-                  <td className="hidden px-6 py-3 text-sm text-charcoal/60 md:table-cell">
-                    {entry.admin?.name ?? entry.admin?.email ?? entry.agent?.email ?? '-'}
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-3 text-right text-sm text-charcoal/50">{timeAgo(entry.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </section>
+    <Card
+      title="Recent activity"
+      flush
+      actions={<Link href={paths.audit} className="btn btn-secondary btn-sm">View audit log</Link>}
+    >
+      {activity.error ? (
+        <ErrorBox className="m-4">Recent activity unavailable: {activity.error}</ErrorBox>
+      ) : auditItems.length === 0 ? (
+        <p className="empty-note">No activity yet.</p>
+      ) : (
+        <Table caption="Recent activity" columns={[{ label: 'Action' }, { label: 'By', className: FROM_SM }, { label: 'When', className: 'text-right' }]}>
+          {auditItems.map((entry) => (
+            <tr key={entry.id}>
+              <td className="font-medium">{actionLabel(entry.action)}</td>
+              <td className={`${FROM_SM} text-muted`}>{entry.admin?.name ?? entry.admin?.email ?? entry.agent?.email ?? '-'}</td>
+              <td className="text-right text-muted whitespace-nowrap">{timeAgo(entry.createdAt)}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </Card>
   );
 }
