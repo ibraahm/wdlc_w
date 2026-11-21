@@ -12,7 +12,6 @@ export const paths = {
   submissions: '/submissions',
   news: '/news',
   locations: '/agents',
-  network: '/network',
   navigation: '/navigation',
   settings: '/settings',
   systemSettings: '/settings/system',
@@ -64,7 +63,6 @@ export const NAV_SECTIONS: NavSection[] = [
     tabs: [
       { href: paths.news, label: 'News & Press', requires: 'editContent' },
       { href: paths.locations, label: 'Agent Locations', requires: 'manageLocations' },
-      { href: paths.network, label: 'Network Map', requires: 'editContent' },
       { href: paths.navigation, label: 'Menus', requires: 'editContent' },
     ],
   },
