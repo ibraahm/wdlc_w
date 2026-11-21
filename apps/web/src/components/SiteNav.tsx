@@ -2,6 +2,7 @@ import { hiddenPaths } from '@/lib/routes';
 import Link from 'next/link';
 import type { SiteVariant } from '@/lib/site-variants';
 import { getFeatures } from '@/lib/site-features';
+import { company, NMLS_RECORD_URL } from '@/lib/company';
 
 // Links to pages switched off in admin (site-features) are left out.
 export default async function SiteNav({ site }: { site: SiteVariant }) {
@@ -15,6 +16,9 @@ export default async function SiteNav({ site }: { site: SiteVariant }) {
   return (
     <>
       <nav className="utility-bar" aria-label="Utility navigation">
+        <a className="utility-license" href={NMLS_RECORD_URL} target="_blank" rel="noopener noreferrer">
+          Licensed money transmitter · NMLS ID {company.nmls}
+        </a>
         {utility.map((item) => (
           <Link prefetch={false} key={item.href} href={item.href}>{item.label}</Link>
         ))}
