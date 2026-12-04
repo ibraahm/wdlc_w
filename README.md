@@ -86,9 +86,18 @@ Only admins sign in. Tokens are signed with `ADMIN_JWT_SECRET`.
 The admin used to carry agent-network operations: reviewing agent and teller applications,
 onboarding files with their document checklists and signature tracking, active agents and
 their staff, regional offices, a per-agent profile page and a global search over those
-records. These screens and their API routes are gone. **Their database tables are left in
-place, with their data**; nothing reads or writes them any more, and no migration drops
-them. Audit-log entries written by those features remain readable in the Audit Log.
+records. These screens and their API routes are gone, and so are their Prisma models.
+**On an existing server their database tables are left in place, with their data.** The
+migration `20261204000023_drop_retired_agent_network_tables` drops the 26 tables, and is
+recorded as applied by hand there rather than run — `deploy/lib/steps.sh` refuses to
+deploy until that is done, so a deploy cannot drop the records. See "Retiring the
+agent-network tables" in [deploy/DEPLOYMENT.md](./deploy/DEPLOYMENT.md). A database built
+fresh from the migrations has no such tables, which is what keeps `schema.prisma` and the
+migration history in agreement. Audit-log entries written by those features remain
+readable in the Audit Log.
+
+`AgentUser` is the one exception still in the schema: nobody signs in, but rows flagged
+`showOnMap` are read for the public agent map (`backend/src/agents/locations.service.ts`).
 
 Also removed, from the website and the admin alike: the partners page and its editor, the
 teller application, the generic `/us/forms/<slug>` pages, the check-on-a-transfer page,

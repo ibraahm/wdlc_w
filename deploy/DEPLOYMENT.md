@@ -222,9 +222,27 @@ secrets sign everyone out and nothing else.
 **Admin roles after upgrading.** The admin has two roles, Administrator (`SUPER_ADMIN`) and
 Editor. Accounts stored with an earlier role are not rewritten: `MANAGER` and
 `COMPLIANCE_OFFICER` sign in as Editor, while `AUDITOR` and `REGIONAL_OFFICER` cannot sign
-in until an Administrator picks a role for them on the Users screen. The database tables of
-the removed agent-operations features (applications review, onboarding files, branch staff,
-regional offices) are left in place with their data; no migration drops them.
+in until an Administrator picks a role for them on the Users screen.
+
+**Retiring the agent-network tables — one manual step, before the next deploy.** The models
+of the removed agent-network features are gone from `schema.prisma`, and the migration
+`20261204000023_drop_retired_agent_network_tables` drops their 26 tables. On this server
+those tables still hold their records and are kept on purpose, so the migration must be
+recorded as applied **without running it**, once:
+
+```bash
+cd /opt/wdlc/backend && npx prisma migrate resolve --applied 20261204000023_drop_retired_agent_network_tables
+```
+
+Until you do, `deploy/deploy.sh` refuses to migrate and repeats this command, so a deploy
+cannot drop the data by accident. After it, the tables and their rows stay exactly as they
+are, the Prisma client no longer carries them, and a database rebuilt from the migrations
+(CI, a new install) ends up without them — which is what keeps the schema and the migration
+history in agreement. Audit-log entries written by those features stay readable either way.
+
+If you would rather be rid of the tables, take a dump of them first
+(`pg_dump --table=...`), then let the migration run normally with
+`npx prisma migrate deploy`.
 
 **Removed website features.** The partners page, the teller application, the generic form
 pages and the check-on-a-transfer page redirect permanently to the agent application or

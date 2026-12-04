@@ -13,8 +13,51 @@ wdlc_install_deps() {
   npm install --prefix backend && npm install
 }
 
+# The migration that drops the retired agent-network tables. On a server whose
+# database still holds those records it must be recorded as applied by hand,
+# never run - see "Retiring the agent-network tables" in deploy/DEPLOYMENT.md.
+WDLC_LEGACY_DROP_MIGRATION="20261204000023_drop_retired_agent_network_tables"
+
+# Refuse to migrate while that drop is still pending against a database that
+# already carries the data. A fresh database (new install, CI) has the initial
+# migration pending too, and there the drop is correct, so it is let through.
+# Once the migration is resolved or applied it stops appearing as pending and
+# this check does nothing. Fails closed: if the state cannot be read, the
+# migrate step below reports the real connection error.
+wdlc_check_legacy_drop() {
+  local status
+  status="$( cd backend && npx prisma migrate status 2>&1 || true )"
+  case "$status" in
+    *"$WDLC_LEGACY_DROP_MIGRATION"*) ;;   # still pending - keep checking
+    *) return 0 ;;                        # applied, resolved, or unreadable
+  esac
+  case "$status" in
+    *00000000000000_init*) return 0 ;;    # nothing applied yet: a fresh database
+  esac
+  cat >&2 <<EOF
+
+ERROR: refusing to migrate - this would delete the retired agent-network tables.
+
+  $WDLC_LEGACY_DROP_MIGRATION is pending against a database that
+  still holds those records (agent and teller applications, due diligence and
+  signature tracking, regional offices, agent requests, risk assessments,
+  training/LMS, CMS pages, partners, network countries, visit analytics).
+
+  Nothing reads them any more, but they are kept on purpose, so record the
+  migration as applied WITHOUT running it, then deploy again:
+
+    cd backend && npx prisma migrate resolve --applied $WDLC_LEGACY_DROP_MIGRATION
+
+  Only if you do want the tables gone: back them up first, then let the
+  migration run with  cd backend && npx prisma migrate deploy
+
+EOF
+  return 1
+}
+
 # Apply pending migrations and regenerate the Prisma client.
 wdlc_migrate() {
+  wdlc_check_legacy_drop || return 1
   ( cd backend && npx prisma migrate deploy && npx prisma generate )
 }
 
