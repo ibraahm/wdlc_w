@@ -14,7 +14,7 @@ sign in to it.
 
 ```
 backend/              NestJS API (auth, CMS, public forms, agent locations, audit)
-  prisma/             schema.prisma, migrations, seed and one-off data scripts
+  prisma/             schema.prisma, migrations and seed
 apps/
   web/                Public website (Next.js)
   admin/              Admin back-office (Next.js)
