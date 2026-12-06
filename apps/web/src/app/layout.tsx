@@ -6,6 +6,9 @@ import { OPEN_GRAPH_DEFAULTS, TITLE_TEMPLATE } from '@/lib/page-metadata';
 import { organizationJsonLd } from '@/lib/seo-schema';
 import { getSocialLinks } from '@/lib/social';
 import JsonLd from '@/components/JsonLd';
+import Announcements from '@/components/Announcement';
+import MaintenanceViewingBar from '@/components/MaintenanceViewingBar';
+import { getAnnouncements } from '@/lib/announcements';
 import localFont from 'next/font/local';
 
 // Self-hosted brand fonts (latin subset, OFL - licenses in src/fonts): no
@@ -82,15 +85,19 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const socialProfiles = (await getSocialLinks()).map((l) => l.url);
+  const [socialLinks, announcements] = await Promise.all([getSocialLinks(), getAnnouncements()]);
+  const socialProfiles = socialLinks.map((l) => l.url);
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
         <JsonLd data={organizationJsonLd(socialProfiles)} />
+        {/* Above the sticky header, so the bars scroll away with the page. */}
+        <Announcements items={announcements} />
         {/* Header and footer are rendered by the section layouts (/us and
             /company), each with its own navigation. */}
         {children}
+        <MaintenanceViewingBar />
         <script dangerouslySetInnerHTML={{ __html: HEADER_SCRIPT }} />
       </body>
     </html>

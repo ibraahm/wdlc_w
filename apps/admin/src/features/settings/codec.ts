@@ -13,6 +13,11 @@ export function settingText(settings: Setting[], key: string, fallback = ''): st
   return typeof value === 'string' ? value : fallback;
 }
 
+/** A structured value (an object or an array), as stored. */
+export function settingJson(settings: Setting[], key: string): unknown {
+  return valueOf(settings, key);
+}
+
 export function settingFlag(settings: Setting[], key: string, defaultValue: boolean): boolean {
   return flag(valueOf(settings, key), defaultValue);
 }

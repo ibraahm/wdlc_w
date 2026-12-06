@@ -30,6 +30,112 @@ export function settingFlag(value: unknown, defaultValue: boolean): boolean {
   return defaultValue;
 }
 
+export const MAINTENANCE_KEYS = {
+  on: 'maintenanceMode',
+  message: 'maintenance.message',
+  until: 'maintenance.until',
+  formsOpen: 'maintenance.formsOpen',
+} as const;
+
+/** Until a switch is saved the site is open, and its forms stay open during maintenance. */
+export const MAINTENANCE_DEFAULTS = { on: false, formsOpen: true } as const;
+
+export const MAINTENANCE_DEFAULT_MESSAGE =
+  'Our website is being updated and will be back shortly. Our agent locations are open as usual.';
+export const MAINTENANCE_MESSAGE_MAX = 280;
+
+// ── Announcements ─────────────────────────────────────────────────────────────
+// Up to MAX_ANNOUNCEMENTS notices, stored as one JSON array under the `list`
+// key. `legacySingle` is an older single-object row, still read so a site that
+// has one keeps showing it.
+
+export const ANNOUNCEMENT_KEYS = { list: 'announcements', legacySingle: 'announcement' } as const;
+export const MAX_ANNOUNCEMENTS = 3;
+
+export const ANNOUNCEMENT_PLACEMENTS = ['bar', 'popup', 'both'] as const;
+export const ANNOUNCEMENT_VARIANTS = ['info', 'warning', 'alert'] as const;
+
+export type AnnouncementPlacement = (typeof ANNOUNCEMENT_PLACEMENTS)[number];
+export type AnnouncementVariant = (typeof ANNOUNCEMENT_VARIANTS)[number];
+
+export type Announcement = {
+  enabled: boolean;
+  /** Where it shows: a thin bar above the header, a centered dialog, or both. */
+  placement: AnnouncementPlacement;
+  variant: AnnouncementVariant;
+  title: string;
+  message: string;
+  imageUrl: string;
+  link: string;
+  linkLabel: string;
+};
+
+export const ANNOUNCEMENT_MAX_LENGTH = { title: 80, message: 240, linkLabel: 40, url: 500 } as const;
+
+export const ANNOUNCEMENT_BLANK: Announcement = {
+  enabled: false,
+  placement: 'bar',
+  variant: 'info',
+  title: '',
+  message: '',
+  imageUrl: '',
+  link: '',
+  linkLabel: '',
+};
+
+const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
+  allowed.includes(value as T) ? (value as T) : fallback;
+
+const text = (value: unknown, max: number): string =>
+  typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+/**
+ * A saved link, or '' when it is not one we will render. Only absolute http(s),
+ * mailto and tel links and site-relative paths pass, so a stored value can
+ * never become a `javascript:` or `data:` URL in an href or an img src.
+ */
+export function safeAnnouncementUrl(value: unknown, { httpOnly = false } = {}): string {
+  const raw = text(value, ANNOUNCEMENT_MAX_LENGTH.url);
+  if (!raw) return '';
+  if (raw.startsWith('/') && !raw.startsWith('//')) return httpOnly ? '' : raw;
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(raw)?.[1]?.toLowerCase();
+  if (scheme === 'http' || scheme === 'https') return raw;
+  if (!httpOnly && (scheme === 'mailto' || scheme === 'tel')) return raw;
+  return '';
+}
+
+function readAnnouncement(value: unknown): Announcement {
+  const raw = (value ?? {}) as Record<string, unknown>;
+  return {
+    enabled: settingFlag(raw.enabled, false),
+    placement: oneOf(ANNOUNCEMENT_PLACEMENTS, raw.placement, 'bar'),
+    variant: oneOf(ANNOUNCEMENT_VARIANTS, raw.variant, 'info'),
+    title: text(raw.title, ANNOUNCEMENT_MAX_LENGTH.title),
+    message: text(raw.message, ANNOUNCEMENT_MAX_LENGTH.message),
+    // An image is drawn, so it must be a real http(s) source, not a path we
+    // would hand to the browser unchecked.
+    imageUrl: safeAnnouncementUrl(raw.imageUrl, { httpOnly: true }),
+    link: safeAnnouncementUrl(raw.link),
+    linkLabel: text(raw.linkLabel, ANNOUNCEMENT_MAX_LENGTH.linkLabel),
+  };
+}
+
+/**
+ * Normalizes whatever is stored into at most MAX_ANNOUNCEMENTS notices. Both
+ * the console editor and the public site read through this, so neither can
+ * disagree with the other about a saved value.
+ */
+export function readAnnouncements(list: unknown, legacySingle?: unknown): Announcement[] {
+  const rows = Array.isArray(list) ? list : legacySingle ? [legacySingle] : [];
+  return rows.slice(0, MAX_ANNOUNCEMENTS).map(readAnnouncement);
+}
+
+/** Whether a notice should render in the given slot: enabled, and with words to show. */
+export function announcementShows(a: Announcement, where: 'bar' | 'popup'): boolean {
+  if (!a.enabled || !a.message) return false;
+  return a.placement === where || a.placement === 'both';
+}
+
 export const SEND_MONEY_KEYS = {
   enabled: 'sendMoney.enabled',
   transferTime: 'sendMoney.transferTime',
