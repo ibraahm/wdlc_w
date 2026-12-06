@@ -231,7 +231,7 @@ those tables still hold their records and are kept on purpose, so the migration 
 recorded as applied **without running it**, once:
 
 ```bash
-cd /opt/wdlc/backend && npx prisma migrate resolve --applied 20261204000023_drop_retired_agent_network_tables
+cd /var/www/wdlc/backend && npx prisma migrate resolve --applied 20261204000023_drop_retired_agent_network_tables
 ```
 
 Until you do, `deploy/deploy.sh` refuses to migrate and repeats this command, so a deploy
