@@ -1,0 +1,42 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { company } from '@/lib/company';
+import { isOpenDuringMaintenance } from '@/lib/routes';
+import { BYPASS_COOKIE, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
+import { isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, retryAfter } from '@/lib/maintenance';
+
+// Maintenance gate. Reads the admin maintenance settings (cached briefly) and,
+// when on, answers with a 503 notice - unless the page is one of the forms kept
+// open, or the browser holds a valid team bypass cookie.
+export async function middleware(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+  // API routes aren't pages: the forms kept open during maintenance load their
+  // verification question and submit through them, so they always pass.
+  if (path.startsWith('/api/')) return NextResponse.next();
+  const cfg = await loadConfig();
+  if (!cfg.on) {
+    const res = NextResponse.next();
+    if (req.cookies.has(VIEWING_COOKIE)) res.cookies.delete(VIEWING_COOKIE);
+    return res;
+  }
+
+  const password = maintenancePassword();
+  const bypass = await isValidBypass(req.cookies.get(BYPASS_COOKIE)?.value, password);
+  if (bypass || (cfg.formsOpen && isOpenDuringMaintenance(path))) {
+    const res = NextResponse.next();
+    if (bypass) {
+      // Lets the page remind the team that the public sees the notice.
+      res.cookies.set(VIEWING_COOKIE, '1', { sameSite: 'lax', path: '/', maxAge: 300 });
+      res.headers.set('Cache-Control', 'private, no-store');
+    }
+    return res;
+  }
+  return new NextResponse(
+    maintenanceHtml({ email: company.email, phone: company.tollFree, canUnlock: !!password, next: path + req.nextUrl.search, config: cfg }),
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(retryAfter(cfg)) } },
+  );
+}
+
+export const config = {
+  // Pages only: skip Next's assets and any file with an extension.
+  matcher: ['/((?!_next/|.*\\.[a-zA-Z0-9]+$).*)'],
+};

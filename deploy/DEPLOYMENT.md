@@ -250,8 +250,16 @@ the contact page (`apps/web/next.config.mjs`). Customer menus are stored in the 
 after upgrading, remove any menu item that still points at one of those pages on the
 admin's Menus screen (the links keep working through the redirects, but are a wasted hop).
 Variables no longer read by the Next apps can be deleted from existing env files:
-`ANALYTICS_INGEST_KEY`, `MAINTENANCE_PASSWORD`, `NEXT_PUBLIC_FRESHDESK_WIDGET_ID`,
+`ANALYTICS_INGEST_KEY`, `NEXT_PUBLIC_FRESHDESK_WIDGET_ID`,
 `NEXT_PUBLIC_ADMIN_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+
+**Maintenance mode.** Settings -> Website -> Maintenance mode replaces the public
+site with a 503 notice; the console and the API keep working. To let the team
+browse the real site while it is on, set `MAINTENANCE_PASSWORD` (8+ characters)
+in `apps/web/.env.local` and restart the web app — the notice then offers a
+"Team access" unlock, which sets a signed cookie in that browser for a week.
+Leave it empty and no unlock is offered. Changing it signs every unlocked
+browser out.
 
 ## 10. Hardening checklist
 

@@ -8,3 +8,10 @@ export const API_URL = process.env.API_URL || 'http://localhost:4000/api';
 
 /** Must match the admin app's REVALIDATE_SECRET. */
 export const REVALIDATE_SECRET = process.env.REVALIDATE_SECRET;
+
+/**
+ * Unlocks the site in a browser while maintenance mode is on, through the
+ * notice's team form. Unset (or shorter than 8 characters) means no unlock is
+ * offered at all; changing it signs every unlocked browser out.
+ */
+export const MAINTENANCE_PASSWORD = process.env.MAINTENANCE_PASSWORD;

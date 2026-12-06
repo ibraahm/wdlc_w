@@ -32,6 +32,8 @@ export type SiteRoute = {
   sitemap?: { priority: number; changeFrequency: 'weekly' | 'monthly' };
   /** Admin switch that turns the page, and every menu link to it, on or off. */
   feature?: FeatureKey;
+  /** Stays reachable while maintenance mode is on (unless the admin closes the forms too). */
+  openDuringMaintenance?: true;
 };
 
 const page = { priority: 0.7, changeFrequency: 'monthly' } as const;
@@ -44,20 +46,20 @@ export const routes = {
   services: { path: `${US}/services`, sitemap: page },
   sendMoney: { path: `${US}/send-money`, sitemap: page },
   findAgent: { path: `${US}/find-an-agent`, sitemap: page },
-  becomeAgent: { path: `${US}/agents/become-an-agent`, formSlug: 'agent-application', sitemap: page },
+  becomeAgent: { path: `${US}/agents/become-an-agent`, formSlug: 'agent-application', sitemap: page, openDuringMaintenance: true },
   agentResources: { path: `${US}/agents/resources`, sitemap: page },
   compliance: { path: `${COMPANY}/compliance`, effectiveDate: '2026-06-20', sitemap: page },
   fraud: { path: `${US}/compliance/fraud`, sitemap: page },
-  report: { path: `${US}/compliance/report`, formSlug: 'suspicious-activity-report', sitemap: page },
+  report: { path: `${US}/compliance/report`, formSlug: 'suspicious-activity-report', sitemap: page, openDuringMaintenance: true },
   lawEnforcement: { path: `${COMPANY}/compliance/law-enforcement`, sitemap: page },
   complianceResources: { path: `${COMPANY}/compliance/resources`, sitemap: page },
   news: { path: `${COMPANY}/news`, sitemap: page },
   licenses: { path: `${COMPANY}/licenses`, effectiveDate: '2026-06-20', sitemap: page },
   trust: { path: `${US}/trust`, sitemap: page, feature: 'feature.trustPage' },
   help: { path: `${US}/support/help`, sitemap: page },
-  contact: { path: `${US}/support/contact`, formSlug: 'contact-us', sitemap: page },
-  privacy: { path: `${US}/privacy`, effectiveDate: '2026-06-20', sitemap: page },
-  terms: { path: `${US}/terms`, effectiveDate: '2026-06-20', sitemap: page },
+  contact: { path: `${US}/support/contact`, formSlug: 'contact-us', sitemap: page, openDuringMaintenance: true },
+  privacy: { path: `${US}/privacy`, effectiveDate: '2026-06-20', sitemap: page, openDuringMaintenance: true },
+  terms: { path: `${US}/terms`, effectiveDate: '2026-06-20', sitemap: page, openDuringMaintenance: true },
   accessibility: { path: `${US}/accessibility`, sitemap: page },
   cookies: { path: `${LEGAL}/cookies`, effectiveDate: '2026-06-20', sitemap: page },
   electronicCommunications: { path: `${LEGAL}/electronic-communications`, effectiveDate: '2026-06-20', sitemap: page },
@@ -79,6 +81,19 @@ export const pressReleasesPath = `${routes.news.path}?type=press`;
 
 /** Static routes listed in sitemap.xml, in order. */
 export const sitemapRoutes = allRoutes.filter((r) => r.sitemap);
+
+/**
+ * Paths that stay up during maintenance so the public can still apply, contact
+ * us and report a problem, plus the legal pages those forms link to. An entry
+ * ending in "/" opens everything beneath it.
+ */
+const openDuringMaintenance: string[] = [
+  ...allRoutes.filter((r) => r.openDuringMaintenance).map((r) => r.path),
+  `${LEGAL}/`,
+];
+
+export const isOpenDuringMaintenance = (path: string) =>
+  openDuringMaintenance.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 
 /** Paths of pages whose admin switch is off; their menu links are hidden too. */
 export function hiddenPaths(features: Record<FeatureKey, boolean>): Set<string> {

@@ -10,6 +10,12 @@ import { SUPER_ADMIN_ONLY } from '../auth/admin-roles';
 // Keys visible to anonymous requests; all other keys require admin auth
 const PUBLIC_SETTING_KEYS = new Set([
   'application.draftTimeoutMinutes',
+  'maintenanceMode',
+  'maintenance.message',
+  'maintenance.until',
+  'maintenance.formsOpen',
+  'announcements',
+  'announcement',
   'sendMoney.enabled',
   'sendMoney.transferTime',
   'sendMoney.feeNote',

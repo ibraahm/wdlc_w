@@ -56,6 +56,14 @@ package.json          npm workspace root for apps/* and packages/*; backend/ has
   the public map (including spreadsheet import), menus, site settings, admin users and the
   audit log. Agent applications sent from the website arrive in the submissions inbox like
   any other form (form `agent-application`).
+  Settings -> Website also carries the two switches that change what visitors
+  see at once: **announcements** (up to three notices, each a bar above the
+  header and/or one centred popup) and **maintenance mode** (the public site
+  answers 503 with a notice instead; the admin console and the API are
+  unaffected). The maintenance notice keeps the agent application, contact,
+  report-a-problem and legal pages reachable unless that is switched off too,
+  and anyone holding the web app's `MAINTENANCE_PASSWORD` can unlock the site
+  in their own browser from the notice.
   A saved site setting asks the website to refresh at once; news, menus and agent
   locations appear when the website's own cache expires (1-2 minutes).
 
@@ -102,8 +110,8 @@ readable in the Audit Log.
 Also removed, from the website and the admin alike: the partners page and its editor, the
 teller application, the generic `/us/forms/<slug>` pages, the check-on-a-transfer page,
 CMS pages (page titles and descriptions are now in code), the network-map editor (the
-country list is now in code), visitor analytics, maintenance mode, announcements, the
-Freshdesk widget and Google sign-in for staff. The public URLs of the removed pages
+country list is now in code), visitor analytics, the Freshdesk widget and Google
+sign-in for staff. The public URLs of the removed pages
 redirect permanently to the agent application or the contact page.
 
 Refresh tokens are stored hashed and rotate on every use. Cookies are `secure` in production,

@@ -9,6 +9,8 @@ import { Card } from '@/components/ui/Card';
 import SiteFeatures from '@/features/settings/website/SiteFeatures';
 import BrandFeatures from '@/features/settings/website/BrandFeatures';
 import SocialProfiles from '@/features/settings/website/SocialProfiles';
+import AnnouncementSettings from '@/features/settings/website/AnnouncementSettings';
+import MaintenanceSettings from '@/features/settings/website/MaintenanceSettings';
 import { canOpen, paths } from '@/lib/routes';
 
 export default async function WebsiteSettingsPage() {
@@ -24,7 +26,7 @@ export default async function WebsiteSettingsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader title="Website Settings" description="The Send Money widget, the agent application form, brand features and social profiles for the public site." />
+      <PageHeader title="Website Settings" description="The Send Money widget, the agent application form, site notices, brand features, social profiles and maintenance mode for the public site." />
       <Alert tone="danger">{error}</Alert>
       <SiteFeatures settings={settings} />
       <Card title="Agent application form">
@@ -34,8 +36,10 @@ export default async function WebsiteSettingsPage() {
           description="How long an unfinished agent application is kept before it expires."
         />
       </Card>
+      <AnnouncementSettings settings={settings} />
       <BrandFeatures settings={settings} />
       <SocialProfiles settings={settings} />
+      <MaintenanceSettings settings={settings} />
     </div>
   );
 }
