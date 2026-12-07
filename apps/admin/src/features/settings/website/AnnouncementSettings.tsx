@@ -56,6 +56,10 @@ export default function AnnouncementSettings({ settings }: { settings: Setting[]
   const stored = settingJson(settings, ANNOUNCEMENT_KEYS.list) ?? settingJson(settings, ANNOUNCEMENT_KEYS.legacySingle);
   const [initial, setInitial] = useState(() => toSlots(stored));
   const [slots, setSlots] = useState(initial);
+  // Which panels are expanded. Set once from what was saved, then owned by the
+  // reader: tying it to `enabled` would shut the panel under them the moment
+  // they switched a notice off, mid-edit.
+  const [open, setOpen] = useState(() => initial.map((a) => a.enabled && !!a.message.trim()));
   const [saved, flashSaved] = useSavedFlash();
   const { run, pending, error } = useAction();
 
@@ -86,7 +90,15 @@ export default function AnnouncementSettings({ settings }: { settings: Setting[]
         {slots.map((a, i) => {
           const state = summarize(a);
           return (
-            <details key={i} className="rounded border border-line" open={a.enabled && !!a.message.trim()}>
+            <details
+              key={i}
+              className="rounded border border-line"
+              open={open[i]}
+              onToggle={(e) => {
+                const isOpen = (e.currentTarget as HTMLDetailsElement).open;
+                setOpen((prev) => (prev[i] === isOpen ? prev : prev.map((v, j) => (j === i ? isOpen : v))));
+              }}
+            >
               <summary className="flex cursor-pointer items-center gap-3 p-3 text-sm font-medium text-navy">
                 <span className="flex-1">Notice {i + 1}</span>
                 <Badge tone={state.tone}>{state.text}</Badge>
