@@ -33,7 +33,6 @@ export function settingFlag(value: unknown, defaultValue: boolean): boolean {
 export const MAINTENANCE_KEYS = {
   on: 'maintenanceMode',
   message: 'maintenance.message',
-  until: 'maintenance.until',
   formsOpen: 'maintenance.formsOpen',
 } as const;
 

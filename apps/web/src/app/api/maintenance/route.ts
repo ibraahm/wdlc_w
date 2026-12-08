@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { MAINTENANCE_ACTIONS } from '@wdlc/shared/public-site/maintenance';
-import { company } from '@/lib/company';
 import { IS_PROD } from '@/lib/env';
 import { BYPASS_COOKIE, BYPASS_DAYS, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
 import { bypassToken, constantTimeEqual, loadConfig, maintenanceHtml, maintenancePassword } from '@/lib/maintenance';
@@ -25,7 +24,7 @@ export async function POST(req: NextRequest) {
     // Slow down guessing.
     await new Promise((r) => setTimeout(r, 1000));
     return new NextResponse(
-      maintenanceHtml({ email: company.email, phone: company.tollFree, canUnlock: !!password, error: true, next, config: await loadConfig() }),
+      maintenanceHtml({ canUnlock: !!password, error: true, next, config: await loadConfig() }),
       { status: 401, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
     );
   }
@@ -45,7 +44,7 @@ export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.get(MAINTENANCE_ACTIONS.preview)) {
     const config = await loadConfig(true);
     return new NextResponse(
-      maintenanceHtml({ email: company.email, phone: company.tollFree, canUnlock: false, next: '/', config, preview: true }),
+      maintenanceHtml({ canUnlock: false, next: '/', config, preview: true }),
       { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } },
     );
   }

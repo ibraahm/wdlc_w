@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bypassToken, constantTimeEqual, isValidBypass, retryAfter } from './maintenance';
+import { bypassToken, constantTimeEqual, isValidBypass, maintenanceHtml } from './maintenance';
 
 const PASSWORD = 'team-password-1';
 const hour = 3_600_000;
@@ -48,17 +48,35 @@ describe('the maintenance bypass cookie', () => {
   });
 });
 
-describe('retryAfter', () => {
-  const cfg = { message: '', formsOpen: true, on: true };
+describe('the notice page', () => {
+  const render = (over: Parameters<typeof maintenanceHtml>[0] extends infer T ? Partial<T> : never = {}) =>
+    maintenanceHtml({ canUnlock: false, next: '/us', config: { message: 'Back soon.', formsOpen: true }, ...over });
 
-  it('counts the seconds to the expected return time', () => {
-    const until = new Date(Date.now() + hour).toISOString();
-    expect(retryAfter({ ...cfg, until })).toBeGreaterThan(3500);
-    expect(retryAfter({ ...cfg, until })).toBeLessThanOrEqual(3600);
+  it('escapes the admin-written message, so it cannot inject markup', () => {
+    const html = render({ config: { message: '<script>alert(1)</script>', formsOpen: true } });
+    expect(html).not.toContain('<script>alert(1)');
+    expect(html).toContain('&#60;script&#62;');
   });
 
-  it('falls back to half an hour with no time, or one already past', () => {
-    expect(retryAfter({ ...cfg, until: null })).toBe(1800);
-    expect(retryAfter({ ...cfg, until: new Date(Date.now() - hour).toISOString() })).toBe(1800);
+  it('escapes the return path in the unlock form', () => {
+    const html = render({ canUnlock: true, next: '/us"><b>x' });
+    expect(html).not.toContain('"><b>x');
+    expect(html).toContain('name="next"');
+  });
+
+  it('offers the still-open forms only while they are open', () => {
+    expect(render()).toContain('Become an agent');
+    expect(render({ config: { message: 'Back soon.', formsOpen: false } })).not.toContain('Become an agent');
+  });
+
+  it('shows the unlock form only when a password is set, and never in a preview', () => {
+    expect(render({ canUnlock: true })).toContain('type="password"');
+    expect(render({ canUnlock: false })).not.toContain('type="password"');
+    expect(render({ canUnlock: true, preview: true })).not.toContain('type="password"');
+    expect(render({ canUnlock: true, preview: true })).toContain('Preview');
+  });
+
+  it('keeps crawlers away', () => {
+    expect(render()).toContain('name="robots" content="noindex"');
   });
 });

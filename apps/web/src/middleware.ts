@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { company } from '@/lib/company';
 import { isOpenDuringMaintenance } from '@/lib/routes';
 import { BYPASS_COOKIE, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
-import { isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, retryAfter } from '@/lib/maintenance';
+import { isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, RETRY_AFTER_SECONDS } from '@/lib/maintenance';
 
 // Maintenance gate. Reads the admin maintenance settings (cached briefly) and,
 // when on, answers with a 503 notice - unless the page is one of the forms kept
@@ -31,8 +30,8 @@ export async function middleware(req: NextRequest) {
     return res;
   }
   return new NextResponse(
-    maintenanceHtml({ email: company.email, phone: company.tollFree, canUnlock: !!password, next: path + req.nextUrl.search, config: cfg }),
-    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(retryAfter(cfg)) } },
+    maintenanceHtml({ canUnlock: !!password, next: path + req.nextUrl.search, config: cfg }),
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(RETRY_AFTER_SECONDS) } },
   );
 }
 
