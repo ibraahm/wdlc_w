@@ -104,6 +104,7 @@ main a:not([class]):hover, .link:hover { text-decoration-color: currentColor; }
 }
 .utility-bar a { display: inline-flex; align-items: center; min-height: 36px; color: var(--hd-fg-2); }
 .utility-bar a:hover { color: var(--hd-fg); text-decoration: underline; }
+.utility-license { margin-right: auto; }
 
 .site-header {
   position: sticky; top: 0; z-index: 1000;
@@ -160,6 +161,7 @@ main a:not([class]):hover, .link:hover { text-decoration-color: currentColor; }
 @media (max-width: 640px) {
   .utility-bar { justify-content: space-between; gap: 0 12px; font-size: 0.75rem; }
   .utility-bar a { min-height: 44px; }
+  .utility-bar .utility-license { flex-basis: 100%; min-height: 32px; border-bottom: 1px solid var(--hd-line); }
   .brand-main { font-size: 1.3125rem; }
 }
 
@@ -350,16 +352,24 @@ a.card:hover { border-color: var(--navy); box-shadow: var(--shadow); }
 .reg-table thead th { padding-block: 10px; background: var(--ivory); color: var(--muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .reg-table tbody th { color: var(--navy); font-weight: 600; }
 .reg-table tbody tr:hover { background: var(--ivory); }
-.reg-table a, .reg-list a { display: inline-block; padding: 2px 0; }
+.reg-table a { display: inline-block; padding: 2px 0; }
+.reg-notice { white-space: nowrap; text-align: right; }
 main .reg-contact a { font-weight: 400; }
 .reg-table th:first-child { width: 32%; }
 .reg-num { color: var(--ink); font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0.01em; }
-.reg-list { background: #fff; border: 1px solid var(--line); border-top: 2px solid var(--navy); font-size: 0.9375rem; }
-.reg-list li { padding: 16px; border-bottom: 1px solid var(--line); }
-.reg-list li > * + * { margin-top: 6px; }
-.reg-list a { padding: 11px 0; }
-.reg-list li > div + a { margin-top: 0; }
-.reg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: var(--navy); font-weight: 600; }
+/* Phones: each state's row restacks into a block; the column headers stay available to screen readers. */
+@media (max-width: 767px) {
+  .reg-table, .reg-table tbody { display: block; }
+  .reg-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .reg-table tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 16px; border-bottom: 1px solid var(--line); }
+  .reg-table tbody th, .reg-table tbody td { padding: 0; border: 0; width: auto; }
+  .reg-table tbody th:first-child { grid-column: 1; grid-row: 1; width: auto; }
+  .reg-table tbody td:nth-child(4) { grid-column: 2; grid-row: 1; }
+  .reg-table tbody td:nth-child(2), .reg-table tbody td:nth-child(3), .reg-table tbody td.reg-notice { grid-column: 1 / -1; text-align: left; }
+  .reg-table td.reg-num::before { content: "License "; color: var(--muted); }
+  .reg-table td:empty { display: none; }
+  .reg-table a { padding: 11px 0; }
+}
 .reg-contact { display: flex; flex-direction: column; }
 
 /* Questions and answers set as a ruled list. */
