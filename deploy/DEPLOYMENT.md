@@ -93,11 +93,13 @@ To fill in by hand afterwards, described in the example file: mail settings (`SM
 `SENDGRID_API_KEY`) in `backend/.env`.
 
 One value must stay identical across files; the generator takes care of it, a manual edit
-has to: `REVALIDATE_SECRET` (web and admin).
+has to: `REVALIDATE_SECRET` (web and admin). Each app also holds the other's public
+address: `ADMIN_URL` in the web file, `NEXT_PUBLIC_WEB_URL` in the admin file.
 
 After changing an env file, restart with `pm2 restart ecosystem.config.js`; every
 variable without the `NEXT_PUBLIC_` prefix (including `API_URL`) is read when the app
-starts. `NEXT_PUBLIC_*` values are compiled into the app, so rebuild first:
+starts. `NEXT_PUBLIC_*` values are compiled into the app, and so are the response headers
+(`ADMIN_URL` in the web file is one of them), so for those rebuild first:
 `npm run build --workspace apps/web` (or `apps/admin`).
 
 ## 5. PM2
@@ -261,6 +263,28 @@ in `apps/web/.env.local` and restart the web app — the notice then offers a
 Leave it empty and no unlock is offered. Changing it signs every unlocked
 browser out.
 
+**Pages and the page builder — one line to add on an existing server.** Website -> Pages
+in the console controls every page of the site (section "Pages" in the
+[README](../README.md)). Its builder shows a live preview by framing one page of the public
+site, `/builder-canvas`, and the site only allows that from the console's own address. A
+server installed before this feature has no such address in its web env file, so add it,
+with the console's public URL, to `apps/web/.env.local`:
+
+```bash
+ADMIN_URL="https://admin.example.com"
+```
+
+It goes into the response headers when the site is built, so deploy (or rebuild the web app)
+after adding it; `deploy/deploy.sh` does both. Without it the builder still edits, saves and
+publishes, and says that the live preview could not load. New installs get the line from
+`deploy/generate-env.sh`. Nothing else is needed: the migration
+`20261231000024_site_pages` adds the two tables on the next deploy, and until someone
+changes a page in the console the site serves every page exactly as before.
+
+If the Trust & Safety page had been switched off under Settings -> Website, it stays off:
+the migration carries that switch over to the page's row, and the switch itself now lives
+on the Pages screen with every other page's.
+
 ## 10. Hardening checklist
 
 - [ ] HTTPS on every hostname. The admin login does not work without it: its cookies are
@@ -288,5 +312,6 @@ browser out.
 | `git pull` stops on `package-lock.json` | `npm install` rewrote it | `git checkout -- package-lock.json backend/package-lock.json` (`deploy.sh` does this) |
 | Emails not sending | Mail not configured, or credentials rejected | Check `SMTP_*` or `SENDGRID_API_KEY`; `pm2 logs wdlc-api` shows "SMTP ready" or the error |
 | Signed submissions record `127.0.0.1` as the IP | nginx is not passing the client headers | Add the `proxy_set_header` lines from section 6 |
+| The page builder says the live preview did not load | `ADMIN_URL` is missing from `apps/web/.env.local`, was added after the last build, or is not the address the console is opened at | Set it to the console's public URL and rebuild the web app (section 9) |
 | Publishing in the admin doesn't update the website | `REVALIDATE_SECRET` differs between web and admin, or `WEB_URL` is wrong | Make them match (section 4) and restart |
 | A changed `NEXT_PUBLIC_*` value has no effect | It is compiled in at build time | Rebuild that app, then restart |
