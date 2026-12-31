@@ -20,7 +20,7 @@ export type PageModule = {
  * single module, the whole design. A page leaves this list when its sections
  * are written as blocks in defaults/.
  */
-export const WHOLE_PAGES = ['home', 'company', 'sendMoney', 'findAgent', 'becomeAgent', 'report', 'news', 'licenses', 'contact'] as const;
+export const WHOLE_PAGES = ['home', 'company', 'news'] as const;
 
 /** The module that is a whole page's coded design. */
 export const bodyModuleKey = (pageKey: string) => `${pageKey}.body`;
@@ -32,10 +32,65 @@ const SHARED_MODULES: PageModule[] = [
     description: 'The strip of verifiable facts under a page title: licensed money transmitter, NMLS number, jurisdictions. Switched on and off in Settings.',
     placement: 'block',
   },
+  {
+    key: 'hq-map',
+    label: 'Headquarters map',
+    description: 'The map of the head office, with a link to directions.',
+    placement: 'widget',
+  },
 ];
 
 /** The coded parts of pages that are otherwise blocks. */
 const PAGE_MODULES: PageModule[] = [
+  {
+    key: 'contact.headquarters',
+    label: 'Headquarters details',
+    description: 'The company name, address, phone numbers and email, from the company facts.',
+    placement: 'widget',
+    page: 'contact',
+  },
+  {
+    key: 'contact.form',
+    label: 'Contact form',
+    description: 'The “Send a message” form. Messages arrive in the Submissions inbox.',
+    placement: 'widget',
+    page: 'contact',
+  },
+  {
+    key: 'report.form',
+    label: 'Report or complaint form',
+    description: 'The intake form for fraud reports and complaints. Reports arrive in the Submissions inbox.',
+    placement: 'widget',
+    page: 'report',
+  },
+  {
+    key: 'becomeAgent.application',
+    label: 'Agent application',
+    description: 'The application form in its steps, with the “Why partner with WDL?” panels beside it.',
+    placement: 'block',
+    page: 'becomeAgent',
+  },
+  {
+    key: 'findAgent.finder',
+    label: 'Agent finder',
+    description: 'The page title (which names the place or destination searched for), the map and list of agents, states and every location.',
+    placement: 'block',
+    page: 'findAgent',
+  },
+  {
+    key: 'sendMoney.destinations',
+    label: 'Send Money: introduction and destinations',
+    description: 'The opening with the send-money box, how sending works, and the list of countries, drawn from the payout network.',
+    placement: 'block',
+    page: 'sendMoney',
+  },
+  {
+    key: 'licenses.register',
+    label: 'Licences, regulators and state notices',
+    description: 'The key figures, the table of state licences with regulator contacts, the notices some states require, and the rights and fraud panels. Drawn from the licensing record.',
+    placement: 'block',
+    page: 'licenses',
+  },
   {
     key: 'help.search',
     label: 'Help search box',

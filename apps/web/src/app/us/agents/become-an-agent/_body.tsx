@@ -1,8 +1,7 @@
 import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
 import { routes } from '@/lib/routes';
 import { company } from '@/lib/company';
-import { Section, PageHero, ButtonPrimary } from '@/components/ui';
-import ProofBar from '@/components/ProofBar';
+import { Section } from '@/components/ui';
 import AgentApplicationForm from './_form/AgentApplicationForm';
 import { getCmsForm, getCmsSetting } from '@/lib/cms';
 
@@ -15,24 +14,15 @@ const BENEFITS = [
   { icon: 'M4 5h16v11H9l-5 4z', text: 'Dedicated onboarding team and ongoing support' },
 ];
 
-export default async function BecomeAnAgentPage() {
+// The application form and the panels beside it. The page title above it is a block.
+export default async function AgentApplication() {
 
   const cmsForm = await getCmsForm(routes.becomeAgent.formSlug);
   const optionsFor = (name: string) => cmsForm?.fields.find((f) => f.name === name)?.options;
   const draftTimeoutMinutes = await getCmsSetting<number>(APPLICATION_KEYS.draftTimeoutMinutes, DEFAULT_DRAFT_TIMEOUT_MINUTES);
 
   return (
-    <>
-      <PageHero
-        eyebrow="Agents & Partners"
-        title="Become a World Direct Link Agent"
-        subtitle="Partner with a licensed money transmitter. Earn commissions and serve your community."
-      >
-        <ButtonPrimary href="#apply">Start Your Application</ButtonPrimary>
-      </PageHero>
-      <ProofBar />
-
-      <Section>
+    <Section>
         <div className="grid items-start gap-10 lg:grid-cols-5">
 
           <div className="lg:col-span-3" id="apply">
@@ -91,6 +81,5 @@ export default async function BecomeAnAgentPage() {
 
         </div>
       </Section>
-    </>
   );
 }

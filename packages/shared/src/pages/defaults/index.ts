@@ -12,21 +12,27 @@ import { WHOLE_PAGES, bodyModuleKey } from '../modules';
 import about from './about';
 import accessibility from './accessibility';
 import agentResources from './agent-resources';
+import becomeAgent from './become-agent';
 import compliance from './compliance';
 import complianceResources from './compliance-resources';
+import contact from './contact';
 import cookies from './cookies';
 import electronicCommunications from './electronic-communications';
+import findAgent from './find-agent';
 import fraud from './fraud';
 import help from './help';
 import lawEnforcement from './law-enforcement';
+import licenses from './licenses';
 import privacy from './privacy';
+import report from './report';
+import sendMoney from './send-money';
 import services from './services';
 import terms from './terms';
 import trust from './trust';
 
 const SPLIT: Record<string, PageDocument> = {
-  about, accessibility, agentResources, compliance, complianceResources, cookies, electronicCommunications, fraud, help, lawEnforcement,
-  privacy, services, terms, trust,
+  about, accessibility, agentResources, becomeAgent, compliance, complianceResources, contact, cookies, electronicCommunications,
+  findAgent, fraud, help, lawEnforcement, licenses, privacy, report, sendMoney, services, terms, trust,
 };
 
 const WHOLE: Record<string, PageDocument> = Object.fromEntries(

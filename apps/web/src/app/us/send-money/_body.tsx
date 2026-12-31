@@ -3,7 +3,7 @@ import JsonLd from '@/components/JsonLd';
 import { company } from '@/lib/company';
 import { routes, corridorPath, regionPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
-import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb, Callout, Checklist } from '@/components/ui';
+import { Section, SectionHeading, Breadcrumb, Callout, Checklist } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
 import { getCorridors, toWidgetCountries } from '@/lib/corridors';
@@ -136,14 +136,6 @@ export default async function SendMoneyHub() {
         </div>
       </Section>
       )}
-
-      <CtaBand
-        heading="Ready to send money home?"
-        subtext="Find your nearest authorized World Direct Link agent, or partner with us to serve your community."
-      >
-        <ButtonPrimary href={routes.findAgent.path}>Find an agent</ButtonPrimary>
-        <ButtonPrimary href={routes.becomeAgent.path}>Become an agent</ButtonPrimary>
-      </CtaBand>
     </>
   );
 }

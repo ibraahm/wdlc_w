@@ -165,7 +165,7 @@ export const WIDGETS: Record<WidgetType, CatalogEntry<Widget>> = {
       { kind: 'rich', name: 'html', label: 'Text' },
       {
         kind: 'select', name: 'style', label: 'Look',
-        options: [['body', 'Body text'], ['large', 'Larger body text'], ['lead', 'Opening paragraph'], ['prose', 'Long document (policies)'], ['small', 'Fine print']],
+        options: [['body', 'Body text'], ['compact', 'Slightly smaller body text'], ['large', 'Larger body text'], ['lead', 'Opening paragraph'], ['prose', 'Long document (policies)'], ['small', 'Fine print']],
       },
     ],
   },

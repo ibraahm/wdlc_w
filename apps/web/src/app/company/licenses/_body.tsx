@@ -1,7 +1,7 @@
 import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { stateSlug } from '@/lib/us-states';
-import { PageHero, Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';
+import { Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';
 import { company, NMLS_RECORD_URL } from '@/lib/company';
 import { licenses, regulators, stateDisclosures, licenseDisclosureGeneral, activeJurisdictionCount } from '@/lib/site';
 
@@ -46,12 +46,6 @@ export default async function LicensesPage() {
 
   return (
     <>
-      <PageHero
-        eyebrow="Regulatory information"
-        title="Licenses & Regulatory Disclosures"
-        subtitle={`${company.legalName} is a state-licensed money transmitter and FinCEN-registered Money Services Business.`}
-      />
-
       <Section>
         <dl className="fact-grid fact-grid-4">
           {facts.map((f) => (

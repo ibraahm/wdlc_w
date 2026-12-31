@@ -5,33 +5,35 @@
 
 import { createElement, type ComponentType, type ReactNode } from 'react';
 import { pageModule } from '@wdlc/shared/pages/modules';
+import HQMap from '@/components/HQMap';
 import ProofBar from '@/components/ProofBar';
-import { HelpSearch } from './help';
 import HomeBody from '@/app/us/_body';
 import CompanyBody from '@/app/company/_body';
-import SendMoneyBody from '@/app/us/send-money/_body';
-import FindAgentBody from '@/app/us/find-an-agent/_body';
-import BecomeAgentBody from '@/app/us/agents/become-an-agent/_body';
-import ReportBody from '@/app/us/compliance/report/_body';
 import NewsBody from '@/app/company/news/_body';
-import LicensesBody from '@/app/company/licenses/_body';
-import ContactBody from '@/app/us/support/contact/_body';
+import SendMoneyDestinations from '@/app/us/send-money/_body';
+import AgentFinder from '@/app/us/find-an-agent/_body';
+import AgentApplication from '@/app/us/agents/become-an-agent/_body';
+import LicenseRegister from '@/app/company/licenses/_body';
+import { ContactHeadquarters, ContactMessageForm, ReportForm } from './forms';
+import { HelpSearch } from './help';
 
 // Every component here renders with no props; a page that has request data for
 // one (the agent finder's search) passes its own element to ManagedPage.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- components differ in their optional props
 export const MODULE_COMPONENTS: Record<string, ComponentType<any>> = {
   'proof-bar': ProofBar,
+  'hq-map': HQMap,
   'help.search': HelpSearch,
+  'contact.headquarters': ContactHeadquarters,
+  'contact.form': ContactMessageForm,
+  'report.form': ReportForm,
+  'becomeAgent.application': AgentApplication,
+  'findAgent.finder': AgentFinder,
+  'sendMoney.destinations': SendMoneyDestinations,
+  'licenses.register': LicenseRegister,
   'home.body': HomeBody,
   'company.body': CompanyBody,
-  'sendMoney.body': SendMoneyBody,
-  'findAgent.body': FindAgentBody,
-  'becomeAgent.body': BecomeAgentBody,
-  'report.body': ReportBody,
   'news.body': NewsBody,
-  'licenses.body': LicensesBody,
-  'contact.body': ContactBody,
 };
 
 /**

@@ -39,7 +39,7 @@ export type HeadingWidget = WidgetCommon & {
   subtitle?: string;
 };
 
-export type TextStyle = 'prose' | 'body' | 'large' | 'lead' | 'small';
+export type TextStyle = 'prose' | 'body' | 'compact' | 'large' | 'lead' | 'small';
 export type TextWidget = WidgetCommon & { type: 'text'; html: string; style?: TextStyle };
 
 export type CardLink = 'card' | 'plain' | 'text' | 'button' | 'button-secondary';

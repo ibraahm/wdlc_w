@@ -2,7 +2,7 @@ import { payoutMethods } from '@/lib/network';
 import JsonLd from '@/components/JsonLd';
 import { routes, corridorPath, agentStatePath, agentLocationPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
-import { PageHero, Section, Callout, CtaBand, ButtonPrimary } from '@/components/ui';
+import { PageHero, Section, Callout } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import AgentLocator from '@/components/AgentLocator';
@@ -103,10 +103,6 @@ export default async function FindAnAgentPage({ searchParams }: { searchParams?:
           </ul>
         </Section>
       )}
-
-      <CtaBand heading="Want to join our authorized delegate network?">
-        <ButtonPrimary href={routes.becomeAgent.path}>Become an Agent</ButtonPrimary>
-      </CtaBand>
     </>
   );
 }

@@ -80,6 +80,7 @@ function MissingModule({ name }: { name: string }) {
 const TEXT_CLASS: Record<TextStyle, string> = {
   prose: 'prose-content',
   body: 'copy',
+  compact: 'copy text-[0.9375rem]',
   large: 'copy text-lg',
   lead: 'rich-lead',
   small: 'rich-small',
