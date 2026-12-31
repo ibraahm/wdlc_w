@@ -3,6 +3,7 @@ import { Section, SectionHeading, Card, Callout } from '@/components/ui';
 import { company } from '@/lib/company';
 import { routes, pressReleasesPath } from '@/lib/routes';
 import { activeJurisdictionCount } from '@/lib/site';
+import type { ModuleComponents } from './shared';
 
 // The parts of the corporate home page that are code. Every fact comes from
 // the company's own published copy (the About page and lib/site.ts); no growth
@@ -129,3 +130,11 @@ export function CompanyContact() {
     </Section>
   );
 }
+
+export const COMPANY_MODULES: ModuleComponents = {
+  'company.hero': CompanyHero,
+  'company.statements': CompanyStatements,
+  'company.growth': CompanyGrowth,
+  'company.newsroom': CompanyNewsroom,
+  'company.contact': CompanyContact,
+};

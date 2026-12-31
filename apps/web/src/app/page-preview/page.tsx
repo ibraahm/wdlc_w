@@ -10,7 +10,8 @@ import { pageTokenValues } from '@/lib/page-tokens';
 import { getPagePreview } from '@/lib/pages';
 import { routes, type SiteRoute } from '@/lib/routes';
 import { companySite, usSite } from '@/lib/site-variants';
-import { moduleNodes } from '@/page-modules/registry';
+import { ALL_MODULES } from '@/page-modules/registry';
+import { moduleNodes } from '@/page-modules/shared';
 
 // A page as its editor left it - saved changes that are not published yet, or
 // a page that is not on the site at all - for whoever holds the link the
@@ -36,7 +37,7 @@ export default async function PagePreview({ searchParams }: { searchParams?: { t
       </p>
       <SiteNav site={site} />
       <main id="main">
-        <Blocks blocks={blocks} values={pageTokenValues(route?.effectiveDate)} modules={moduleNodes(documentModules(blocks), pageKey)} />
+        <Blocks blocks={blocks} values={pageTokenValues(route?.effectiveDate)} modules={moduleNodes(ALL_MODULES, documentModules(blocks), pageKey)} />
       </main>
       <Footer site={site} />
     </div>

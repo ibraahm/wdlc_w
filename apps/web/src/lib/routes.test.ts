@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { REGION_PAGES } from './regions';
+import { couldBeCustomPage } from './custom-pages';
 import { routes, sitemapRoutes, type SiteRoute, isOpenDuringMaintenance } from './routes';
 import {
   companyFooterNav, companyHeaderNav, companyUtilityNav, footerNav, headerNav, utilityNav, type NavNode,
@@ -114,5 +115,15 @@ describe('maintenance allowlist', () => {
     for (const key of ['home', 'company', 'sendMoney', 'findAgent'] as const) {
       expect(isOpenDuringMaintenance(routes[key].path), key).toBe(false);
     }
+  });
+});
+
+describe('addresses a console-made page can have', () => {
+  it('are under a site, and neither a coded page nor a reserved address', () => {
+    for (const path of ['/us/holiday-hours', '/company/careers', '/us/agents/training', '/us/a/b/c']) expect(couldBeCustomPage(path), path).toBe(true);
+    for (const path of [
+      '/', '/us', '/company', routes.privacy.path, routes.becomeAgent.path, '/us/send-money/usa-to-kenya', '/us/find-an-agent/ohio',
+      '/company/news/a-post', '/site-page/us/x', '/us/Holiday', '/us/a/b/c/d', '/api/revalidate', '/builder-canvas', '/favicon.ico',
+    ]) expect(couldBeCustomPage(path), path).toBe(false);
   });
 });

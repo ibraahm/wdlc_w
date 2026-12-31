@@ -11,7 +11,7 @@ import { brandedOnce, seoMetadata } from '@/lib/page-metadata';
 import { pageTokenValues } from '@/lib/page-tokens';
 import { getBuiltInRow, getPageBlocks, getPageRow } from '@/lib/pages';
 import { routes, type SiteRoute } from '@/lib/routes';
-import { moduleNodes } from '@/page-modules/registry';
+import { SHARED_MODULES, moduleNodes, type ModuleComponents } from '@/page-modules/shared';
 
 // Every page of the site goes through here, so the admin console has the same
 // control over all of them: switch a page off, retitle it for search engines,
@@ -36,9 +36,11 @@ export async function managedMetadata(pageKey: string): Promise<Metadata> {
   return { ...seoMetadata({ path: page.path, title, description }), ...(row?.noindex ? NOINDEX : {}) };
 }
 
-export default async function ManagedPage({ pageKey, modules, before }: {
+export default async function ManagedPage({ pageKey, parts, modules, before }: {
   pageKey: string;
-  /** Elements for modules that need this request's data; the rest come from the registry. */
+  /** The page's own coded parts, by module key. */
+  parts?: ModuleComponents;
+  /** Ready-made elements for modules that need this request's data (the agent finder's search). */
   modules?: Record<string, ReactNode>;
   /** What belongs to the page whatever its design: its structured data. */
   before?: ReactNode;
@@ -52,7 +54,7 @@ export default async function ManagedPage({ pageKey, modules, before }: {
       <Blocks
         blocks={blocks}
         values={pageTokenValues(routeOf(pageKey)?.effectiveDate)}
-        modules={{ ...moduleNodes(documentModules(blocks), pageKey), ...modules }}
+        modules={{ ...moduleNodes({ ...SHARED_MODULES, ...parts }, documentModules(blocks), pageKey), ...modules }}
       />
     </>
   );
@@ -60,8 +62,8 @@ export default async function ManagedPage({ pageKey, modules, before }: {
 
 // ── Pages made in the console ────────────────────────────────────────────────
 
-/** The path a catch-all route was asked for, or null when it is not one a console page can have. */
-export function customPath(site: 'us' | 'company', slug: string[]): string | null {
+/** The public address the console-page route was asked for, or null when it is not one such a page can have. */
+export function customPath(site: string, slug: string[]): string | null {
   const path = `/${site}/${slug.join('/')}`;
   return siteOfPath(path) === site && slug.every((s) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s)) ? path : null;
 }
@@ -89,5 +91,5 @@ export async function CustomPage({ path }: { path: string | null }) {
   const row = await liveCustomRow(path);
   const blocks = row && (await getPageBlocks(row.path));
   if (!blocks) notFound();
-  return <Blocks blocks={blocks} values={pageTokenValues()} modules={moduleNodes(documentModules(blocks), null)} />;
+  return <Blocks blocks={blocks} values={pageTokenValues()} modules={moduleNodes(SHARED_MODULES, documentModules(blocks), null)} />;
 }

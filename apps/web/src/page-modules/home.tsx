@@ -4,6 +4,7 @@ import { company } from '@/lib/company';
 import { getCorridors } from '@/lib/corridors';
 import { routes, corridorPath } from '@/lib/routes';
 import { licenses, activeJurisdictionCount, homeStateLicense } from '@/lib/site';
+import type { ModuleComponents } from './shared';
 
 // The parts of the customer home page that are code. Its one job is to guide
 // a customer to an authorized agent (and a business to the agent
@@ -148,3 +149,10 @@ export function HomeHelp() {
     </Section>
   );
 }
+
+export const HOME_MODULES: ModuleComponents = {
+  'home.hero': HomeHero,
+  'home.network': HomeNetwork,
+  'home.prepare': HomePrepare,
+  'home.help': HomeHelp,
+};

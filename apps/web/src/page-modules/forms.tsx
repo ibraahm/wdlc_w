@@ -1,6 +1,7 @@
 import ContactForm, { type Field } from '@/components/ContactForm';
 import { company } from '@/lib/company';
 import { routes } from '@/lib/routes';
+import type { ModuleComponents } from './shared';
 
 // The two website forms that post to the submissions inbox, and the
 // headquarters details beside the contact form. Their fields and the address
@@ -79,3 +80,12 @@ export function ContactHeadquarters() {
     </div>
   );
 }
+
+export const CONTACT_MODULES: ModuleComponents = {
+  'contact.headquarters': ContactHeadquarters,
+  'contact.form': ContactMessageForm,
+};
+
+export const REPORT_MODULES: ModuleComponents = {
+  'report.form': ReportForm,
+};

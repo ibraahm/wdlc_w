@@ -7,7 +7,8 @@ import { ADMIN_ORIGIN } from '@/lib/env';
 import { pageTokenValues } from '@/lib/page-tokens';
 import { routes, type SiteRoute } from '@/lib/routes';
 import { companySite, usSite } from '@/lib/site-variants';
-import { moduleNodes } from '@/page-modules/registry';
+import { ALL_MODULES } from '@/page-modules/registry';
+import { moduleNodes } from '@/page-modules/shared';
 import Canvas from './Canvas';
 
 // The page builder's live preview. The admin console frames this page and
@@ -36,7 +37,7 @@ export default function BuilderCanvasPage({ searchParams }: { searchParams?: Que
           adminOrigin={ADMIN_ORIGIN}
           values={pageTokenValues(route?.effectiveDate)}
           // Rendered here, on the server, where their data is; the canvas only places them.
-          modules={moduleNodes(modulesFor(pageKey).map((m) => m.key), pageKey)}
+          modules={moduleNodes(ALL_MODULES, modulesFor(pageKey).map((m) => m.key), pageKey)}
         />
       </main>
       <div className="canvas-chrome" aria-hidden="true"><Footer site={site} /></div>

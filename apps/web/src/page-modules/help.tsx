@@ -1,3 +1,5 @@
+import type { ModuleComponents } from './shared';
+
 /** The Help Center's search field. Shown disabled until the help articles it would search exist. */
 export function HelpSearch() {
   return (
@@ -9,3 +11,7 @@ export function HelpSearch() {
     </div>
   );
 }
+
+export const HELP_MODULES: ModuleComponents = {
+  'help.search': HelpSearch,
+};

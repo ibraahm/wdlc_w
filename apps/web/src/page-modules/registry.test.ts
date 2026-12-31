@@ -10,12 +10,22 @@ import { REGION_PAGES } from '@/lib/regions';
 import { pageTokenValues } from '@/lib/page-tokens';
 import { routes } from '@/lib/routes';
 
-// registry.tsx imports every page's components, which a node test cannot
-// load; its keys are read from the source instead.
+// The module files import React components, which a node test cannot load, so
+// their keys are read from the source: registry.tsx and each map it spreads.
 const source = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
-const registryKeys = Array.from(source('./registry.tsx').matchAll(/^\s+'([^']+)':\s+\w+,$/gm), (m) => m[1]);
+const keysIn = (file: string) => Array.from(source(file).matchAll(/^\s+'([^']+)':\s+\w+,$/gm), (m) => m[1]);
+const registry = source('./registry.tsx');
+const spread = Array.from(registry.matchAll(/^\s+\.\.\.(\w+),$/gm), (m) => m[1]);
+const mapFiles = Array.from(registry.matchAll(/^import \{ ([^}]+) \} from '(\.\/\w+)';$/gm), (m) => ({ names: m[1].split(',').map((n) => n.replace('type ', '').trim()), file: `${m[2]}.tsx` }));
+const registryKeys = [...keysIn('./registry.tsx'), ...mapFiles.filter((f) => f.names.some((n) => spread.includes(n))).flatMap((f) => keysIn(f.file))];
 
 describe('module registry', () => {
+  it('spreads every map it imports', () => {
+    const imported = mapFiles.flatMap((f) => f.names).filter((n) => n.endsWith('_MODULES'));
+    expect(imported.length).toBeGreaterThan(3);
+    expect([...spread].sort()).toEqual([...imported].sort());
+  });
+
   it('has a component for every module the builder can place, and no others', () => {
     expect(registryKeys.length).toBeGreaterThan(2);
     expect([...registryKeys].sort()).toEqual(PAGE_MODULE_LIST.map((m) => m.key).sort());

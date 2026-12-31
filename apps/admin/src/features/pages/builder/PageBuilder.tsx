@@ -258,9 +258,15 @@ export default function PageBuilder({ page: loaded, initialDoc, original, builtI
 
   function publish() {
     if (slugError) { setPanel('page'); return; }
+    // A page already on the site changes at once; one going on for the first time takes the site a few seconds to pick up.
+    const wasLive = state === 'live' || !!builtIn;
     run(() => publishPageAction(page.id, doc, settings, scheduleAt), (next) => {
       saved(next, doc);
-      toast(scheduleAt ? `Scheduled for ${formatShortDateTime(scheduleAt)}` : 'Published. The website shows it now.', 'success');
+      toast(
+        scheduleAt ? `Scheduled for ${formatShortDateTime(scheduleAt)}`
+          : wasLive ? 'Published. The website shows it now.' : 'Published. It will be on the website within a few seconds.',
+        'success',
+      );
     });
   }
 
