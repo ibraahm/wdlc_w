@@ -1,6 +1,5 @@
 import { routes, pressReleasesPath } from '@/lib/routes';
 import Link from 'next/link';
-import type { Metadata } from 'next';
 import {
   Section,
   SectionHeading,
@@ -11,20 +10,12 @@ import {
   ButtonPrimary,
 } from '@/components/ui';
 import { company } from '@/lib/company';
-import { seoMetadata } from '@/lib/page-metadata';
 import { activeJurisdictionCount, homeStateLicense } from '@/lib/site';
 
 // Corporate homepage: who we are, mission and vision, how we grow, how we
 // govern, newsroom and contact. Every fact comes from the company's own
 // published copy (About pages and site.ts). No growth figures are published,
 // so none are shown.
-
-export const metadata: Metadata = seoMetadata({
-  path: routes.company.path,
-  title: { absolute: `${company.legalName} | Corporate` },
-  description:
-    `${company.legalName} is a privately held, ${company.foundedState}-founded money transmitter serving diaspora families in the United States since ${company.foundedYear} through authorized agents. Mission, governance, compliance program, newsroom and partnerships.`,
-});
 
 export default function CompanyHomePage() {
   return (

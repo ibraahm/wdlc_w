@@ -1,10 +1,8 @@
 import { payoutMethods } from '@/lib/network';
 import JsonLd from '@/components/JsonLd';
 import { company } from '@/lib/company';
-import { seoMetadata } from '@/lib/page-metadata';
 import { routes, corridorPath, regionPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
-import type { Metadata } from 'next';
 import { Section, SectionHeading, CtaBand, ButtonPrimary, Breadcrumb, Callout, Checklist } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import SendMoneyWidget from '@/components/SendMoneyWidget';
@@ -12,13 +10,6 @@ import { getCorridors, toWidgetCountries } from '@/lib/corridors';
 import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { breadcrumbJsonLd } from '@/lib/seo-schema';
 import { groupByRegion, type RegionKey } from '@/lib/regions';
-
-export const metadata: Metadata = seoMetadata({
-  path: routes.sendMoney.path,
-  title: 'Send Money to Somalia, Kenya, Africa & Worldwide from the USA',
-  description:
-    `Send money from the United States to Somalia, Kenya, East Africa and worldwide with World Direct Link, a licensed U.S. money transmitter (NMLS ${company.nmls}). Cash pickup, bank deposit, and mobile wallet payout. Choose your destination country.`,
-});
 
 // Regions with their own landing page (linked from the group heading).
 const REGION_LINKS: Partial<Record<RegionKey, { href: string; label: string }>> = {

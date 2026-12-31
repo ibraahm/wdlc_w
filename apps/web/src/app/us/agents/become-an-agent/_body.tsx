@@ -1,16 +1,10 @@
 import { APPLICATION_KEYS, DEFAULT_DRAFT_TIMEOUT_MINUTES } from '@wdlc/shared/public-site/settings';
-import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { company } from '@/lib/company';
 import { Section, PageHero, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import AgentApplicationForm from './_form/AgentApplicationForm';
 import { getCmsForm, getCmsSetting } from '@/lib/cms';
-
-export const metadata = pageMetadata(routes.becomeAgent, {
-    title: 'Become an Agent',
-    description: 'Partner with World Direct Link to offer money transfer services, earn commissions, and serve your community with ongoing support.',
-  });
 
 // Line icons (24px grid) for the benefits list.
 const BENEFITS = [

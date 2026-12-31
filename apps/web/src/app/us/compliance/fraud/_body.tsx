@@ -1,11 +1,5 @@
-import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, Accordion, Checklist, CtaBand, ButtonPrimary } from '@/components/ui';
-
-export const metadata = pageMetadata(routes.fraud, {
-    title: 'Protect Yourself from Fraud',
-    description: 'Stay alert to common money-transfer scams and learn how to protect yourself when sending money with World Direct Link.',
-  });
 
 export default async function FraudPage() {
   return (

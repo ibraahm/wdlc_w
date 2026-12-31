@@ -69,7 +69,7 @@ describe('a stored switch reads the same however it was saved', () => {
   it('Send Money and the features stay on for a row that is not a boolean', () => {
     const garbage = decodeSetting(stored('enabled'));
     expect(settingFlag(garbage, SEND_MONEY_DEFAULTS.enabled)).toBe(true);
-    expect(settingFlag(garbage, FEATURE_DEFAULTS['feature.trustPage'])).toBe(true);
+    expect(settingFlag(garbage, FEATURE_DEFAULTS['feature.proofBar'])).toBe(true);
   });
 });
 

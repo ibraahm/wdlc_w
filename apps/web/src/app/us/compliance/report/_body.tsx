@@ -1,4 +1,3 @@
-import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, SectionHeading, Callout, FactTable, Steps } from '@/components/ui';
 import ContactForm from '@/components/ContactForm';
@@ -7,11 +6,6 @@ import { company } from '@/lib/company';
 const CFPB_COMPLAINT_URL = 'https://www.consumerfinance.gov/complaint/';
 const CFPB_REMITTANCE_URL =
   'https://www.consumerfinance.gov/ask-cfpb/what-is-a-remittance-transfer-and-what-are-my-rights-en-1161/';
-
-export const metadata = pageMetadata(routes.report, {
-    title: 'Report Fraud or File a Complaint',
-    description: 'Report fraud or file a complaint with World Direct Link, learn your rights on money transfers sent abroad, and how to escalate to the CFPB or your state regulator.',
-  });
 
 export default async function ReportPage() {
   return (

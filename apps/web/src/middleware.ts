@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { CANVAS_PATH, PREVIEW_PATH } from '@wdlc/shared/pages/canvas';
 import { isOpenDuringMaintenance } from '@/lib/routes';
 import { BYPASS_COOKIE, VIEWING_COOKIE } from '@/lib/maintenance-cookies';
 import { isValidBypass, loadConfig, maintenanceHtml, maintenancePassword, RETRY_AFTER_SECONDS } from '@/lib/maintenance';
@@ -11,6 +12,9 @@ export async function middleware(req: NextRequest) {
   // API routes aren't pages: the forms kept open during maintenance load their
   // verification question and submit through them, so they always pass.
   if (path.startsWith('/api/')) return NextResponse.next();
+  // Nor are the page builder's canvas and its draft previews pages of the
+  // public site: the team keeps editing while the site is closed.
+  if (path === CANVAS_PATH || path === PREVIEW_PATH) return NextResponse.next();
   const cfg = await loadConfig();
   if (!cfg.on) {
     const res = NextResponse.next();

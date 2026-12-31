@@ -1,4 +1,3 @@
-import type { FeatureKey } from '@wdlc/shared/public-site/settings';
 import { SITE_URL } from './public-env';
 
 // The one place internal page paths are written. Menus, the sitemap,
@@ -30,8 +29,6 @@ export type SiteRoute = {
   formSlug?: string;
   /** Present when the page is listed in sitemap.xml. */
   sitemap?: { priority: number; changeFrequency: 'weekly' | 'monthly' };
-  /** Admin switch that turns the page, and every menu link to it, on or off. */
-  feature?: FeatureKey;
   /** Stays reachable while maintenance mode is on (unless the admin closes the forms too). */
   openDuringMaintenance?: true;
 };
@@ -55,7 +52,7 @@ export const routes = {
   complianceResources: { path: `${COMPANY}/compliance/resources`, sitemap: page },
   news: { path: `${COMPANY}/news`, sitemap: page },
   licenses: { path: `${COMPANY}/licenses`, effectiveDate: '2026-06-20', sitemap: page },
-  trust: { path: `${US}/trust`, sitemap: page, feature: 'feature.trustPage' },
+  trust: { path: `${US}/trust`, sitemap: page },
   help: { path: `${US}/support/help`, sitemap: page },
   contact: { path: `${US}/support/contact`, formSlug: 'contact-us', sitemap: page, openDuringMaintenance: true },
   privacy: { path: `${US}/privacy`, effectiveDate: '2026-06-20', sitemap: page, openDuringMaintenance: true },
@@ -94,8 +91,3 @@ const openDuringMaintenance: string[] = [
 
 export const isOpenDuringMaintenance = (path: string) =>
   openDuringMaintenance.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
-
-/** Paths of pages whose admin switch is off; their menu links are hidden too. */
-export function hiddenPaths(features: Record<FeatureKey, boolean>): Set<string> {
-  return new Set(allRoutes.filter((r) => r.feature && !features[r.feature]).map((r) => r.path));
-}

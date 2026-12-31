@@ -157,7 +157,6 @@ export const FEATURE_DEFAULTS = {
   'feature.proofBar': true,
   'feature.recipientNeeds': true,
   'feature.requirementFaqs': true,
-  'feature.trustPage': true,
   'feature.socialLinks': true,
 } as const;
 

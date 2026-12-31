@@ -1,20 +1,19 @@
-import { routes, corridorPath, regionPath, hiddenPaths } from '@/lib/routes';
+import { routes, corridorPath, regionPath } from '@/lib/routes';
 import Link from 'next/link';
 import { company, NMLS_RECORD_URL } from '@/lib/company';
 import type { SiteVariant } from '@/lib/site-variants';
 import { getSocialLinks } from '@/lib/social';
-import { getFeatures } from '@/lib/site-features';
+import { getHiddenPaths } from '@/lib/pages';
 
 export default async function Footer({ site }: { site: SiteVariant }) {
   const year = new Date().getFullYear();
-  const [features, allColumns, keyCorridors, social] = await Promise.all([
-    getFeatures(),
+  const [hidden, allColumns, keyCorridors, social] = await Promise.all([
+    getHiddenPaths(),
     site.footerColumns(),
     site.footerCorridors(),
     getSocialLinks(),
   ]);
   // Links to pages switched off in admin are left out.
-  const hidden = hiddenPaths(features);
   const columns = allColumns
     .map((col) => ({ ...col, links: col.links.filter((l) => !hidden.has(l.href)) }))
     .filter((col) => col.links.length > 0);

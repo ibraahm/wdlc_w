@@ -19,10 +19,6 @@ const BRAND_FEATURES: Record<FeatureKey, { label: string; description: string }>
     label: 'Sender and recipient requirement FAQs',
     description: 'Two questions on each country page: “What do I need to send money?” (photo ID) and “What does my recipient need to collect the money?”. Check it matches your ID policy.',
   },
-  'feature.trustPage': {
-    label: 'Trust & Safety page (/trust)',
-    description: 'The hub linking licenses, compliance, fraud, complaints and privacy. Off hides the page and its menu links.',
-  },
   'feature.socialLinks': {
     label: 'Social profile links',
     description: '“Follow us” links in the footer and for search engines, from the Social profiles section below.',

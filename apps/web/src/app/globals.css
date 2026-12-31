@@ -453,6 +453,10 @@ p.hero-call { margin-top: 24px; font-size: 1rem; }
 .prose-content blockquote, .article-body blockquote, .pull { padding-left: 20px; border-left: 3px solid var(--gold); color: var(--ink-2); font-family: var(--display); font-size: 1.25rem; font-style: italic; }
 .article-body img { margin-block: 1.5em; border-radius: var(--radius); }
 .article-body hr { margin-block: 2em; border-top: 1px solid var(--line); }
+/* Text typed in the page builder: an opening paragraph, and fine print. */
+.rich-lead { max-width: 62ch; color: var(--ink-2); font-size: 1.125rem; line-height: 1.6; }
+.rich-small { max-width: 68ch; color: var(--muted); font-size: 0.8125rem; }
+.rich-lead > * + *, .rich-small > * + * { margin-top: 1em; }
 .narrow { max-width: 720px; }
 .narrow-center { max-width: 720px; margin-inline: auto; }
 
@@ -577,6 +581,9 @@ p.hero-call { margin-top: 24px; font-size: 1rem; }
 .ann-popup__cta { margin-top: 20px; }
 /* Hold the page still behind the dialog, where :has() is supported. */
 html:has(#ann-popup:not(:checked)) { overflow: hidden; }
+
+/* Above a draft opened from the console's page builder (app/page-preview). */
+.preview-bar { padding: 8px clamp(16px, 4vw, 40px); background: var(--gold); color: var(--navy); font-size: 0.8125rem; text-align: center; }
 
 .mx-bar {
   position: fixed; left: 16px; bottom: 16px; z-index: 1500;

@@ -1,12 +1,6 @@
-import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { PageHero, Section, Prose, EffectiveDate } from '@/components/ui';
 import { company } from '@/lib/company';
-
-export const metadata = pageMetadata(routes.cookies, {
-    title: 'Cookie Policy',
-    description: 'How World Direct Link, Corp. uses cookies and similar technologies on this website.',
-  });
 
 export default async function CookiePolicyPage() {
   return (

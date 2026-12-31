@@ -1,12 +1,10 @@
-import { hiddenPaths } from '@/lib/routes';
 import Link from 'next/link';
 import type { SiteVariant } from '@/lib/site-variants';
-import { getFeatures } from '@/lib/site-features';
+import { getHiddenPaths } from '@/lib/pages';
 
-// Links to pages switched off in admin (site-features) are left out.
+// Links to pages switched off in the admin console (Pages) are left out.
 export default async function SiteNav({ site }: { site: SiteVariant }) {
-  const [menus, features] = await Promise.all([site.menus(), getFeatures()]);
-  const hidden = hiddenPaths(features);
+  const [menus, hidden] = await Promise.all([site.menus(), getHiddenPaths()]);
   const nav = menus.nav
     .filter((n) => !hidden.has(n.href))
     .map((n) => (n.children ? { ...n, children: n.children.filter((c) => !hidden.has(c.href)) } : n));

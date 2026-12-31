@@ -1,5 +1,4 @@
 import JsonLd from '@/components/JsonLd';
-import { pageMetadata } from '@/lib/page-metadata';
 import { routes, corridorPath } from '@/lib/routes';
 import Link from 'next/link';
 import {
@@ -23,12 +22,6 @@ import { websiteJsonLd } from '@/lib/seo-schema';
 // business to the agent application). Nothing here sells or quotes a transfer:
 // World Direct Link does not take payments online, and fees and rates are
 // disclosed by the agent in writing before payment.
-
-export const metadata = pageMetadata(routes.home, {
-    title: 'Find a Money Transfer Agent Near You',
-    description:
-      `Locate an authorized World Direct Link agent to send money to Somalia, Ethiopia, Africa and the Middle East. Licensed U.S. money transmitter (NMLS ${company.nmls}), serving customers since ${company.foundedYear}.`,
-  });
 
 const PAYOUT_OPTIONS = ['Cash pickup', 'Bank deposit', 'Mobile wallet'];
 

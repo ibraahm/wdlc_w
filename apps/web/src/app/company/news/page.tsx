@@ -1,7 +1,7 @@
-import Newsroom, { newsroomMetadata } from './_newsroom/Newsroom';
+import ManagedPage, { managedMetadata } from '@/components/ManagedPage';
 
-export const metadata = newsroomMetadata;
+export const generateMetadata = () => managedMetadata('news');
 
 export default function Page() {
-  return <Newsroom filter="all" />;
+  return <ManagedPage pageKey="news" />;
 }

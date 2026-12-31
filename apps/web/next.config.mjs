@@ -1,5 +1,9 @@
 import { securityHeaders } from '@wdlc/shared/next-config/security-headers.mjs';
 
+// MUST MATCH CANVAS_PATH in packages/shared/src/pages/canvas.ts (a .ts file,
+// which this config cannot import); security-headers.test.ts compares them.
+const CANVAS_PATH = '/builder-canvas';
+
 /** @type {import('next').NextConfig} */
 const config = {
   transpilePackages: ['@wdlc/shared'],
@@ -96,6 +100,10 @@ const config = {
       connectSrc: ['https://*.tile.openstreetmap.org'],
       // The embedded Google Maps HQ map.
       frameSrc: ['https://www.google.com', 'https://maps.google.com'],
+      // The page builder in the admin console shows its live preview by
+      // framing this one page. Read when the site is built, like every
+      // header here; with ADMIN_URL unset nothing may frame the site.
+      framed: { path: CANVAS_PATH, by: process.env.ADMIN_URL ?? '' },
     }),
     // Files in public/ are otherwise revalidated on every use.
     { source: '/flags/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },

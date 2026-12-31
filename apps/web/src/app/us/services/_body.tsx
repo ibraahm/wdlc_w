@@ -1,4 +1,3 @@
-import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import {
   PageHero,
@@ -34,11 +33,6 @@ const PAYOUT_METHODS = [
     note: 'Sending is always completed in person at an authorized delegate. Mobile wallet refers to the recipient\'s payout option only.',
   },
 ];
-
-export const metadata = pageMetadata(routes.services, {
-    title: 'Our Services',
-    description: 'World Direct Link makes it simple to support family abroad. Choose the payout method that works best for your recipient: cash pickup, bank deposit, or mobile wallet.',
-  });
 
 export default async function ServicesPage() {
   return (

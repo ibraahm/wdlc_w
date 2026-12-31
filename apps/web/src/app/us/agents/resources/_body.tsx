@@ -1,12 +1,5 @@
-import { pageMetadata } from '@/lib/page-metadata';
-import { routes } from '@/lib/routes';
 import { Section, PageHero, SectionHeading, Card, Callout, ButtonPrimary, Checklist } from '@/components/ui';
 import { company } from '@/lib/company';
-
-export const metadata = pageMetadata(routes.agentResources, {
-    title: 'Agent Resources',
-    description: 'Tools and documents World Direct Link authorized delegates need to stay compliant and serve customers well.',
-  });
 
 export default async function AgentResourcesPage() {
   return (

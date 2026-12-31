@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentLocation } from './agents';
+import type { PublicPage } from '@wdlc/shared/pages/api';
 
 const cms = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
 vi.mock('./cms', () => ({
@@ -9,6 +10,9 @@ vi.mock('./cms', () => ({
   getCmsPublicSettings: async () => cms.settings,
   getCmsSetting: async (key: string, fallback: unknown) => cms.settings[key] ?? fallback,
 }));
+
+const pages = vi.hoisted(() => ({ index: [] as PublicPage[] }));
+vi.mock('./pages', () => ({ getPageIndex: async () => pages.index }));
 
 const locations: AgentLocation[] = [
   { id: 'loc-000001', businessName: 'Horn Market', addressLine: '1 Main St', city: 'Columbus', state: 'OH', zip: '43004', country: 'USA', publicPhone: null, latitude: 39.9, longitude: -82.9 },
@@ -33,6 +37,12 @@ const openGraphUrl = (m: { openGraph?: unknown }) => (m.openGraph as { url?: str
 
 beforeEach(() => {
   cms.settings = {};
+  pages.index = [];
+});
+
+const pageRow = (row: Partial<PublicPage> & { path: string }): PublicPage => ({
+  builtInKey: null, title: 'A page', live: true, hasContent: true, seoTitle: null, seoDescription: null, noindex: false,
+  updatedAt: '2026-03-01T10:00:00Z', ...row,
 });
 
 describe('page metadata', () => {
@@ -86,11 +96,28 @@ describe('sitemap', () => {
   });
 
   it('leaves out pages that answer 404: corridors while Send Money is off, pages switched off in admin', async () => {
-    cms.settings = { [SEND_MONEY_KEYS.enabled]: false, 'feature.trustPage': false };
+    cms.settings = { [SEND_MONEY_KEYS.enabled]: false };
+    pages.index = [pageRow({ path: routes.trust.path, builtInKey: 'trust', live: false, hasContent: false })];
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls.filter((u) => u.startsWith(`${SITE_URL}/us/send-money/`))).toEqual([]);
     expect(urls).toContain(absoluteUrl(routes.sendMoney.path));
     expect(urls).not.toContain(absoluteUrl(routes.trust.path));
+  });
+
+  it('lists the pages made in the console that are live and indexable, and only those', async () => {
+    pages.index = [
+      pageRow({ path: '/us/holiday-hours' }),
+      pageRow({ path: '/us/coming-soon', live: false }),
+      pageRow({ path: '/company/internal-note', noindex: true }),
+      pageRow({ path: routes.help.path, builtInKey: 'help', noindex: true }),
+    ];
+    const entries = await sitemap();
+    const urls = entries.map((e) => e.url);
+    expect(urls).toContain(`${SITE_URL}/us/holiday-hours`);
+    expect(entries.find((e) => e.url === `${SITE_URL}/us/holiday-hours`)?.lastModified).toEqual(new Date('2026-03-01T10:00:00Z'));
+    expect(urls).not.toContain(`${SITE_URL}/us/coming-soon`);
+    expect(urls).not.toContain(`${SITE_URL}/company/internal-note`);
+    expect(urls).not.toContain(absoluteUrl(routes.help.path));
   });
 
   it('never lists the bare domain, which redirects', async () => {

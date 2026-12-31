@@ -15,3 +15,15 @@ export const REVALIDATE_SECRET = process.env.REVALIDATE_SECRET;
  * offered at all; changing it signs every unlocked browser out.
  */
 export const MAINTENANCE_PASSWORD = process.env.MAINTENANCE_PASSWORD;
+
+/**
+ * Origin of the admin console (no path, no trailing slash); '' when ADMIN_URL
+ * is unset. The page builder's canvas accepts documents from this origin only.
+ */
+export const ADMIN_ORIGIN = (() => {
+  try {
+    return new URL(process.env.ADMIN_URL ?? '').origin;
+  } catch {
+    return '';
+  }
+})();

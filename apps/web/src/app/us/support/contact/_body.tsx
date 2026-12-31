@@ -1,15 +1,9 @@
-import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import Link from 'next/link';
 import { PageHero, Section, SectionHeading, Callout } from '@/components/ui';
 import ContactForm, { type Field } from '@/components/ContactForm';
 import HQMap from '@/components/HQMap';
 import { company } from '@/lib/company';
-
-export const metadata = pageMetadata(routes.contact, {
-    title: 'Contact Us',
-    description: 'Contact World Direct Link headquarters, customer support, claims, or general support from one place.',
-  });
 
 const fields: Field[] = [
   { name: 'name', label: 'Full Name', type: 'text', required: true },

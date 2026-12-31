@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { REGION_PAGES } from './regions';
-import {
-  hiddenPaths, routes, sitemapRoutes, type SiteRoute,
-  isOpenDuringMaintenance,
-} from './routes';
+import { routes, sitemapRoutes, type SiteRoute, isOpenDuringMaintenance } from './routes';
 import {
   companyFooterNav, companyHeaderNav, companyUtilityNav, footerNav, headerNav, utilityNav, type NavNode,
 } from './site';
-import { FEATURE_DEFAULTS } from '@wdlc/shared/public-site/settings';
+import { BUILT_IN_PAGES } from '@wdlc/shared/pages/built-in';
+import { isReservedPath, PAGE_PATH_PATTERN, siteOfPath } from '@wdlc/shared/pages/paths';
 
 const table: Record<string, SiteRoute> = routes;
 const all = Object.values(table);
@@ -63,10 +61,28 @@ describe('sitemap', () => {
   });
 });
 
-describe('hiddenPaths', () => {
-  it('hides a page exactly while its switch is off', () => {
-    expect(hiddenPaths({ ...FEATURE_DEFAULTS })).toEqual(new Set());
-    expect(hiddenPaths({ ...FEATURE_DEFAULTS, 'feature.trustPage': false })).toEqual(new Set([routes.trust.path]));
+// The console lists the site's own pages from packages/shared/src/pages/
+// built-in.ts; this table stays the place their paths are written.
+describe('built-in pages, as the admin console lists them', () => {
+  it('are exactly the routes in the table, at the same paths', () => {
+    expect(Object.fromEntries(BUILT_IN_PAGES.map((p) => [p.key, p.path]))).toEqual(
+      Object.fromEntries(Object.entries(table).map(([key, route]) => [key, route.path])),
+    );
+  });
+
+  it('each belong to the site their path is under, at an address the console accepts', () => {
+    for (const page of BUILT_IN_PAGES) {
+      expect(siteOfPath(page.path), page.key).toBe(page.site);
+      expect(page.path, page.key).toMatch(PAGE_PATH_PATTERN);
+      expect(isReservedPath(page.path), page.key).toBe(false);
+    }
+  });
+
+  it('have a title and a description', () => {
+    for (const page of BUILT_IN_PAGES) {
+      expect(page.title.length, page.key).toBeGreaterThan(3);
+      expect(page.description.length, page.key).toBeGreaterThan(20);
+    }
   });
 });
 

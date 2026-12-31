@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { getFeatures } from '@/lib/site-features';
+import { getPageIndex } from '@/lib/pages';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
 import { getCorridors } from '@/lib/corridors';
 import { getCmsNewsPosts } from '@/lib/cms';
@@ -7,7 +7,7 @@ import { getSendMoneyConfig } from '@/lib/send-money-config';
 import { REGION_PAGES, regionCorridors, type RegionPageSlug } from '@/lib/regions';
 import { usState } from '@/lib/us-states';
 import {
-  absoluteUrl, agentLocationPath, agentStatePath, corridorPath, hiddenPaths, newsPostPath, regionPath, sitemapRoutes,
+  absoluteUrl, agentLocationPath, agentStatePath, corridorPath, newsPostPath, regionPath, sitemapRoutes,
 } from '@/lib/routes';
 
 // lastModified is only set where a real date exists (a policy's effective date,
@@ -15,19 +15,26 @@ import {
 // "now" on each request teaches search engines to ignore the field.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const corridors = getCorridors();
-  const [hidden, locations, posts, { enabled }] = await Promise.all([
-    getFeatures().then(hiddenPaths),
+  const [pages, locations, posts, { enabled }] = await Promise.all([
+    getPageIndex(),
     getAgentLocations(),
     getCmsNewsPosts(),
     getSendMoneyConfig(),
   ]);
 
-  const staticEntries: MetadataRoute.Sitemap = sitemapRoutes.filter((r) => !hidden.has(r.path)).map((r) => ({
+  // Pages the admin console has switched off, or asked search engines to skip, are left out.
+  const unlisted = new Set(pages.filter((p) => !p.live || p.noindex).map((p) => p.path));
+  const staticEntries: MetadataRoute.Sitemap = sitemapRoutes.filter((r) => !unlisted.has(r.path)).map((r) => ({
     url: absoluteUrl(r.path),
     ...(r.effectiveDate ? { lastModified: r.effectiveDate } : {}),
     changeFrequency: r.sitemap!.changeFrequency,
     priority: r.sitemap!.priority,
   }));
+
+  // Pages made in the console's page builder, dated by their last change.
+  const customEntries: MetadataRoute.Sitemap = pages
+    .filter((p) => !p.builtInKey && p.live && !p.noindex)
+    .map((p) => ({ url: absoluteUrl(p.path), lastModified: new Date(p.updatedAt), changeFrequency: 'monthly' as const, priority: 0.6 }));
 
   // Regional landing pages (East Africa, Africa) - only while corridor pages are live.
   const regionEntries: MetadataRoute.Sitemap = enabled
@@ -68,5 +75,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticEntries, ...regionEntries, ...corridorEntries, ...stateEntries, ...locationEntries, ...newsEntries];
+  return [...staticEntries, ...customEntries, ...regionEntries, ...corridorEntries, ...stateEntries, ...locationEntries, ...newsEntries];
 }

@@ -1,5 +1,4 @@
 import { formatDate } from '@/lib/format';
-import { pageMetadata } from '@/lib/page-metadata';
 import { routes } from '@/lib/routes';
 import { stateSlug } from '@/lib/us-states';
 import { PageHero, Section, SectionHeading, ButtonPrimary, ButtonSecondary } from '@/components/ui';
@@ -10,12 +9,6 @@ import { licenses, regulators, stateDisclosures, licenseDisclosureGeneral, activ
 const FINCEN_MSB_URL = 'https://msb.fincen.gov/';
 
 const LAST_UPDATED = formatDate(routes.licenses.effectiveDate);
-
-export const metadata = pageMetadata(routes.licenses, {
-    title: 'Licenses & Regulatory Disclosures',
-    description:
-      `World Direct Link is a FinCEN-registered Money Services Business and a state-licensed money transmitter (NMLS ID ${company.nmls}). View our licenses by state, regulator contacts, and required consumer disclosures.`,
-  });
 
 // Regulator contacts are stored as "phone · website"; render each part as a
 // link where it is one (a bare label such as "ndfid (state portal)" stays text).

@@ -2,7 +2,6 @@ import { payoutMethods } from '@/lib/network';
 import JsonLd from '@/components/JsonLd';
 import { routes, corridorPath, agentStatePath, agentLocationPath, absoluteUrl } from '@/lib/routes';
 import Link from 'next/link';
-import { seoMetadata } from '@/lib/page-metadata';
 import { PageHero, Section, Callout, CtaBand, ButtonPrimary } from '@/components/ui';
 import ProofBar from '@/components/ProofBar';
 import { getAgentLocations, locationSlug } from '@/lib/agents';
@@ -11,20 +10,9 @@ import { locationDisplayName, fullAddress, networkJsonLd } from '@/lib/locations
 import { getCorridors } from '@/lib/corridors';
 import { usState, type UsState } from '@/lib/us-states';
 
-// The ?to=/?payout=/?q= params are user-flow context, not distinct pages: the
-// canonical points every variant at the clean URL so crawlers don't index duplicates.
-export const metadata = seoMetadata({
-  path: routes.findAgent.path,
-  title: 'Find a Money Transfer Agent Near You | Send Money to Somalia, Kenya & Africa',
-  description:
-    'Find a World Direct Link, Corp. authorized money-transmission agent near you. Send money to Somalia, Kenya, across Africa and the Middle East - cash pickup, bank deposit and mobile wallet payout.',
-});
+export type FindAgentQuery = { to?: string; payout?: string; q?: string };
 
-export default async function FindAnAgentPage({
-  searchParams,
-}: {
-  searchParams?: { to?: string; payout?: string; q?: string };
-}) {
+export default async function FindAnAgentPage({ searchParams }: { searchParams?: FindAgentQuery }) {
   const agents = await getAgentLocations();
   const corridors = getCorridors();
 
