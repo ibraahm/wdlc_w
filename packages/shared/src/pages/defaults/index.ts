@@ -13,6 +13,7 @@ import about from './about';
 import accessibility from './accessibility';
 import agentResources from './agent-resources';
 import becomeAgent from './become-agent';
+import company from './company';
 import compliance from './compliance';
 import complianceResources from './compliance-resources';
 import contact from './contact';
@@ -21,6 +22,7 @@ import electronicCommunications from './electronic-communications';
 import findAgent from './find-agent';
 import fraud from './fraud';
 import help from './help';
+import home from './home';
 import lawEnforcement from './law-enforcement';
 import licenses from './licenses';
 import privacy from './privacy';
@@ -31,8 +33,8 @@ import terms from './terms';
 import trust from './trust';
 
 const SPLIT: Record<string, PageDocument> = {
-  about, accessibility, agentResources, becomeAgent, compliance, complianceResources, contact, cookies, electronicCommunications,
-  findAgent, fraud, help, lawEnforcement, licenses, privacy, report, sendMoney, services, terms, trust,
+  about, accessibility, agentResources, becomeAgent, company, compliance, complianceResources, contact, cookies, electronicCommunications,
+  findAgent, fraud, help, home, lawEnforcement, licenses, privacy, report, sendMoney, services, terms, trust,
 };
 
 const WHOLE: Record<string, PageDocument> = Object.fromEntries(

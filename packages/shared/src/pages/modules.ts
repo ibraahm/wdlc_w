@@ -20,7 +20,7 @@ export type PageModule = {
  * single module, the whole design. A page leaves this list when its sections
  * are written as blocks in defaults/.
  */
-export const WHOLE_PAGES = ['home', 'company', 'news'] as const;
+export const WHOLE_PAGES = ['news'] as const;
 
 /** The module that is a whole page's coded design. */
 export const bodyModuleKey = (pageKey: string) => `${pageKey}.body`;
@@ -42,6 +42,69 @@ const SHARED_MODULES: PageModule[] = [
 
 /** The coded parts of pages that are otherwise blocks. */
 const PAGE_MODULES: PageModule[] = [
+  {
+    key: 'home.hero',
+    label: 'Home: opening with the agent locator',
+    description: 'The headline, the three assurances, the phone number and the “Locate an agent” form.',
+    placement: 'block',
+    page: 'home',
+  },
+  {
+    key: 'home.network',
+    label: 'Home: where our agents are and where they send',
+    description: 'The licensed jurisdictions and the destinations, drawn from the licensing record and the payout network.',
+    placement: 'block',
+    page: 'home',
+  },
+  {
+    key: 'home.prepare',
+    label: 'Home: arrive ready',
+    description: 'What to bring, for the sender and for the receiver: two checklists with a note each.',
+    placement: 'block',
+    page: 'home',
+  },
+  {
+    key: 'home.help',
+    label: 'Home: call us, and become an agent',
+    description: 'The two large invitations near the end of the page.',
+    placement: 'block',
+    page: 'home',
+  },
+  {
+    key: 'company.hero',
+    label: 'Corporate: opening with key figures',
+    description: 'The headline and introduction, with the four company figures beside them.',
+    placement: 'block',
+    page: 'company',
+  },
+  {
+    key: 'company.statements',
+    label: 'Corporate: mission and vision',
+    description: 'The two published statements, side by side.',
+    placement: 'widget',
+    page: 'company',
+  },
+  {
+    key: 'company.growth',
+    label: 'Corporate: how we grow',
+    description: 'The five numbered commitments.',
+    placement: 'widget',
+    page: 'company',
+  },
+  {
+    key: 'company.newsroom',
+    label: 'Corporate: newsroom and media inquiries',
+    description: 'The newsroom introduction with its two buttons, and the media contact.',
+    placement: 'block',
+    page: 'company',
+  },
+  {
+    key: 'company.contact',
+    label: 'Corporate: reach the company',
+    description: 'Headquarters, complaints and general contacts, with the licensing notice under them.',
+    placement: 'block',
+    page: 'company',
+  },
   {
     key: 'contact.headquarters',
     label: 'Headquarters details',

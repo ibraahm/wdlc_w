@@ -7,15 +7,15 @@ import { createElement, type ComponentType, type ReactNode } from 'react';
 import { pageModule } from '@wdlc/shared/pages/modules';
 import HQMap from '@/components/HQMap';
 import ProofBar from '@/components/ProofBar';
-import HomeBody from '@/app/us/_body';
-import CompanyBody from '@/app/company/_body';
 import NewsBody from '@/app/company/news/_body';
 import SendMoneyDestinations from '@/app/us/send-money/_body';
 import AgentFinder from '@/app/us/find-an-agent/_body';
 import AgentApplication from '@/app/us/agents/become-an-agent/_body';
 import LicenseRegister from '@/app/company/licenses/_body';
+import { CompanyContact, CompanyGrowth, CompanyHero, CompanyNewsroom, CompanyStatements } from './company';
 import { ContactHeadquarters, ContactMessageForm, ReportForm } from './forms';
 import { HelpSearch } from './help';
+import { HomeHelp, HomeHero, HomeNetwork, HomePrepare } from './home';
 
 // Every component here renders with no props; a page that has request data for
 // one (the agent finder's search) passes its own element to ManagedPage.
@@ -31,8 +31,15 @@ export const MODULE_COMPONENTS: Record<string, ComponentType<any>> = {
   'findAgent.finder': AgentFinder,
   'sendMoney.destinations': SendMoneyDestinations,
   'licenses.register': LicenseRegister,
-  'home.body': HomeBody,
-  'company.body': CompanyBody,
+  'home.hero': HomeHero,
+  'home.network': HomeNetwork,
+  'home.prepare': HomePrepare,
+  'home.help': HomeHelp,
+  'company.hero': CompanyHero,
+  'company.statements': CompanyStatements,
+  'company.growth': CompanyGrowth,
+  'company.newsroom': CompanyNewsroom,
+  'company.contact': CompanyContact,
   'news.body': NewsBody,
 };
 
