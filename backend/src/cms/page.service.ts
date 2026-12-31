@@ -186,6 +186,7 @@ export class PageService {
     const scheduled = !!publishAt && publishAt > now;
     // First went live: kept across later edits, unless that time has not come yet.
     const firstLive = page.publishedAt && page.publishedAt <= now ? page.publishedAt : now;
+    const changed = content !== null && content !== page.content;
     const updated = await this.prisma.sitePage.update({
       where: { id },
       data: {
@@ -197,7 +198,7 @@ export class PageService {
         ...this.editedBy(user),
       },
     });
-    if (content !== null && content !== page.content) await this.addRevision(page, 'PUBLISH', content, user);
+    if (changed) await this.addRevision(page, 'PUBLISH', content, user);
     this.audit.log({
       action: scheduled ? 'page.schedule' : 'page.publish',
       adminId: user.id, entity: 'SitePage', entityId: id,
