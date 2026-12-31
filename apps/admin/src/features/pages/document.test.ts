@@ -27,8 +27,8 @@ describe('locate', () => {
 describe('patchNode', () => {
   it('changes one node and leaves the original document alone', () => {
     const before = doc();
-    const after = patchNode(before, 'a', { html: '<p>new</p>', narrow: true });
-    expect(locate(after, 'a')).toMatchObject({ widget: { html: '<p>new</p>', narrow: true } });
+    const after = patchNode(before, 'a', { html: '<p>new</p>', width: 'narrow' });
+    expect(locate(after, 'a')).toMatchObject({ widget: { html: '<p>new</p>', width: 'narrow' } });
     expect(before).toEqual(doc());
   });
 

@@ -121,8 +121,29 @@ export function Fields({ fields, values, onChange }: { fields: readonly FieldDef
                 onChange={(e) => set(e.target.value === '' ? undefined : NUMBER_FIELDS.has(def.name) ? Number(e.target.value) : e.target.value)}
               >
                 {def.options.map(([option, label]) => <option key={option} value={option}>{label}</option>)}
+                {/* A value set outside this list (a built-in page's own spacing) stays selectable. */}
+                {text(value) !== '' && !def.options.some(([option]) => option === text(value)) && (
+                  <option value={text(value)}>{NUMBER_FIELDS.has(def.name) ? `${text(value)} px` : text(value)}</option>
+                )}
               </Field>
             );
+          case 'group': {
+            const inner = (value && typeof value === 'object' ? value : {}) as Values;
+            return (
+              <fieldset key={def.name} className="repeat-item">
+                <legend className="field-label ml-3 px-1">{def.label}</legend>
+                <div className="px-3 pb-3">
+                  <Fields
+                    fields={def.fields} values={inner}
+                    onChange={(patch, stamp) => {
+                      const next = merge(inner, patch);
+                      onChange({ [def.name]: Object.keys(next).length ? next : undefined }, `${def.name}.${stamp}`);
+                    }}
+                  />
+                </div>
+              </fieldset>
+            );
+          }
           case 'toggle':
             return (
               <div key={def.name}>

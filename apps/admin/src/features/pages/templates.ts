@@ -43,9 +43,9 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       {
         id: 'b', type: 'section', layout: 'one',
         columns: [[
-          { id: 'c', type: 'callout', variant: 'gold', narrow: true, html: 'The one thing readers must know.' },
+          { id: 'c', type: 'callout', variant: 'gold', width: 'narrow', html: 'The one thing readers must know.' },
           { id: 'd', type: 'text', style: 'body', html: '<p>Say what changes, from when, and what customers should do.</p>' },
-          { id: 'e', type: 'facts', narrow: true, rows: [{ label: 'Phone', value: '<a href="tel:{{company.tollFree}}">{{company.tollFree}}</a>' }, { label: 'Email', value: '<a href="mailto:{{company.email}}">{{company.email}}</a>' }] },
+          { id: 'e', type: 'facts', width: 'narrow', rows: [{ label: 'Phone', value: '<a href="tel:{{company.tollFree}}">{{company.tollFree}}</a>' }, { label: 'Email', value: '<a href="mailto:{{company.email}}">{{company.email}}</a>' }] },
         ]],
       },
     ]),

@@ -85,11 +85,12 @@ const TEXT_CLASS: Record<TextStyle, string> = {
   small: 'rich-small',
 };
 
-const CARD_GRID: Record<NonNullable<CardsWidget['columns']>, string> = {
-  1: 'grid gap-5',
-  2: 'grid gap-5 sm:grid-cols-2',
-  3: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3',
-  4: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4',
+// Written out in full: Tailwind only generates the classes it finds as text.
+const CARD_GRID: Record<NonNullable<CardsWidget['columns']>, Record<'usual' | 'one' | 'full', string>> = {
+  1: { usual: 'grid gap-5', one: 'grid gap-5', full: 'grid gap-5' },
+  2: { usual: 'grid gap-5 sm:grid-cols-2', one: 'grid gap-5 lg:grid-cols-2', full: 'grid gap-5 sm:grid-cols-2' },
+  3: { usual: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3', one: 'grid gap-5 lg:grid-cols-3', full: 'grid gap-5 md:grid-cols-3' },
+  4: { usual: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4', one: 'grid gap-5 lg:grid-cols-4', full: 'grid gap-5 md:grid-cols-4' },
 };
 
 function CardView({ item, level: H, ctx }: { item: CardItem; level: 'h2' | 'h3'; ctx: Context }) {
@@ -150,7 +151,7 @@ function WidgetView({ widget: w, ctx }: { widget: Widget; ctx: Context }) {
       return <div className={TEXT_CLASS[w.style ?? 'body'] ?? TEXT_CLASS.body} dangerouslySetInnerHTML={html(w.html)} />;
     case 'cards':
       return (
-        <div className={CARD_GRID[w.columns ?? 3] ?? CARD_GRID[3]}>
+        <div className={(CARD_GRID[w.columns ?? 3] ?? CARD_GRID[3])[w.tablet ?? 'usual']}>
           {(w.items ?? []).map((item, i) => <CardView key={i} item={item} level={w.level ?? 'h3'} ctx={ctx} />)}
         </div>
       );
@@ -186,6 +187,18 @@ function WidgetView({ widget: w, ctx }: { widget: Widget; ctx: Context }) {
         </div>
       );
     case 'facts':
+      if (w.layout === 'pairs') {
+        return (
+          <dl className="grid gap-6 md:grid-cols-2">
+            {(w.rows ?? []).map((row, i) => (
+              <div key={i}>
+                <dt className="sub-title">{t(row.label)}</dt>
+                <dd className="copy mt-1" dangerouslySetInnerHTML={html(row.value)} />
+              </div>
+            ))}
+          </dl>
+        );
+      }
       return (
         <dl className="facts">
           {(w.rows ?? []).map((row, i) => (
@@ -198,11 +211,31 @@ function WidgetView({ widget: w, ctx }: { widget: Widget; ctx: Context }) {
       );
     case 'quote':
       return (
-        <figure>
-          {w.label && <p className="kicker">{t(w.label)}</p>}
-          <blockquote className="statement">{t(w.text)}</blockquote>
-        </figure>
+        <div className="grid max-w-5xl gap-10 md:grid-cols-2">
+          {(w.items ?? []).map((item, i) => (
+            <figure key={i}>
+              {item.label && <p className="kicker">{t(item.label)}</p>}
+              <blockquote className="statement">{t(item.text)}</blockquote>
+            </figure>
+          ))}
+        </div>
       );
+    case 'panel': {
+      const H = w.level ?? 'h3';
+      return (
+        <div className="card">
+          {w.label && <p className="kicker">{t(w.label)}</p>}
+          {w.title && <H className="text-[1.625rem]">{t(w.title)}</H>}
+          {w.html && <div className={cx('copy', w.title && 'mt-2')} dangerouslySetInnerHTML={html(w.html)} />}
+          {w.items && w.items.length > 0 && (
+            <ul className="checks">
+              {w.items.map((item, i) => <li key={i} dangerouslySetInnerHTML={html(item)} />)}
+            </ul>
+          )}
+          {w.button?.label && <div className="mt-6"><Buttons items={[w.button]} ctx={ctx} /></div>}
+        </div>
+      );
+    }
     case 'buttons':
       return <div className="flex flex-wrap gap-3"><Buttons items={w.items ?? []} ctx={ctx} /></div>;
     case 'image': {
@@ -239,7 +272,7 @@ function Column({ widgets, ctx }: { widgets: Widget[]; ctx: Context }) {
         const space = w.space ?? defaultSpace(widgets[i - 1]);
         const style: CSSProperties | undefined = space ? { marginTop: space } : undefined;
         return (
-          <div key={w.id} {...marks(w, ctx)} className={cx(w.narrow && 'narrow', hideClass(w.hideOn))} style={style}>
+          <div key={w.id} {...marks(w, ctx)} className={cx(w.width === 'narrow' && 'narrow', w.width === 'small' && 'max-w-md', hideClass(w.hideOn))} style={style}>
             <WidgetView widget={w} ctx={ctx} />
           </div>
         );

@@ -18,6 +18,8 @@ export type FieldDef =
   | { kind: 'rich' | 'inline'; name: string; label: string; help?: string }
   | { kind: 'select'; name: string; label: string; options: readonly Option[]; help?: string }
   | { kind: 'toggle'; name: string; label: string; help?: string }
+  /** One nested object with fields of its own (a panel's button). */
+  | { kind: 'group'; name: string; label: string; fields: readonly FieldDef[] }
   /** A repeating group. `titleOf` names an item in its closed row; `strings` holds plain strings (inline text) instead of objects. */
   | { kind: 'list'; name: string; label: string; item: string; fields: readonly FieldDef[]; titleOf: string; create: () => unknown; strings?: true; max?: number };
 
@@ -44,7 +46,7 @@ export const BLOCK_ADVANCED: FieldDef[] = VISIBILITY;
 
 export const WIDGET_ADVANCED: FieldDef[] = [
   { kind: 'select', name: 'space', label: 'Space above', options: [['', 'Usual'], ...SPACE_STEPS.map((px) => [String(px), px === 0 ? 'None' : `${px} px`] as const)] },
-  { kind: 'toggle', name: 'narrow', label: 'Keep to reading width', help: 'Holds the widget to about 720 px instead of the full column.' },
+  { kind: 'select', name: 'width', label: 'Width', options: [['', 'The full column'], ['narrow', 'Reading width (about 720 px)'], ['small', 'Small (about 450 px)']] },
   ...VISIBILITY,
 ];
 
@@ -209,6 +211,7 @@ export const WIDGETS: Record<WidgetType, CatalogEntry<Widget>> = {
         ],
         create: () => ({ title: 'New card', html: 'A sentence or two.' }),
       },
+      { kind: 'select', name: 'tablet', label: 'On tablets', options: [['', 'Two across'], ['one', 'One per row'], ['full', 'All across, as on a desktop']] },
       { kind: 'select', name: 'level', label: 'Card titles are', options: [['', 'Small headings'], ['h2', 'Section headings (no heading above the cards)']] },
     ],
   },
@@ -263,14 +266,32 @@ export const WIDGETS: Record<WidgetType, CatalogEntry<Widget>> = {
       kind: 'list', name: 'rows', label: 'Rows', item: 'row', titleOf: 'label', max: 40,
       fields: [{ kind: 'text', name: 'label', label: 'Label' }, { kind: 'inline', name: 'value', label: 'Value' }],
       create: () => ({ label: 'Label', value: 'Value' }),
-    }],
+    }, { kind: 'select', name: 'layout', label: 'Look', options: [['', 'A ruled table'], ['pairs', 'Label above each value, two across']] }],
   },
   quote: {
     label: 'Statement',
-    hint: 'A sentence set large, with a rule beside it: a mission, a promise.',
+    hint: 'A sentence set large, with a rule beside it: a mission, a promise. Two sit side by side.',
     icon: 'M6 5v14M10 8h9M10 12h9M10 16h5',
-    create: () => ({ id: newId(), type: 'quote', label: 'Our promise', text: 'A sentence worth setting apart.' }),
-    fields: [{ kind: 'textarea', name: 'text', label: 'Statement' }, { kind: 'text', name: 'label', label: 'Small label above' }],
+    create: () => ({ id: newId(), type: 'quote', items: [{ label: 'Our promise', text: 'A sentence worth setting apart.' }] }),
+    fields: [{
+      kind: 'list', name: 'items', label: 'Statements', item: 'statement', titleOf: 'label', max: 4,
+      fields: [{ kind: 'textarea', name: 'text', label: 'Statement' }, { kind: 'text', name: 'label', label: 'Small label above' }],
+      create: () => ({ label: 'Label', text: 'A sentence worth setting apart.' }),
+    }],
+  },
+  panel: {
+    label: 'Panel',
+    hint: 'A box that stands apart: a small label, a heading, a few words, a checklist and a button. Use what you need.',
+    icon: 'M4 5h16v14H4zM8 9h8M8 13h8M8 17h4',
+    create: () => ({ id: newId(), type: 'panel', title: 'A heading', html: '<p>A few words that deserve a box of their own.</p>', button: { label: 'Contact us', href: '/us/support/contact' } }),
+    fields: [
+      { kind: 'text', name: 'label', label: 'Small label' },
+      { kind: 'text', name: 'title', label: 'Heading' },
+      { kind: 'rich', name: 'html', label: 'Words' },
+      { kind: 'list', name: 'items', label: 'Checklist', item: 'line', titleOf: '', strings: true, max: 12, fields: [{ kind: 'inline', name: '', label: 'Line' }], create: () => 'New point' },
+      { kind: 'group', name: 'button', label: 'Button', fields: BUTTON_FIELDS },
+      { kind: 'select', name: 'level', label: 'The heading is', options: [['', 'A small heading'], ['h2', 'A section heading (nothing above the panel)']] },
+    ],
   },
   divider: {
     label: 'Divider',
@@ -290,7 +311,7 @@ export const WIDGETS: Record<WidgetType, CatalogEntry<Widget>> = {
 
 /** The palette, in the order the builder lists it. Modules are added from their own list. */
 export const PALETTE_BLOCKS: BlockType[] = ['hero', 'section', 'cta', 'stats'];
-export const PALETTE_WIDGETS: WidgetType[] = ['heading', 'text', 'buttons', 'image', 'cards', 'callout', 'checklist', 'steps', 'accordion', 'facts', 'quote', 'divider'];
+export const PALETTE_WIDGETS: WidgetType[] = ['heading', 'text', 'buttons', 'image', 'cards', 'panel', 'callout', 'checklist', 'steps', 'accordion', 'facts', 'quote', 'divider'];
 
 /** A section starter per layout, for the palette. */
 export const SECTION_STARTERS: readonly (readonly [SectionLayout, string, string])[] = [
@@ -313,7 +334,7 @@ export function nodeLabel(node: Block | Widget, top: boolean): { kind: string; t
   const n = node as unknown as Record<string, unknown>;
   if (node.type === 'module') return { kind: 'Built-in', text: pageModule(String(n.module))?.label ?? String(n.module) };
   const kind = entryFor(node, top)?.label ?? node.type;
-  const own = [n.title, n.heading, n.text].find((v) => typeof v === 'string' && v) as string | undefined;
+  const own = [n.title, n.heading, n.text, n.label].find((v) => typeof v === 'string' && v) as string | undefined;
   const html = typeof n.html === 'string' ? n.html.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim() : '';
   const list = (Array.isArray(n.items) ? n.items : Array.isArray(n.rows) ? n.rows : null) as unknown[] | null;
   return { kind, text: own ?? (html || (list ? `${list.length} ${list.length === 1 ? 'item' : 'items'}` : '')) };

@@ -21,15 +21,14 @@ type Common = {
 
 // ── Widgets: what sits inside a section's columns ────────────────────────────
 
-/** Pixels of space above a widget; the first widget in a column has none. */
+/** Pixels of space above a widget that the builder offers; the first widget in a column has none. */
 export const SPACE_STEPS = [0, 8, 12, 16, 20, 24, 32, 40, 48, 64] as const;
-export type Space = (typeof SPACE_STEPS)[number];
 
 type WidgetCommon = Common & {
   /** Space above, in pixels. Left unset, the widget takes the usual gap. */
-  space?: Space;
-  /** Hold the widget to a reading width instead of the full column. */
-  narrow?: boolean;
+  space?: number;
+  /** Hold the widget to a reading width (about 720 px), or a small one (about 450 px), instead of the full column. */
+  width?: 'narrow' | 'small';
 };
 
 export type HeadingWidget = WidgetCommon & {
@@ -62,6 +61,12 @@ export type CardItem = {
 export type CardsWidget = WidgetCommon & {
   type: 'cards';
   columns?: 1 | 2 | 3 | 4;
+  /**
+   * Between a phone and a desktop, cards usually sit two across. 'one' keeps
+   * them one per row until the screen is wide; 'full' sets them all across
+   * from a tablet up.
+   */
+  tablet?: 'one' | 'full';
   /** 'h2' where no heading comes between the cards and the page title. */
   level?: 'h2' | 'h3';
   items: CardItem[];
@@ -83,10 +88,22 @@ export type StepsWidget = WidgetCommon & {
 /** `a` is HTML. */
 export type AccordionWidget = WidgetCommon & { type: 'accordion'; items: { q: string; a: string }[] };
 
-/** `value` is inline HTML. */
-export type FactsWidget = WidgetCommon & { type: 'facts'; rows: { label: string; value: string }[] };
+/** `value` is inline HTML. `pairs` sets each label above its value, two across, instead of in a ruled table. */
+export type FactsWidget = WidgetCommon & { type: 'facts'; layout?: 'pairs'; rows: { label: string; value: string }[] };
 
-export type QuoteWidget = WidgetCommon & { type: 'quote'; text: string; label?: string };
+/** One or two sentences set large, each under a small label; two sit side by side. */
+export type QuoteWidget = WidgetCommon & { type: 'quote'; items: { text: string; label?: string }[] };
+
+/** A boxed panel: a small label, a heading, words, a checklist and a button, each optional. `html` and `items` are HTML. */
+export type PanelWidget = WidgetCommon & {
+  type: 'panel';
+  label?: string;
+  title?: string;
+  level?: 'h2' | 'h3';
+  html?: string;
+  items?: string[];
+  button?: LinkButton;
+};
 
 export type ButtonsWidget = WidgetCommon & { type: 'buttons'; items: LinkButton[] };
 
@@ -113,6 +130,7 @@ export type Widget =
   | AccordionWidget
   | FactsWidget
   | QuoteWidget
+  | PanelWidget
   | ButtonsWidget
   | ImageWidget
   | DividerWidget

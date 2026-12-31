@@ -36,20 +36,25 @@ export async function managedMetadata(pageKey: string): Promise<Metadata> {
   return { ...seoMetadata({ path: page.path, title, description }), ...(row?.noindex ? NOINDEX : {}) };
 }
 
-export default async function ManagedPage({ pageKey, modules }: {
+export default async function ManagedPage({ pageKey, modules, before }: {
   pageKey: string;
   /** Elements for modules that need this request's data; the rest come from the registry. */
   modules?: Record<string, ReactNode>;
+  /** What belongs to the page whatever its design: its structured data. */
+  before?: ReactNode;
 }) {
   const row = await getBuiltInRow(pageKey);
   if (row && !row.live) notFound();
   const blocks: PageDocument = (row?.hasContent ? await getPageBlocks(row.path) : null) ?? defaultDocument(pageKey);
   return (
-    <Blocks
-      blocks={blocks}
-      values={pageTokenValues(routeOf(pageKey)?.effectiveDate)}
-      modules={{ ...moduleNodes(documentModules(blocks), pageKey), ...modules }}
-    />
+    <>
+      {before}
+      <Blocks
+        blocks={blocks}
+        values={pageTokenValues(routeOf(pageKey)?.effectiveDate)}
+        modules={{ ...moduleNodes(documentModules(blocks), pageKey), ...modules }}
+      />
+    </>
   );
 }
 

@@ -1,0 +1,30 @@
+import { page, section } from './build';
+
+export default page([
+  { type: 'hero', eyebrow: 'Compliance', title: 'Protect Yourself from Fraud', subtitle: 'Stay alert, stay safe.' },
+  section([
+    {
+      type: 'callout', variant: 'warning', width: 'narrow',
+      html: 'Never send money to someone you haven\'t met in person or to claim a &ldquo;prize,&rdquo; loan, job, or emergency you can\'t verify. Once funds are picked up, they generally cannot be recovered. If something feels wrong, stop and contact us.',
+    },
+  ]),
+  section([
+    {
+      type: 'accordion',
+      items: [
+        { q: 'Lottery, prize, or sweepstakes "fees"', a: 'Scammers claim you have won a prize but demand an upfront payment for taxes or fees before you can collect - legitimate lotteries never require you to pay to receive winnings.' },
+        { q: 'Romance and online relationship requests', a: 'Someone you have met online builds trust over time, then asks you to wire money for travel, medical bills, or an emergency they will never repay.' },
+        { q: 'Fake emergencies impersonating family or officials', a: 'A caller pretends to be a relative in trouble or a government agent demanding immediate payment, pressuring you to send money before you can verify the story.' },
+        { q: 'Job offers requiring upfront payment', a: 'A "job" asks you to pay for training, equipment, or processing fees, or to forward funds you receive - a sign the position is not real.' },
+        { q: 'Overpayment and check-refund schemes', a: 'A buyer "accidentally" overpays with a check and asks you to wire back the difference, leaving you liable when the original check bounces.' },
+      ],
+    },
+  ], { background: 'muted', title: 'Common scams to watch for' }),
+  section([
+    { type: 'checklist', width: 'narrow', items: ['Verify the request', 'Never share your transaction ID with strangers', 'Ask your agent if unsure'] },
+  ], { title: 'Tips' }),
+  {
+    type: 'cta', heading: 'See something suspicious?',
+    buttons: [{ label: 'Report or File a Complaint', href: '/us/compliance/report' }, { label: 'Contact Us', href: '/us/support/contact' }],
+  },
+]);

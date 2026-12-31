@@ -8,13 +8,32 @@
 // as modules only the parts that need code.
 
 import type { PageDocument } from '../blocks';
-import { BUILT_IN_PAGES } from '../built-in';
-import { bodyModuleKey } from '../modules';
+import { WHOLE_PAGES, bodyModuleKey } from '../modules';
+import about from './about';
+import accessibility from './accessibility';
+import agentResources from './agent-resources';
+import compliance from './compliance';
+import complianceResources from './compliance-resources';
+import cookies from './cookies';
+import electronicCommunications from './electronic-communications';
+import fraud from './fraud';
+import help from './help';
+import lawEnforcement from './law-enforcement';
+import privacy from './privacy';
+import services from './services';
+import terms from './terms';
+import trust from './trust';
 
-const SPLIT: Record<string, PageDocument> = {};
+const SPLIT: Record<string, PageDocument> = {
+  about, accessibility, agentResources, compliance, complianceResources, cookies, electronicCommunications, fraud, help, lawEnforcement,
+  privacy, services, terms, trust,
+};
 
-export const DEFAULT_DOCUMENTS: Record<string, PageDocument> = Object.fromEntries(
-  BUILT_IN_PAGES.map((p) => [p.key, SPLIT[p.key] ?? [{ id: 'body', type: 'module', module: bodyModuleKey(p.key) }]]),
+const WHOLE: Record<string, PageDocument> = Object.fromEntries(
+  WHOLE_PAGES.map((key) => [key, [{ id: 'body', type: 'module' as const, module: bodyModuleKey(key) }]]),
 );
+
+/** Keyed by the page's name in the website's route table. */
+export const DEFAULT_DOCUMENTS: Record<string, PageDocument> = { ...WHOLE, ...SPLIT };
 
 export const defaultDocument = (pageKey: string): PageDocument => DEFAULT_DOCUMENTS[pageKey] ?? [];

@@ -3,7 +3,7 @@ import { pageState } from './api';
 import { documentIds, documentModules, readDocument, type PageDocument } from './blocks';
 import { BUILT_IN_PAGES } from './built-in';
 import { DEFAULT_DOCUMENTS, defaultDocument } from './defaults';
-import { PAGE_MODULE_LIST, modulesFor, pageModule } from './modules';
+import { PAGE_MODULE_LIST, WHOLE_PAGES, modulesFor, pageModule } from './modules';
 import { PAGE_PATH_PATTERN, isReservedPath, pagePath, siteOfPath, slugOfPath, slugProblem, slugify } from './paths';
 import { PAGE_TOKENS, fillTokens, tokensIn } from './tokens';
 
@@ -125,7 +125,9 @@ describe('built-in pages and their default documents', () => {
       const ids = documentIds(doc);
       expect(ids.filter((id, i) => ids.indexOf(id) !== i), page.key).toEqual([]);
     }
+    // Each page is either split into blocks or still one coded piece, never both and never neither.
     expect(Object.keys(DEFAULT_DOCUMENTS).sort()).toEqual(BUILT_IN_PAGES.map((p) => p.key).sort());
+    for (const key of WHOLE_PAGES) expect(defaultDocument(key), key).toEqual([{ id: 'body', type: 'module', module: `${key}.body` }]);
     expect(defaultDocument('no-such-page')).toEqual([]);
   });
 

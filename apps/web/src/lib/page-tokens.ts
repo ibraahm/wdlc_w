@@ -9,7 +9,7 @@ import { activeJurisdictionCount, homeStateLicense } from './site';
 
 const { address, emails } = company;
 
-const BASE: Omit<PageTokenValues, 'page.effectiveDate'> = {
+const BASE: Omit<PageTokenValues, 'page.effectiveDate' | 'date.year'> = {
   'company.legalName': company.legalName,
   'company.shortName': company.shortName,
   'company.tagline': company.tagline,
@@ -39,5 +39,5 @@ const BASE: Omit<PageTokenValues, 'page.effectiveDate'> = {
 
 /** `effectiveDate` is the page's policy date (YYYY-MM-DD) from the route table, when it has one. */
 export function pageTokenValues(effectiveDate?: string): PageTokenValues {
-  return { ...BASE, 'page.effectiveDate': effectiveDate ? formatDate(effectiveDate) : '' };
+  return { ...BASE, 'page.effectiveDate': effectiveDate ? formatDate(effectiveDate) : '', 'date.year': String(new Date().getFullYear()) };
 }

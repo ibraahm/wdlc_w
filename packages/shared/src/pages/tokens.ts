@@ -30,6 +30,7 @@ export const PAGE_TOKENS = [
   { name: 'licenses.count', label: 'Number of licensed jurisdictions', sample: '24' },
   { name: 'licenses.homeStateSince', label: 'Home-state licence date', sample: 'Dec 24, 2003' },
   { name: 'page.effectiveDate', label: "This page's effective date", sample: 'June 20, 2026' },
+  { name: 'date.year', label: 'The current year', sample: '2027' },
 ] as const;
 
 export type PageTokenName = (typeof PAGE_TOKENS)[number]['name'];

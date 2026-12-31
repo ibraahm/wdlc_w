@@ -15,7 +15,14 @@ export type PageModule = {
   page?: string;
 };
 
-/** The whole coded design of a built-in page that has not been split into blocks. */
+/**
+ * Built-in pages still drawn as one piece of code: their default document is a
+ * single module, the whole design. A page leaves this list when its sections
+ * are written as blocks in defaults/.
+ */
+export const WHOLE_PAGES = ['home', 'company', 'sendMoney', 'findAgent', 'becomeAgent', 'report', 'news', 'licenses', 'contact'] as const;
+
+/** The module that is a whole page's coded design. */
 export const bodyModuleKey = (pageKey: string) => `${pageKey}.body`;
 
 const SHARED_MODULES: PageModule[] = [
@@ -27,18 +34,26 @@ const SHARED_MODULES: PageModule[] = [
   },
 ];
 
-/** Filled in as pages are split into blocks (see defaults/). */
-const PAGE_MODULES: PageModule[] = [];
+/** The coded parts of pages that are otherwise blocks. */
+const PAGE_MODULES: PageModule[] = [
+  {
+    key: 'help.search',
+    label: 'Help search box',
+    description: 'The search field at the top of the Help Center. It is not switched on yet.',
+    placement: 'widget',
+    page: 'help',
+  },
+];
 
 export const PAGE_MODULE_LIST: PageModule[] = [
   ...SHARED_MODULES,
   ...PAGE_MODULES,
-  ...BUILT_IN_PAGES.map((p): PageModule => ({
-    key: bodyModuleKey(p.key),
-    label: `${p.name}: original design`,
+  ...WHOLE_PAGES.map((key): PageModule => ({
+    key: bodyModuleKey(key),
+    label: `${BUILT_IN_PAGES.find((p) => p.key === key)?.name ?? key}: original design`,
     description: 'Everything this page shows as it was built in code.',
     placement: 'block',
-    page: p.key,
+    page: key,
   })),
 ];
 

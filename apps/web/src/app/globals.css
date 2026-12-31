@@ -455,7 +455,7 @@ p.hero-call { margin-top: 24px; font-size: 1rem; }
 .article-body hr { margin-block: 2em; border-top: 1px solid var(--line); }
 /* Text typed in the page builder: an opening paragraph, and fine print. */
 .rich-lead { max-width: 62ch; color: var(--ink-2); font-size: 1.125rem; line-height: 1.6; }
-.rich-small { max-width: 68ch; color: var(--muted); font-size: 0.8125rem; }
+.rich-small { color: var(--muted); font-size: 0.8125rem; }
 .rich-lead > * + *, .rich-small > * + * { margin-top: 1em; }
 .narrow { max-width: 720px; }
 .narrow-center { max-width: 720px; margin-inline: auto; }

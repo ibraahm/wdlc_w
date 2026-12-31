@@ -17,7 +17,7 @@ type Entry = { label: string; parent: string | null; top: boolean };
 const BLOCK_LABELS: Record<Block['type'], string> = { hero: 'Page title', section: 'Section', cta: 'Call to action', stats: 'Figures', module: 'Built-in part' };
 const WIDGET_LABELS: Record<Widget['type'], string> = {
   heading: 'Heading', text: 'Text', cards: 'Cards', callout: 'Notice', checklist: 'Checklist', steps: 'Steps', accordion: 'Questions',
-  facts: 'Fact table', quote: 'Statement', buttons: 'Buttons', image: 'Image', divider: 'Divider', module: 'Built-in part',
+  facts: 'Fact table', quote: 'Statement', panel: 'Panel', buttons: 'Buttons', image: 'Image', divider: 'Divider', module: 'Built-in part',
 };
 
 function describe(blocks: PageDocument): Map<string, Entry> {
