@@ -7,10 +7,12 @@ import { FormService } from './form.service';
 import { FormController } from './form.controller';
 import { NewsService } from './news.service';
 import { NewsController } from './news.controller';
+import { PageService } from './page.service';
+import { PageController } from './page.controller';
 
 @Module({
-  controllers: [NavController, SettingController, FormController, NewsController],
-  providers: [NavService, SettingService, FormService, NewsService],
+  controllers: [NavController, SettingController, FormController, NewsController, PageController],
+  providers: [NavService, SettingService, FormService, NewsService, PageService],
   exports: [FormService],
 })
 export class CmsModule {}

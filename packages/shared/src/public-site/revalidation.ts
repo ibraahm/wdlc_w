@@ -10,6 +10,8 @@ export const REVALIDATE_TOKEN_HEADER = 'x-revalidate-token';
 export const CACHE_TAGS = {
   /** Feature switches, social links, Send Money copy. */
   settings: 'cms-settings',
+  /** Pages the console controls: which are live, their titles and their blocks. */
+  pages: 'cms-pages',
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];

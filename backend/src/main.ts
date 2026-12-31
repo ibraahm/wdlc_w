@@ -1,4 +1,5 @@
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import helmet from 'helmet';
@@ -7,7 +8,7 @@ import { AppConfig } from './config/app-config';
 import { PrismaNotFoundFilter } from './common/prisma-not-found.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   const config = app.get(AppConfig);
 
   // Route Nest's logger through pino (structured, redacted).
@@ -27,6 +28,10 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   app.use(helmet());
+
+  // A page's blocks arrive as one JSON body, which can pass Express's 100 kB
+  // default; PAGE_CONTENT_MAX in cms/page-content.ts is the limit that counts.
+  app.useBodyParser('json', { limit: '1mb' });
 
   // Unknown body properties are rejected, not just stripped.
   app.useGlobalPipes(

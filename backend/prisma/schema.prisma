@@ -172,6 +172,54 @@ model NewsPost {
 }
 
 // ─────────────────────────────────────────────
+// PAGES  (the console's page builder)
+// One row per page made in the console, and one per page built into the
+// website's code that the console has changed (builtInKey names it in the
+// website's route table). `content` and `draft` are JSON arrays of blocks, the
+// document described in packages/shared/src/pages/blocks.ts.
+// status: DRAFT | PUBLISHED | TRASH. On a built-in page DRAFT means switched
+// off, and an empty `content` means the design in the website's code.
+// ─────────────────────────────────────────────
+model SitePage {
+  id             String    @id @default(cuid())
+  path           String    @unique // public address, e.g. /us/holiday-hours
+  builtInKey     String?   @unique
+  title          String
+  status         String    @default("DRAFT")
+  publishAt      DateTime? // a PUBLISHED page goes live at this time when it is in the future
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  noindex        Boolean   @default(false)
+  content        String?   // what visitors see
+  draft          String?   // saved changes not yet published
+  updatedById    String?
+  updatedByName  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  revisions      SitePageRevision[]
+
+  @@index([status])
+}
+
+// Earlier versions of a page's blocks, newest kept (see PageService).
+// kind: PUBLISH | DRAFT | RESET (the blocks a built-in page had before it went back to its coded design)
+model SitePageRevision {
+  id         String   @id @default(cuid())
+  pageId     String
+  page       SitePage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  kind       String
+  title      String
+  content    String
+  authorId   String?
+  authorName String?
+  createdAt  DateTime @default(now())
+
+  @@index([pageId, createdAt])
+}
+
+// ─────────────────────────────────────────────
 // FORM BUILDER  (CMS-managed forms + submissions)
 // `fields` is a JSON array of field definitions (see admin form builder).
 // status: DRAFT | PUBLISHED

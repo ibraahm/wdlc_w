@@ -28,7 +28,6 @@ const PUBLIC_SETTING_KEYS = new Set([
   'feature.proofBar',
   'feature.recipientNeeds',
   'feature.requirementFaqs',
-  'feature.trustPage',
   'feature.socialLinks',
 ]);
 
