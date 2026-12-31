@@ -5,6 +5,17 @@ const ACTION_LABEL: Record<string, string> = {
   'setting.set': 'Changed setting',
   'admin.login.success': 'Signed in',
   'admin.user.create': 'Created admin user',
+  'page.create': 'Created page',
+  'page.update': 'Changed page settings',
+  'page.saveDraft': 'Saved page draft',
+  'page.discardDraft': 'Discarded page draft',
+  'page.publish': 'Published page',
+  'page.schedule': 'Scheduled page',
+  'page.unpublish': 'Took page off the site',
+  'page.trash': 'Moved page to trash',
+  'page.restore': 'Restored page from trash',
+  'page.delete': 'Deleted page',
+  'page.reset': 'Reset page to its original design',
   // Written by the agent applications, due-diligence and branch screens while
   // they existed; kept so those entries stay readable.
   'agent.application.status.change': 'Application status changed',

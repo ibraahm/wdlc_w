@@ -36,6 +36,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Website',
     icon: 'globe',
     tabs: [
+      { href: paths.pages, label: 'Pages', requires: 'editContent' },
       { href: paths.news, label: 'News & Press', requires: 'editContent' },
       { href: paths.locations, label: 'Agent Locations', requires: 'manageLocations' },
       { href: paths.navigation, label: 'Menus', requires: 'editContent' },

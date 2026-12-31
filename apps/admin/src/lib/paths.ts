@@ -8,6 +8,7 @@ export const paths = {
   resetPassword: '/reset-password',
   dashboard: '/dashboard',
   submissions: '/submissions',
+  pages: '/pages',
   news: '/news',
   locations: '/agents',
   navigation: '/navigation',
@@ -17,6 +18,9 @@ export const paths = {
   audit: '/audit',
   account: '/change-password',
 } as const;
+
+/** The page builder for one page; `id` is the page's row in the API. */
+export const pageBuilderPath = (id: string) => `${paths.pages}/${id}`;
 
 /** `query` holds the audit screen's filters and page number. */
 export const auditPath = (query: URLSearchParams) => `${paths.audit}${query.size ? `?${query}` : ''}`;

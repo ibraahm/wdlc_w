@@ -35,7 +35,7 @@ export const CAPABILITIES = {
   viewDashboard: STAFF,
   // cms/forms: all-submissions and every action on a submission
   manageSubmissions: STAFF,
-  // cms/news, cms/nav: every route, delete included
+  // cms/pages, cms/news, cms/nav: every route, delete included
   editContent: STAFF,
   // admin/locations: every route, including import
   manageLocations: STAFF,

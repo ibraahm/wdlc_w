@@ -333,6 +333,18 @@ textarea.input {
   @apply flex items-center justify-end gap-1;
 }
 
+/* A choice shown as a card (a template for a new page). */
+.choice-card {
+  @apply flex cursor-pointer flex-col rounded border border-line-strong/60 bg-white p-4 transition-colors hover:border-navy;
+}
+.choice-card:focus-within {
+  outline: 2px solid var(--ring, theme(colors.navy.DEFAULT));
+  outline-offset: 2px;
+}
+.choice-card-on {
+  @apply border-navy bg-navy-50 shadow-sm;
+}
+
 /* ── Page ───────────────────────────────────────────────────────────────── */
 .page-head {
   @apply flex flex-wrap items-start justify-between gap-x-6 gap-y-4;
@@ -375,6 +387,233 @@ a.stat {
   a.stat .stat-value {
     @apply col-start-2 row-span-2 row-start-1 mt-0 text-2xl;
   }
+}
+
+/* ── Page builder ───────────────────────────────────────────────────────────
+   A full-window screen: a bar across the top, the editing panel on the left,
+   the live page on the right. */
+.builder {
+  @apply grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_minmax(0,1fr)] bg-canvas;
+}
+@media (min-width: 900px) {
+  .builder {
+    grid-template-columns: 372px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+.builder-top {
+  @apply col-span-full flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-white px-3 py-2;
+}
+.builder-side {
+  @apply flex min-h-0 flex-col border-b bg-white;
+}
+@media (min-width: 900px) {
+  .builder-side {
+    @apply border-b-0 border-r;
+  }
+}
+.builder-scroll {
+  @apply min-h-0 flex-1 overflow-y-auto p-4;
+}
+.builder-stage {
+  @apply relative min-h-0 overflow-hidden bg-line;
+}
+.builder-stage-device {
+  @apply flex justify-center p-4;
+}
+.builder-frame {
+  @apply block max-w-none border-0 bg-white;
+  transform-origin: top left;
+}
+.builder-stage-device .builder-frame {
+  @apply rounded shadow-pop;
+  transform-origin: top center;
+}
+.builder-wait {
+  @apply absolute inset-0 flex items-center justify-center bg-canvas/90 p-8 text-muted;
+}
+.builder-wait .alert {
+  @apply max-w-md;
+}
+.builder-side .tab {
+  @apply px-2;
+}
+
+.panel-title {
+  @apply text-lg font-semibold text-navy;
+}
+.panel-heading {
+  @apply text-xs font-semibold uppercase tracking-wider text-muted;
+}
+.panel-note {
+  @apply mt-1 text-sm text-muted;
+}
+.panel-more {
+  @apply border-t pt-4;
+}
+.panel-more > summary {
+  @apply cursor-pointer font-medium text-navy;
+}
+
+/* Things to add: a grid of tiles, and the site's coded parts as a list. */
+.tiles {
+  @apply mt-3 grid grid-cols-3 gap-2;
+}
+.tile {
+  @apply flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded border bg-white px-1 py-2 text-center text-xs font-medium text-navy transition-colors hover:border-navy hover:bg-navy-50;
+}
+.part {
+  @apply flex w-full cursor-pointer flex-col rounded border bg-white px-3 py-2 text-left transition-colors hover:border-navy hover:bg-navy-50;
+}
+
+.icon-btn {
+  @apply inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-navy transition-colors hover:bg-navy-50;
+}
+.icon-btn:disabled {
+  @apply cursor-not-allowed opacity-40 hover:bg-transparent;
+}
+.icon-btn-danger {
+  @apply text-danger-ink hover:bg-danger-50;
+}
+
+/* A choice of two or three, as joined buttons. */
+.seg {
+  @apply inline-flex rounded border border-line-strong/70 bg-white p-0.5;
+}
+.seg-btn {
+  @apply inline-flex h-8 w-9 cursor-pointer items-center justify-center rounded-sm text-muted transition-colors hover:text-navy;
+}
+.seg-btn[aria-pressed='true'] {
+  @apply bg-navy text-white;
+}
+
+/* The page's outline. */
+.layers ul {
+  @apply space-y-0.5;
+}
+.layers > li {
+  @apply border-t-2 border-transparent pt-0.5;
+}
+.layer {
+  @apply flex h-9 w-full cursor-pointer items-center gap-2 rounded px-2 text-left text-sm text-navy hover:bg-navy-50;
+}
+.layer-on {
+  @apply bg-navy-50 shadow-[inset_2px_0_0_theme(colors.gold.DEFAULT)];
+}
+.layer-grip {
+  @apply cursor-grab select-none text-xs tracking-tighter text-line-strong;
+}
+.layer-children {
+  @apply mb-1 ml-4 border-l pl-2;
+}
+.layer-column {
+  @apply rounded border-2 border-transparent py-0.5;
+}
+.layer-column li {
+  @apply border-t-2 border-transparent;
+}
+.layer-column-name {
+  @apply px-2 pt-1 text-xs font-semibold uppercase tracking-wider text-muted;
+}
+.layer-add {
+  @apply h-8 w-full cursor-pointer rounded px-2 text-left text-sm text-muted hover:bg-navy-50 hover:text-navy;
+}
+.layers .layer-drop {
+  @apply border-t-2 border-gold;
+}
+.layer-drop-in {
+  @apply border-2 border-dashed border-gold bg-gold-50;
+}
+
+/* A repeating group in an element's form: cards, questions, buttons. */
+.repeat {
+  @apply space-y-2;
+}
+.repeat-item {
+  @apply rounded border bg-white;
+}
+.repeat-item-open {
+  @apply border-navy;
+}
+.repeat-head {
+  @apply flex items-center gap-1 pr-1;
+}
+.repeat-title {
+  @apply flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 text-left font-medium;
+}
+.repeat-body {
+  @apply border-t p-3;
+}
+.repeat-tools {
+  @apply flex shrink-0;
+}
+.repeat-line {
+  @apply flex items-start gap-1;
+}
+.repeat-line .rich {
+  @apply min-w-0 flex-1;
+}
+
+/* The rich text field. */
+.rich {
+  @apply rounded border border-line-strong bg-white transition-colors focus-within:border-navy;
+}
+.rich-bar {
+  @apply flex flex-wrap items-center gap-0.5 border-b bg-sunken px-1 py-1;
+}
+.rich-btn {
+  @apply inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-sm px-1.5 text-sm text-navy hover:bg-navy-100;
+}
+.rich-select {
+  @apply ml-auto h-7 max-w-[8.5rem] cursor-pointer rounded-sm border-0 bg-transparent px-1 text-xs text-muted hover:text-navy;
+}
+.rich-link {
+  @apply flex items-center gap-1 border-b bg-gold-50 p-1.5;
+}
+.rich-link .input {
+  @apply h-9 font-mono text-sm;
+}
+.rich-text {
+  @apply max-h-[22rem] min-h-[7rem] overflow-y-auto px-3 py-2 outline-none;
+}
+.rich-text-inline {
+  @apply min-h-[2.5rem];
+}
+.rich-text > * + * {
+  @apply mt-2;
+}
+.rich-text h2 {
+  @apply text-lg font-semibold;
+}
+.rich-text h3,
+.rich-text h4 {
+  @apply font-semibold;
+}
+.rich-text ul {
+  @apply list-disc pl-5;
+}
+.rich-text ol {
+  @apply list-decimal pl-5;
+}
+.rich-text a {
+  @apply underline underline-offset-2;
+}
+.rich-text blockquote {
+  @apply border-l-2 border-gold pl-3 italic text-muted;
+}
+
+/* How a page may show in search results. */
+.snippet {
+  @apply flex flex-col gap-0.5 rounded border bg-sunken px-3 py-2.5;
+}
+.snippet-url {
+  @apply truncate text-xs text-muted;
+}
+.snippet-title {
+  @apply truncate text-lg font-medium text-navy;
+}
+.snippet-text {
+  @apply line-clamp-2 text-sm text-muted;
 }
 
 /* ── Shell: sidebar, top bar, drawer ────────────────────────────────────── */
