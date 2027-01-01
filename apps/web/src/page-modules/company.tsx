@@ -49,7 +49,7 @@ export function CompanyStatements() {
       </div>
       <div>
         <div className="statement">
-          To be the money transmitter families choose for the money that matters most at home, through a regulated
+          To be the money transmitter families choose when they send money home for everyday needs, through a regulated
           network that our partners and regulators can rely on.
         </div>
         <span className="kicker statement-label">Our vision</span>

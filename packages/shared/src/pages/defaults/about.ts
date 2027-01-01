@@ -16,7 +16,7 @@ export default page([
       type: 'quote',
       items: [
         { label: 'Our mission', text: 'To make supporting family abroad simple and dependable, one everyday transfer at a time.' },
-        { label: 'Our vision', text: 'To be the money transmitter families choose for the money that matters most at home, through a regulated network that our partners and regulators can rely on.' },
+        { label: 'Our vision', text: 'To be the money transmitter families choose when they send money home for everyday needs, through a regulated network that our partners and regulators can rely on.' },
       ],
     },
   ], { background: 'muted' }),
