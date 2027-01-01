@@ -8,7 +8,7 @@ export default page([
   section([
     {
       type: 'text', style: 'large',
-      html: '<p>World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business headquartered in Stone Mountain, Georgia. Since {{company.foundedYear}}, we have provided in-person money transfer services through authorized agent locations in the United States and established payout partners abroad.</p><p>Nearly all of the transfers we handle are family support - money our customers send home for everyday needs - and most are $500 or less.</p><p>Our business is built on long-term relationships with our agents, our banking and payout partners, and the regulators who supervise our licenses.</p>',
+      html: '<p>World Direct Link, Corp. is a state-licensed money transmitter and FinCEN-registered Money Services Business headquartered in Stone Mountain, Georgia. Since {{company.foundedYear}}, we have provided in-person money transfer services through authorized agent locations in the United States and established payout partners abroad.</p><p>Nearly all of the transfers we handle are family support: money our customers send home for everyday needs. Most are $500 or less.</p><p>Our business is built on long-term relationships with our agents, our banking and payout partners, and the regulators who supervise our licenses.</p>',
     },
   ]),
   section([

@@ -17,9 +17,9 @@ export function CompanyHero() {
       <div className="shell home-hero-grid">
         <div>
           <div className="eyebrow"><span /><p>{company.legalName}</p></div>
-          <h1>Connecting the world, <em>{`since ${company.foundedYear}.`}</em></h1>
+          <h1>Sending money home <em>{`since ${company.foundedYear}.`}</em></h1>
           <p>
-            {`A privately held, family-founded money transmitter, organized in ${company.foundedState} in ${company.foundedYear} to serve immigrant, refugee and diaspora families in the United States through authorized agents, under state licenses and federal registration.`}
+            {`A privately held, family-founded money transmitter, organized in ${company.foundedState} in ${company.foundedYear}. We serve families in the United States through authorized agents, under state licenses and federal registration.`}
           </p>
           <div className="button-row">
             <Link className="button" href="#partners">Partner with us</Link>

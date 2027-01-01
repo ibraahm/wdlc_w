@@ -13,7 +13,7 @@ export default page([
         html: [
           '<p>World Direct Link, Corp. is a privately held, for-profit corporation organized under the laws of the State of Georgia on {{company.foundedDate}}, to operate an international money transfer business. The company was previously named North American Money Transfer, Inc. and adopted its current name effective February 14, 2018.</p>',
           '<p>We are a principal money transmitter and a registered Money Services Business with the U.S. Department of the Treasury&rsquo;s Financial Crimes Enforcement Network. Our services are offered exclusively in U.S. dollars through our authorized delegate network, with payouts delivered through our foreign correspondent network.</p>',
-          '<p>We have never taken outside investment. Every decision is made with the customer in mind, not a quarterly report. The same families have trusted us for more than twenty-five years, and our incentive is their loyalty.</p>',
+          '<p>We have never taken outside investment, so the company answers to its customers and its regulators. We have served customers since {{company.foundedYear}}.</p>',
         ].join(''),
       },
     ],
@@ -41,9 +41,9 @@ export default page([
     {
       type: 'cards', columns: 4, space: 40,
       items: [
-        { title: 'Customer first', html: 'No outside investors. Our margins go back into better service, lower fees and compliance, not dividends or venture returns.' },
+        { title: 'Customer first', html: 'The company has no outside investors. What it earns is reinvested in service and compliance.' },
         { title: 'Direct accountability', html: 'When a customer or agent has a problem, they reach a real person with the authority to fix it.' },
-        { title: 'Long-term thinking', html: 'We have served the same communities for more than twenty-five years. Our incentive is loyalty, not short-term growth.' },
+        { title: 'Long-term thinking', html: 'We have served the same communities since {{company.foundedYear}}, and we judge ourselves by whether customers come back.' },
         { title: 'Compliance as a standard', html: 'Every agent, correspondent and transaction is held to the same program, because the trust of regulators and families depends on it.' },
       ],
     },
@@ -53,14 +53,14 @@ export default page([
       type: 'cards', columns: 3, tablet: 'one',
       items: [
         { title: '{{company.foundedYear}} · Organized in {{company.foundedState}}', html: 'Incorporated on {{company.foundedDate}}, as North American Money Transfer, Inc., and licensed in Georgia as a money transmitter on {{licenses.homeStateSince}}. Georgia remains our home state and regulator of record.' },
-        { title: '2018 · Became World Direct Link, Corp.', html: 'The company adopted its current name effective February 14, 2018, reflecting a network that reaches well beyond North America to Africa, the Middle East, the Caribbean and beyond.' },
+        { title: '2018 · Became World Direct Link, Corp.', html: 'The company adopted its current name effective February 14, 2018. Its network reaches beyond North America to Africa, the Middle East and the Caribbean.' },
         { title: 'Today · {{licenses.count}} licensed jurisdictions', html: 'Active money transmitter licenses across the United States, a vetted correspondent network for payout, and an agent network supported by onboarding, training and a compliance program.' },
       ],
     },
-  ], { eyebrow: 'Our story', title: 'Three chapters', subtitle: "The dates are the company's own records; the chapters between them are the work of agents and families." }),
+  ], { eyebrow: 'Our story', title: 'Three chapters', subtitle: 'From incorporation in {{company.foundedState}} to licenses in {{licenses.count}} U.S. jurisdictions.' }),
   section([{ type: 'module', module: 'company.growth' }], {
     background: 'muted', anchor: 'growth', eyebrow: 'Growth', title: "How we grow, and how we don't",
-    subtitle: 'Growth that outruns compliance is not growth we want. Each lever below is pulled only as the program behind it allows.',
+    subtitle: 'We expand only as far as our compliance program allows. These are the five ways the company grows.',
   }),
   section([
     {

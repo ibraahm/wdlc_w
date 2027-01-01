@@ -7,7 +7,7 @@ export default page([
   section([
     {
       type: 'text', style: 'lead',
-      html: '<p>World Direct Link makes it simple to support family abroad. All transfers are initiated in person at an authorized World Direct Link agent and delivered in U.S. dollars through our correspondent network. Choose the payout method that works best for your recipient.</p>',
+      html: '<p>All transfers are initiated in person at an authorized World Direct Link agent and delivered in U.S. dollars through our correspondent network. Choose the payout method that works best for your recipient.</p>',
     },
     {
       type: 'cards', columns: 2, level: 'h2', space: 40,

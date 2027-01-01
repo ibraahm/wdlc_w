@@ -39,7 +39,7 @@ export default async function AgentApplication() {
 
           <div className="grid gap-5 lg:sticky lg:top-24 lg:col-span-2">
             <div className="card">
-              <h3>Why partner with WDL?</h3>
+              <h3>Why partner with World Direct Link?</h3>
               <ul className="icon-list mt-3">
                 {BENEFITS.map(({ icon, text }) => (
                   <li key={text}>

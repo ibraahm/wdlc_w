@@ -129,7 +129,7 @@ const PAGE_MODULES: PageModule[] = [
   {
     key: 'becomeAgent.application',
     label: 'Agent application',
-    description: 'The application form in its steps, with the “Why partner with WDL?” panels beside it.',
+    description: 'The application form in its steps, with the “Why partner with World Direct Link?” panels beside it.',
     placement: 'block',
     page: 'becomeAgent',
   },

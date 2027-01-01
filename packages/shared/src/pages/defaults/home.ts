@@ -27,7 +27,7 @@ export default page([
     {
       type: 'cards', columns: 4,
       items: [
-        { title: 'In your neighborhood', html: 'Shops you already know, run by people who speak your language and know your corridor.' },
+        { title: 'In your neighborhood', html: 'Authorized agents are local businesses: grocery stores, phone shops and other shops in your community.' },
         { title: 'Licensed and accountable', html: 'Every agent operates under World Direct Link&rsquo;s state licenses, federal registration and compliance program.' },
         { title: 'Nothing hidden', html: 'A written pre-payment disclosure with fee, rate and amount delivered. You decide before you pay.' },
         { title: 'Help from a person', html: 'Questions about a transfer go to the agent who sent it, backed by our team in Georgia.' },

@@ -20,7 +20,7 @@ export default page([
       items: [
         { q: 'How do I send money?', a: "Visit any authorized World Direct Link agent in person. Bring a valid government-issued photo ID and your recipient's name and contact details. Your agent will walk you through the transfer and provide a receipt with all fees and amounts disclosed upfront." },
         { q: 'What ID do I need?', a: "A valid, unexpired government-issued photo ID is required. Acceptable forms include a passport, driver's license, or state-issued ID card." },
-        { q: 'How do I track a transfer?', a: 'Contact the agent location where you sent it (their details are on your receipt), or call {{company.tollFree}} with your receipt. If something is wrong, you can report it on our complaint page - see Check on a Transfer for the steps.' },
+        { q: 'How do I track a transfer?', a: 'Contact the agent location where you sent it (their details are on your receipt), or call {{company.tollFree}} with your receipt. If something is wrong, report it on our <a href="/us/compliance/report">Report or File a Complaint</a> page.' },
         { q: 'Why might my recipient get less than I sent?', a: "Recipients may receive less due to fees charged by the recipient's bank or foreign taxes. All applicable fees are disclosed on your receipt at the time of sending." },
         { q: 'How do I cancel or get a refund?', a: 'You may cancel within 30 minutes of payment for a full refund, as long as the funds have not already been picked up. Contact the authorized delegate location where you sent the transfer or call {{company.tollFree}}.' },
       ],

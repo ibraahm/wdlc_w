@@ -6,7 +6,7 @@ export default page([
     { type: 'text', style: 'small', html: '<p>Effective date: {{page.effectiveDate}}</p>' },
     {
       type: 'text', style: 'lead', space: 18,
-      html: '<p>World Direct Link, Corp. maintains a comprehensive, risk-based compliance program designed to prevent the misuse of our services for money laundering, terrorist financing, or other illegal activity. Our program is approved by our Board of Directors, administered by our designated BSA/AML Compliance Officer, and reviewed independently on a regular basis.</p>',
+      html: '<p>World Direct Link, Corp. maintains a risk-based compliance program designed to prevent the misuse of our services for money laundering, terrorist financing, or other illegal activity. Our program is approved by our Board of Directors, administered by our designated BSA/AML Compliance Officer, and reviewed independently on a regular basis.</p>',
     },
   ]),
   section([

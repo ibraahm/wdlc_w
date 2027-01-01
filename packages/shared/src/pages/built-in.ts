@@ -37,7 +37,7 @@ export const BUILT_IN_PAGES: BuiltInPage[] = [
   {
     key: 'company', path: '/company', site: 'company', name: 'Corporate home page', alwaysOn: true,
     title: '{{company.legalName}} | Corporate', titleAbsolute: true,
-    description: '{{company.legalName}} is a privately held, {{company.foundedState}}-founded money transmitter serving diaspora families in the United States since {{company.foundedYear}} through authorized agents. Mission, governance, compliance program, newsroom and partnerships.',
+    description: '{{company.legalName}} is a privately held, {{company.foundedState}}-founded money transmitter serving families in the United States since {{company.foundedYear}} through authorized agents. Mission, governance, compliance program, newsroom and partnerships.',
   },
   {
     key: 'about', path: '/company/about', site: 'company', name: 'About Us',
@@ -47,7 +47,7 @@ export const BUILT_IN_PAGES: BuiltInPage[] = [
   {
     key: 'services', path: '/us/services', site: 'us', name: 'Our Services',
     title: 'Our Services',
-    description: 'World Direct Link makes it simple to support family abroad. Choose the payout method that works best for your recipient: cash pickup, bank deposit, or mobile wallet.',
+    description: 'How your recipient can be paid when you send money with World Direct Link: cash pickup, bank deposit, or mobile wallet. Transfers are started in person at an authorized agent.',
   },
   {
     key: 'sendMoney', path: '/us/send-money', site: 'us', name: 'Send Money',
@@ -72,7 +72,7 @@ export const BUILT_IN_PAGES: BuiltInPage[] = [
   {
     key: 'compliance', path: '/company/compliance', site: 'company', name: 'Compliance & Anti-Money Laundering',
     title: 'Compliance & Anti-Money Laundering',
-    description: 'World Direct Link maintains a comprehensive, risk-based BSA/AML compliance program.',
+    description: 'World Direct Link maintains a risk-based BSA/AML compliance program, approved by its Board of Directors and reviewed independently.',
   },
   {
     key: 'fraud', path: '/us/compliance/fraud', site: 'us', name: 'Protect Yourself from Fraud',
